@@ -1,0 +1,65 @@
+import copy, sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "runtime"), str(ROOT / "runtime/jra_source_runtime"), str(ROOT / "runtime/analysis")]
+import jra_race_review as R
+
+
+def test_condition_key_parts():
+    assert R.class_of("ジャパンカップ 3歳以上オープン（国際）") == "G1"
+    assert R.class_of("3歳以上2勝クラス") == "2勝" and R.class_of("障害3歳以上未勝利") == "障害"
+    assert R.dist_band(1400) == "短距離(〜1400)" and R.dist_band(2400) == "長距離(2300〜)"
+    assert R.surface_of("芝→ダート") == "障害" and R.surface_of("ダ") == "ダ"
+    assert R.condition_key("東京", "芝", 2400, "G1", "良") == "東京・芝・2400・G1・良"
+
+
+def _rec(w, s, t, wc=1, hit=False, pfs=0.0):
+    return {"state_class": "PREDICTED", "w_count": wc, "winner": w, "second": s, "third": t,
+            "hit": hit, "pfs": pfs, "info_gaps": []}
+
+
+def test_weakness_types_are_fixed_rules():
+    miss = _rec({"static_rank": 2, "class": "TOP3_OUT", "in_role": False}, {"static_rank": 9, "in_role": False},
+                {"in_role": False})
+    assert R.weakness_types(miss) == ["W_ROLE_MISS_SINGLE", "SECOND_RANK7P"]
+    p2 = _rec({"static_rank": 1, "class": "TOP3_IN", "in_role": True}, {"static_rank": 5, "in_role": False},
+              {"in_role": True})
+    assert R.weakness_types(p2) == ["P2_MISS_WITH_W_HIT"]
+    hl = _rec({"static_rank": 1, "class": "TOP3_IN", "in_role": True}, {"static_rank": 2, "in_role": True},
+              {"in_role": True}, hit=True, pfs=52.1)
+    assert R.weakness_types(hl) == ["HIT_BUT_LOSS"]
+
+
+def test_backfill_never_replaces_same_day_row():
+    led = {"rows": [{"race_id": "A", "date": "2026-11-29", "backfill": False, "x": 1}]}
+    R.upsert(led, [{"race_id": "A", "date": "2026-11-29", "backfill": True, "x": 2},
+                   {"race_id": "B", "date": "2026-11-28", "backfill": True, "x": 3}])
+    by = {r["race_id"]: r for r in led["rows"]}
+    assert by["A"]["x"] == 1 and by["B"]["x"] == 3
+
+
+def test_public_record_drops_private_bands():
+    assert "_private_bands" not in R.public({"race_id": "A", "_private_bands": {"1": {"x": "STRONG"}}})
+
+
+def test_venue_summary_eligibility():
+    rows = [{"venue": "京都", "date": "2026-11-29", "state_class": "PREDICTED", "band_key": "k",
+             "weakness_types": ["P2_MISS_WITH_W_HIT"], "investment": 100, "payout": 0} for _ in range(3)]
+    vs = R.venue_summary({"rows": rows}, "2026-11-29")
+    assert vs["京都"]["eligible_types"] == ["P2_MISS_WITH_W_HIT"] and vs["京都"]["today"]["P2_MISS_WITH_W_HIT"] == 3
+
+
+def test_kyo_venue_arm_fires_only_at_kyoto_single_head():
+    import jra_role_candidate_replay as J
+    f = {"race_id": "KM-JRA-KYO-20270104-R01", "venue_id": "KYO",
+         "role_registry": [{"column": "W", "runner_id": "3", "status": "CORE"}],
+         "static_prediction": {"ranking": ["3", "1", "2", "4"]},
+         "final_ticket": {"tickets": [{"bet_type": "TRIO", "selection": [1, 2, 3], "stake": 100}]}}
+    g = copy.deepcopy(f)
+    assert J.kyo_w1_exacta_field(g)
+    tk, inv = J._filtered_tickets(g)
+    assert [t["selection"] for t in tk] == [[3, 1], [3, 2], [3, 4]] and inv == 300
+    t = copy.deepcopy(f); t["venue_id"] = "TKY"; t["race_id"] = "KM-JRA-TKY-20270104-R01"
+    assert not J.kyo_w1_exacta_field(t)
+    w2 = copy.deepcopy(f); w2["role_registry"].append({"column": "W", "runner_id": "1", "status": "CORE"})
+    assert not J.kyo_w1_exacta_field(w2)

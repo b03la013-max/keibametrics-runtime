@@ -1,0 +1,31 @@
+{
+  "profile": "KM-JRA-FORWARD-OOS-PREREG-VENUE-KYO-W1-EXACTA-FIELD-v1",
+  "registered_at": "2026-11-29T20:30:00+09:00",
+  "task": "JRA 開催日の反省 2R(d)（Owner 2026-11-29 18:50「全レース1つずつ」・場別の改善）",
+  "production_effect": "NONE",
+  "record_only": true,
+  "scope": {"venue_id": "KYO", "venue": "京都", "other_venues": "never fires"},
+  "first_eligible_card": "2027-01-04",
+  "next_venue_date_source": "JRA 2027年度開催日割（www.jra.go.jp/news/202609/092805.html：年初 1月4日（月）中山・京都）",
+  "tracker": "runtime/analysis/jra_role_candidate_replay.py (arm VENUE_KYO_W1_EXACTA_FIELD; freeze before post / evaluate after result)",
+  "trigger_evidence": {
+    "ledger": "runtime/jra_race_reviews/ledger.json",
+    "weakness_type": "P2_MISS_WITH_W_HIT（1着は W 内、2着が P2 外）",
+    "kyoto_count": "34R（2026-10〜11-29、backfill を含む結果既知の数え上げ）、うち 11/29 は 12R 中 5R",
+    "existing_checked": ["P2_KRS_HEAD_LOCAL（京都の層で平均効果マイナス）", "P2_MARKET_TOP3", "P2_STATIC_SAME_COUNT_CONTROL", "EXACTA_ONLY", "MP-A / MP-B（全場）"],
+    "difference": "既存の P2 案は 1〜3頭の追加、本案は W 単頭のとき 2着を全頭にする券面の型（京都のみ）"
+  },
+  "arm": {"name": "VENUE_KYO_W1_EXACTA_FIELD", "what": "京都で W が1頭のとき、本番の券面を W 頭の1着固定・馬単流し（2着＝他の全頭、各100円）に置き換える。MEC は組み直さない。順位・指数・役割は変えない"},
+  "control": "同じレースの本番の凍結券面（Production）",
+  "primary": "同じレースでの純損益の差（案 − 本番、円/レース）",
+  "secondary": ["回収率", "最高配当1本除外の回収率", "的中レース率", "最大ドローダウン"],
+  "stages": [15, 30, 60],
+  "promotion_eligible": "京都の前向き 15R 以上で、純損益差の95%区間の下限 > 0、かつ最高配当1本除外の回収率が本番以上、かつ芝・ダのどちらでも平均の純損益差がマイナスでない（worse_strata なし）。満たせば 1d の手順で京都にだけ新しい版名で採用",
+  "rollback": "採用後の京都 15R 以上で、主指標が95%区間で悪化、または最高配当1本除外の回収率が採用前の版より10ポイント以上低い → 旧版に戻し、同じ形では再採用しない",
+  "reject": "京都 60R で純損益差の平均が 0 以下なら打ち切り（tried_ledger に記録）",
+  "known_result_context_only": {
+    "note": "結果を知った上の再計算（参考値・判断に使わない）",
+    "KYO_2026-10-12_to_11-29_W1_races": {"races": 68, "arm": {"investment": 81500, "payout": 54310, "pfs": 66.6}, "production_same_races": {"investment": 76500, "payout": 48910, "pfs": 63.9}}
+  },
+  "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。11/29 以前の京都のレースは評価に含めない"
+}

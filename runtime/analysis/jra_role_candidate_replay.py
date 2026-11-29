@@ -324,8 +324,36 @@ def cap30(f):
     return True
 
 
+# ---- VENUE_KYO (per-race review 2026-11-29, Owner 2026-11-29 18:50「全レース1つずつ」; recorded challenger,
+# profiles/KM_JRA_FORWARD_OOS_PREREG_20270104_VENUE_KYO_W1_EXACTA_FIELD.json). 京都 only.
+# runtime/jra_race_reviews/ledger.json: at 京都 the winner was inside W but the 2nd outside P2 in 34 races
+# (11/29: 5 of 12). Ticket shape, not ranking: when W has exactly one head, replace every Production ticket
+# with W-head 1着固定 EXACTA to every other runner (100 yen each). No MEC rebuild; no other venue fires.
+VENUE_KYO_ID = 'KYO'
+
+
+def kyo_w1_exacta_field(f):
+    rid = str(f.get('race_id') or '')
+    venue = str(f.get('venue_id') or (rid.split('-')[2] if rid.count('-') >= 3 else ''))
+    if venue != VENUE_KYO_ID:
+        return False
+    W = _live(f, 'W')
+    rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
+    if len(W) != 1 or len(rank) < 3 or not (f.get('final_ticket') or {}).get('tickets'):
+        return False
+    h = W[0]
+    f['_replace_tickets'] = [{'bet_type': 'EXACTA', 'selection': [int(h), int(s)], 'stake': 100,
+                              'orientation': f'{h}>{s}', 'mec_tier': 'CORE',
+                              'coverage_ids': [f'ORDERED_PAIR:{h}>{s}'], 'mec_reason': 'VENUE_KYO_W1_EXACTA_FIELD'}
+                             for s in rank if s != h]
+    return True
+
+
 def _filtered_tickets(f):
     """Production tickets minus the arm's dropped bet types / beyond the arm's cap (no MEC rebuild)."""
+    if f.get('_replace_tickets') is not None:
+        tk = f['_replace_tickets']
+        return tk, sum(int(t.get('stake', 100)) for t in tk)
     drop = set(f.get('_drop_bet_types') or [])
     tk = [t for t in (f.get('final_ticket') or {}).get('tickets') or [] if t.get('bet_type') not in drop]
     cap = f.get('_cap_tickets')
@@ -549,6 +577,9 @@ CANDIDATES.update({
 })
 
 
+CANDIDATES['VENUE_KYO_W1_EXACTA_FIELD'] = kyo_w1_exacta_field
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -581,7 +612,7 @@ def run(dates, root=ROOT):
                     row[name] = {'investment': 0, 'payout': 0, 'W_hit': row['baseline']['W_hit'],
                                  'P2_hit': row['baseline']['P2_hit'], 'tickets': 0, 'skipped': True}
                     continue
-                if f.get('_drop_bet_types') or f.get('_cap_tickets'):
+                if f.get('_drop_bet_types') or f.get('_cap_tickets') or f.get('_replace_tickets') is not None:
                     tk, inv0 = _filtered_tickets(f)
                     f['final_ticket'] = {**f['final_ticket'], 'tickets': tk, 'total_investment': inv0}
                     inv, pay = _settle(f, official) if tk else (0, 0)
@@ -670,7 +701,7 @@ def freeze_forward(date8, root=ROOT, now=None):
                 body['arms'][name] = {'W': _live(f, 'W'), 'P2': _live(f, 'P2'), 'P3': _live(f, 'P3'),
                                       'tickets': [], 'investment': 0, 'skipped': True}
                 continue
-            if f.get('_drop_bet_types') or f.get('_cap_tickets'):
+            if f.get('_drop_bet_types') or f.get('_cap_tickets') or f.get('_replace_tickets') is not None:
                 tk, inv0 = _filtered_tickets(f)
                 body['arms'][name] = {'W': _live(f, 'W'), 'P2': _live(f, 'P2'), 'P3': _live(f, 'P3'),
                                       'tickets': tk, 'investment': inv0, 'skipped': not tk,
