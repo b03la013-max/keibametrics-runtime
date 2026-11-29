@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-11-30（21:44時点）
+# 地方版 配送台帳 2026-11-30（00:00時点）
 
 - 管理Race 35／発走済み 0
-- PAPER：凍結 35・Push検証 29・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
+- PAPER：凍結 35・Push検証 35・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -21,7 +21,7 @@
 | KNZ_08 | 16:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_09 | 17:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_10 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_11 | 18:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_11 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 11:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 13:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -41,10 +41,10 @@
 | OHI_05 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_06 | 17:02 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_07 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| OHI_08 | 18:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_09 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_10 | 19:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_08 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
