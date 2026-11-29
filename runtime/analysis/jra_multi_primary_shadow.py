@@ -48,7 +48,7 @@ PREREG = "profiles/KM_JRA_FORWARD_OOS_PREREG_20261129_MULTI_PRIMARY.json"
 FIRST_ELIGIBLE = "20261129"
 JST = dt.timezone(dt.timedelta(hours=9))
 ALLOC = (("TRIO", 50), ("QUINELLA", 25), ("WIDE", 15), ("PLACE", 10))   # v1.1 §68
-ARMS = ("MP-A", "MP-B")
+ARMS = ("MP-A", "MP-B", "MP-C")
 FREEZE_MARGIN = dt.timedelta(minutes=1)
 LABELS = {"WIN": ("単勝", 1), "PLACE": ("複勝", 1), "QUINELLA": ("馬連", 2), "WIDE": ("ワイド", 2),
           "EXACTA": ("馬単", 2), "TRIO": ("3連複", 3), "TRIFECTA": ("3連単", 3)}
@@ -108,6 +108,10 @@ def trio_combos(cols: tuple) -> list:
 
 
 def build_arm(arm: str, ranking: list, asi: float, paki: float, wak: float, budget: int) -> dict:
+    if arm == "MP-C":
+        # 2026-11-29: ASI showed no discrimination over 388 races (axis win 23.0% at ASI<50 vs 17.4% at
+        # 80-90), so MP-C never trusts a single axis: ASI is pinned to the v1.1 二本柱 band (50-64).
+        asi = 57.5
     h = [str(x) for x in ranking]
     rank = {x: i for i, x in enumerate(h)}
     kind = trio_type(asi, paki)

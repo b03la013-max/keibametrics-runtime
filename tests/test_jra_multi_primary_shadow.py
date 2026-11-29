@@ -97,3 +97,11 @@ def test_payout_page_must_agree_with_production():
 def test_workflow_installs_result_reader_dependencies():
     wf = (Path(__file__).resolve().parents[1] / ".github/workflows/km-jra-multi-primary.yml").read_text()
     assert "runtime/jra_source_runtime/requirements.txt" in wf
+
+
+def test_mp_c_ignores_asi_and_uses_two_axes():
+    hi = M.build_arm("MP-C", H, 100, 10, 0, 2000)
+    lo = M.build_arm("MP-C", H, 10, 10, 0, 2000)
+    assert hi["trio_type"] == lo["trio_type"] == "2-3-6" and hi["axis"] == H[:2]
+    assert hi["investment"] == 2000 and not hi["exacta_order_rule_fired"]
+    assert M.build_arm("MP-C", H, 100, 70, 0, 2000)["trio_type"] == "2-4-7"
