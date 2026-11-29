@@ -62,11 +62,11 @@
    "registered_at": "2026-11-27T11:09:18.169170+00:00",
    "forward_from_race_date": "20261124",
    "forward": {
-    "eligible_races": 28,
-    "paired_diff_mean": -0.1071428571428571,
+    "eligible_races": 32,
+    "paired_diff_mean": -0.10416666666666662,
     "ci95": [
-     -0.238095238095238,
-     0.011904761904761942
+     -0.21874999999999983,
+     4.163336342344337e-17
     ]
    }
   },
@@ -136,11 +136,11 @@
    "registered_at": "2026-11-27T11:09:18.169338+00:00",
    "forward_from_race_date": "20261124",
    "forward": {
-    "eligible_races": 28,
-    "paired_diff_mean": 0.023809523809523836,
+    "eligible_races": 32,
+    "paired_diff_mean": 0.020833333333333356,
     "ci95": [
      0.0,
-     0.0595238095238096
+     0.0520833333333334
     ]
    }
   },
@@ -210,12 +210,135 @@
    "registered_at": "2026-11-27T11:09:18.169473+00:00",
    "forward_from_race_date": "20261124",
    "forward": {
-    "eligible_races": 28,
-    "paired_diff_mean": 0.01190476190476191,
+    "eligible_races": 32,
+    "paired_diff_mean": 1.3877787807814457e-17,
     "ci95": [
-     0.0,
-     0.03571428571428573
+     -0.031249999999999972,
+     0.031250000000000014
     ]
+   }
+  },
+  {
+   "stage": "S1_CONVERSION",
+   "type": "CATEGORY_SCALE_ISOTONIC",
+   "hypothesis": "band points follow the training top-3 rate of each band (isotonic, 50% shrink)",
+   "category_scale": {
+    "VERY_WEAK": 24.0,
+    "WEAK": 33.99,
+    "CAUTION": 47.35,
+    "MIXED": 53.22,
+    "NEUTRAL": 62.06,
+    "POSITIVE": 70.78,
+    "STRONG": 77.95,
+    "VERY_STRONG": 86.94,
+    "EXCEPTIONAL": 94.0
+   },
+   "training_band_counts": {
+    "VERY_WEAK": 900,
+    "WEAK": 9612,
+    "CAUTION": 15615,
+    "MIXED": 24399,
+    "NEUTRAL": 56959,
+    "POSITIVE": 47185,
+    "STRONG": 53850,
+    "VERY_STRONG": 34076,
+    "EXCEPTIONAL": 2399
+   },
+   "generation": 2,
+   "parent_candidate_id": "CAND-EVO-6e6fd109ab",
+   "train_window": [
+    "20261011",
+    "20261129"
+   ],
+   "train_races": 385,
+   "rule": {
+    "interim": 30,
+    "decision": 100,
+    "confirm": 300,
+    "winner_in_top3_max_drop_pts": 2.0,
+    "stratum_min_races": 30,
+    "stratum_max_worse_rank": 0.3,
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better",
+    "note": "Challengers have no frozen tickets: max-payout-excluded PFS is reported for Production only"
+   },
+   "parent_formula": "JRA-MAPPING-v1.0_20260921 + ZAI-WIN-v1.1",
+   "parent_formula_sha256": "36da938736c8a58c8e24a24d06dae08bfaa2756fb2b371b11a31010cdc64beaa",
+   "candidate_id": "CAND-EVO-dc4419158f",
+   "formula_sha256": "2fe271050bc761f4211fe639c83535dfecaf4c11b3694b50b3d1deb156160fbc",
+   "status": "SHADOW",
+   "registered_at": "2026-11-29T04:49:05.147000+00:00",
+   "forward_from_race_date": "20261130",
+   "forward": {
+    "eligible_races": 0
+   }
+  },
+  {
+   "stage": "S2_INDEX_FORMULA",
+   "profile": "ESTABLISHED",
+   "index": "BWI",
+   "training_index_winner_pct": 0.4659,
+   "training_feature_winner_pct": {
+    "bodyweight_range_fit": [
+     0.5227,
+     293
+    ],
+    "bodyweight_delta_fit": [
+     0.4912,
+     332
+    ],
+    "weight_load_fit": [
+     0.4943,
+     384
+    ],
+    "physical_readiness": [
+     0.5013,
+     293
+    ],
+    "equipment_effect": [
+     0.5,
+     0
+    ],
+    "body_condition_comment": [
+     0.5,
+     0
+    ]
+   },
+   "type": "INDEX_FEATURE_REWEIGHT:BWI",
+   "feature_weights": {
+    "bodyweight_range_fit": 0.12,
+    "bodyweight_delta_fit": 0.393392,
+    "weight_load_fit": 0.296608,
+    "physical_readiness": 0.1,
+    "equipment_effect": 0.05,
+    "body_condition_comment": 0.04
+   },
+   "hypothesis": "BWI is the weakest base index in training; re-weight its features by their own winner discrimination (50% shrink)",
+   "generation": 2,
+   "parent_candidate_id": "CAND-EVO-82fcbe4f57",
+   "train_window": [
+    "20261011",
+    "20261129"
+   ],
+   "train_races": 385,
+   "rule": {
+    "interim": 30,
+    "decision": 100,
+    "confirm": 300,
+    "winner_in_top3_max_drop_pts": 2.0,
+    "stratum_min_races": 30,
+    "stratum_max_worse_rank": 0.3,
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better",
+    "note": "Challengers have no frozen tickets: max-payout-excluded PFS is reported for Production only"
+   },
+   "parent_formula": "JRA-MAPPING-v1.0_20260921 + ZAI-WIN-v1.1",
+   "parent_formula_sha256": "36da938736c8a58c8e24a24d06dae08bfaa2756fb2b371b11a31010cdc64beaa",
+   "candidate_id": "CAND-EVO-df3df856ed",
+   "formula_sha256": "1ca37e7228b241973bb680fb851698300b9657dacc101851ecaac18dadf0fa4e",
+   "status": "SHADOW",
+   "registered_at": "2026-11-29T04:49:05.147158+00:00",
+   "forward_from_race_date": "20261130",
+   "forward": {
+    "eligible_races": 0
    }
   }
  ]
