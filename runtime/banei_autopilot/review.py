@@ -523,6 +523,7 @@ def shadow_metrics(out, key, eff, res, rec):
                                                         'trio': [len(c['trio']) * 100, tr]}, 'single': c.get('single')}
                      if 'exacta' in c else {}),
                   'stake': c['points'] * 100, 'return': tr + ex + ea,
+                  'config_sha': c.get('config_sha'), 'frozen_at': sh.get('frozen_at'),
                   'differs': bool(base) and (c['trio'] != base.get('trio') or c['exact'] != base.get('exact')
                                              or wo != base.get('win_order'))}
     return m

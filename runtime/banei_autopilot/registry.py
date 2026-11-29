@@ -129,8 +129,26 @@ def add(reg, cid, what, config, why):
     return True
 
 
-def _pairs(revs, cid, since):
+def counts_forward(x, row, cand_sha, registered):
+    """厳格な前向き比較に数えてよいレースか（ChatGPT 2026-11-29 帯広反省：「候補の登録が当日 20:27 なので、
+    その日のレースを事前登録済みの前向き比較と認めるには追加の監査が要る」への対応）。
+    - 影の券が発走前に凍結されていること（frozen_at < 発走時刻）。
+    - 設定の指紋（config_sha）があれば、登録した設定と同じであること。指紋が無い古い記録は、
+      登録時刻より後に発走したレースだけを数える（登録前のレースを後から数えない）。"""
+    post, fz = x.get('post'), row.get('frozen_at')
+    if post and fz and fz >= post:
+        return False
+    if row.get('config_sha'):
+        return cand_sha is None or row['config_sha'] == cand_sha
+    return not (registered and post and post <= registered)
+
+
+def _pairs(revs, cid, since, cand=None, base_cfg=None):
+    import challengers
     out = []
+    cand_sha = challengers.config_sha((cand or {}).get('config')) if cand and 'config' in cand else None
+    base_sha = challengers.config_sha(base_cfg) if base_cfg is not None else None
+    reg_at = (cand or {}).get('registered')
     for x in revs:
         sh = x.get('shadow') or {}
         b, c = sh.get('BASE'), sh.get(cid)
@@ -138,15 +156,17 @@ def _pairs(revs, cid, since):
             continue
         if since and (x.get('day') or '') < since:
             continue
+        if cand is not None and not (counts_forward(x, c, cand_sha, reg_at) and counts_forward(x, b, base_sha, None)):
+            continue
         if b.get('winner_win_rank') is None or c.get('winner_win_rank') is None:
             continue
         out.append((b, c))
     return out
 
 
-def compare(revs, cid, since, n_active):
+def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     """BASE（今の本番）と候補 cid の対比較。昇格条件を満たしたかと、その数字を返す。"""
-    P = _pairs(revs, cid, since)
+    P = _pairs(revs, cid, since, cand, base_cfg)
     n = len(P)
     res = {'n': n}
     if n == 0:
@@ -206,12 +226,17 @@ def kcp_table(revs):
 def _all_reviews(root):
     revs = []
     for d in sorted(p for p in Path(root).iterdir() if (p / 'review').is_dir()):
+        try:
+            posts = {k: r.get('post') for k, r in json.loads((d / 'queue.json').read_text())['races'].items()}
+        except (OSError, ValueError, KeyError):
+            posts = {}
         for f in sorted((d / 'review').glob('R*.review.json')):
             try:
                 x = json.loads(f.read_text())
             except ValueError:
                 continue
             x['day'] = d.name
+            x.setdefault('post', posts.get(str(x.get('key'))))
             revs.append(x)
     return revs
 
@@ -237,7 +262,8 @@ def step(root, log=lambda *a: None):
     revs = _all_reviews(root)
     since = reg['production'].get('since')
     active = {k: v for k, v in reg['candidates'].items() if v['status'] == 'SHADOW' and k != 'BASE'}
-    table = {cid: compare(revs, cid, max(since or '', (c.get('registered') or '')[:10]), len(active))
+    table = {cid: compare(revs, cid, max(since or '', (c.get('registered') or '')[:10]), len(active),
+                          cand=c, base_cfg=reg['production'].get('config') or {})
              for cid, c in active.items()}
     events = []
     for cid, t in table.items():                                  # 本番の対応待ち（承認待ちではない）

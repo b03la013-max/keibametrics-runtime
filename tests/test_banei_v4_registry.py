@@ -120,3 +120,19 @@ def test_governance_pre_race_post_result_summary():
     s = governance.summary([{'governance': pr}, {'governance': governance.post_result({'challenges': []}, {'ffl': 'NONE', 'cause': 'C0'})}])
     assert s['races_with_challenge'] == 1 and s['races_without_challenge'] == 1
     assert s['challenges']['P1_FAVORITE_OUT_OF_W']['base_rate'] == 0.5
+
+
+def test_strict_forward_counts_only_prerace_and_same_config():
+    import challengers
+    cand = {'config': {'tpatch': {'SINGLE_MODE': 'A'}}, 'registered': '2026-11-29T20:27+09:00'}
+    sha = challengers.config_sha(cand['config'])
+    early = {'post': '2026-11-29T14:00:00+09:00'}
+    late = {'post': '2026-11-29T20:45:00+09:00'}
+    # 指紋が無い古い記録：登録より前に発走したレースは数えない
+    assert not registry.counts_forward(early, {'frozen_at': '2026-11-29T13:30:00+09:00'}, sha, cand['registered'])
+    assert registry.counts_forward(late, {'frozen_at': '2026-11-29T20:10:00+09:00'}, sha, cand['registered'])
+    # 指紋がある記録：同じ設定なら登録時刻に関係なく数える、違う設定は数えない
+    assert registry.counts_forward(early, {'frozen_at': '2026-11-29T13:30:00+09:00', 'config_sha': sha}, sha, cand['registered'])
+    assert not registry.counts_forward(early, {'frozen_at': '2026-11-29T13:30:00+09:00', 'config_sha': 'x'}, sha, cand['registered'])
+    # 発走後に凍結した券は数えない
+    assert not registry.counts_forward(late, {'frozen_at': '2026-11-29T20:50:00+09:00', 'config_sha': sha}, sha, None)
