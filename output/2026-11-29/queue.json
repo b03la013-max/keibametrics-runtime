@@ -1240,7 +1240,7 @@
    "post_initial": "2026-11-29T13:25:00+09:00",
    "post_current": "2026-11-29T13:25:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "editions": [
     {
      "edition": "朝版",
@@ -1755,7 +1755,72 @@
      "USER_ACK_VERIFIED": false
     }
    },
-   "formal_effective": "rev2"
+   "formal_effective": "rev2",
+   "result_attempts": 1,
+   "settlement": {
+    "order": [
+     9,
+     4,
+     1,
+     10,
+     2,
+     7,
+     3,
+     5,
+     8,
+     6,
+     11
+    ],
+    "invest": 700,
+    "refund": 0,
+    "effective_invest": 700,
+    "payout": 0,
+    "win_hit": 0,
+    "top_in3": 0,
+    "top3_capture": 2,
+    "ordered_pair": 0,
+    "exact_triple": 0,
+    "settled_at": "2026-11-29T13:47:11.633000+09:00",
+    "revision": "MIZ_04.r2",
+    "ticket_sha256": "ac5ca9f39d72f10744f469375a220a4ec38b1efb5a379968a1a75bbf72320b2f",
+    "diagnosis": {
+     "winner_rank": 2,
+     "second_rank": 3,
+     "third_rank": 4,
+     "first_failure": "W_WIDTH_OR_ROLE",
+     "scope": "RANK_ONLY_NOT_TICKET_FACE"
+    }
+   },
+   "formal_result_attempts": 1,
+   "formal_settlement": {
+    "invest": 6000,
+    "refund": 0,
+    "effective_invest": 6000,
+    "payout": 2380,
+    "pfs": 39.7,
+    "win_hit": 0,
+    "diagnosis": {
+     "winner_rank": 2,
+     "second_rank": 4,
+     "third_rank": 1,
+     "first_failure": "W_WIDTH_OR_ROLE",
+     "scope": "RANK_ONLY_NOT_TICKET_FACE"
+    },
+    "signed_final_settlement": {
+     "invest": 14400,
+     "refund": 0,
+     "effective_invest": 14400,
+     "payout": 8240,
+     "pfs": 57.2
+    },
+    "result_receipt_sha256": "d022369ed6d5ae542eca754cfc4a436867959d796b7ab179c2210e1748260ea2",
+    "result_receipt_verified": true,
+    "runtime_pfs": 57.222222,
+    "first_material_failure": "CAPITAL_EFFICIENCY",
+    "first_material_failure_runtime_full_mec": "CAPITAL_EFFICIENCY",
+    "learning_state_id": "KM-LOCAL-MIZ-20261129-R04-RKT-LEARNING-NEXT",
+    "learning_production_change_authorized": false
+   }
   },
   "MIZ_05": {
    "venue_id": "MIZ",
@@ -2932,6 +2997,55 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-11-29T13:45:10.233883+09:00",
+    "decision": "KEEP_REVISION_1 (再計算を要する変更なし)",
+    "checked_at": "2026-11-29T13:46:10.264164+09:00",
+    "material": false,
+    "reasons": [],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {},
+    "rank_up": [
+     "5",
+     "8",
+     "9"
+    ],
+    "rank_down": [
+     "7",
+     "3"
+    ],
+    "rev1_source_raw_sha256": "5812e58134e05b62b7e410cfa75adbf3f49466d65a1248bda3dc526ad2887f62",
+    "new_source_raw_sha256": "19e83546fd4e07f6d6c552056f05bbdcc46036ac31fed23c2c3ffca36dec6e23",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      8.6,
+      8.7
+     ],
+     "precipitation_24h_mm": [
+      53.5,
+      53.0
+     ],
+     "wind_direction_code": [
+      15,
+      14
+     ],
+     "humidity_pct": [
+      48,
+      47
+     ]
+    },
+    "finished_at": "2026-11-29T13:46:10.709692+09:00"
    }
   },
   "KNZ_03": {
@@ -2943,7 +3057,7 @@
    "post_initial": "2026-11-29T14:30:00+09:00",
    "post_current": "2026-11-29T14:30:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -2982,11 +3096,47 @@
       "captured_at": "2026-11-28T11:18:35.828Z",
       "sha256": "e2ac13968d56b1e3cad2add0b42c150bcd45c34af665bc4731a494a133ce71c9"
      }
+    },
+    {
+     "edition": "直前版",
+     "rev": "KNZ_03.r2",
+     "source_sha256": "8bdbca81643a20afd74ce7299d253aa0c9669d0f3e9320a4e78238d81b1c5f04",
+     "ticket_sha256": "1f6cd8ede7d2b8e07904ec5179e8006c4eb1ed9cb009e2606a92340f8dfed8c1",
+     "source_fetched_at": "2026-11-29T13:45:09.312254+09:00",
+     "saved_at": "2026-11-29T13:45:10.223960+09:00",
+     "frozen_at": "2026-11-29T13:45:10.223960+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-11-29T13:45:10.223960+09:00",
+      "FROZEN": "2026-11-29T13:45:10.223960+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 2,
+     "quad": 1,
+     "aki_form": "1-3-6",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-11-29T13:45:09.643134+09:00",
+      "sha256": "9998f79bd950def0fd879de8507b46b08b93a4cc3a0113ce58b8c6b55bd1ba01",
+      "coverage": 9,
+      "active": 9
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-11-29T00:23:08.862Z",
+      "sha256": "4baefb6be901eb63a7e7a79b398b3be4c84b2e08ffb4169f295a16c70688d491"
+     }
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-11-28T21:12:57.046000+09:00",
+   "source_fetched_at": "2026-11-29T13:45:09.312254+09:00",
    "active_runners": 9,
    "scratched": [],
    "push_verified_at": "2026-11-28T21:16:02+09:00"
@@ -4651,8 +4801,8 @@
   "plan_complete_at": "2026-11-28T21:05:46.415758+09:00",
   "first_tick_at": "2026-11-28T21:00:47.464818+09:00",
   "first_prediction_at": "2026-11-28T21:05:47.293749+09:00",
-  "requests": 67,
-  "wait_seconds": 2989.8460505008698,
+  "requests": 70,
+  "wait_seconds": 3109.906690597534,
   "all_first_editions_at": "2026-11-28T21:53:01.335989+09:00",
   "rediscovered_at": "2026-11-29T06:00:09.625435+09:00"
  }
