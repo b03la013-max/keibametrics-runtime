@@ -53,6 +53,11 @@ Candidates
 - DRIVE05 (Drive 精読 J1 2026-11-30, 現級善戦止まり): NO_HEAD_CLASS_STUCK drops Production EXACTA/TRIFECTA
   tickets headed by a runner with >= 2 seconds/thirds and no win in today's class (recent runs on the card);
   TRIO kept, no MEC rebuild. Same-count control drops the same number of EXACTA/TRIFECTA tickets headed by others.
+- DRIVE06 (Drive 精読 J1 2026-11-30, 中京条項 v2.2 同条件2走目・前走の代表性): W_SECOND_SAME_COND adds as W head
+  the best-Static runner whose last run was a condition change (surface or >= 400m vs the run before), whose
+  today matches that last run (same surface, <= 200m) and who showed aptitude there (top-3 or <= 0.5s);
+  P2_CONDITION_RETURN adds to P2 runners whose last run was off-condition (other surface or >= 400m) and
+  beaten (6th+ or >= 1.0s) but who have a top-3 under today's condition. Same-count Static controls.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -739,6 +744,98 @@ def no_head_class_stuck_same_count_control(f):
 CANDIDATES.update({
     'NO_HEAD_CLASS_STUCK': no_head_class_stuck,
     'NO_HEAD_CLASS_STUCK_SAME_COUNT_CONTROL': no_head_class_stuck_same_count_control,
+})
+
+
+# DRIVE06 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE06.json).
+# Source: 中京競馬攻略条項 v2.2「同条件2走目の変化馬」(gap n134) and「前走の代表性 Condition-return」(gap n136),
+# both 全場共通. Recorded challengers, NON-PRODUCTION. Race-card facts only (signed snapshot before the cutoff).
+SAME_DIST_M, BIG_DIST_M = 200, 400
+
+
+def _same_cond(ctx, run):
+    return bool(ctx.get('surface') and run.get('surface') == ctx['surface'] and ctx.get('distance_m')
+                and run.get('distance_m') and abs(ctx['distance_m'] - run['distance_m']) <= SAME_DIST_M)
+
+
+def _apt(run):
+    fin, mg = run.get('finish'), run.get('margin')
+    return (fin is not None and fin <= 3) or (mg is not None and fin != 1 and mg <= 0.5)
+
+
+def second_same_cond(ctx, r):
+    """Last run was a changed condition vs the run before; today repeats it; aptitude shown there."""
+    runs = r.get('recent_runs') or []
+    if len(runs) < 2:
+        return False
+    last, prev = runs[0], runs[1]
+    if not (last.get('surface') and prev.get('surface') and last.get('distance_m') and prev.get('distance_m')):
+        return False
+    changed = last['surface'] != prev['surface'] or abs(last['distance_m'] - prev['distance_m']) >= BIG_DIST_M
+    return changed and _same_cond(ctx, last) and _apt(last)
+
+
+def condition_return(ctx, r):
+    """Last run off today's condition and beaten, but a top-3 under today's condition earlier."""
+    runs = r.get('recent_runs') or []
+    if len(runs) < 2 or not ctx.get('surface') or not ctx.get('distance_m'):
+        return False
+    last = runs[0]
+    if not last.get('surface') or not last.get('distance_m'):
+        return False
+    off = last['surface'] != ctx['surface'] or abs(last['distance_m'] - ctx['distance_m']) >= BIG_DIST_M
+    fin, mg = last.get('finish'), last.get('margin')
+    beaten = (fin is not None and fin >= 6) or (mg is not None and mg >= 1.0)
+    return off and beaten and any(_same_cond(ctx, x) and (x.get('finish') or 99) <= 3 for x in runs[1:])
+
+
+def _static_order(f):
+    return [str(x) for x in f['static_prediction']['ranking']]
+
+
+def _rule_picks(f, rule, col, n):
+    rc_ = race_card(f)
+    if rc_ is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, col))
+    order = _static_order(f)
+    hits = [k for k, r in runners.items() if k not in taken and rule(ctx, r)]
+    return sorted(hits, key=lambda k: order.index(k) if k in order else 99)[:n]
+
+
+def w_second_same_cond(f):
+    picks = _rule_picks(f, second_same_cond, 'W', 1)
+    return bool(picks) and _add_heads(f, picks, 'W_SECOND_SAME_COND')
+
+
+def w_second_same_cond_static_control(f):
+    picks = _rule_picks(f, second_same_cond, 'W', 1)
+    if not picks:
+        return False
+    W = _live(f, 'W')
+    return _add_heads(f, [r for r in _static_order(f) if r not in W][:len(picks)], 'W_SECOND_SAME_COND_STATIC_CONTROL')
+
+
+def p2_condition_return(f):
+    picks = _rule_picks(f, condition_return, 'P2', 2)
+    return bool(picks) and _add_seconds(f, picks, 'P2_CONDITION_RETURN')
+
+
+def p2_condition_return_static_control(f):
+    picks = _rule_picks(f, condition_return, 'P2', 2)
+    if not picks:
+        return False
+    taken = set(_live(f, 'P2'))
+    return _add_seconds(f, [r for r in _static_order(f) if r not in taken][:len(picks)],
+                        'P2_CONDITION_RETURN_STATIC_CONTROL')
+
+
+CANDIDATES.update({
+    'W_SECOND_SAME_COND': w_second_same_cond,
+    'W_SECOND_SAME_COND_STATIC_CONTROL': w_second_same_cond_static_control,
+    'P2_CONDITION_RETURN': p2_condition_return,
+    'P2_CONDITION_RETURN_STATIC_CONTROL': p2_condition_return_static_control,
 })
 
 
