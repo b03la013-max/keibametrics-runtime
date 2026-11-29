@@ -463,4 +463,4 @@
 | 2026-11-28 | SAG_12 | `f9ac9b5a064e66b2` | 済 | 6000 | 560 | True | PREDICTION_ROLE_W |
 | 2026-11-28 | KOC_12 | `54b9a30ceff22017` | 済 | 6000 | 0 | True | PREDICTION_ROLE_P2 |
 | 2026-11-29 | MIZ_01 | `701f4febf78fd42b` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
-| 2026-11-29 | MIZ_02 | `f24d97bf10b89a96` | 待 | – | – | – | – |
+| 2026-11-29 | MIZ_02 | `9414eece599be0ba` | 待 | – | – | – | – |
