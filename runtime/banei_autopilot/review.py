@@ -243,6 +243,8 @@ def race_condition(header, moisture_band, field):
     name = h.get('race_name') or ''
     ms, a = CLASS_RE.findall(name), AGE_RE.search(name)
     cls = ms[-1] if ms else 'OTHER'                  # 格付けはレース名の最後に付く（「…記念 2歳 D-6」「…特別 A2混合」）
+    if any(m in ('BG1', 'BG2', 'BG3', '重賞') for m in ms):
+        cls = 'GRADED'                                # 「ばんえいオークス(BG1) 3歳 牝馬オープン定量」は重賞（11/29 反省会：オープンと数えていた）
     if cls in ('BG1', 'BG2', 'BG3', '重賞'):
         cls = 'GRADED'
     elif cls in ('OP',):
