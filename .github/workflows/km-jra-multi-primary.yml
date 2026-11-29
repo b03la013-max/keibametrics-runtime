@@ -36,7 +36,7 @@ jobs:
       - name: Tests
         run: |
           python -m pip install --disable-pip-version-check -q -r runtime/jra_source_runtime/requirements.txt pytest
-          python -m pytest -q tests/test_jra_multi_primary_shadow.py
+          python -m pytest -q tests/test_jra_multi_primary_shadow.py tests/test_git_persist_keep_upstream.py
       - name: Settle and summarise
         env:
           BACKFILL: ${{ inputs.backfill || '0' }}
@@ -53,9 +53,6 @@ jobs:
           if [ -d runtime/jra_multi_primary ]; then git add runtime/jra_multi_primary; fi
           if git diff --cached --quiet; then echo "NO_CHANGE"; exit 0; fi
           git commit -m "research: JRA 複系主戦 same-budget shadow settlement [skip ci]"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 3))
-          done
-          exit 1
+          # 2026-11-29: the race-day loop freezes the same write-once files concurrently; an add/add
+          # conflict used to drop the whole commit (10 failures, KYO R10 role freeze missing). Upstream wins.
+          bash runtime/ops/git_persist_keep_upstream.sh runtime/jra_multi_primary/
