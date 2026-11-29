@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-11-29（15:32時点）
+# 地方版 配送台帳 2026-11-29（15:35時点）
 
 - 管理Race 44／発走済み 14
 - PAPER：凍結 44・Push検証 44・送信 18（発走前 18）・読み戻し一致 18・本人確認 0
@@ -44,7 +44,7 @@
 | MIZ_10 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_11 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_12 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_01 | 15:15 | PRESTART_PUSH_VERIFIED | 14:32 | ○ | SIGNED_FINAL | 15:10 | ○ |  |
+| SAG_01 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:32 | ○ | SIGNED_FINAL | 15:10 | ○ |  |
 | SAG_02 | 15:50 | PRESTART_PUSH_VERIFIED | 15:10 | ○ | SIGNED_FINAL | 15:12 | ○ |  |
 | SAG_03 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_04 | 17:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
