@@ -1,12 +1,12 @@
-# 地方版 配送台帳 2026-11-29（20:13時点）
+# 地方版 配送台帳 2026-11-29（20:31時点）
 
-- 管理Race 44／発走済み 41
+- 管理Race 44／発走済み 42
 - PAPER：凍結 44・Push検証 44・送信 44（発走前 44）・読み戻し一致 44・本人確認 0
 - 正式：試行 44・Signed FINAL 44（NO-BET 0）・発走前送信 44・読み戻し一致 44・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 42／重要変更 34／Revision 2署名 34
+- 10分前チェック：確認 43／重要変更 35／Revision 2署名 35
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -53,7 +53,7 @@
 | SAG_07 | 18:40 | POSTRESULT_DIAGNOSTIC | 17:57 | ○ | SIGNED_FINAL | 18:30 | ○ |  |
 | SAG_08 | 19:10 | POSTRESULT_DIAGNOSTIC | 18:27 | ○ | SIGNED_FINAL | 19:00 | ○ |  |
 | SAG_09 | 19:40 | POSTRESULT_DIAGNOSTIC | 18:55 | ○ | SIGNED_FINAL | 19:31 | ○ |  |
-| SAG_10 | 20:10 | PRESTART_PUSH_VERIFIED | 19:28 | ○ | SIGNED_FINAL | 19:29 | ○ |  |
-| SAG_11 | 20:40 | PRESTART_PUSH_VERIFIED | 19:55 | ○ | SIGNED_FINAL | 19:57 | ○ |  |
+| SAG_10 | 20:10 | POSTRESULT_DIAGNOSTIC | 19:28 | ○ | SIGNED_FINAL | 19:29 | ○ |  |
+| SAG_11 | 20:40 | PRESTART_PUSH_VERIFIED | 19:55 | ○ | SIGNED_FINAL | 20:31 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
