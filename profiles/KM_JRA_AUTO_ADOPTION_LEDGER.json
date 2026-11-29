@@ -1,0 +1,129 @@
+{
+ "profile": "KM-JRA-AUTO-ADOPTION-LEDGER-v1",
+ "authority": "Owner 上濵さん 2026-11-28 23:28「改善は承認無しで進めて欲しい」→ 23:3x「本番への採用も自動」: 事前登録の採用条件を満たし悪化区分の無い案は新しい版名で本番に入れ、悪化したら自動で戻す",
+ "rules": {
+  "adopt": "pre-registered promotion rule met on forward races AND worse_strata empty; new version name; earlier predictions/results never rewritten; index names and index internals unchanged",
+  "rollback": ">= 30 forward races after adoption AND (paired primary 95% CI entirely worse than the previous version recomputed on the same races OR max-payout-excluded PFS >= 10 points below the previous version); a rolled-back shape is never re-adopted as is",
+  "monitor": "runtime/analysis/jra_auto_adoption_monitor.py evaluate → runtime/jra_auto_adoption/monitor.json"
+ },
+ "entries": [
+  {
+   "adoption_id": "ADOPT-20261129-ZAIW-01",
+   "status": "ACTIVE",
+   "adopted_at": "2026-11-29",
+   "adopted_by": "daily review session (scheduled, Owner standing authority 2026-11-28 23:3x)",
+   "effective_from_race_date": "20261130",
+   "target": "ZAI_WIN (ZAI_PLACE unchanged)",
+   "new_version": "v1.2",
+   "previous_version": "v1.1",
+   "formula": "runtime/jra_index_provenance_builder.py ZAI_WIN_WEIGHTS['v1.2'] / ZAI_V12_EFFECTIVE_DATE",
+   "formula_sha256": "e025ac268f08145abcdfef9e6e1c37e24ac88ad6c1fa6110f965b6af9c3d724a",
+   "previous_formula_sha256": "8a9c3a03edd799adfccb37e924aa6460d96272542c6f5be4abb960c740c4a95d",
+   "source_candidate": "CAND-ZAIW-833492fdec",
+   "source_stage": "S3_COMPOSITE",
+   "change": {
+    "type": "DISCRIMINATION_REWEIGHT",
+    "shrink": 0.5
+   },
+   "new_weights": {
+    "HPI": 0.132764,
+    "SSI": 0.118178,
+    "CFI": 0.081296,
+    "RFI": 0.051185,
+    "JTI": 0.07461,
+    "CSI": 0.061508,
+    "TRI": 0.052803,
+    "BWI": 0.028229,
+    "GCI": 0.061401,
+    "PRI": 0.081462,
+    "KGI": 0.06969,
+    "BVI": 0.087204,
+    "VMI": 0.099672
+   },
+   "previous_weights": {
+    "HPI": 0.16,
+    "SSI": 0.136,
+    "CFI": 0.08,
+    "RFI": 0.064,
+    "JTI": 0.04,
+    "CSI": 0.04,
+    "TRI": 0.04,
+    "BWI": 0.04,
+    "GCI": 0.064,
+    "PRI": 0.096,
+    "KGI": 0.04,
+    "BVI": 0.15,
+    "VMI": 0.05
+   },
+   "evidence_at_adoption": {
+    "promotion_packet": "runtime/jra_index_research/promotion_packets/CAND-ZAIW-833492fdec.json",
+    "races": 106,
+    "paired_top3_mean_rank_diff": -0.2044,
+    "ci95": [
+     -0.305,
+     -0.1101
+    ],
+    "winner_in_top3_change_pts": 2.83,
+    "strata": {
+     "surface": {
+      "ダ": {
+       "races": 44,
+       "mean": -0.1667
+      },
+      "芝": {
+       "races": 62,
+       "mean": -0.2312
+      }
+     },
+     "venue_surface": {
+      "FKSxダ": {
+       "races": 9,
+       "mean": -0.0741
+      },
+      "FKSx芝": {
+       "races": 13,
+       "mean": -0.1795
+      },
+      "KYOx芝": {
+       "races": 25,
+       "mean": -0.16
+      },
+      "KYOxダ": {
+       "races": 16,
+       "mean": -0.375
+      },
+      "TKYx芝": {
+       "races": 24,
+       "mean": -0.3333
+      },
+      "TKYxダ": {
+       "races": 19,
+       "mean": -0.0351
+      }
+     }
+    },
+    "worse_strata": [],
+    "rule": {
+     "interim": 30,
+     "decision": 100,
+     "confirm": 300,
+     "winner_in_top3_max_drop_pts": 2.0,
+     "stratum_min_races": 30,
+     "stratum_max_worse_rank": 0.3,
+     "primary": "paired top3_mean_rank (Challenger - Champion), lower is better",
+     "note": "Challengers have no frozen tickets: max-payout-excluded PFS is reported for Production only"
+    },
+    "confirmation_300R": false,
+    "reference_only_20261129": "21R recomputed after results with the frozen candidate weights: diff -0.238, winner in top3 12 vs 11 (reference, not used for the decision)"
+   },
+   "not_adopted": {
+    "CAND-ZAIW-c6f0732ede": "same family (surface-split reweight, diff -0.195); only one ZAI_WIN version can be active; the stronger and simpler 833492fdec was taken"
+   },
+   "notes": [
+    "Owner 2026-11-28 夜 の『S3 2案は保留』は、同日 23:3x の『本番への採用も自動』の常設方針で置き換え（事後報告）",
+    "Challengers have no frozen tickets; ROI effect unknown at adoption. The 10-point PFS rollback rule is reported NOT_COMPUTABLE until a ticketed shadow exists",
+    "Rollback: set ZAI_V12_EFFECTIVE_DATE = None in a PR; races already predicted with v1.2 keep their records"
+   ]
+  }
+ ]
+}

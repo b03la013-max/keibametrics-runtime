@@ -41,9 +41,26 @@ for _table in (ZAI_WIN_WEIGHTS, ZAI_PLACE_WEIGHTS):
     _table["v1.1"].update({"BVI": 0.15, "VMI": 0.05})
 
 
+# Automatic adoption (Owner 2026-11-28 23:3x「本番への採用も自動」, ledger
+# profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json ADOPT-20261129-ZAIW-01): ZAI_WIN v1.2 =
+# CAND-ZAIW-833492fdec (S3 discrimination reweight, shrink 0.5), PROMOTION_ELIGIBLE on
+# 106 forward races (paired top3 mean rank -0.204, 95% [-0.305, -0.110], no worse
+# strata). Effective for races on/after 2026-11-30 (the next JRA meeting); every
+# earlier FINAL keeps replaying with v1.1 / v1.0. ZAI_PLACE is unchanged (= v1.1).
+# Rollback = set ZAI_V12_EFFECTIVE_DATE to None (v1.1 resumes for new races only).
+ZAI_V12_EFFECTIVE_DATE = "20261130"
+ZAI_WIN_WEIGHTS["v1.2"] = {k: {
+    "HPI": 0.132764, "SSI": 0.118178, "CFI": 0.081296, "RFI": 0.051185, "JTI": 0.07461,
+    "CSI": 0.061508, "TRI": 0.052803, "BWI": 0.028229, "GCI": 0.061401, "PRI": 0.081462,
+    "KGI": 0.06969, "BVI": 0.087204, "VMI": 0.099672}[k] for k in ZAI_WIN_WEIGHTS["v1.1"]}
+ZAI_PLACE_WEIGHTS["v1.2"] = dict(ZAI_PLACE_WEIGHTS["v1.1"])
+
+
 def zai_formula_version(race_id) -> str:
     import re as _re
     m = _re.search(r"-(\d{8})-R\d{2}", str(race_id or ""))
+    if m and ZAI_V12_EFFECTIVE_DATE and m.group(1) >= ZAI_V12_EFFECTIVE_DATE:
+        return "v1.2"
     return "v1.1" if m and m.group(1) >= ZAI_V11_EFFECTIVE_DATE else "v1.0"
 
 
@@ -224,7 +241,9 @@ def materialize_index_provenance(req: dict) -> dict:
 
         formula_refs = sorted(set(all_refs))
         canonical["TPI"] = _derived(tpi, "JRA-TPI-FINAL-v1.0", formula_refs, f"TPI replay; weak={weak:.6f}; dcr_factor={dcr_factor:.6f}")
-        suffix = "" if zai_version == "v1.0" else f" ({zai_version}: Owner 2026-11-14 BVI .15 VMI .05)"
+        suffix = "" if zai_version == "v1.0" else (
+            " (v1.2: ZAI_WIN auto-adopted CAND-ZAIW-833492fdec 2026-11-29; ZAI_PLACE = v1.1)"
+            if zai_version == "v1.2" else f" ({zai_version}: Owner 2026-11-14 BVI .15 VMI .05)")
         canonical["ZAI_WIN"] = _derived(zai_win, f"JRA-ZAI-WIN-{zai_version}", formula_refs,
                                         "ZAI-WIN fixed formula replay" + suffix)
         canonical["ZAI_PLACE"] = _derived(zai_place, f"JRA-ZAI-PLACE-{zai_version}", formula_refs,
