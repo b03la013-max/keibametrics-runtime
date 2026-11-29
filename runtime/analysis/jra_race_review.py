@@ -507,6 +507,8 @@ def md(rec, hist):
           f"- 帯の弱点の累計：{hist['same_band_weakness_counts']}",
           f"- 今回の弱点のうち帯で繰り返しているもの：{hist['repeating_in_band'] or 'なし'}",
           f"- 弱点ラベル：{rec['weakness_types']}", '',
+          *((['## ChatGPT のレース別反省への応答', f"- P0={rec['chatgpt_response'].get('P0')}・P1={rec['chatgpt_response'].get('P1')}・P2={rec['chatgpt_response'].get('P2')}：{rec['chatgpt_response'].get('note')}", ''])
+            if rec.get('chatgpt_response') else []),
           '注：指数の「原因候補」は結果を見た後の診断（後知恵・要検証）。1レースで結論を出さない。']
     return '\n'.join(L) + '\n'
 
@@ -525,7 +527,8 @@ def decision_classes(date):
 VENUE_HYPOTHESES = {('KYO', 'P2_MISS_WITH_W_HIT'): 'VENUE_KYO_W1_EXACTA_FIELD（profiles/KM_JRA_FORWARD_OOS_PREREG_20270104_VENUE_KYO_W1_EXACTA_FIELD.json）'}
 
 
-def run_day(date, private_dir=None, write=True):
+def run_day(date, private_dir=None, write=True, responses=None):
+    resp = jload(responses, {}) if responses else {}
     st = status_rows(date)
     dc = decision_classes(date)
     meta, hist, going, mp = plan_meta(date), history_races(date), official_going(date), mp_rows()
@@ -540,6 +543,8 @@ def run_day(date, private_dir=None, write=True):
             rec['p0'].append('PAPER（方針による保留：新馬の役割方針が未検証）で券面なし。参考券面は jra_nobet_shadow')
         hy = [v for (vid, t), v in VENUE_HYPOTHESES.items() if vid == rec['venue_id'] and t in rec['weakness_types']]
         rec['hypothesis'] = hy[0] if hy else None
+        if resp.get(rid):
+            rec['chatgpt_response'] = resp[rid]   # ACCEPT/REBUT/PARTIAL per layer + note (no paid text)
         rec['history'] = history_for(ledger, rec)
         recs.append(rec)
     ledger = upsert(ledger, [ledger_row(r) for r in recs])
@@ -584,12 +589,12 @@ def backfill(since, until):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
-    a = sub.add_parser('day'); a.add_argument('date'); a.add_argument('--private-dir')
+    a = sub.add_parser('day'); a.add_argument('date'); a.add_argument('--private-dir'); a.add_argument('--responses')
     b = sub.add_parser('backfill'); b.add_argument('--since', default='2026-10-01'); b.add_argument('--until', default='9999-12-31')
     c = sub.add_parser('venue-summary'); c.add_argument('--date')
     x = ap.parse_args(argv)
     if x.cmd == 'day':
-        recs, _ = run_day(x.date, x.private_dir)
+        recs, _ = run_day(x.date, x.private_dir, responses=x.responses)
         print(json.dumps({'date': x.date, 'races': len(recs), 'predicted': sum(r['state_class'] == 'PREDICTED' for r in recs)},
                          ensure_ascii=False))
     elif x.cmd == 'backfill':
