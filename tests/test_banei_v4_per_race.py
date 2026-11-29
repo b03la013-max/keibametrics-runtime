@@ -1,0 +1,35 @@
+import json, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'runtime' / 'banei_autopilot'))
+import review as R
+
+
+def test_race_condition_classes():
+    c = R.race_condition({'race_name': '五稜郭特別 A2混合', 'post': '19:25'}, 'WET', 10)
+    assert c['class'] == 'A' and c['slot'] == 'LATE' and c['field_band'] == '10'
+    assert R.race_condition({'race_name': 'ばんえい菊花賞 BG1 3歳', 'post': '14:05'}, 'DRY', 7)['class'] == 'GRADED'
+    assert R.race_condition({'race_name': '2歳-3', 'post': '14:05'}, 'DRY', 8)['age'] == '2歳'
+
+
+def test_every_race_gets_a_primary_issue():
+    assert R.primary_issue([{'id': 'P1:ROLE_W_MISS', 'level': 'P1'}, {'id': 'P0:NOT_FORMAL', 'level': 'P0'}], 0) == 'P0:NOT_FORMAL'
+    assert R.primary_issue([{'id': 'P2:COMPONENT_PFS', 'level': 'P2'}], 250) == 'OK'
+    assert R.primary_issue([{'id': 'P2:COMPONENT_PFS', 'level': 'P2'}], 0) == 'P2:TICKET_SELECTION'
+    assert R.primary_issue([{'id': 'P2:HIT_BUT_LOSS', 'level': 'P2'}], 40) == 'P2:HIT_BUT_LOSS'
+
+
+def _rv(cls, w_in, pfs, stake=3000, ret=0):
+    f = {k: {'no': i, 'mark': '', 'pop': 1, 'win_rank': 1, 'place_rank': 1, 'hole_rank': 1, 'in_role': w_in}
+         for i, k in enumerate(('1', '2', '3'), 1)}
+    return {'key': '01', 'order': [1, 2, 3], 'honmei': 1, 'honmei_finish': 1, 'field': 9, 'stake': stake, 'return': ret,
+            'pfs': pfs, 'trio_hit': ret > 0, 'exact_hit': False, 'ffl': 'NONE', 'finishers': f, 'proposals': [],
+            'condition': {'race_name': 'x', 'class': cls, 'age': None, 'moisture_band': 'WET', 'field_band': '8-9', 'slot': 'MID'},
+            'primary': 'OK', 'shadow': {'BASE': {'return': ret}, 'X': {'return': ret + 500}}}
+
+
+def test_condition_ledger_and_card():
+    led = R.condition_ledger([_rv('A', True, 200, 3000, 6000), _rv('A', False, 0), _rv('B', True, 0)])
+    assert led['class']['A']['races'] == 2 and led['class']['A']['winner_in_W'] == 1 and led['class']['A']['pfs'] == 100.0
+    assert led['class×moisture']['B×WET']['races'] == 1
+    md = R.race_card_md(_rv('A', True, 200, 3000, 6000))
+    assert 'P0: なし' in md and 'X（+500円）' in md

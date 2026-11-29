@@ -7,6 +7,7 @@
 原因コード C0 入力 / C1 指数 / C2 役割 / C3 接続 / C4 資金・幅 / C5 実券 / C6 較正。
 """
 import json
+import re
 from pathlib import Path
 
 DECISION_STAGES = (30, 100)
@@ -228,6 +229,113 @@ def market_drift_summary(revs):
     return out
 
 
+
+# 個別レースの反省（Owner 2026-11-29 18:54「各レース1つずつやって個別競馬場の個別レースの精度を上げる。全レース1つずつ、永続的に」）
+CLASS_RE = re.compile(r'(BG[123]|重賞|オープン|OP|[ABC][1-4]|新馬|未勝利|受賞)')
+AGE_RE = re.compile(r'([2-4]歳)')
+PRIMARY_ORDER = ('P0', 'P1', 'P2')
+P2_PRIMARY = ('P2:HIT_BUT_LOSS', 'P2:LOW_PAYOUT_STRUCTURE', 'P2:CROSS_PAIR_THIRD', 'P2:OUTSIDE_ROLE_RANK')
+
+
+def race_condition(header, moisture_band, field):
+    """レースの条件（クラス・世代・水分帯・頭数帯・時間帯）。同じ条件の過去の成績を積み上げるための鍵。"""
+    h = header or {}
+    name = h.get('race_name') or ''
+    m, a = CLASS_RE.search(name), AGE_RE.search(name)
+    cls = m.group(1) if m else 'OTHER'
+    if cls in ('BG1', 'BG2', 'BG3', '重賞'):
+        cls = 'GRADED'
+    elif cls in ('OP',):
+        cls = 'オープン'
+    elif len(cls) == 2 and cls[0] in 'ABC':
+        cls = cls[0]                                  # A1/A2 → A（帯広は A・B・C の格付け、数字は細分）
+    post = str(h.get('post') or '')
+    hour = int(post[:2]) if post[:2].isdigit() else None
+    return {'race_name': name, 'class': cls, 'age': a.group(1) if a else None,
+            'moisture_band': moisture_band, 'field_band': ('<=7' if field <= 7 else '8-9' if field <= 9 else '10'),
+            'slot': None if hour is None else ('EARLY' if hour < 16 else 'MID' if hour < 19 else 'LATE')}
+
+
+def primary_issue(P, pfs):
+    """そのレースで一番重い問題を1つ選ぶ（全レースに必ず1つ付ける。問題が無ければ OK）。"""
+    for lv in PRIMARY_ORDER[:2]:
+        for p in P:
+            if p['level'] == lv:
+                return p['id']
+    for pid in P2_PRIMARY:
+        if any(p['id'] == pid for p in P):
+            return pid
+    return 'OK' if (pfs or 0) >= 100 else 'P2:TICKET_SELECTION'
+
+
+def race_card_md(rv):
+    """1レースずつの反省カード（機械の部分）。夜間の反省会がこの下に考察と改善の行動を書く（R*.analysis.md）。"""
+    f, c = rv['finishers'], rv.get('condition') or {}
+    L = [f"# R{int(rv['key'])} {c.get('race_name', '')}", '',
+         f"- 条件: クラス {c.get('class')}・世代 {c.get('age') or '-'}・水分帯 {c.get('moisture_band')}・頭数 {rv['field']}・時間帯 {c.get('slot')}",
+         f"- 着順 {'-'.join(map(str, rv['order']))}／◎ {rv['honmei']}（{rv.get('honmei_pop')}番人気・{rv.get('honmei_finish') or '着外'}）",
+         f"- 投資 {rv['stake']}円・払戻 {rv['return']}円・PFS {rv['pfs']}%／三連複 {'的中' if rv['trio_hit'] else '不的中'}・三連単 {'的中' if rv['exact_hit'] else '不的中'}",
+         f"- 最初の断線 {rv['ffl']}・原因 {rv.get('cause') or '-'}・一番の問題 {rv.get('primary')}",
+         '', '| 着 | 馬番 | 印 | 人気 | 勝順位 | 連順位 | 穴順位 | 役割内 | 三連複の券 | 三連単の券 |', '|---|---|---|---|---|---|---|---|---|---|']
+    for k in ('1', '2', '3'):
+        x = f[k]
+        L.append(f"| {k} | {x['no']} | {x['mark'] or ''} | {x['pop']} | {x['win_rank']} | {x['place_rank']} | {x['hole_rank']} | "
+                 f"{'○' if x['in_role'] else '×'} | {'○' if x.get('in_trio_tickets') else '×'} | {'○' if x.get('in_exact_tickets') else '×'} |")
+    L += ['', '## P0・P1・P2']
+    for lv in PRIMARY_ORDER:
+        ids = [p['id'] + '：' + p['what'] for p in rv['proposals'] if p['level'] == lv]
+        L.append(f"- {lv}: " + ('／'.join(ids) if ids else 'なし'))
+    sh = rv.get('shadow') or {}
+    base = (sh.get('BASE') or {}).get('return') or 0
+    better = sorted(((v.get('return') or 0) - base, k) for k, v in sh.items()
+                    if k != 'BASE' and isinstance(v, dict) and (v.get('return') or 0) > base)
+    worse = sum(1 for k, v in sh.items() if k != 'BASE' and isinstance(v, dict) and (v.get('return') or 0) < base)
+    L.append('- 影の候補（本番より払戻が多かったもの）: ' + ('、'.join(f"{k}（+{d:,}円）" for d, k in reversed(better[-8:])) or 'なし')
+             + f"／本番より少なかった候補 {worse}本")
+    return '\n'.join(L) + '\n'
+
+
+def _cell():
+    return {'races': 0, 'winner_in_W': 0, 'second_in_P2': 0, 'third_in_P3': 0, 'trio_hit': 0, 'exact_hit': 0,
+            'honmei_win': 0, 'stake': 0, 'return': 0}
+
+
+def condition_ledger(revs):
+    """個別の条件ごとの累計（クラス・世代・水分帯・頭数帯・時間帯、とクラス×水分帯）。"""
+    out = {}
+    for x in revs:
+        c = x.get('condition')
+        if not c:
+            continue
+        keys = [('class', c['class']), ('age', c.get('age') or '-'), ('moisture_band', c.get('moisture_band')),
+                ('field_band', c.get('field_band')), ('slot', c.get('slot')), ('class×moisture', f"{c['class']}×{c.get('moisture_band')}")]
+        f = x['finishers']
+        for dim, v in keys:
+            d = out.setdefault(dim, {}).setdefault(str(v), _cell())
+            d['races'] += 1
+            d['winner_in_W'] += bool(f['1']['in_role'])
+            d['second_in_P2'] += bool(f['2']['in_role'])
+            d['third_in_P3'] += bool(f['3']['in_role'])
+            d['trio_hit'] += bool(x['trio_hit'])
+            d['exact_hit'] += bool(x['exact_hit'])
+            d['honmei_win'] += x.get('honmei_finish') == 1
+            d['stake'] += x['stake'] or 0
+            d['return'] += x['return'] or 0
+    for dim in out.values():
+        for d in dim.values():
+            d['pfs'] = round(100 * d['return'] / d['stake'], 1) if d['stake'] else None
+    return out
+
+
+def condition_ledger_md(led):
+    nm = {'class': 'クラス', 'age': '世代', 'moisture_band': '水分帯', 'field_band': '頭数', 'slot': '時間帯', 'class×moisture': 'クラス×水分帯'}
+    L = ['## 個別条件の成績（R・勝ち馬∈W・2着∈P2・3着∈P3・三連複的中・三連単的中・◎1着・PFS）']
+    for dim, cells in led.items():
+        L.append(f"- {nm.get(dim, dim)}: " + '／'.join(
+            f"{k} {d['races']}R・{d['winner_in_W']}・{d['second_in_P2']}・{d['third_in_P3']}・{d['trio_hit']}・{d['exact_hit']}・{d['honmei_win']}・{d['pfs']}%"
+            for k, d in sorted(cells.items(), key=lambda kv: -kv[1]['races'])))
+    return '\n'.join(L) + '\n'
+
 def race_review(out, key, r):
     """レースの反省（Blue）に、KAG-BAN の結果後の Red（発走前の指摘が当たっていたか）を足す。"""
     rv = _race_review_core(out, key, r)
@@ -352,6 +460,10 @@ def _race_review_core(out, key, r):
     if xdi_miss:
         P.append({'id': 'P1:XDI_FINISHER', 'level': 'P1', 'what': '水分ボンバー上位3頭なのに内部下位半分だった馬が3着内',
                   'evidence': xdi_miss})
+    if all(f['in_role'] for f in fin.values()) and (funnel.get('compressed_out_trio') or funnel.get('compressed_out_exact')) \
+            and not (trio_ret or ex_ret):
+        P.append({'id': 'P1:COMPRESSION_LOSS', 'level': 'P1', 'what': '1〜3着は役割に入っていたのに、30点への圧縮で券面から外れた',
+                  'evidence': {k: funnel.get(k) for k in ('compressed_out_trio', 'compressed_out_exact')}})
     chain = failure_chain(ev['rows'], ev.get('marks'), tk, res['order'])
     orders = result_orders(res)
     dead_heat = None
@@ -381,7 +493,9 @@ def _race_review_core(out, key, r):
             'info_coverage': info_coverage(ev['rows']), 'role_counts': role_counts(ev['rows']),
             'flat_components': flat_components_full(out, key, eff, ev['rows']),
             'market_drift': market_drift((r.get('check10') or {}).get('changes'), res['order'], ev.get('honmei')),
-            'components': {'trio': [trio_st, trio_ret], 'exact': [ex_st, ex_ret]}, 'proposals': P}
+            'components': {'trio': [trio_st, trio_ret], 'exact': [ex_st, ex_ret]}, 'proposals': P,
+            'condition': race_condition(rec.get('header'), ev.get('moisture_band'), len(ev['rows'])),
+            'primary': primary_issue(P, res['pfs'])}
 
 
 def shadow_metrics(out, key, eff, res, rec):
@@ -985,12 +1099,12 @@ def _md(title, s, revs=None):
         a = s['rev_audit']
         L.append(f"- 直前見直し（修正版のレース）: Rev1 {a['rev1_return']:,}/{a['rev1_stake']:,}円 → Rev2 {a['rev2_return']:,}/{a['rev2_stake']:,}円")
     if revs:
-        L += ['', '| R | 着順 | ◎ | 結果 | PFS | 断線 | 原因 | P0/P1 |', '|---|---|---|---|---|---|---|---|']
+        L += ['', '| R | 着順 | ◎ | 結果 | PFS | 断線 | 原因 | 一番の問題 | P0/P1 |', '|---|---|---|---|---|---|---|---|---|']
         for x in revs:
             hit = '三連単' if x['exact_hit'] else ('三連複' if x['trio_hit'] else '')
             pp = ' '.join(p['id'] for p in x['proposals'] if p['level'] in ('P0', 'P1'))
             L.append(f"| {int(x['key'])} | {'-'.join(map(str, x['order']))} | {x['honmei']} | {hit} | {x['pfs']} | "
-                     f"{x['ffl']} | {x['cause'] or ''} | {pp} |")
+                     f"{x['ffl']} | {x['cause'] or ''} | {x.get('primary') or ''} | {pp} |")
     L += ['', '本番の数値は手で変えない。影の候補式と未知のレースで比べ、事前に固定した条件（registry.PROMOTE：同じ本番で100R以上ほか）を満たせば自動昇格、悪化すれば自動で戻す。P0のコード欠陥は夜間の自動作業で修正する。']
     return '\n'.join(L) + '\n'
 
@@ -1006,6 +1120,7 @@ def daily(out, q):
             rv = race_review(out, key, r)
             if rv:
                 (rd / f'R{key}.review.json').write_text(json.dumps(rv, ensure_ascii=False, indent=1))
+                (rd / f'R{key}.card.md').write_text(race_card_md(rv))
                 revs.append(rv)
     pending = [k for k, r in q['races'].items() if r.get('state') not in ('SETTLED', 'MISSED_DEADLINE', 'NO_PREDICTION')]
     if pending or not revs:
@@ -1035,7 +1150,9 @@ def period(root):
     head = f"ばんえい 累計反省（{days[0]}〜{days[-1]}・{n}R）"
     note = (f"\n**判断段階 R{stage} に到達**：P1件数・券種別PFS・Rev1/Rev2・仮の基準（derive.CUTS）を Owner に提示する。\n"
             if stage else f"\n次の判断段階まであと {min(k for k in DECISION_STAGES if k > n) - n}R。\n")
-    (Path(root) / 'review_period_summary.md').write_text(_md(head, s) + note)
+    led = condition_ledger(revs)
+    (Path(root) / 'condition_ledger.json').write_text(json.dumps(led, ensure_ascii=False, indent=1))
+    (Path(root) / 'review_period_summary.md').write_text(_md(head, s) + '\n' + condition_ledger_md(led) + note)
     sh = shadow_table(revs)
     if sh:
         import challengers

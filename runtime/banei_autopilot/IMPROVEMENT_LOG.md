@@ -120,3 +120,8 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 ## 2026-11-28 23:33 Owner「改善は承認無しで進めて欲しい」
 - 承認待ちの止め（registry.OWNER_GATED）をやめ、本番の対応待ち（registry.PRODUCTION_SUPPORT）に置き換えた。SINGLE_A/B/C は昇格条件（100R・片側ボンフェローニ）を満たし、かつ tickets.EXACTA_PRODUCTION_READY が True なら自動で昇格する。対応が無いうちに条件を満たしたら NEEDS_PRODUCTION_SUPPORT を記録し、毎晩の反省会が馬単の本番対応（発走前オッズ・券面ツリー・精算・FORMAL）を実装する。
 - KAG-BAN の Purple の不採用（REJECT-WITH-REASON）も毎晩の反省会が自分で実行する（registry.OWNER_DECISIONS と同じ形で記録）。昇格・戻す・引退の統計の条件は変えない。
+
+## 2026-11-29 18:54 Owner「全レース1つずつ反省・改善を、永続的に」
+- review.py：全レースに「一番の問題」（primary：P0→P1→主要なP2→OK／券の選び方）を必ず1つ付け、レースの条件（クラス・世代・水分帯・頭数帯・時間帯）を記録。1〜3着が役割内なのに圧縮で券面から外れたレースを P1:COMPRESSION_LOSS に（11/28 R11 は P2 の収支だけで P1 が空だった）。
+- 各レースの反省カード review/R*.card.md（機械の部分）を毎回書き、毎晩の反省会がその下に考察と改善の行動を R*.analysis.md に1レースずつ書く。
+- 個別条件の累計 output_ban/condition_ledger.json と review_period_summary.md の「個別条件の成績」：同じ条件のレースだけを集めて精度を測り、条件ごとの改善候補につなげる。
