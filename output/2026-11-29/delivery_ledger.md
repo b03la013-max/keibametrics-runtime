@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-11-29（14:56時点）
+# 地方版 配送台帳 2026-11-29（15:01時点）
 
 - 管理Race 44／発走済み 10
 - PAPER：凍結 44・Push検証 44・送信 14（発走前 14）・読み戻し一致 14・本人確認 0
@@ -6,7 +6,7 @@
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 11／重要変更 7／Revision 2署名 7
+- 10分前チェック：確認 12／重要変更 8／Revision 2署名 8
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -38,7 +38,7 @@
 | MIZ_04 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:44 | ○ | SIGNED_FINAL | 13:18 | ○ |  |
 | MIZ_05 | 14:00 | POSTRESULT_DIAGNOSTIC | 13:20 | ○ | SIGNED_FINAL | 13:52 | ○ |  |
 | MIZ_06 | 14:35 | POSTRESULT_DIAGNOSTIC | 13:54 | ○ | SIGNED_FINAL | 14:26 | ○ |  |
-| MIZ_07 | 15:10 | PRESTART_PUSH_VERIFIED | 14:27 | ○ | SIGNED_FINAL | 14:27 | ○ |  |
+| MIZ_07 | 15:10 | PRESTART_PUSH_VERIFIED | 14:27 | ○ | SIGNED_FINAL | 15:01 | ○ |  |
 | MIZ_08 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_09 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_10 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
