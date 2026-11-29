@@ -10,7 +10,7 @@
 | 6 | 16:35 | SETTLED | 28 | FORMAL | 済 | 修正版 | 104.6 | ROLE |
 | 7 | 17:10 | SETTLED | 28 | FORMAL | 済 | 修正版 | 15.7 | ROLE |
 | 8 | 17:45 | PREDICTION_COMPLETE | 28 | FORMAL | 済 | 修正版 |  |  |
-| 9 | 18:25 | DISCOVERED |  |  |  |  |  |  |
+| 9 | 18:25 | PREDICTION_COMPLETE | 27 | FORMAL | 済 |  |  |  |
 | 10 | 19:00 | DISCOVERED |  |  |  |  |  |  |
 | 11 | 19:35 | DISCOVERED |  |  |  |  |  |  |
 | 12 | 20:15 | DISCOVERED |  |  |  |  |  |  |
