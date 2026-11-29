@@ -8,7 +8,12 @@ def test_race_condition_classes():
     c = R.race_condition({'race_name': '五稜郭特別 A2混合', 'post': '19:25'}, 'WET', 10)
     assert c['class'] == 'A' and c['slot'] == 'LATE' and c['field_band'] == '10'
     assert R.race_condition({'race_name': 'ばんえい菊花賞 BG1 3歳', 'post': '14:05'}, 'DRY', 7)['class'] == 'GRADED'
-    assert R.race_condition({'race_name': '2歳-3', 'post': '14:05'}, 'DRY', 8)['age'] == '2歳'
+    c = R.race_condition({'race_name': '氏原さんばんばに乗って空へ 2歳 D-6', 'post': '14:05'}, 'DRY', 8)
+    assert c['age'] == '2歳' and c['class'] == 'D'
+    c = R.race_condition({'race_name': '大輔さん23歳生誕前夜祭 2歳 A-1', 'post': '14:05'}, 'DRY', 8)
+    assert c['age'] == '2歳' and c['class'] == 'A'
+    assert R.race_condition({'race_name': 'きよし95歳おめでとう記念 2歳 D-5'}, 'DRY', 8)['age'] == '2歳'
+    assert R.race_condition({'race_name': '釧路産駒特別 2歳 産地限定'}, 'DRY', 8)['class'] == '産地限定'
 
 
 def test_every_race_gets_a_primary_issue():
