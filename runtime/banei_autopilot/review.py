@@ -231,8 +231,8 @@ def market_drift_summary(revs):
 
 
 # 個別レースの反省（Owner 2026-11-29 18:54「各レース1つずつやって個別競馬場の個別レースの精度を上げる。全レース1つずつ、永続的に」）
-CLASS_RE = re.compile(r'(BG[123]|重賞|オープン|OP|[ABC][1-4]|新馬|未勝利|受賞)')
-AGE_RE = re.compile(r'([2-4]歳)')
+CLASS_RE = re.compile(r'(BG[123]|重賞|オープン|OP|[A-D][1-4]|[A-D]-\d+|新馬|未勝利|受賞|産地限定)')
+AGE_RE = re.compile(r'(?<!\d)([2-4]歳)(?=\s|$)')   # 「23歳生誕」「95歳おめでとう」はレース名の一部なので数えない
 PRIMARY_ORDER = ('P0', 'P1', 'P2')
 P2_PRIMARY = ('P2:HIT_BUT_LOSS', 'P2:LOW_PAYOUT_STRUCTURE', 'P2:CROSS_PAIR_THIRD', 'P2:OUTSIDE_ROLE_RANK')
 
@@ -241,14 +241,14 @@ def race_condition(header, moisture_band, field):
     """レースの条件（クラス・世代・水分帯・頭数帯・時間帯）。同じ条件の過去の成績を積み上げるための鍵。"""
     h = header or {}
     name = h.get('race_name') or ''
-    m, a = CLASS_RE.search(name), AGE_RE.search(name)
-    cls = m.group(1) if m else 'OTHER'
+    ms, a = CLASS_RE.findall(name), AGE_RE.search(name)
+    cls = ms[-1] if ms else 'OTHER'                  # 格付けはレース名の最後に付く（「…記念 2歳 D-6」「…特別 A2混合」）
     if cls in ('BG1', 'BG2', 'BG3', '重賞'):
         cls = 'GRADED'
     elif cls in ('OP',):
         cls = 'オープン'
-    elif len(cls) == 2 and cls[0] in 'ABC':
-        cls = cls[0]                                  # A1/A2 → A（帯広は A・B・C の格付け、数字は細分）
+    elif cls[0] in 'ABCD' and (cls[1:].isdigit() or cls[1:2] == '-'):
+        cls = cls[0]                                  # A1/A2・2歳の A-1 → A（数字は細分）
     post = str(h.get('post') or '')
     hour = int(post[:2]) if post[:2].isdigit() else None
     return {'race_name': name, 'class': cls, 'age': a.group(1) if a else None,
