@@ -32,19 +32,26 @@ import argparse
 import datetime as dt
 import glob
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "runtime/jra_governance"
 PROFILE = "KM-JRA-KAG-POSTRESULT-v1"
 SEVERITY = {"FREEZE_AFTER_POST": "P0", "WINNER_NOT_IN_FROZEN_FIELD": "P0", "LOW_BAND_COVERAGE": "P2",
+            "PAID_SOURCE_MISSING_IN_PACK": "P0",
             "INDEPENDENT_WINNER_MISSING": "P1", "TOP3_WINNER_NOT_W": "P1", "KRS_SIGNAL_NOT_IN_ROLE": "P1",
             "SECOND_NOT_P2": "P1", "THIRD_NOT_P3": "P1", "W_CORRECT_NO_WINNING_TICKET": "P1",
             "HIT_BUT_LOSS": "P2", "NO_BET_WITH_WINNER_IN_W": "P2"}
 LAYER = {"FREEZE_AFTER_POST": "RED-1", "WINNER_NOT_IN_FROZEN_FIELD": "RED-1", "LOW_BAND_COVERAGE": "RED-1",
+         "PAID_SOURCE_MISSING_IN_PACK": "RED-1",
          "INDEPENDENT_WINNER_MISSING": "RED-2", "TOP3_WINNER_NOT_W": "RED-3", "KRS_SIGNAL_NOT_IN_ROLE": "RED-3",
          "SECOND_NOT_P2": "RED-3", "THIRD_NOT_P3": "RED-3", "W_CORRECT_NO_WINNING_TICKET": "RED-4",
          "HIT_BUT_LOSS": "RED-4", "NO_BET_WITH_WINNER_IN_W": "RED-4"}
+# Paid sources every JRA FINAL must carry in its supplemental pack (review 2026-11-29 P0: 11/28 ran with
+# none of them and the daily review did not notice; 11/29 R1-R2 ran without TSL). Checked from 11/28 on.
+PAID_SOURCES = ("BLOODB", "KEIBABOOK", "TSL")
+PAID_SOURCES_FROM = "20261128"
 # which research stage would absorb a recurring challenge (KIEP S1/S2/S3, KCP, KDP S4/S5)
 ABSORB = {"RED-1": ("S1_CONVERSION",), "RED-2": ("S2_INDEX_FORMULA", "S3_COMPOSITE"),
           "RED-3": ("S4_ROLE",), "RED-4": ("S5_TICKET",)}
@@ -107,6 +114,14 @@ def challenges(root, rid):
         low = sum(1 for x in n if x < 0.5 * mx)
         if low >= max(2, len(n) // 4):
             add("LOW_BAND_COVERAGE", {"runners_below_half_of_max_bands": low, "runners": len(n)})
+    m = re.search(r"-(\d{8})-R\d{2}", rid)
+    if m and m.group(1) >= PAID_SOURCES_FROM:
+        pack = _j(root / f"runtime/jra_supplemental_packs/{rid}.json")
+        ids = [str(x.get("source_id") if isinstance(x, dict) else x) for x in ((pack or {}).get("sources") or [])]
+        missing = [k for k in PAID_SOURCES if not any(i.startswith(k + "-") for i in ids)]
+        if missing:
+            add("PAID_SOURCE_MISSING_IN_PACK", {"missing": missing, "pack_present": pack is not None,
+                                                "freeze": final.get("final_freeze_timestamp")})
     rank = {h: i + 1 for i, h in enumerate(ranking)}
     w = top3[0]
     if rank.get(w, 99) >= 7:
@@ -161,7 +176,8 @@ def day(root, date):
             counts[c["code"]] = counts.get(c["code"], 0) + 1
     for r in races:
         for c in r["challenges"]:
-            absorbed = [s for s in ABSORB.get(c["layer"], ()) if s in have]
+            absorbed = [] if c["code"] == "PAID_SOURCE_MISSING_IN_PACK" else \
+                [s for s in ABSORB.get(c["layer"], ()) if s in have]
             c["blue_response"] = {"response": "EXISTING" if absorbed else "UNKNOWN",
                                   "basis": absorbed or "no registered candidate for this layer",
                                   "by": "machine default; the daily review session refines it with evidence"}
@@ -177,11 +193,24 @@ def day(root, date):
                "by_layer": {}, "p0": sum(v for k, v in counts.items() if SEVERITY[k] == "P0"),
                "shadow_proposals": sorted({c["code"] for r in races for c in r["challenges"]
                                            if c["purple"]["disposition"] == "SHADOW"})}
+    # keep the daily review session's evidence-based Blue/Purple when the machine pass re-runs
+    prev = _j(OUT / f"{date}.json") if root == ROOT else _j(root / f"runtime/jra_governance/{date}.json")
+    kept = {}
+    for r in (prev or {}).get("races") or []:
+        for c in r.get("challenges") or []:
+            if str((c.get("blue_response") or {}).get("by", "")).startswith("session"):
+                kept[(r["race_id"], c["code"])] = (c["blue_response"], c.get("purple"))
+    for r in races:
+        for c in r["challenges"]:
+            if (r["race_id"], c["code"]) in kept:
+                c["blue_response"], c["purple"] = kept[(r["race_id"], c["code"])]
     for k, v in counts.items():
         summary["by_layer"][LAYER[k]] = summary["by_layer"].get(LAYER[k], 0) + v
     out = {"profile": PROFILE, "race_date": date, "production_effect": "NONE", "independence": "LEVEL-1",
            "inherits": "Adversarial Governance BLUE / RED / PURPLE v1.0-CANDIDATE (2026-09, Candidate)",
            "summary": summary, "races": races}
+    if (prev or {}).get("session_review"):
+        out["session_review"] = prev["session_review"]
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{date}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     return out
