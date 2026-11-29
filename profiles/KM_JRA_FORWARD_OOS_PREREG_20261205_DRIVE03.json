@@ -1,0 +1,87 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE03",
+ "registered_at": "2026-11-29T19:10:00+09:00",
+ "registered_by": "Claude（中央版 Drive 精読タスク、Owner 2026-11-28「改善は承認無しで進めて」。記録のみ）",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "2026-12-05 以降の署名 FINAL・公式 RESULT・MP 凍結ファイルだけを Forward OOS に数える。それより前（11/29 まで）は結果を知った上の参考値。",
+ "sources": {
+  "DRIVE03": "Drive「KeibaMetrics_JRA_20261129_東京京都全24R_反省_PFS_KAG_複系_P0P1P2_司令部12_v1」(file 1XlcEE3F…, 04_結果・検証・PFS/2026-11) §8 P1-1・P2-4、追補D 京都1R/2R/8R/9R・東京9R"
+ },
+ "tracker": "runtime/analysis/jra_drive03_calibration.py",
+ "reference_known_results_at_registration": {
+  "note": "結果を知った上の再計算（参考値、Forward OOS ではない）。runtime main 3449cad7 の final_artifacts/results 388R と MP 凍結 36 行",
+  "ASI_BAND_CALIBRATION_winner_in_W": {
+   "ASI<50": [
+    0.504,
+    135
+   ],
+   "ASI50-79": [
+    0.326,
+    144
+   ],
+   "ASI>=80": [
+    0.239,
+    109
+   ]
+  },
+  "ASI_BLIND_SAME_SIZE_CONTROL_winner_in_W": {
+   "ASI<50": [
+    0.341,
+    135
+   ],
+   "ASI50-79": [
+    0.368,
+    144
+   ],
+   "ASI>=80": [
+    0.385,
+    109
+   ]
+  },
+  "winner_static1_by_ASI_band": {
+   "ASI<50": 0.23,
+   "ASI50-79": 0.181,
+   "ASI>=80": 0.239
+  },
+  "TRIO_BOX_COVERAGE": {
+   "arm_rows": 36,
+   "top3_nominal": 6,
+   "top3_bought": 1,
+   "box_budget_cut": 5
+  }
+ },
+ "arms": [
+  {
+   "id": "ASI_BAND_CALIBRATION",
+   "kind": "RECORD_CALIBRATION",
+   "rule": "凍結 AKI-JRA v2.1 の ASI を <50 / 50-79 / >=80 に分け、帯ごとに 勝ち馬∈W・勝ち馬=Static1位・券面払戻ありの率を記録",
+   "metric": "w_capture_spread（ASI>=80 の勝ち馬∈W率 − ASI<50 の率）と Static1位勝率の帯差",
+   "promote_if": "Forward 100R 以上で ASI>=80 の Static1位勝率が ASI<50 より高く、その差が対照（ASI を使わない同サイズ分割）の差を上回る → 反省・券面の表示で ASI を『較正済みの軸信頼度』と表記してよい（式・重み・券面は変えない。券面への利用は Owner 判断）",
+   "reject_if": "Forward 100R で ASI>=80 の Static1位勝率が ASI<50 以下 → 反省文・券面説明で ASI を『軸飛びリスク』として断定表示しない（『未較正』と表記）"
+  },
+  {
+   "id": "ASI_BLIND_SAME_SIZE_CONTROL",
+   "kind": "RECORD_CONTROL",
+   "rule": "同じレースを ASI の帯と同じ件数に、頭数（多頭数→低群）だけで分割した対照",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  },
+  {
+   "id": "TRIO_BOX_COVERAGE",
+   "kind": "RECORD_COLUMN",
+   "rule": "MP-A/MP-B 凍結券面ごとに、列から作れる三連複の名目組数と予算内で実際に買った組数、実際の3着内セットが名目にあるのに買っていない（BOX_BUDGET_CUT）かを記録。券面は変えない",
+   "metric": "box_budget_cut 件数 / top3_nominal 件数",
+   "promote_if": "記録列。MULTI_PRIMARY 事前登録の評価時に併記する（BOX 型で budget_cut が top3_nominal の半数以上なら、MP の BOX 列幅か配分の見直し案を Owner に提示）",
+   "reject_if": "n/a（記録のみ）"
+  },
+  {
+   "id": "TRIO_BOX_COVERAGE_PRODUCTION_CONTROL",
+   "kind": "RECORD_CONTROL",
+   "rule": "同じレースの本番 FINAL 券面の三連複に実際の3着内セットが入っていたかを同時に記録（同じ候補数：レース数一致）",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "auto_adoption": "いずれも記録・表示のみ。本番の式・重み・券面・資金方針は変えないため、開催日の反省タスクは結果を記録するだけで本番への自動採用はしない"
+}
