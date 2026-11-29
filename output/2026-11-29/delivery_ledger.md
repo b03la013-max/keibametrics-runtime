@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-11-29（16:58時点）
+# 地方版 配送台帳 2026-11-29（16:59時点）
 
 - 管理Race 44／発走済み 23
-- PAPER：凍結 44・Push検証 43・送信 27（発走前 27）・読み戻し一致 27・本人確認 0
-- 正式：試行 27・Signed FINAL 27（NO-BET 0）・発走前送信 27・読み戻し一致 27・本人確認 0
+- PAPER：凍結 44・Push検証 44・送信 28（発走前 28）・読み戻し一致 28・本人確認 0
+- 正式：試行 28・Signed FINAL 28（NO-BET 0）・発走前送信 28・読み戻し一致 28・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
@@ -48,7 +48,7 @@
 | SAG_02 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:10 | ○ | SIGNED_FINAL | 15:43 | ○ |  |
 | SAG_03 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:45 | ○ | SIGNED_FINAL | 16:22 | ○ |  |
 | SAG_04 | 17:05 | PRESTART_PUSH_VERIFIED | 16:22 | ○ | SIGNED_FINAL | 16:58 | ○ |  |
-| SAG_05 | 17:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_05 | 17:40 | PRESTART_PUSH_VERIFIED | 16:58 | ○ | SIGNED_FINAL | 16:59 | ○ |  |
 | SAG_06 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_07 | 18:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_08 | 19:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
