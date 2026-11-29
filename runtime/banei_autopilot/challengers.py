@@ -7,6 +7,7 @@
 """
 import contextlib
 import copy
+import json
 
 import derive
 import engine
@@ -62,6 +63,12 @@ def _summary(ev, tk):
             **({'exacta': tk['exacta'], 'single': tk.get('single')} if 'exacta' in tk else {})}
 
 
+def config_sha(cfg):
+    """候補の設定の指紋（発走前に凍結した影の券が、登録した設定と同じものかを後から確かめる）。"""
+    import hashlib
+    return hashlib.sha256(json.dumps(cfg or {}, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
+
+
 def config_of(c):
     """候補の設定（コードの既定値からの差分）: patch=engine, tpatch=tickets, cuts=derive.CUTS, nopos=丸数字を使わない."""
     return {k: c[k] for k in ('patch', 'tpatch', 'cuts', 'nopos') if c.get(k)}
@@ -99,7 +106,7 @@ def run_all(race, rebuild, candidates=None, production=None):
                     rc['horses'] = rebuild()
                     rc['pace'] = derive.race_pace(rc['horses'])
                 ev = engine.evaluate(rc)
-                out[cid] = _summary(ev, tickets.compile_race(ev))
+                out[cid] = dict(_summary(ev, tickets.compile_race(ev)), config_sha=config_sha(cfg))
         except Exception as e:                                   # a challenger never stops production
             out[cid] = {'error': f'{type(e).__name__}:{str(e)[:120]}'}
     return out
