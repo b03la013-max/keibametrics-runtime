@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-11-29（16:59時点）
+# 地方版 配送台帳 2026-11-29（17:00時点）
 
 - 管理Race 44／発走済み 23
 - PAPER：凍結 44・Push検証 44・送信 28（発走前 28）・読み戻し一致 28・本人確認 0
@@ -16,7 +16,7 @@
 | KNZ_03 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:48 | ○ | SIGNED_FINAL | 13:49 | ○ |  |
 | KNZ_04 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:22 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | KNZ_05 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:22 | ○ | SIGNED_FINAL | 15:23 | ○ |  |
-| KNZ_06 | 16:40 | PRESTART_PUSH_VERIFIED | 15:56 | ○ | SIGNED_FINAL | 16:32 | ○ |  |
+| KNZ_06 | 16:40 | POSTRESULT_DIAGNOSTIC | 15:56 | ○ | SIGNED_FINAL | 16:32 | ○ |  |
 | KNZ_07 | 17:15 | PRESTART_PUSH_VERIFIED | 16:32 | ○ | SIGNED_FINAL | 16:33 | ○ |  |
 | KNZ_08 | 17:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_09 | 18:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
