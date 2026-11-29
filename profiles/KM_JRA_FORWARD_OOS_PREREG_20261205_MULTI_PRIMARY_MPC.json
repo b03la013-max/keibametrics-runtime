@@ -1,0 +1,28 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-MULTI-PRIMARY-MPC-v1",
+ "registered_at": "2026-11-29T19:20:00+09:00",
+ "task": "ChatGPT 11/29 review P0「ASI による軸信頼度の過信」(京都8R ASI100・東京9R ASI92.5 で軸が飛ぶ)。Claude 確認: 388R で ASI と軸馬の1着率に関係なし (ASI<50 23.0%, 50-65 13.7%, 65-80 22.5%, 80-90 17.4%, 90+ 28.6%)。Owner 2026-11-28「改善は承認無しで」",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05 以降の最初の中央開催日",
+ "tracker": "runtime/analysis/jra_multi_primary_shadow.py arm MP-C (same freeze/settle path as MP-A/MP-B)",
+ "arm": "MP-C = MP-A と同じ §68 配分・同予算。ただし ASI を使わず常に二本柱分散（P-AKI<50: 2-3-6、それ以上: 2-4-7、v1.1 §42 の ASI 50-64 帯）",
+ "control": [
+  "本番 FINAL の券面（同予算）",
+  "MP-A（ASI で型を選ぶ）"
+ ],
+ "primary": "1レースあたりの損益差（MP-C − 本番、MP-C − MP-A）の平均と95%区間",
+ "secondary": [
+  "的中レース率",
+  "PFS と最高配当1本を除いた PFS",
+  "最大ドローダウン",
+  "的中赤字の件数"
+ ],
+ "stages": [
+  30,
+  100,
+  300
+ ],
+ "promotion_eligible": ">= 100 forward races で MP-C − 本番 の損益差の95%区間の下限 > -（本番の平均投資額の5%）、的中レース率が本番より高く、最高配当1本除外の PFS が本番を下回らない。MP-A より良ければ MP-A に代えて扱う。採用は開催日の反省タスクの自動採用手順（KM_JRA_AUTO_ADOPTION_LEDGER）",
+ "rollback": "採用後 30R で採用前の本番券面の影に対して損益差の95%区間が負、または最高配当除外 PFS が10ポイント以上低ければ戻す",
+ "not_claimed": "確率・EV は使わない。購入しない。結果を見て型を変えない"
+}
