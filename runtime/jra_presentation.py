@@ -25,6 +25,34 @@ def text_hash(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+# Owner 2026-11-29 decision ① (gap_tracker CENTRAL, TSL early-race): a FINAL made
+# without one of the paid evidence families says so on the delivered card. The
+# note is derived only from the signed FINAL (its SUPP: evidence refs), so the
+# re-projection in read_presentation stays deterministic. Races before the
+# effective date keep their original bytes.
+SOURCE_NOTE_EFFECTIVE_DATE = '20261130'
+SOURCE_NOTE_FAMILIES = (('BLOODB', 'ブラッドバイアス'), ('KEIBABOOK', '競馬ブック'), ('TSL', 'TSL'))
+
+
+def _race_date8(race_id):
+    m = re.match(r'^KM-JRA-[A-Z]+-(\d{8})-R\d+', race_id or '')
+    return m.group(1) if m else None
+
+
+def source_family_note(final):
+    """Return the 情報源 line for a FINAL, or None before the effective date."""
+    date8 = _race_date8(final.get('race_id'))
+    if date8 is None or date8 < SOURCE_NOTE_EFFECTIVE_DATE:
+        return None
+    present = set(re.findall(r'SUPP:([A-Z]+)-', json.dumps(final, ensure_ascii=False)))
+    marks = '／'.join(f"{label}{'○' if fam in present else '×'}" for fam, label in SOURCE_NOTE_FAMILIES)
+    missing = [label for fam, label in SOURCE_NOTE_FAMILIES if fam not in present]
+    if not missing:
+        return f'情報源 {marks}'
+    reason = '（TSLは当日朝の公開前）' if missing == ['TSL'] else ''
+    return f"情報源 {marks}／注記：{'・'.join(missing)}なしで作成{reason}。後から直さない"
+
+
 def archived_trust(final, root=None):
     """Reuse the existing witnessed signer, never a key supplied by a derivative.
 
@@ -206,6 +234,10 @@ def build_presentation(final, *, health, contract, generated_at,
               f"SOURCE {p['source_snapshot_sha256']}／BVI {ledger.get('counts')}",
               f"FINAL {final_url}", f"全20指数・Pair/Third・Receipt・実行証跡 {detail_url}",
               'Delivery：表示生成済み。公開読戻し・通知送信・到達・ACKは別証跡。ユーザー到達未検証。']
+    note = source_family_note(final)
+    if note is not None:
+        lines.insert(3, note)
+        detail['source_family_note'] = note
     text = '\n'.join(lines) + '\n'
     proof = ledger.get('static_execution_proof') or {}
     manifest = {'profile': 'KM-JRA-FINAL-PRESENTATION-v1', 'race_id': final['race_id'],
