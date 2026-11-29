@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-11-29（19:05時点）
+# 地方版 配送台帳 2026-11-29（19:06時点）
 
 - 管理Race 44／発走済み 36
-- PAPER：凍結 44・Push検証 43・送信 39（発走前 39）・読み戻し一致 39・本人確認 0
-- 正式：試行 39・Signed FINAL 39（NO-BET 0）・発走前送信 39・読み戻し一致 39・本人確認 0
+- PAPER：凍結 44・Push検証 44・送信 40（発走前 40）・読み戻し一致 40・本人確認 0
+- 正式：試行 40・Signed FINAL 40（NO-BET 0）・発走前送信 40・読み戻し一致 40・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
@@ -29,7 +29,7 @@
 | KOC_07 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:39 | ○ | SIGNED_FINAL | 18:10 | ○ |  |
 | KOC_08 | 18:50 | PRESTART_PUSH_VERIFIED | 18:06 | ○ | SIGNED_FINAL | 18:40 | ○ |  |
 | KOC_09 | 19:20 | PRESTART_PUSH_VERIFIED | 18:35 | ○ | SIGNED_FINAL | 18:36 | ○ |  |
-| KOC_10 | 19:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_10 | 19:50 | PRESTART_PUSH_VERIFIED | 19:05 | ○ | SIGNED_FINAL | 19:06 | ○ |  |
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 11:35 | POSTRESULT_DIAGNOSTIC | 10:52 | ○ | SIGNED_FINAL | 10:53 | ○ |  |
