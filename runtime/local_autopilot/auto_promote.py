@@ -109,8 +109,17 @@ def load_state(root):
     return _apply_owner(st)
 
 
-def active_variant(root, race_date):
-    """-> {'candidate', 'variant', 'effective_from'} applied on race_date, or None (R54_60)."""
+def active_variant(root, race_date, venue=None):
+    """-> {'candidate', 'variant', 'effective_from'} applied on race_date, or None (R54_60). With a venue, a variant
+    adopted for that venue alone (venue_improve, Owner 2026-11-29) comes first."""
+    if venue:
+        try:
+            from runtime.local_autopilot import venue_improve
+            va = venue_improve.active_for(root, race_date, venue)
+            if va:
+                return dict(va, scope_venue=venue)
+        except Exception:
+            pass
     a = load_state(root).get('active')
     if a and str(race_date) >= a['effective_from']:
         return a

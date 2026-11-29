@@ -1,0 +1,50 @@
+import json
+from runtime.local_autopilot import venue_improve as vi, auto_promote
+
+
+def _rows(n, venue='KOC', good=True, start=1):
+    out = []
+    for i in range(n):
+        d = '2026-12-%02d' % (start + i // 12)
+        out.append({'day': d, 'key': f'{venue}_{i % 12 + 1:02d}',
+                    'R54_60': (6000, 3000, i % 3 == 0, 60),
+                    'W_PLUS_TOP2POP_60': (6000, 3000, i % 3 == 0, 60),
+                    'MIX_P2BOX20': (6000, 4000 if good else 1000, i % 3 == 0, 60)})
+    return out
+
+
+def test_venue_adopt_and_active(tmp_path):
+    rec = vi.decide(tmp_path, '2026-12-10', rows=_rows(72) + _rows(72, 'OOI', good=False))
+    assert rec['KOC']['action'] == 'ADOPT' and rec['KOC']['candidate'] == 'C13-FORMAL-MIX-P2BOX20'
+    assert rec['OOI']['action'] == 'KEEP'
+    a = auto_promote.active_variant(tmp_path, '2026-12-11', venue='KOC')
+    assert a['variant'] == 'MIX_P2BOX20' and a['scope_venue'] == 'KOC'
+    assert auto_promote.active_variant(tmp_path, '2026-12-11', venue='OOI') is None or \
+        auto_promote.active_variant(tmp_path, '2026-12-11', venue='OOI')['variant'] != 'MIX_P2BOX20'
+
+
+def test_venue_needs_sample(tmp_path):
+    assert vi.decide(tmp_path, '2026-12-03', rows=_rows(30))['KOC']['action'] == 'KEEP'
+
+
+def test_venue_revert(tmp_path):
+    vi.decide(tmp_path, '2026-12-10', rows=_rows(72))
+    bad = _rows(72, good=False, start=11)
+    rec = vi.decide(tmp_path, '2026-12-20', rows=_rows(72) + bad)
+    assert rec['KOC']['action'] == 'REVERT'
+    assert vi.active_for(tmp_path, '2026-12-21', 'KOC') is None
+
+
+def test_disabled(tmp_path, monkeypatch):
+    vi.decide(tmp_path, '2026-12-10', rows=_rows(72))
+    monkeypatch.setenv('KM_LOCAL_VENUE_PROMOTION', '0')
+    assert vi.active_for(tmp_path, '2026-12-11', 'KOC') is None
+
+
+def test_ledger_md():
+    led = {'day': 'd', 'races': [{'race': 'KOC_01', 'venue': 'KOC', 'race_no': 1, 'order': [6, 10, 7], 'invest': 6000,
+                                  'payout': 0, 'pfs': 0.0, 'first_failure': 'PREDICTION_ROLE_P2',
+                                  'proposals': [{'tier': 'P1', 'id': 'P1:ROLE_P2_MISS', 'families': ['MKTP2'], 'comparing': ['G1']}],
+                                  'delivered': 'C24', 'venue_specific': False}]}
+    m = vi.ledger_md(led)
+    assert '高知1R' in m and 'ROLE_P2_MISS' in m and '比較中 1案' in m

@@ -496,7 +496,7 @@ def run_formal(r, out_dir, deadline):
         if capped and not no_bet:   # Owner 2026-11-21 20:00: pre-registered same-budget variant promoted automatically
             try:
                 from runtime.local_autopilot import auto_promote, formal_mix
-                promo = auto_promote.active_variant(Path(out_dir).parent, r['race_date'])
+                promo = auto_promote.active_variant(Path(out_dir).parent, r['race_date'], venue=str(key).split('_')[0])
                 if promo:
                     capped = auto_promote.apply_to_cap(capped, req['static_prediction']['ranking'], roles, tickets,
                                                        formal_mix._market_order(Path(out_dir), key), promo,

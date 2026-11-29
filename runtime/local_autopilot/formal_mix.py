@@ -386,6 +386,11 @@ def _gen_names(root):
         names += [c['variant'] for c in (st.get('candidates') or {}).values()]
     except (OSError, ValueError, KeyError):
         pass
+    try:   # venue-specific candidates (venue_improve, Owner 2026-11-29)
+        vs = json.loads((Path(root) / 'venue_promotion.json').read_text())
+        names += [c['variant'] for c in (vs.get('candidates') or {}).values()]
+    except (OSError, ValueError, KeyError):
+        pass
     try:
         from runtime.local_autopilot import auto_promote
         names += [v for v, _ in auto_promote.CANDIDATES.values() if str(v).startswith('GEN:')]

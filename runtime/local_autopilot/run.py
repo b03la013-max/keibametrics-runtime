@@ -626,6 +626,20 @@ def auto_promotion_daily(q, out):
                 _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': auto_policy.md(sw)})
     except Exception as exc:
         log('AUTO_POLICY_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # every race's own reflection -> per-venue improvement, adopted per venue (Owner 2026-11-29 18:54)
+        from runtime.local_autopilot import venue_improve
+        led = venue_improve.race_ledger(ROOT, out.name)
+        vnew = venue_improve.generate(ROOT, out.name, sorted({x['venue'] for x in led['races']}))
+        vrec = venue_improve.decide(ROOT, out.name)
+        text += venue_improve.md(vrec, vnew)
+        log('VENUE_IMPROVE', len(led['races']), 'races', 'new', ','.join(vnew) or '-',
+            ','.join(f"{v}:{r['action']}" for v, r in vrec.items()))
+        sw = {v: r for v, r in vrec.items() if r['action'] in ('ADOPT', 'REVERT')}
+        issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
+        if sw and issue:
+            _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': venue_improve.md(sw, [])})
+    except Exception as exc:
+        log('VENUE_IMPROVE_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # weekly 29-index health check (diagnosis only; Owner 2026-11-25 21:54)
         from runtime.local_autopilot import index_health
         ih = index_health.weekly(ROOT, out.name)
