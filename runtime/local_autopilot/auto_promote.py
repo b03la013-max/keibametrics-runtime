@@ -120,13 +120,29 @@ def active_variant(root, race_date, venue=None):
                 return dict(va, scope_venue=venue)
         except Exception:
             pass
-    a = load_state(root).get('active')
+    st = load_state(root)
+    a = st.get('active')
     if a and str(race_date) >= a['effective_from']:
         return a
-    p = (a or {}).get('previous')   # races before an Owner switch keep the variant that was active then
-    if p and str(race_date) >= p['effective_from']:
+    return _as_of(st, race_date)
+
+
+def _as_of(st, race_date):
+    """The variant that was delivered on race_date, from the decision history (an automatic PROMOTE did not keep the
+    'previous' entry until 2026-11-29, so a look-back to the day before a promotion fell to R54_60: ChatGPT 11/29 P0-01)."""
+    cur = None
+    for h in st.get('history') or []:
+        if not h.get('effective_from') or str(race_date) < h['effective_from']:
+            continue
+        if h.get('action') in ('PROMOTE', 'OWNER_PROMOTE'):
+            cur = {'candidate': h['candidate'], 'variant': h['variant'], 'effective_from': h['effective_from']}
+        elif h.get('action') == 'DEMOTE':
+            cur = None
+    a = st.get('active')
+    p = (a or {}).get('previous')
+    if cur is None and p and str(race_date) >= p['effective_from']:
         return p
-    return None
+    return cur
 
 
 def _agg(rows, name):
@@ -204,7 +220,8 @@ def decide(root, today, rows_fn=None):
         if best:
             if a:
                 rec['replaced'] = a['candidate']
-            st['active'] = {'candidate': best[0], 'variant': best[1], 'effective_from': nxt, 'promoted_on': today}
+            st['active'] = {'candidate': best[0], 'variant': best[1], 'effective_from': nxt, 'promoted_on': today,
+                            'previous': {k: v for k, v in a.items() if k != 'previous'} if a else None}
             rec.update(action='PROMOTE', candidate=best[0], variant=best[1], effective_from=nxt)
         elif not a:
             rec.update(action='KEEP_CHAMPION')

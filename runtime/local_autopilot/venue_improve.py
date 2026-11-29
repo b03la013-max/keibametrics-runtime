@@ -84,6 +84,7 @@ def race_ledger(root, day):
                if r['day'] == day}
     except Exception:
         mix = {}
+    fe = {r.get('race'): r for r in ((_load(dd / 'review' / 'formal_eval.json') or {}).get('races') or [])}
     cands = auto_promote.candidates(root)
     vst = load(root)
     fam_of = {}
@@ -99,8 +100,19 @@ def race_ledger(root, day):
         va = active_for(root, day, venue)
         ga = auto_promote.active_variant(root, day)
         dv = (va or ga or {}).get('variant') or auto_promote.CHAMPION
+        # the OFFICIAL settlement first: what formal_eval settled for the delivered revision (Rev2 where it took
+        # effect, else Rev1) — the same numbers as the daily report (ChatGPT 11/29 P0-01: 15 races differed)
+        e = fe.get(key) or {}
+        off = (e.get('check10_vs_rev1') or {}).get('rev2' if e.get('revision') == 2 else 'rev1')
         x = (mix.get(key) or {}).get(dv)
-        live = {'invest': x[0], 'payout': x[1], 'pfs': round(100 * x[1] / x[0], 1) if x[0] else 0.0} if x else {}
+        if off:
+            live = {'invest': off['invest'], 'payout': off['payout'], 'pfs': off.get('pfs'), 'source': 'formal_eval'}
+        elif x:
+            live = {'invest': x[0], 'payout': x[1], 'pfs': round(100 * x[1] / x[0], 1) if x[0] else 0.0, 'source': 'replay'}
+        else:
+            live = {}
+        if off and x and (off['invest'], off['payout']) != (x[0], x[1]):
+            live['replay_mismatch'] = {'replay_invest': x[0], 'replay_payout': x[1], 'variant': dv}
         props = []
         for p in rv.get('proposals') or []:
             fams = auto_candidates.PRIORITY_FAMILIES.get(p.get('id'), [])
@@ -108,10 +120,15 @@ def race_ledger(root, day):
                           'comparing': sorted({c for f in fams for c in fam_of.get(f, [])})})
         rows.append({'race': key, 'venue': venue, 'race_no': rv.get('race_no'), 'scope': rv.get('scope'),
                      'order': (res.get('order') or [])[:3], 'invest': live.get('invest'), 'payout': live.get('payout'),
-                     'pfs': live.get('pfs'), 'first_failure': rv.get('first_material_failure'), 'proposals': props,
+                     'pfs': live.get('pfs'), 'settlement_source': live.get('source'),
+                     'replay_mismatch': live.get('replay_mismatch'), 'first_failure': rv.get('first_material_failure'), 'proposals': props,
                      'delivered': (va or ga or {}).get('candidate') or 'R54_60', 'venue_specific': bool(va),
                      'no_bet': bool(sm.get('no_bet'))})
-    out = {'profile': PROFILE, 'day': day, 'races': rows}
+    n_rev = len(rows)
+    n_sum = sum(1 for _ in (dd / 'formal').glob('*.summary.json')) if (dd / 'formal').exists() else 0
+    out = {'profile': PROFILE, 'day': day, 'races': rows, 'reviews': n_rev, 'formal_races': n_sum,
+           'replay_mismatches': [r['race'] for r in rows if r.get('replay_mismatch')],
+           'complete': n_rev >= n_sum}
     (dd / 'review').mkdir(exist_ok=True)
     (dd / 'review' / 'race_improvements.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
     (dd / 'review' / 'race_improvements.md').write_text(ledger_md(out))
@@ -119,7 +136,12 @@ def race_ledger(root, day):
 
 
 def ledger_md(led):
-    L = [f"## 全レース個別の反省と改善の接続（{led['day']}）", '',
+    warn = []
+    if not led.get('complete', True):
+        warn.append(f"- **注意：反省 {led.get('reviews')}R／正式 {led.get('formal_races')}R（未完。次の周回で作り直す）**")
+    if led.get('replay_mismatches'):
+        warn.append(f"- **P0：再計算と正式精算が食い違うレース {len(led['replay_mismatches'])}R（{'・'.join(led['replay_mismatches'])}）**")
+    L = [f"## 全レース個別の反省と改善の接続（{led['day']}）", ''] + warn + ['',
          '各レースの P0/P1/P2 を、その競馬場の改善案（同じ60点）に1件ずつつなぎます。承認不要・永続。', '',
          '| レース | 着順 | 投資 | 払戻 | PFS | 最初の断線 | 反省（P0/P1/P2） | 改善の打ち手 | 配信方式 |', '|---|---|---|---|---|---|---|---|---|']
     for r in led['races']:

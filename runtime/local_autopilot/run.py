@@ -1292,6 +1292,13 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         r['review_attempts'] = 0
                         reviewed = True
                         log('REVIEW', key, b['first_material_failure'], len(b['proposals']), b['sha256'][:12])
+                        if (out / 'review' / 'race_improvements.json').exists():   # a late review after the day's ledger
+                            try:   # -> rebuild it so every race stays in (ChatGPT 11/29 P0-01: 高知12R was missing)
+                                from runtime.local_autopilot import venue_improve
+                                venue_improve.race_ledger(ROOT, out.name)
+                                log('RACE_LEDGER_REBUILT', key)
+                            except Exception as exc:
+                                log('RACE_LEDGER_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
                     changed = True
                     continue
                 if edition == 'FORMAL_RESULT':

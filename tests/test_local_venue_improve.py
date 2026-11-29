@@ -48,3 +48,21 @@ def test_ledger_md():
                                   'delivered': 'C24', 'venue_specific': False}]}
     m = vi.ledger_md(led)
     assert '高知1R' in m and 'ROLE_P2_MISS' in m and '比較中 1案' in m
+
+
+def test_as_of_history_after_auto_promote(tmp_path):
+    st = {'active': {'candidate': 'G8', 'variant': 'GEN:WPLUS:add=3', 'effective_from': '2026-11-30'},
+          'history': [{'action': 'PROMOTE', 'candidate': 'C13', 'variant': 'MIX_P2BOX20', 'effective_from': '2026-11-22'},
+                      {'action': 'OWNER_PROMOTE', 'candidate': 'C24', 'variant': 'W_PLUS_TOP2POP_60', 'effective_from': '2026-11-27'},
+                      {'action': 'PROMOTE', 'candidate': 'G8', 'variant': 'GEN:WPLUS:add=3', 'effective_from': '2026-11-30'}],
+          'owner_applied': ['C24-W-PLUS-TOP2POP-SAME-BUDGET@2026-11-27']}
+    (tmp_path / 'auto_promotion.json').write_text(json.dumps(st))
+    assert auto_promote.active_variant(tmp_path, '2026-11-29')['candidate'] == 'C24'
+    assert auto_promote.active_variant(tmp_path, '2026-11-23')['candidate'] == 'C13'
+    assert auto_promote.active_variant(tmp_path, '2026-11-30')['candidate'] == 'G8'
+    assert auto_promote.active_variant(tmp_path, '2026-11-20') is None
+
+
+def test_ledger_flags_incomplete():
+    m = vi.ledger_md({'day': 'd', 'races': [], 'complete': False, 'reviews': 43, 'formal_races': 44, 'replay_mismatches': ['KOC_12']})
+    assert '未完' in m and 'KOC_12' in m
