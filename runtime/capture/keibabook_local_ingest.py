@@ -251,6 +251,20 @@ def main(argv=None):
             for no, d in derive(r).items():
                 horses.setdefault(str(no), {}).update(d)
             races.append({'kb_id': r['kb_id'], 'venue': r['venue'], 'race_no': r['race_no'], 'horses': horses})
+        # A later capture that misses a race (e.g. 2026-11-29 09:23 had 金沢 R1-8 only) must not drop
+        # bands an earlier capture of the same day already provided: carry those races over, marked.
+        carried = 0
+        if pub.exists():
+            try:
+                prev = json.loads(pub.read_text())
+            except (OSError, ValueError):
+                prev = {}
+            if prev.get('date') == d8:
+                have = {(r['venue'], r['race_no']) for r in races}
+                for r in prev.get('races') or []:
+                    if (r.get('venue'), r.get('race_no')) not in have and r.get('horses'):
+                        races.append(dict(r, carried_from=r.get('carried_from') or prev.get('captured_at')))
+                        carried += 1
         keep = {'date': d8, 'source': doc['source'], 'captured_at': doc['collected_at'],
                 'rules': (bands.get('rules') or []) + ['KM-LOCAL-TM-CONSENSUS-v1', 'KM-LOCAL-PACE-GROUP-v1',
                                                         'KM-LOCAL-RT-CPU-DEV-v1', 'KM-LOCAL-STYLE-COURSE-FIRST-v1'],
@@ -258,6 +272,7 @@ def main(argv=None):
         pub.write_text(json.dumps(keep, ensure_ascii=False))
         out['public_bands'] = str(pub.relative_to(a.data))
         out['band_races'] = len(races)
+        out['band_races_carried'] = carried
         out['signals'] = dict(Counter(k for r in races for h in r['horses'].values() for k in h))
     print(json.dumps(out, ensure_ascii=False))
     return 0
