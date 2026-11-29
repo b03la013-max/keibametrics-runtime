@@ -14,6 +14,9 @@ def test_race_condition_classes():
     assert c['age'] == '2歳' and c['class'] == 'A'
     assert R.race_condition({'race_name': 'きよし95歳おめでとう記念 2歳 D-5'}, 'DRY', 8)['age'] == '2歳'
     assert R.race_condition({'race_name': '釧路産駒特別 2歳 産地限定'}, 'DRY', 8)['class'] == '産地限定'
+    c = R.race_condition({'race_name': 'ばんえいオークス(BG1) 3歳 牝馬オープン定量', 'post': '19:35'}, 'WET', 10)
+    assert c['class'] == 'GRADED' and c['age'] == '3歳'          # 重賞の名前に「オープン」が付いても重賞
+    assert R.race_condition({'race_name': '冬至特別 オープン'}, 'WET', 10)['class'] == 'オープン'
 
 
 def test_every_race_gets_a_primary_issue():

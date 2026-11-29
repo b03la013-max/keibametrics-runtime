@@ -91,6 +91,10 @@ OWNER_DECISIONS = {
                              '（24R中22R）ため同じ30点の比較になっていない（KAG-BAN Purple REJECT-WITH-REASON）。狙いどおりの版は EXACT_BY_W_FILL'},
     'AXIS2_EXACT_BY_W': {'status': 'REJECTED', 'at': '2026-11-28T23:10+09:00',
                          'reason': 'Owner 2026-11-28「不採用とします」。EXACT_BY_W と同じ欠陥で 11〜24点しか買わず同じ30点の比較になっていない'},
+    'EXACT_UNIV': {'status': 'REJECTED', 'at': '2026-11-29T23:30+09:00',
+                   'reason': 'KAG-BAN Purple 自動裁定（2026-11-29 反省会、RED-5）。三連単の点数は本番と同じでも、三連単が同じ3頭の'
+                             '並べ替えに寄るため三連複の閉包が減り、合計が 20〜30点（11/23・28・29 の79券面で平均 22.6点、本番 28.2点）'
+                             'しか買わない。24R の比較は同じ30点の比較になっていない（KSP-03）。狙いどおりの版は EXACT_UNIV_FILL'},
 }
 
 

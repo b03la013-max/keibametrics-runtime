@@ -455,7 +455,7 @@ def tick(day, out, reader, hist):
                 r.pop('err_n', None)
             dump(qp, q)
     n_set = sum(1 for r in q['races'].values() if r['state'] == 'SETTLED')
-    if n_set and (q.get('reviewed_n') != n_set or not q.get('review_done')):
+    if n_set and (q.get('reviewed_n') != n_set or not q.get('review_done') or review_stale(out, q)):
         try:
             import review
             fin = review.daily(out, q)
@@ -481,6 +481,16 @@ def tick(day, out, reader, hist):
         log(out, 'WATCH_FAIL', f'{type(e).__name__}:{str(e)[:160]}')
     report(q, out)
     return q
+
+
+def review_stale(out, q):
+    """精算済みなのに反省カード（review/R*.card.md）が無いレースがあれば True。
+    ランナーはジョブの開始時に main を取り出したまま最長5時間半動くので、日中にマージした反省の改修
+    （例：11/29 19:01 の PR #535）がその日の反省に入らないことがある（11/29 は card.md・primary・condition・
+    個別条件の成績が出なかった）。新しいコードで動いた最初の tick で daily() をやり直して自分で直す。
+    昇格・戻す（registry.step）は review_done の初回だけなので、やり直しで二重に動かない。"""
+    rd = out / 'review'
+    return any(r.get('state') == 'SETTLED' and not (rd / f'R{k}.card.md').exists() for k, r in q['races'].items())
 
 
 def _urgent_soon(q, now, within=3):
