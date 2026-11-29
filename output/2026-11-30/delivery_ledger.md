@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-11-30（21:08時点）
+# 地方版 配送台帳 2026-11-30（21:16時点）
 
 - 管理Race 35／発走済み 0
-- PAPER：凍結 5・Push検証 0・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
+- PAPER：凍結 13・Push検証 5・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -11,31 +11,31 @@
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KNZ_01 | 12:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_02 | 13:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_03 | 13:55 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_04 | 14:30 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_05 | 15:05 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_01 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_02 | 13:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_03 | 13:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_04 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_05 | 15:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_06 | 15:40 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_07 | 16:15 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_08 | 16:50 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_09 | 17:25 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_10 | 18:00 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_11 | 18:35 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_01 | 11:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_02 | 12:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_03 | 13:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_04 | 13:30 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_05 | 14:05 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_06 | 14:35 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_01 | 11:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_02 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_03 | 13:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_04 | 13:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_05 | 14:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_06 | 14:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_07 | 15:10 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_08 | 15:45 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_09 | 16:20 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_10 | 16:55 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_11 | 17:30 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_12 | 18:05 | DISCOVERED |  | … | - | - | - |  |
-| OHI_01 | 14:20 | DISCOVERED |  | … | - | - | - |  |
-| OHI_02 | 14:52 | DISCOVERED |  | … | - | - | - |  |
+| OHI_01 | 14:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_02 | 14:52 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_03 | 15:25 | DISCOVERED |  | … | - | - | - |  |
 | OHI_04 | 15:57 | DISCOVERED |  | … | - | - | - |  |
 | OHI_05 | 16:30 | DISCOVERED |  | … | - | - | - |  |
