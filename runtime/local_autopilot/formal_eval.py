@@ -197,11 +197,7 @@ def evaluate_day(day_dir):
         agg['revisions'] = sum(1 for r in rows if r['revision'] == 2)
     try:   # which method the delivered 60 points were (ChatGPT 11/27 P0-02: R54_60 label vs C24)
         from runtime.local_autopilot import auto_promote
-        act = auto_promote.active_for(Path(day_dir).parent, Path(day_dir).name) if hasattr(auto_promote, 'active_for') else None
-        if act is None:
-            st_ = auto_promote.load_state(Path(day_dir).parent)
-            a_ = st_.get('active') or {}
-            act = a_ if (a_.get('effective_from') or '') <= Path(day_dir).name else (a_.get('previous') or {})
+        act = auto_promote.active_variant(Path(day_dir).parent, Path(day_dir).name)   # history-based (11/29 P0-02)
         delivered = f"{act.get('candidate')}（{act.get('variant')}）" if act and act.get('candidate') else 'R54_60'
     except Exception:
         delivered = None
