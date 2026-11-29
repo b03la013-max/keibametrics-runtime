@@ -56,3 +56,39 @@ def test_recurring_p1_without_candidate_becomes_shadow(tmp_path):
     out = G.day(tmp_path, "2026-11-28")
     disp = {x["purple"]["disposition"] for r in out["races"] for x in r["challenges"] if x["code"] == "TOP3_WINNER_NOT_W"}
     assert disp == {"SHADOW"} and "TOP3_WINNER_NOT_W" in out["summary"]["shadow_proposals"]
+
+
+def test_paid_source_missing_in_pack_is_red1_p0(tmp_path):
+    roles = {"1": ["W", "P2", "P3"], "2": ["P2", "P3"], "3": ["P3"]}
+    rid = "KM-JRA-TKY-20261129-R01"
+    _race(tmp_path, rid, roles, ["1", "2", "3"], [], ["1", "2", "3"], 0, 0, no_bet=True)
+    (tmp_path / "runtime/jra_supplemental_packs").mkdir(parents=True)
+    (tmp_path / f"runtime/jra_supplemental_packs/{rid}.json").write_text(json.dumps(
+        {"sources": [{"source_id": "BLOODB-2026112905050801"}, {"source_id": "KEIBABOOK-202605040801"}]}))
+    c = [x for x in G.challenges(tmp_path, rid)["challenges"] if x["code"] == "PAID_SOURCE_MISSING_IN_PACK"]
+    assert c and c[0]["severity"] == "P0" and c[0]["layer"] == "RED-1" and c[0]["evidence"]["missing"] == ["TSL"]
+    (tmp_path / f"runtime/jra_supplemental_packs/{rid}.json").write_text(json.dumps(
+        {"sources": [{"source_id": s} for s in ("BLOODB-1", "KEIBABOOK-1", "TSL-LAST-1")]}))
+    assert not [x for x in G.challenges(tmp_path, rid)["challenges"] if x["code"] == "PAID_SOURCE_MISSING_IN_PACK"]
+    # races before the paid-source requirement are not flagged
+    old = "KM-JRA-TKY-20261123-R01"
+    _race(tmp_path, old, roles, ["1", "2", "3"], [], ["1", "2", "3"], 0, 0, no_bet=True)
+    assert not [x for x in G.challenges(tmp_path, old)["challenges"] if x["code"] == "PAID_SOURCE_MISSING_IN_PACK"]
+
+
+def test_rerun_keeps_session_blue_purple(tmp_path):
+    roles = {"1": ["W", "P2", "P3"], "2": ["P3"], "3": ["P3"]}
+    rid = "KM-JRA-TKY-20261123-R05"
+    _race(tmp_path, rid, roles, ["1", "2", "3"], [{"bet_type": "EXACTA", "selection": [1, 3], "stake": 100}],
+          ["1", "2", "3"], 100, 0)
+    G.OUT = tmp_path / "runtime/jra_governance"
+    out = G.day(tmp_path, "2026-11-23")
+    c = out["races"][0]["challenges"][0]
+    c["blue_response"] = {"response": "ACCEPT", "basis": ["x"], "by": "session test"}
+    c["purple"] = {"disposition": "SHADOW", "by": "session test"}
+    out["session_review"] = {"by": "session test"}
+    (G.OUT / "2026-11-23.json").write_text(json.dumps(out))
+    again = G.day(tmp_path, "2026-11-23")
+    c2 = [x for x in again["races"][0]["challenges"] if x["code"] == c["code"]][0]
+    assert c2["blue_response"]["by"] == "session test" and c2["purple"]["disposition"] == "SHADOW"
+    assert again["session_review"]["by"] == "session test"
