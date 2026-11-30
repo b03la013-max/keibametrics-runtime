@@ -541,4 +541,4 @@
 | 2026-11-30 | OHI_09 | `6af8c5ddc6778a1e` | 済 | 6000 | 1590 | True | PREDICTION_ROLE_W |
 | 2026-11-30 | OHI_10 | `867d39a61abd2e5a` | 済 | 6000 | 1070 | True | CAPITAL_EFFICIENCY |
 | 2026-11-30 | OHI_11 | `ceb45f1ab745731c` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
-| 2026-11-30 | OHI_12 | `68f46d2eb71c1787` | 待 | – | – | – | – |
+| 2026-11-30 | OHI_12 | `7683a8cc566419bf` | 待 | – | – | – | – |
