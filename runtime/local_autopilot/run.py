@@ -617,7 +617,8 @@ def auto_promotion_daily(q, out):
     try:   # automatic adoption of the point-reducing series and the KRS input variant (Owner 2026-11-28 23:37)
         from runtime.local_autopilot import auto_policy
         if auto_policy._enabled():
-            pr = [auto_policy.decide_budget(ROOT, out.name), auto_policy.decide_krs(ROOT, out.name)]
+            pr = [auto_policy.decide_budget(ROOT, out.name), auto_policy.decide_krs(ROOT, out.name),
+                  auto_policy.decide_revision(ROOT, out.name)]
             text += auto_policy.md(pr)
             log('AUTO_POLICY', ','.join(f"{x['kind']}:{x['action']}" for x in pr))
             sw = [x for x in pr if x['action'] in ('ADOPT', 'REVERT')]
@@ -862,7 +863,15 @@ def check10(reader, r, key, out):
             sm['previous_revision_final_receipt_sha256'] = r['formal'].get('final_receipt_sha256')
             sm['revision_reasons'] = cmp['reasons']
             dump(d2 / f'{key}.summary.json', sm)
-            if sm['status'] == 'SIGNED_FINAL' and sm.get('before_cutoff'):
+            keep1 = False
+            try:   # automatic Rev1/Rev2 rule (auto_policy.decide_revision, Owner 2026-11-28 「改善は承認無しで」)
+                from runtime.local_autopilot import auto_policy
+                keep1 = not auto_policy.deliver_rev2(ROOT, out.name, cmp.get('scratched_now'))
+            except Exception as exc:
+                log('AUTO_POLICY_REV_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+            if keep1 and sm['status'] == 'SIGNED_FINAL':
+                rec['decision'] = 'KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)'
+            elif sm['status'] == 'SIGNED_FINAL' and sm.get('before_cutoff'):
                 r['formal_r1'] = r['formal']
                 r['formal'] = {k: sm.get(k) for k in ('status', 'first_failed_stage', 'error', 'race_id',
                                                        'final_receipt_sha256', 'final_verified_remote',

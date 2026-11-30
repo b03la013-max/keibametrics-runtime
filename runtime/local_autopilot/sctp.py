@@ -35,13 +35,25 @@ def _field(root, day, key):
     return '≤8頭' if n <= 8 else ('9-11頭' if n <= 11 else '12頭以上')
 
 
+def _base(r, root):
+    """The method delivered that day (C24 until 11/29, G008 from 11/30, ...): ChatGPT 11/30 noted the control changed."""
+    if root is None:
+        return BASE
+    try:
+        from runtime.local_autopilot import auto_promote
+        return ((auto_promote.active_variant(root, r['day']) or {}).get('variant')) or 'R54_60'
+    except Exception:
+        return BASE
+
+
 def compare(rows, arm, root=None):
-    rs = [r for r in rows if BASE in r and arm in r]
-    out = {'races': len(rs), 'invest_c24': sum(r[BASE][0] for r in rs), 'invest': sum(r[arm][0] for r in rs),
-           'pay_c24': sum(r[BASE][1] for r in rs), 'pay': sum(r[arm][1] for r in rs),
+    rs = [dict(r, _b=r[_base(r, root)]) for r in rows if _base(r, root) in r and arm in r]
+    BASE_ = '_b'
+    out = {'races': len(rs), 'invest_c24': sum(r[BASE_][0] for r in rs), 'invest': sum(r[arm][0] for r in rs),
+           'pay_c24': sum(r[BASE_][1] for r in rs), 'pay': sum(r[arm][1] for r in rs),
            'rescue': 0, 'rescue_pay': 0, 'opp_cost': 0, 'opp_cost_pay': 0, 'by_venue': {}, 'by_field': {}}
     for r in rs:
-        b, v = r[BASE][1], r[arm][1]
+        b, v = r[BASE_][1], r[arm][1]
         if b == 0 and v > 0:
             out['rescue'] += 1
             out['rescue_pay'] += v
@@ -63,7 +75,7 @@ def report(root, rows=None):
         from runtime.local_autopilot import formal_mix
         rows = formal_mix.races(root)
     first = _first()
-    rep = {'prereg': PREREG, 'first_eligible_day': first, 'base': 'C24（配信中）', 'forward': {}, 'reference': {}}
+    rep = {'prereg': PREREG, 'first_eligible_day': first, 'base': 'その日の配信方式（11/29 まで C24、11/30 から G008…）', 'forward': {}, 'reference': {}}
     fw = [r for r in rows if r['day'] >= first]
     ref = [r for r in rows if r['day'] < first]
     for label, arm in ARMS.items():
@@ -73,9 +85,9 @@ def report(root, rows=None):
 
 
 def md(rep):
-    L = ['## SCTP 単系主戦・三連複保護層（研究・同一60点・C24比較）', '',
+    L = ['## SCTP 単系主戦・三連複保護層（研究・同一60点・その日の配信方式と比較）', '',
          f"Forward は {rep['first_eligible_day']} 以降（prereg {rep['prereg']}）。採否は auto_promote の100R同予算規則のみ。", '',
-         '| 系 | 区分 | R | PFS(C24) | PFS | 救済R(払戻) | 機会損失R(差額) | 差引 |', '|---|---|---|---|---|---|---|---|']
+         '| 系 | 区分 | R | PFS(配信) | PFS | 救済R(払戻) | 機会損失R(差額) | 差引 |', '|---|---|---|---|---|---|---|---|']
     for part, name in (('forward', 'Forward'), ('reference', '参考(in-sample)')):
         for label, c in rep[part].items():
             L.append(f"| {label} | {name} | {c['races']} | {c['pfs_c24']} | {c['pfs']} | {c['rescue']}({c['rescue_pay']}) | "

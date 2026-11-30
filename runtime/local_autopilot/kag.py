@@ -28,7 +28,7 @@ RESPONSE = {            # challenge type -> (Blue response, existing mechanism, 
     'R1_REV2_NOT_EFFECTIVE': ('EXISTING', 'check10 の1回再試行・rev_audit は Rev1 有効として除外（11/27 修正）', 'REGRESSION-ONLY'),
     'R1_NEUTRAL_HEAVY': ('EXISTING', 'index_health の全馬同値率・KIEP の除去実験', 'EXISTING-RULE-ABSORBED'),
     'R2_INDEX_CONFLICT': ('PARTIAL', 'KIEP（指数→正式順位の実計算）・EXT 週次再学習。EXT 30% 接続そのものの比較は未実施', 'SHADOW'),
-    'R2_MARKET_WINNER_LOW': ('EXISTING', 'C24（W＋人気上位2・配信中）・WPLUS・MKTP2', 'EXISTING-RULE-ABSORBED'),
+    'R2_MARKET_WINNER_LOW': ('EXISTING', '{DELIVERED}（配信中）・WPLUS・MKTP2', 'EXISTING-RULE-ABSORBED'),
     'R3_KRS_NOT_CONNECTED': ('PARTIAL', '券面は KRSCAP（C29/C30/G007）で比較中。役割（W）への KRS 接続は未比較', 'SHADOW'),
     'R3_P2_MISS_WITH_W': ('EXISTING', 'MKTP2・P2PLUS・role_shadow（勝ち馬別2着）', 'EXISTING-RULE-ABSORBED'),
     'R4_CAP_DROPPED_HIT': ('EXISTING', 'auto_candidates CAP_LOST_HIT → PAIRFULL・CORE・KRSCAP', 'EXISTING-RULE-ABSORBED'),
@@ -134,6 +134,13 @@ def adjudicate(root, today, cur):
     dec = {}
     for t, n in sorted(cnt.items(), key=lambda kv: -kv[1]):
         resp, mech, when_freq = RESPONSE[t]
+        if '{DELIVERED}' in mech:   # the method delivered that day, not a fixed name (ChatGPT 11/30 P0-02: 'C24 配信中' was stale)
+            try:
+                from runtime.local_autopilot import auto_promote
+                a = auto_promote.active_variant(root, today)
+                mech = mech.replace('{DELIVERED}', (a or {}).get('candidate') or 'R54_60')
+            except Exception:
+                mech = mech.replace('{DELIVERED}', '配信方式')
         disp = (when_freq if (resp != 'PARTIAL' or n >= SHADOW_MIN) else 'EXISTING-RULE-ABSORBED') if resp != 'ACCEPT' else 'SHADOW'
         dec[t] = {'races_7d': n, 'blue_response': resp, 'existing_mechanism': mech, 'purple': disp,
                   'owner_needed': False, 'auto_candidate': disp == 'SHADOW'}   # Owner 2026-11-28 23:32: no approval

@@ -56,3 +56,18 @@ def test_krs_adopt_and_input(tmp_path):
     again = ap.decide_krs(tmp_path, '2027-01-21', cmp)
     assert again['action'] == 'KEEP'
     assert '自動の改善採否' in ap.md([rec, rev])
+
+
+def test_revision_rule(tmp_path):
+    rows = [{'day': '2026-12-%02d' % (1 + i % 20), 'key': f'K{i}', 'REV1': (6000, 4000), 'REV2': (6000, 3000)} for i in range(110)]
+    rows[0]['REV2'] = (6000, 300000)   # one big Rev2 hit: PFS higher, ex-top1 lower -> not adopted
+    assert ap.decide_revision(tmp_path, '2026-12-20', rows)['action'] == 'KEEP'
+    rows[0]['REV2'] = (6000, 3000)
+    rec = ap.decide_revision(tmp_path, '2026-12-20', rows)
+    assert rec['action'] == 'ADOPT' and not ap.deliver_rev2(tmp_path, '2026-12-21', [])
+    assert ap.deliver_rev2(tmp_path, '2026-12-21', [5])          # a scratch always delivers Rev2
+    assert ap.deliver_rev2(tmp_path, '2026-12-20', [])           # before effective_from
+    back = [{'day': '2027-01-%02d' % (1 + i % 20), 'key': f'K{i}', 'REV1': (6000, 3000), 'REV2': (6000, 4000)} for i in range(110)]
+    assert ap.decide_revision(tmp_path, '2027-01-20', back)['action'] == 'REVERT'
+    assert ap.deliver_rev2(tmp_path, '2027-01-21', [])
+    assert '直前の再予想' in ap.md([rec])

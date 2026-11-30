@@ -194,8 +194,76 @@ def md(recs):
         what = r.get('series') or r.get('variant') or ''
         lab = {'ADOPT': f"**採用** {what}（{r.get('effective_from')} から）", 'REVERT': f"**取り消し** {what}（{r.get('effective_from')} から元に戻す）",
                'PROBATION': f"試用中 {what}（{r.get('races')}R）", 'KEEP': '変更なし'}[r['action']]
-        L.append(f"- {'点数を減らす系列' if r['kind'] == 'BUDGET' else 'KRS の入力'}：{lab}")
+        L.append(f"- {({'BUDGET': '点数を減らす系列', 'KRS': 'KRS の入力', 'REVISION': '直前の再予想（Rev2）'})[r['kind']]}：{lab}")
+        if r['kind'] == 'REVISION' and r.get('races'):
+            L.append(f"  - 同じ{r['races']}R：Rev1 PFS {r['rev1']['pfs']}%（最大払戻除く {r['rev1']['pfs_ex_top1']}%）／"
+                     f"Rev2 PFS {r['rev2']['pfs']}%（{r['rev2']['pfs_ex_top1']}%）")
         for nm, e in (r.get('evaluated') or {}).items():
             L.append(f"  - {nm}：{e.get('races')}R" + (f"・PFS {e.get('pfs')}%（配信 {e.get('base_pfs')}%）" if 'pfs' in e else
                                                      f"・対数損失 {e.get('log_loss')}（正式 {e.get('formal_log_loss')}）"))
     return '\n'.join(L) + '\n'
+
+
+# ---------------------------------------------------------------- Revision 2 (T-10 re-prediction)
+# ChatGPT 11/30: the Rev2 gain of the day (+77,690) was one race (水沢3R +99,160); without it Rev2 lost 21,470.
+# Rule (registered 2026-11-30, forward from 2026-12-01): on >= 100 races where a Rev2 was signed, compare the same
+# races settled with Rev1's and Rev2's 60 points. When Rev1 is better on PFS AND on PFS without the largest payout,
+# deliver Rev1 from the next day (Rev2 is still computed and recorded; a Rev2 caused by a scratch is always delivered).
+# Probation: the next 100 such races; Rev2 delivery is restored when Rev2 is better on both.
+REV_FIRST = '2026-12-01'
+
+
+def rev_rows(root, since=REV_FIRST):
+    from runtime.local_autopilot import shadow_measure as smz
+    rows = []
+    for d2 in sorted(Path(root).glob('20??-??-??/formal/rev2')):
+        day = d2.parent.parent.name
+        if day < since:
+            continue
+        for sp in sorted(d2.glob('*.summary.json')):
+            key = sp.name.split('.')[0]
+            try:
+                s2 = json.loads(sp.read_text())
+                s1 = json.loads((d2.parent / f'{key}.summary.json').read_text())
+                res = json.loads((d2.parent.parent / f'{key}.result.json').read_text())
+            except (OSError, ValueError):
+                continue
+            if not res.get('payouts') or s2.get('status') != 'SIGNED_FINAL':
+                continue
+            ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
+            st = lambda s: smz.settle([(t['bet_type'], [int(y) for y in t['selection']]) for t in s.get('tickets') or []],
+                                      res['payouts'], ns)[:2]
+            rows.append({'day': day, 'key': key, 'REV1': st(s1), 'REV2': st(s2)})
+    return rows
+
+
+def decide_revision(root, today, rows=None):
+    st = load(root)
+    nxt = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+    a = st.get('revision')
+    start = max(REV_FIRST, (a or {}).get('effective_from', ''), st.get('blocked', {}).get('REVISION', ''))
+    rows = [r for r in (rows if rows is not None else rev_rows(root)) if r['day'] >= start]
+    r1, r2 = _agg(rows, 'REV1'), _agg(rows, 'REV2')
+    rec = {'kind': 'REVISION', 'day': today, 'action': 'KEEP', 'races': len(rows), 'rev1': r1, 'rev2': r2,
+           'mode': 'KEEP_REV1' if a else 'DELIVER_REV2'}
+    if len(rows) >= MIN_RACES:
+        if not a and r1['pfs'] > r2['pfs'] and r1['pfs_ex_top1'] > r2['pfs_ex_top1']:
+            st['revision'] = {'mode': 'KEEP_REV1', 'effective_from': nxt, 'adopted_on': today}
+            rec.update(action='ADOPT', series='Rev1 を配信（Rev2 は記録のみ）', effective_from=nxt)
+        elif a and r2['pfs'] > r1['pfs'] and r2['pfs_ex_top1'] > r1['pfs_ex_top1']:
+            st['revision'] = None
+            st.setdefault('blocked', {})['REVISION'] = nxt
+            rec.update(action='REVERT', series='Rev2 の配信に戻す', effective_from=nxt)
+    if rec['action'] in ('ADOPT', 'REVERT'):
+        st['history'] = (st.get('history') or [])[-100:] + [{k: rec[k] for k in rec if k not in ('rev1', 'rev2')}]
+    st['last_revision'] = rec
+    _save(root, st)
+    return rec
+
+
+def deliver_rev2(root, race_date, scratched):
+    """Live: False when the adopted rule says to keep Rev1 (a scratch-caused Rev2 is always delivered)."""
+    if not _enabled() or scratched:
+        return True
+    a = active(load(root), 'revision', race_date)
+    return not a
