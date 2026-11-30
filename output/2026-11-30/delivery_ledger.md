@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-11-30（12:00時点）
+# 地方版 配送台帳 2026-11-30（12:10時点）
 
 - 管理Race 35／発走済み 1
 - PAPER：凍結 35・Push検証 35・送信 3（発走前 3）・読み戻し一致 3・本人確認 0
@@ -22,7 +22,7 @@
 | KNZ_09 | 17:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_10 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_11 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_01 | 11:50 | PRESTART_PUSH_VERIFIED | 11:08 | ○ | SIGNED_FINAL | 11:42 | ○ |  |
+| MIZ_01 | 11:50 | POSTRESULT_DIAGNOSTIC | 11:08 | ○ | SIGNED_FINAL | 11:42 | ○ |  |
 | MIZ_02 | 12:25 | PRESTART_PUSH_VERIFIED | 11:44 | ○ | SIGNED_FINAL | 11:44 | ○ |  |
 | MIZ_03 | 13:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_04 | 13:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
