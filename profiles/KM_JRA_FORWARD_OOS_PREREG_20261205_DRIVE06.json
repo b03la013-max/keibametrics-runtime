@@ -1,0 +1,32 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE06",
+ "registered_at": "2026-11-30T06:50:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J1 bundle; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE05.json",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "n134": "中京競馬攻略条項 v2.2 完全統合版（全場共通）: 同条件2走目の変化馬（前走で初ダ/初芝・大幅距離変更を経験し今回同条件2走目、前走に適性証拠）を P2/P3 止まりにせず1着候補として再審査. UNVERIFIED heuristic (no tally in the source).",
+  "n136": "中京競馬攻略条項 v2.2 完全統合版（全場共通）: 前走が今回と異なる芝ダ・距離差大での大敗は今回能力の代表値にせず、今回条件での好走歴があれば P2 再審査（Condition-return）. UNVERIFIED heuristic."
+ },
+ "inputs_rule": "signed request snapshot race card only: race_context.surface/distance_m and recent_runs[] surface, distance_m, finish, margin (recent_runs[0] = last run). same condition = same surface and |distance diff| <= 200m; big change = other surface or >= 400m.",
+ "evidence_rule": "same as DRIVE01. Known-result replay is context only. Context 2026-11 (204 paid races, known results): W_SECOND_SAME_COND fires 77R, PFS 37.44 (excl. max 34.17) vs control 36.45 (33.00) vs Production 36.57 (32.54); P2_CONDITION_RETURN fires 42R, PFS 58.96 but excl. max 34.45 vs control 39.06 (35.33) — one large payout, not evidence. The forward count decides.",
+ "budget_note": "role additions rebuild tickets with the Production MEC, so investment rises; each candidate is compared with its same-count Static control in the same firing races; report PFS, PFS excl. max payout, net profit and investment together.",
+ "arms": [
+  {"id": "W_SECOND_SAME_COND", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CANDIDATE",
+   "rule": "add as W head (max 1, best Static rank) a runner not in W whose last run changed condition vs the run before (other surface or >= 400m), today is the same condition as that last run, and the last run was top-3 or within 0.5s",
+   "metric": "net profit and PFS excl. max payout vs W_SECOND_SAME_COND_STATIC_CONTROL",
+   "promote_if": "at 100 firing races beats Production and the control on net profit and PFS excl. max payout -> Owner decision",
+   "reject_if": "at 50 firing races not better than the control"},
+  {"id": "W_SECOND_SAME_COND_STATIC_CONTROL", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CONTROL",
+   "scope": "same firing races", "rule": "add the same number of W heads by Static rank (not already W)", "promote_if": "control arm", "reject_if": "n/a"},
+  {"id": "P2_CONDITION_RETURN", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CANDIDATE",
+   "rule": "add to P2 (max 2, best Static rank) runners not in P2 whose last run was off today's condition (other surface or >= 400m) and beaten (6th or worse or >= 1.0s), with a top-3 under today's condition among earlier card runs",
+   "metric": "net profit and PFS excl. max payout vs P2_CONDITION_RETURN_STATIC_CONTROL",
+   "promote_if": "at 100 firing races beats Production and the control on net profit and PFS excl. max payout -> Owner decision",
+   "reject_if": "at 50 firing races not better than the control"},
+  {"id": "P2_CONDITION_RETURN_STATIC_CONTROL", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CONTROL",
+   "scope": "same firing races", "rule": "add the same number of P2 runners by Static rank (not already P2)", "promote_if": "control arm", "reject_if": "n/a"}
+ ]
+}
