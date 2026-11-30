@@ -419,6 +419,21 @@ def _paired(rows: list, a: str, b: str) -> dict:
     return {"races": len(d), "mean_profit_diff_yen": round(m, 1), "ci95": [round(m - half, 1), round(m + half, 1)]}
 
 
+def forward_eligibility(stem: str, frozen_at: str, post: dt.datetime, added) -> tuple:
+    """Forward evidence needs the race on/after FIRST_ELIGIBLE, frozen before post, and a git first-add
+    time that is known and before post. A missing git time is excluded, never assumed fine
+    (Drive 11/30 東京全12R 個別反省 §4 P0-2: "Git時刻必須・欠測除外")."""
+    if stem[-12:-4] < FIRST_ELIGIBLE:
+        return False, None
+    if dt.datetime.fromisoformat(frozen_at) >= post:
+        return False, "FROZEN_AT_NOT_BEFORE_POST"
+    if added is None:
+        return False, "GIT_ADDED_AT_MISSING"
+    if added >= post:
+        return False, "GIT_ADDED_AT_NOT_BEFORE_POST"
+    return True, None
+
+
 def summary() -> dict:
     fwd, ctx = [], []
     for p in sorted(OUT.glob("20*/KM-JRA-*.json")):
@@ -431,9 +446,9 @@ def summary() -> dict:
         row = evaluate_race(pre, pay, res)
         post = dt.datetime.fromisoformat(pre["post"].replace("Z", "+00:00"))
         added = _git_added_at(p)
-        row["forward_eligible"] = (p.stem[-12:-4] >= FIRST_ELIGIBLE and
-                                   dt.datetime.fromisoformat(pre["frozen_at"]) < post and
-                                   (added is None or added < post))
+        row["forward_eligible"], reason = forward_eligibility(p.stem, pre["frozen_at"], post, added)
+        if reason:
+            row["forward_excluded_reason"] = reason
         row["git_added_at"] = added.isoformat() if added else None
         (fwd if row["forward_eligible"] else ctx).append(row)
     # Known-result context: past FINALs rebuilt with the same fixed rules (never forward evidence).
@@ -460,6 +475,8 @@ def summary() -> dict:
                                          for k in ("production_recomputed", *ARMS)},
            "excluded": [{"race_id": r["race_id"], "status": r["status"]} for r in fwd + ctx
                         if r["status"] != "EVALUATED"],
+           "forward_excluded": [{"race_id": r["race_id"], "reason": r["forward_excluded_reason"]} for r in ctx
+                                if r.get("forward_excluded_reason")],
            "forward_races": fwd}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "summary.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")

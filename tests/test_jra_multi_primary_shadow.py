@@ -124,3 +124,16 @@ def test_arm_counts_only_from_its_own_prereg_date():
     assert early["MP-C"]["status"] == "EARLY_REFERENCE_BEFORE_PREREG" and early["MP-A"]["status"] == "SETTLED"
     late = M.evaluate_race({"race_id": "KM-JRA-TKY-20261206-R10", "production": {"tickets": tk}, "arms": arms}, pay, res)
     assert late["MP-C"]["status"] == "SETTLED"
+
+
+def test_forward_needs_known_git_time_before_post():
+    """Drive 11/30 東京全12R 個別反省 P0-2: a missing git first-add time must not count as forward."""
+    jst = dt.timezone(dt.timedelta(hours=9))
+    post = dt.datetime(2026, 12, 5, 10, 5, tzinfo=jst)
+    fz = "2026-12-05T10:00:00+09:00"
+    stem = "KM-JRA-NAK-20261205-R01"
+    assert M.forward_eligibility(stem, fz, post, post - dt.timedelta(minutes=3)) == (True, None)
+    assert M.forward_eligibility(stem, fz, post, None) == (False, "GIT_ADDED_AT_MISSING")
+    assert M.forward_eligibility(stem, fz, post, post) == (False, "GIT_ADDED_AT_NOT_BEFORE_POST")
+    assert M.forward_eligibility(stem, "2026-12-05T10:05:00+09:00", post, None) == (False, "FROZEN_AT_NOT_BEFORE_POST")
+    assert M.forward_eligibility("KM-JRA-TKY-20261128-R01", fz, post, None) == (False, None)
