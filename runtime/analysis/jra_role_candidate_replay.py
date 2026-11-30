@@ -75,6 +75,10 @@ Candidates
   same two runners A/B and A/B share the pace load (same field tertile of PRI), the m TRIO tickets are re-pointed to the
   two-pillar split (ceil(m/2) tickets A-axis without B, the rest B-axis without A); the same-count control rebuilds the
   same two-axis-fixed shape (A+B + the m best partners in Static order). EXACTA/TRIFECTA and stakes kept.
+- DRIVE11 (Drive 精読 J1 2026-11-30, XDI_TSL_ALLDROP_P3): XDI-JRA re-audit. Runners the frozen supplemental pack rates
+  TSL ◎/○ (external_index_support VERY_STRONG/STRONG; legacy expert_support if the pack still has it) but which hold no
+  live W/P2/P3 role are kept as P3 (PROTECTED thirds under every pair); the same-count control keeps as many role-less
+  runners by official pre-cutoff market order. Pack sources must be available before prediction_cutoff.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -1205,6 +1209,74 @@ def trio_two_axis_same_count_control(f):
 CANDIDATES.update({
     'TRIO_TWO_AXIS_VS_PILLAR': trio_two_axis_vs_pillar,
     'TRIO_TWO_AXIS_SAME_COUNT_CONTROL': trio_two_axis_same_count_control,
+})
+
+
+# DRIVE11 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE11.json).
+# Source: Claude_JRA_Base13_SixEvidence_ExternalIndices_Production_Completion.md §8-4「XDI-JRA は外部高評価馬を内部で不当に
+# 全消去していないかを再監査する補助機能。公開順位や有料指数を独立した能力確定票にしない」(gap n155). Recorded challenger,
+# NON-PRODUCTION. BLOOD BIAS 血/注 marks are no longer published to the public pack (Owner 2026-11-21 10:46), so the
+# forward arm runs on TSL ◎/○ only; legacy packs that still carry expert_support are read as they are.
+XDI_BANDS = ('VERY_STRONG', 'STRONG')
+
+
+def supplemental_pack(f, root=ROOT):
+    """Frozen supplemental pack for the race, or None if absent or any source became available after the cutoff."""
+    import datetime as dt
+    p = root / 'runtime/jra_supplemental_packs' / f"{f['race_id']}.json"
+    if not p.exists():
+        return None
+    pack = json.loads(p.read_text())
+    try:
+        cut = dt.datetime.fromisoformat(f['prediction_cutoff'])
+        late = [s for s in pack.get('sources') or []
+                if dt.datetime.fromisoformat(str(s['available_at']).replace('Z', '+00:00')) > cut]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None if late else pack
+
+
+def _roles(f):
+    return set(_live(f, 'W')) | set(_live(f, 'P2')) | set(_live(f, 'P3'))
+
+
+def xdi_alldrop(f, pack=None):
+    """Role-less runners rated TSL ◎/○ (or legacy BLOOD BIAS 血/注) in the pre-cutoff pack, Static order; None if no pack."""
+    pack = supplemental_pack(f) if pack is None else pack
+    if not pack:
+        return None
+    feats = pack.get('runner_features') or {}
+    roles = _roles(f)
+    return [k for k in _static_order(f) if k not in roles and any(
+        ((feats.get(k) or {}).get(c) or {}).get('category') in XDI_BANDS for c in ('external_index_support', 'expert_support'))]
+
+
+def _xdi_picks(f, control):
+    hit = xdi_alldrop(f)
+    if not hit:
+        return None
+    mk = market_ranking(f)
+    if mk is None:
+        return None
+    if not control:
+        return hit
+    roles = _roles(f)
+    return [r for r in mk if r not in roles][:len(hit)]
+
+
+def xdi_tsl_alldrop_p3(f):
+    picks = _xdi_picks(f, False)
+    return bool(picks) and _add_thirds(f, picks, 'XDI_TSL_ALLDROP_P3')
+
+
+def xdi_market_same_count_control(f):
+    picks = _xdi_picks(f, True)
+    return bool(picks) and _add_thirds(f, picks, 'XDI_MARKET_SAME_COUNT_CONTROL')
+
+
+CANDIDATES.update({
+    'XDI_TSL_ALLDROP_P3': xdi_tsl_alldrop_p3,
+    'XDI_MARKET_SAME_COUNT_CONTROL': xdi_market_same_count_control,
 })
 
 
