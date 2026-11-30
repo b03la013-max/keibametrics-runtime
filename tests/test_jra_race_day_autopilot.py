@@ -399,3 +399,26 @@ def test_end_of_day_research_dispatches_once_after_all_terminal(tmp_path):
     assert A._end_of_day_research_dispatch(tmp_path, "2026-11-29", late, run) == calls == [
         "km-jra-index-research.yml", "km-jra-candidate-auto-postresult-closedloop.yml", "km-jra-multi-primary.yml"]
     assert A._end_of_day_research_dispatch(tmp_path, "2026-11-29", late, run) == []  # once per day
+
+
+def test_loop_waits_for_end_of_day_dispatch_when_all_terminal(tmp_path):
+    """2026-11-30 P0: the loop stopped at 16:21 (all terminal) before last post + 40 min, so nothing dispatched."""
+    import datetime as dt
+    import json as _json
+    import jra_race_day_autopilot as A
+    A._EOD_DISPATCHED.clear()
+    d = tmp_path / "runtime/jra_race_day_status"; d.mkdir(parents=True)
+    rows = [{"race_id": "a", "post": "2026-11-30T16:00:00+09:00", "state": "SETTLED_SIGNED_RESULT_LEARNED"},
+            {"race_id": "b", "post": "2026-11-30T11:25:00+09:00", "state": "SCOPE_HOLD"}]
+    (d / "2026-11-30.json").write_text(_json.dumps({"races": rows}))
+    jst = dt.timezone(dt.timedelta(hours=9))
+    w = A._eod_wait_seconds(tmp_path, "2026-11-30", dt.datetime(2026, 11, 30, 16, 21, tzinfo=jst))
+    assert w is not None and 19 * 60 <= w <= 21 * 60
+    assert A._eod_wait_seconds(tmp_path, "2026-11-30", dt.datetime(2026, 11, 30, 17, 0, tzinfo=jst)) == 0.0
+    assert A._eod_wait_seconds(tmp_path, "2026-11-30", dt.datetime(2026, 11, 30, 14, 0, tzinfo=jst)) is None  # too far
+    rows[0]["state"] = "FINAL"
+    (d / "2026-11-30.json").write_text(_json.dumps({"races": rows}))
+    assert A._eod_wait_seconds(tmp_path, "2026-11-30", dt.datetime(2026, 11, 30, 16, 21, tzinfo=jst)) is None
+    A._EOD_DISPATCHED.add("2026-11-30")
+    assert A._eod_wait_seconds(tmp_path, "2026-11-30", dt.datetime(2026, 11, 30, 17, 0, tzinfo=jst)) is None
+    A._EOD_DISPATCHED.clear()
