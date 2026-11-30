@@ -1,0 +1,24 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE08",
+ "registered_at": "2026-11-30T12:45:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J1 bundle; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE07.json",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "n152": "jra_original_principles_trio_primary_prompt.md: TRIO_INDEPENDENT_SET（W/Pair の成否と無関係に馬券圏指標上位の異馬3頭集合を作り、現行 W 派生 TRIO と同点数対照で Top3 集合捕捉を比べる。Shadow のみ、正式化は R51 改定のオーナー判断）. UNVERIFIED design proposal (no tally in the source)."
+ },
+ "inputs_rule": "frozen FINAL only: final_ticket.tickets (TRIO count m and stakes), final_prediction_package.index_provenance_replay.runners[*].zai_place, static_prediction.ranking. No field read after prediction_cutoff.",
+ "evidence_rule": "same as DRIVE01. Known-result replay is context only. The forward count decides.",
+ "budget_note": "only the m Production TRIO tickets are re-pointed, same count and same stakes; EXACTA/TRIFECTA untouched; no MEC rebuild.",
+ "arms": [
+  {"id": "TRIO_INDEPENDENT_SET", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CANDIDATE",
+   "rule": "re-point the m Production TRIO tickets to the m best 3-runner sets of the ZAI_PLACE top-k (k = max(5, smallest k with C(k,3) >= m); combinations ordered by rank sum then lexicographic); fires only when that set differs from the Production TRIO set",
+   "metric": "TRIO set capture (top-3 set in tickets), net profit and PFS excl. max payout vs TRIO_INDEPENDENT_STATIC_CONTROL and Production",
+   "promote_if": "at 100 firing races beats Production and the control on TRIO capture and net profit -> Owner decision (R51 改定)",
+   "reject_if": "at 50 firing races not better than the control"},
+  {"id": "TRIO_INDEPENDENT_STATIC_CONTROL", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CONTROL",
+   "scope": "same firing races", "rule": "same re-pointing shape from the Static ranking instead of ZAI_PLACE (separates the place index from the independent-set structure)", "promote_if": "control arm", "reject_if": "n/a"}
+ ]
+}
