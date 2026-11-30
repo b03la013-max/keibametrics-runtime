@@ -46,6 +46,10 @@ jobs:
           git config user.name "keibametrics-runtime"
           git config user.email "actions@users.noreply.github.com"
           git add runtime/jra_results_history
+          # Owner 2026-11-28 / 2026-12-01「1レースずつ反省改善」: the evening per-race review runs before the
+          # results arrive, so re-judge the last 7 days' reviews once 人気・通過順・上がり3F are in (keeps session notes).
+          python runtime/analysis/jra_race_review.py refresh || echo "::warning::per-race review refresh failed"
+          git add runtime/jra_race_reviews
           if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
           git commit -q -m "data(jra): official results backfill $(TZ=Asia/Tokyo date +%F) [skip ci]"
           for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done

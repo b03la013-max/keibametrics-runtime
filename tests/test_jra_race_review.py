@@ -63,3 +63,26 @@ def test_kyo_venue_arm_fires_only_at_kyoto_single_head():
     assert not J.kyo_w1_exacta_field(t)
     w2 = copy.deepcopy(f); w2["role_registry"].append({"column": "W", "runner_id": "1", "status": "CORE"})
     assert not J.kyo_w1_exacta_field(w2)
+
+
+def test_refresh_keeps_session_notes_and_waits_for_results(tmp_path, monkeypatch):
+    import json
+    od = tmp_path / '2026-12-06'
+    od.mkdir()
+    rid = 'KM-JRA-TKY-20261206-R01'
+    (od / f'{rid}.json').write_text(json.dumps({'race_id': rid, 'history_available': False,
+                                                 'session_note': {'lines': ['x']}}), encoding='utf-8')
+    monkeypatch.setattr(R, 'OUT', tmp_path)
+    monkeypatch.setattr(R, 'LEDGER', tmp_path / 'ledger.json')
+    monkeypatch.setattr(R, 'history_races', lambda d: {})
+    assert R.refresh('2026-12-06')['reason'] == 'NO_RESULTS_YET'
+    monkeypatch.setattr(R, 'history_races', lambda d: {rid: {'runners': []}})
+    monkeypatch.setattr(R, 'venue_summary', lambda l, d: {})
+    monkeypatch.setattr(R, 'run_day', lambda d, write=False: ([{'race_id': rid, 'history_available': True,
+        'session_note': None, 'condition_key': 'k', 'state_class': 'PREDICTED', 'first_failure': None,
+        'pfs': 0, 'weakness_types': [], 'p1': []}], {}))
+    out = R.refresh('2026-12-06')
+    assert out['refreshed'] == 1
+    rec = json.loads((od / f'{rid}.json').read_text(encoding='utf-8'))
+    assert rec['session_note'] == {'lines': ['x']} and rec['refreshed_after_results'] is True
+    assert R.refresh('2026-12-06')['reason'] == 'ALREADY_COMPLETE'
