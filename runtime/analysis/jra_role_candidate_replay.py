@@ -63,6 +63,10 @@ Candidates
   (non-CORE first, last first) with 100-yen TRIO tickets of the best-Static runners outside the locked pair
   (the "core both fail" scenario); the same-count control replaces the same tickets with TRIO tickets that keep
   the better-Static pair member plus two outsiders. Same ticket count and investment, no MEC rebuild.
+- DRIVE08 (Drive 精読 J1 2026-11-30, TRIO_INDEPENDENT_SET): the Production TRIO tickets (m of them) are re-pointed to the
+  m best 3-runner sets of the frozen ZAI_PLACE top-k (k >= 5, combinations ordered by rank sum), independent of W/Pair;
+  the same-count control re-points them to the same shape from the Static ranking. EXACTA/TRIFECTA and stakes kept,
+  fires only when the ZAI_PLACE set differs from the Production TRIO set.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -913,6 +917,87 @@ CANDIDATES.update({
     'CORE_PAIR_LOCK_HALF_CONTROL': core_pair_lock_half_control,
 })
 
+
+
+# DRIVE08 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE08.json).
+# Source: jra_original_principles_trio_primary_prompt.md「TRIO_INDEPENDENT_SET」(gap n152): W/Pair の成否と無関係に
+# 馬券圏指標上位の異馬3頭集合を作り、現行 W 派生 TRIO と同点数で Top3 集合捕捉を比べる. Recorded challenger,
+# NON-PRODUCTION. Only the Production TRIO tickets are re-pointed (same count, same stakes); EXACTA/TRIFECTA kept.
+TRIO_POOL_MIN = 5
+
+
+def zai_place_order(f):
+    """Runners by the frozen FINAL's ZAI_PLACE (index_provenance_replay), best first; None if any runner lacks it."""
+    rr = ((f.get('final_prediction_package') or {}).get('index_provenance_replay') or {}).get('runners') or {}
+    order = _static_order(f)
+    vals = {}
+    for k in order:
+        v = rr.get(k) or {}
+        if not isinstance(v, dict) or v.get('zai_place') is None:
+            return None
+        vals[k] = float(v['zai_place'])
+    return sorted(order, key=lambda k: (-vals[k], order.index(k)))
+
+
+def _ranked_trios(order, m):
+    from itertools import combinations
+    from math import comb
+    k = TRIO_POOL_MIN
+    while comb(k, 3) < m:
+        k += 1
+    if k > len(order):
+        return None
+    pool = order[:k]
+    combos = sorted(combinations(range(k), 3), key=lambda c: (sum(c), c))[:m]
+    return [tuple(pool[i] for i in c) for c in combos]
+
+
+def _trio_rebuild(f, order, tag):
+    tk = (f.get('final_ticket') or {}).get('tickets') or []
+    idx = [i for i, t in enumerate(tk) if t.get('bet_type') == 'TRIO']
+    if not idx or order is None:
+        return None
+    combos = _ranked_trios(order, len(idx))
+    if combos is None:
+        return None
+    new = dict(zip(idx, (t for c, i in zip(combos, idx)
+                         for t in _trio_tickets([c], int(tk[i].get('stake', 100)), tag))))
+    return [new.get(i, t) for i, t in enumerate(tk)]
+
+
+def _trio_fires(f):
+    """Fires when the ZAI_PLACE independent set differs from the Production TRIO set (same firing races for both arms)."""
+    tk = (f.get('final_ticket') or {}).get('tickets') or []
+    cur = {tuple(sorted(int(x) for x in t.get('selection') or [])) for t in tk if t.get('bet_type') == 'TRIO'}
+    rt = _trio_rebuild(f, zai_place_order(f), 'TRIO_INDEPENDENT_SET')
+    if rt is None:
+        return None
+    alt = {tuple(t['selection']) for t in rt if t.get('mec_reason') == 'SHADOW_CANDIDATE:TRIO_INDEPENDENT_SET'}
+    return rt if alt != cur else None
+
+
+def trio_independent_set(f):
+    rt = _trio_fires(f)
+    if rt is None:
+        return False
+    f['_replace_tickets'] = rt
+    return True
+
+
+def trio_independent_static_control(f):
+    if _trio_fires(f) is None:
+        return False
+    rt = _trio_rebuild(f, _static_order(f), 'TRIO_INDEPENDENT_STATIC_CONTROL')
+    if rt is None:
+        return False
+    f['_replace_tickets'] = rt
+    return True
+
+
+CANDIDATES.update({
+    'TRIO_INDEPENDENT_SET': trio_independent_set,
+    'TRIO_INDEPENDENT_STATIC_CONTROL': trio_independent_static_control,
+})
 
 def _settle(f, official):
     s = settle_final(f, official)
