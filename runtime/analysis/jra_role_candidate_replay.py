@@ -67,6 +67,10 @@ Candidates
   m best 3-runner sets of the frozen ZAI_PLACE top-k (k >= 5, combinations ordered by rank sum), independent of W/Pair;
   the same-count control re-points them to the same shape from the Static ranking. EXACTA/TRIFECTA and stakes kept,
   fires only when the ZAI_PLACE set differs from the Production TRIO set.
+- DRIVE09 (Drive 精読 J1 2026-11-30, TRIO_PLACE_AXIS): when the best-ZAI_PLACE runner among the DCR-eligible
+  (dcr_score >= field median) is not a live W, the Production TRIO tickets (m) are re-pointed to that runner as a
+  1-axis TRIO with the m best partner pairs (Static order, pairs by rank sum); the same-count control uses the
+  ZAI_WIN top runner as the axis with the same partner rule. EXACTA/TRIFECTA and stakes kept, no MEC rebuild.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -998,6 +1002,109 @@ CANDIDATES.update({
     'TRIO_INDEPENDENT_SET': trio_independent_set,
     'TRIO_INDEPENDENT_STATIC_CONTROL': trio_independent_static_control,
 })
+
+# DRIVE09 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE09.json).
+# Source: jra_original_principles_trio_primary_prompt.md §P0-04「勝ち切り軸と馬券圏軸を区別する」(gap n153):
+# W 非採用でも ZAI_PLACE 上位で DCR 適格の馬を三連複1頭軸に残し、ZAI_WIN 首位軸の同数対照と比べる.
+# Recorded challenger, NON-PRODUCTION. The source gives no DCR threshold; "DCR 適格" is pre-registered here as
+# dcr_score >= the field median (fixed before the first forward card).
+AXIS_PARTNER_MIN = 4
+
+
+def _replay_values(f, key):
+    rr = ((f.get('final_prediction_package') or {}).get('index_provenance_replay') or {}).get('runners') or {}
+    order = _static_order(f)
+    vals = {}
+    for k in order:
+        v = rr.get(k) or {}
+        if not isinstance(v, dict) or v.get(key) is None:
+            return None
+        vals[k] = float(v[key])
+    return vals
+
+
+def place_axis(f):
+    """Best ZAI_PLACE runner among the DCR-eligible (dcr_score >= field median); None if indices are missing."""
+    zp, dcr = _replay_values(f, 'zai_place'), _replay_values(f, 'dcr_score')
+    if not zp or not dcr:
+        return None
+    s = sorted(dcr.values())
+    med = (s[(len(s) - 1) // 2] + s[len(s) // 2]) / 2
+    order = _static_order(f)
+    ok = [k for k in order if dcr[k] >= med]
+    return sorted(ok, key=lambda k: (-zp[k], order.index(k)))[0] if ok else None
+
+
+def win_axis(f):
+    zw = _replay_values(f, 'zai_win')
+    if not zw:
+        return None
+    order = _static_order(f)
+    return sorted(order, key=lambda k: (-zw[k], order.index(k)))[0]
+
+
+def _axis_trios(f, axis, m):
+    from itertools import combinations
+    from math import comb
+    partners = [k for k in _static_order(f) if k != axis]
+    k = AXIS_PARTNER_MIN
+    while comb(k, 2) < m:
+        k += 1
+    if k > len(partners):
+        return None
+    pool = partners[:k]
+    pairs = sorted(combinations(range(k), 2), key=lambda c: (sum(c), c))[:m]
+    return [(axis, pool[i], pool[j]) for i, j in pairs]
+
+
+def _axis_rebuild(f, axis, tag):
+    tk = (f.get('final_ticket') or {}).get('tickets') or []
+    idx = [i for i, t in enumerate(tk) if t.get('bet_type') == 'TRIO']
+    if not idx or axis is None:
+        return None
+    combos = _axis_trios(f, axis, len(idx))
+    if combos is None:
+        return None
+    new = dict(zip(idx, (t for c, i in zip(combos, idx)
+                         for t in _trio_tickets([c], int(tk[i].get('stake', 100)), tag))))
+    return [new.get(i, t) for i, t in enumerate(tk)]
+
+
+def _place_axis_fires(f):
+    """Same firing races for both arms: the place axis is outside live W and differs from the ZAI_WIN top."""
+    if not any(t.get('bet_type') == 'TRIO' for t in (f.get('final_ticket') or {}).get('tickets') or []):
+        return None
+    pa, wa = place_axis(f), win_axis(f)
+    if pa is None or wa is None or pa == wa or pa in _live(f, 'W'):
+        return None
+    if _axis_trios(f, pa, 1) is None or _axis_trios(f, wa, 1) is None:
+        return None
+    return pa, wa
+
+
+def trio_place_axis(f):
+    ax = _place_axis_fires(f)
+    rt = ax and _axis_rebuild(f, ax[0], 'TRIO_PLACE_AXIS')
+    if not rt:
+        return False
+    f['_replace_tickets'] = rt
+    return True
+
+
+def trio_win_axis_same_count_control(f):
+    ax = _place_axis_fires(f)
+    rt = ax and _axis_rebuild(f, ax[1], 'TRIO_WIN_AXIS_SAME_COUNT_CONTROL')
+    if not rt:
+        return False
+    f['_replace_tickets'] = rt
+    return True
+
+
+CANDIDATES.update({
+    'TRIO_PLACE_AXIS': trio_place_axis,
+    'TRIO_WIN_AXIS_SAME_COUNT_CONTROL': trio_win_axis_same_count_control,
+})
+
 
 def _settle(f, official):
     s = settle_final(f, official)
