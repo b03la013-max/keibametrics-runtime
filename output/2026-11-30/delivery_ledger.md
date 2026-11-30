@@ -6,7 +6,7 @@
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 7／重要変更 5／Revision 2署名 5
+- 10分前チェック：確認 8／重要変更 6／Revision 2署名 6
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -26,7 +26,7 @@
 | MIZ_02 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:44 | ○ | SIGNED_FINAL | 12:17 | ○ |  |
 | MIZ_03 | 13:00 | POSTRESULT_DIAGNOSTIC | 12:19 | ○ | SIGNED_FINAL | 12:50 | ○ |  |
 | MIZ_04 | 13:30 | POSTRESULT_DIAGNOSTIC | 12:46 | ○ | SIGNED_FINAL | 12:47 | ○ |  |
-| MIZ_05 | 14:05 | PRESTART_PUSH_VERIFIED | 13:24 | ○ | SIGNED_FINAL | 13:25 | ○ |  |
+| MIZ_05 | 14:05 | PRESTART_PUSH_VERIFIED | 13:24 | ○ | SIGNED_FINAL | 13:55 | ○ |  |
 | MIZ_06 | 14:35 | PRESTART_PUSH_VERIFIED | 13:52 | ○ | SIGNED_FINAL | 13:53 | ○ |  |
 | MIZ_07 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_08 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
