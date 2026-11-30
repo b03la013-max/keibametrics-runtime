@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-11-30（18:00時点）
+# 地方版 配送台帳 2026-11-30（18:05時点）
 
-- 管理Race 35／発走済み 28
-- PAPER：凍結 35・Push検証 35・送信 31（発走前 31）・読み戻し一致 31・本人確認 0
+- 管理Race 35／発走済み 29
+- PAPER：凍結 35・Push検証 34・送信 31（発走前 31）・読み戻し一致 31・本人確認 0
 - 正式：試行 31・Signed FINAL 31（NO-BET 0）・発走前送信 31・読み戻し一致 31・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -42,7 +42,7 @@
 | OHI_06 | 17:02 | POSTRESULT_DIAGNOSTIC | 16:18 | ○ | SIGNED_FINAL | 16:54 | ○ |  |
 | OHI_07 | 17:35 | POSTRESULT_DIAGNOSTIC | 16:51 | ○ | SIGNED_FINAL | 17:27 | ○ |  |
 | OHI_08 | 18:10 | PRESTART_PUSH_VERIFIED | 17:29 | ○ | SIGNED_FINAL | 17:30 | ○ |  |
-| OHI_09 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
