@@ -113,3 +113,14 @@ def test_backstop_cron_covers_weekday_race_days():
     wf = (Path(__file__).resolve().parents[1] / ".github/workflows/km-jra-multi-primary.yml").read_text()
     crons = re.findall(r'cron:\s*"([^"]+)"', wf)
     assert crons and all(c.split()[4] == "*" for c in crons)
+
+
+def test_arm_counts_only_from_its_own_prereg_date():
+    pay = {"agrees_with_production_result": True, "payouts": M.parse_all_payouts(TEXT)}
+    res = {"official_result": {"top3": [9, 11, 10]}, "settlement": {}}
+    tk = [{"bet_type": "PLACE", "selection": [9], "stake": 100}]
+    arms = {a: {"tickets": tk, "trio_type": "2-3-6"} for a in M.ARMS}
+    early = M.evaluate_race({"race_id": "KM-JRA-TKY-20261130-R10", "production": {"tickets": tk}, "arms": arms}, pay, res)
+    assert early["MP-C"]["status"] == "EARLY_REFERENCE_BEFORE_PREREG" and early["MP-A"]["status"] == "SETTLED"
+    late = M.evaluate_race({"race_id": "KM-JRA-TKY-20261206-R10", "production": {"tickets": tk}, "arms": arms}, pay, res)
+    assert late["MP-C"]["status"] == "SETTLED"

@@ -46,6 +46,9 @@ OUT = ROOT / "runtime/jra_multi_primary"
 PROFILE = "KM-JRA-MULTI-PRIMARY-SHADOW-v1"
 PREREG = "profiles/KM_JRA_FORWARD_OOS_PREREG_20261129_MULTI_PRIMARY.json"
 FIRST_ELIGIBLE = "20261129"
+# Each arm counts as forward evidence only from its own pre-registration date (ChatGPT 11/30 audit:
+# MP-C was registered for 2026-12-05 but its 11/30 races were counted).
+ARM_FIRST_ELIGIBLE = {"MP-A": "20261129", "MP-B": "20261129", "MP-C": "20261205"}
 JST = dt.timezone(dt.timedelta(hours=9))
 ALLOC = (("TRIO", 50), ("QUINELLA", 25), ("WIDE", 15), ("PLACE", 10))   # v1.1 §68
 ARMS = ("MP-A", "MP-B", "MP-C")
@@ -373,6 +376,8 @@ def evaluate_race(pre: dict, pay: dict, res: dict) -> dict:
         if arm:
             row[a] = settle_tickets(arm["tickets"], pay["payouts"], refund)
             row[a]["trio_type"] = arm["trio_type"]
+            if pre["race_id"][-12:-4] < ARM_FIRST_ELIGIBLE.get(a, FIRST_ELIGIBLE) and row[a].get("status") == "SETTLED":
+                row[a]["status"] = "EARLY_REFERENCE_BEFORE_PREREG"
             row["trio_type"] = arm["trio_type"]
     row["top3"] = off.get("top3")
     row["status"] = "EVALUATED"
@@ -447,6 +452,10 @@ def summary() -> dict:
            "forward": {k: _agg([r for r in fwd if r["status"] == "EVALUATED"], k)
                        for k in ("production_recomputed", *ARMS)},
            "forward_paired_vs_production": {a: _paired(fwd, a, "production_recomputed") for a in ARMS},
+           "arm_first_eligible": ARM_FIRST_ELIGIBLE,
+           "early_reference_before_prereg": {a: _agg([dict(r, **{a: dict(r[a], status="SETTLED")}) for r in fwd
+                                                     if (r.get(a) or {}).get("status") == "EARLY_REFERENCE_BEFORE_PREREG"], a)
+                                             for a in ARMS},
            "known_result_context_only": {k: _agg([r for r in ctx if r["status"] == "EVALUATED"], k)
                                          for k in ("production_recomputed", *ARMS)},
            "excluded": [{"race_id": r["race_id"], "status": r["status"]} for r in fwd + ctx
