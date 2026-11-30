@@ -58,6 +58,11 @@ Candidates
   today matches that last run (same surface, <= 200m) and who showed aptitude there (top-3 or <= 0.5s);
   P2_CONDITION_RETURN adds to P2 runners whose last run was off-condition (other surface or >= 400m) and
   beaten (6th+ or >= 1.0s) but who have a top-3 under today's condition. Same-count Static controls.
+- DRIVE07 (Drive 精読 J1 2026-11-30, 札幌条項 v2.2 Core Pair Lock Guard, 全場共通): when every Production ticket
+  contains the same two runners, CORE_PAIR_LOCK_RELIEF replaces the k = ceil(n/5) lowest-priority tickets
+  (non-CORE first, last first) with 100-yen TRIO tickets of the best-Static runners outside the locked pair
+  (the "core both fail" scenario); the same-count control replaces the same tickets with TRIO tickets that keep
+  the better-Static pair member plus two outsiders. Same ticket count and investment, no MEC rebuild.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -836,6 +841,76 @@ CANDIDATES.update({
     'W_SECOND_SAME_COND_STATIC_CONTROL': w_second_same_cond_static_control,
     'P2_CONDITION_RETURN': p2_condition_return,
     'P2_CONDITION_RETURN_STATIC_CONTROL': p2_condition_return_static_control,
+})
+
+
+# DRIVE07 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE07.json).
+# Source: 札幌競馬攻略条項 v2.2「Core Pair Lock Guard」(gap n146, 全場共通): 全券が同じ2頭を必須にしていないか、
+# Core 両崩れシナリオを作る. Recorded challenger, NON-PRODUCTION. Ticket shape only, same count and stake.
+LOCK_SHARE = 5   # k = ceil(n / LOCK_SHARE) tickets are re-pointed
+
+
+def core_pair_lock(f):
+    """The two runners every Production ticket requires (best Static first), or None."""
+    tk = (f.get('final_ticket') or {}).get('tickets') or []
+    if len(tk) < 2:
+        return None
+    common = set(str(x) for x in tk[0].get('selection') or [])
+    for t in tk[1:]:
+        common &= set(str(x) for x in t.get('selection') or [])
+    if len(common) < 2:
+        return None
+    order = _static_order(f)
+    return sorted(common, key=lambda k: order.index(k) if k in order else 99)[:2]
+
+
+def _lock_slots(tk):
+    k = -(-len(tk) // LOCK_SHARE)
+    return set(sorted(range(len(tk)), key=lambda i: (tk[i].get('mec_tier') == 'CORE', -i))[:k])
+
+
+def _trio_tickets(combos, stake, tag):
+    return [{'bet_type': 'TRIO', 'selection': sorted(int(x) for x in c), 'stake': stake, 'mec_tier': 'SHADOW',
+             'mec_reason': 'SHADOW_CANDIDATE:' + tag} for c in combos]
+
+
+def _lock_rebuild(f, make, tag):
+    lock = core_pair_lock(f)
+    if not lock:
+        return False
+    tk = f['final_ticket']['tickets']
+    slots = _lock_slots(tk)
+    outs = [r for r in _static_order(f) if r not in lock]
+    combos = make(lock, outs)
+    if len(combos) < len(slots):
+        return False
+    stakes = [int(tk[i].get('stake', 100)) for i in sorted(slots)]
+    new = [t for c, s in zip(combos, stakes) for t in _trio_tickets([c], s, tag)]
+    f['_replace_tickets'] = [t for i, t in enumerate(tk) if i not in slots] + new
+    return True
+
+
+def _outsider_trios(lock, outs):
+    from itertools import combinations
+    return list(combinations(outs[:5], 3))
+
+
+def _half_trios(lock, outs):
+    from itertools import combinations
+    return [(lock[0], a, b) for a, b in combinations(outs[:5], 2)]
+
+
+def core_pair_lock_relief(f):
+    return _lock_rebuild(f, _outsider_trios, 'CORE_PAIR_LOCK_RELIEF')
+
+
+def core_pair_lock_half_control(f):
+    return _lock_rebuild(f, _half_trios, 'CORE_PAIR_LOCK_HALF_CONTROL')
+
+
+CANDIDATES.update({
+    'CORE_PAIR_LOCK_RELIEF': core_pair_lock_relief,
+    'CORE_PAIR_LOCK_HALF_CONTROL': core_pair_lock_half_control,
 })
 
 

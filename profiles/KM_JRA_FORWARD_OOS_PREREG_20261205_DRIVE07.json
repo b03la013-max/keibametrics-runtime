@@ -1,0 +1,24 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE07",
+ "registered_at": "2026-11-30T09:40:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J1 bundle; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE06.json",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "n146": "札幌競馬攻略条項 v2.2 完全統合版（全場共通）: Core Pair Lock Guard（全券が同じ2頭を必須にしていないか、Core 両崩れシナリオの生成）. UNVERIFIED heuristic (no tally in the source)."
+ },
+ "inputs_rule": "frozen Production final_ticket.tickets[].selection and static_prediction.ranking only. Lock = the intersection of all ticket selections has >= 2 runners (best Static two taken).",
+ "evidence_rule": "same as DRIVE01. Known-result replay is context only. Context 2026-11 (204 paid races, known results): fires 30R; Production PFS 25.86 (excl. max 5.27); CORE_PAIR_LOCK_RELIEF 9.35 (excl. max 4.08); CORE_PAIR_LOCK_HALF_CONTROL 94.91 (excl. max 18.82) — small n, one payout dominates, not evidence. The forward count decides.",
+ "budget_note": "same ticket count and the same stakes as Production in each firing race (k = ceil(n/5) lowest-priority tickets re-pointed: non-CORE first, then last first); no MEC rebuild.",
+ "arms": [
+  {"id": "CORE_PAIR_LOCK_RELIEF", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CANDIDATE",
+   "rule": "when every Production ticket contains the same two runners, replace k = ceil(n/5) lowest-priority tickets with TRIO tickets of the Static top-5 runners outside the locked pair (combinations in Static order)",
+   "metric": "net profit and PFS excl. max payout vs CORE_PAIR_LOCK_HALF_CONTROL and Production",
+   "promote_if": "at 100 firing races beats Production and the control on net profit and PFS excl. max payout -> Owner decision",
+   "reject_if": "at 50 firing races not better than the control"},
+  {"id": "CORE_PAIR_LOCK_HALF_CONTROL", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CONTROL",
+   "scope": "same firing races", "rule": "replace the same k tickets with TRIO tickets keeping the better-Static locked runner plus two of the Static top-5 outsiders", "promote_if": "control arm", "reject_if": "n/a"}
+ ]
+}
