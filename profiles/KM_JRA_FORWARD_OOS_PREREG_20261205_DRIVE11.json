@@ -1,0 +1,44 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE11",
+ "registered_at": "2026-11-30T21:50:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J1 bundle; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE10.json",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "n155": "Claude_JRA_Base13_SixEvidence_ExternalIndices_Production_Completion.md §8-4（JRA中央版原典の XDI-JRA は外部高評価馬を内部で不当に全消去していないかを再監査する補助機能。公開順位や有料指数を独立した能力確定票にせず、内部予測と矛盾した時に全馬・Role・Pair・Third を比較する）: XDI_TSL_ALLDROP_P3. UNVERIFIED design proposal (no tally in the source)."
+ },
+ "definitions": {
+  "external_high": "runner_features[no].external_index_support.category in {VERY_STRONG, STRONG} (TSL ◎/○) or, in legacy packs only, expert_support.category in {VERY_STRONG, STRONG} (BLOOD BIAS 血/注). BLOOD BIAS marks are not published to the public pack since Owner 2026-11-21 10:46, so forward firing is TSL only.",
+  "all_dropped": "runner holds no live (CORE/PROTECTED) role in W, P2 or P3 of the frozen FINAL",
+  "pack_timing": "runtime/jra_supplemental_packs/<race_id>.json with every source available_at <= prediction_cutoff; otherwise no fire",
+  "candidate": "add every all-dropped external-high runner to P3 as PROTECTED thirds under every existing pair (Static order)",
+  "control": "add the same count of role-less runners to P3 by official pre-cutoff market order (separates the external signal from simply widening P3)"
+ },
+ "inputs_rule": "frozen FINAL (role_registry, pair_dispositions, static_prediction.ranking, prediction_cutoff), the pre-cutoff supplemental pack, the pre-cutoff JRA official market observation. No field read after prediction_cutoff.",
+ "evidence_rule": "same as DRIVE01. Known-result replay is context only. The forward count decides.",
+ "known_result_context": "11月 213R（結果既知、判断に使わない）: 発火50R（同じ50Rで両アーム発火）。数値は PR 本文に記載",
+ "budget_note": "P3 widening goes through the same MEC rebuild as P3_MARKET_TOP5; the control adds the same count in the same races so the spend difference is from the selection, not the width.",
+ "fire_rule": "both arms fire on the same races: a pre-cutoff pack and market exist and at least one external-high runner is role-less",
+ "arms": [
+  {
+   "id": "XDI_TSL_ALLDROP_P3",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "keep all-dropped TSL ◎/○ runners as P3",
+   "metric": "added runner top-3 rate, TRIO/TRIFECTA hit, net profit and PFS excl. max payout vs XDI_MARKET_SAME_COUNT_CONTROL and Production",
+   "promote_if": "at 100 firing races beats Production and the control on net profit with the added runner top-3 rate above the control -> Owner decision (XDI-JRA Rule/Scope 承認)",
+   "reject_if": "at 50 firing races not better than the control"
+  },
+  {
+   "id": "XDI_MARKET_SAME_COUNT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "same count of role-less runners by market order",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ]
+}
