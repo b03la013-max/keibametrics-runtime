@@ -7,7 +7,7 @@
 | 3 | 15:00 | SETTLED | 29 | FORMAL | 済 | 修正版 | 0.0 | PAIR-P3-TERMINAL |
 | 4 | 15:35 | SETTLED | 28 | FORMAL | 済 | 修正版 | 0.0 | HEAD-P2-TERMINAL |
 | 5 | 16:10 | SETTLED | 28 | FORMAL | 済 | 修正版 | 0.0 | ROLE |
-| 6 | 16:45 | PREDICTION_COMPLETE | 29 | FORMAL | 済 |  |  |  |
+| 6 | 16:45 | PREDICTION_COMPLETE | 29 | FORMAL | 済 | 修正版 |  |  |
 | 7 | 17:20 | DISCOVERED |  |  |  |  |  |  |
 | 8 | 17:55 | DISCOVERED |  |  |  |  |  |  |
 | 9 | 18:30 | DISCOVERED |  |  |  |  |  |  |
