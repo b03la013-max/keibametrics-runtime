@@ -1,12 +1,12 @@
-# 地方版 配送台帳 2026-11-30（17:48時点）
+# 地方版 配送台帳 2026-11-30（17:52時点）
 
 - 管理Race 35／発走済み 27
-- PAPER：凍結 35・Push検証 35・送信 30（発走前 30）・読み戻し一致 30・本人確認 0
+- PAPER：凍結 35・Push検証 34・送信 30（発走前 30）・読み戻し一致 30・本人確認 0
 - 正式：試行 30・Signed FINAL 30（NO-BET 0）・発走前送信 30・読み戻し一致 30・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 27／重要変更 23／Revision 2署名 23
+- 10分前チェック：確認 28／重要変更 24／Revision 2署名 24
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -20,8 +20,8 @@
 | KNZ_07 | 16:15 | POSTRESULT_DIAGNOSTIC | 15:32 | ○ | SIGNED_FINAL | 16:07 | ○ |  |
 | KNZ_08 | 16:50 | POSTRESULT_DIAGNOSTIC | 16:07 | ○ | SIGNED_FINAL | 16:42 | ○ |  |
 | KNZ_09 | 17:25 | POSTRESULT_DIAGNOSTIC | 16:42 | ○ | SIGNED_FINAL | 17:18 | ○ |  |
-| KNZ_10 | 18:00 | PRESTART_PUSH_VERIFIED | 17:18 | ○ | SIGNED_FINAL | 17:19 | ○ |  |
-| KNZ_11 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_10 | 18:00 | PRESTART_PUSH_VERIFIED | 17:18 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
+| KNZ_11 | 18:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_01 | 11:50 | POSTRESULT_DIAGNOSTIC | 11:08 | ○ | SIGNED_FINAL | 11:42 | ○ |  |
 | MIZ_02 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:44 | ○ | SIGNED_FINAL | 12:17 | ○ |  |
 | MIZ_03 | 13:00 | POSTRESULT_DIAGNOSTIC | 12:19 | ○ | SIGNED_FINAL | 12:50 | ○ |  |
@@ -32,7 +32,7 @@
 | MIZ_08 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:02 | ○ | SIGNED_FINAL | 15:36 | ○ |  |
 | MIZ_09 | 16:20 | POSTRESULT_DIAGNOSTIC | 15:37 | ○ | SIGNED_FINAL | 16:11 | ○ |  |
 | MIZ_10 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:12 | ○ | SIGNED_FINAL | 16:13 | ○ |  |
-| MIZ_11 | 17:30 | PRESTART_PUSH_VERIFIED | 16:47 | ○ | SIGNED_FINAL | 17:21 | ○ |  |
+| MIZ_11 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:47 | ○ | SIGNED_FINAL | 17:21 | ○ |  |
 | MIZ_12 | 18:05 | PRESTART_PUSH_VERIFIED | 17:22 | ○ | SIGNED_FINAL | 17:24 | ○ |  |
 | OHI_01 | 14:20 | POSTRESULT_DIAGNOSTIC | 13:35 | ○ | SIGNED_FINAL | 14:10 | ○ |  |
 | OHI_02 | 14:52 | POSTRESULT_DIAGNOSTIC | 14:07 | ○ | SIGNED_FINAL | 14:44 | ○ |  |
