@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-01（21:37時点）
+# 地方版 配送台帳 2026-12-01（21:44時点）
 
 - 管理Race 36／発走済み 0
-- PAPER：凍結 29・Push検証 21・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
+- PAPER：凍結 36・Push検証 29・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -17,12 +17,12 @@
 | KNZ_04 | 15:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_05 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_06 | 17:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_07 | 17:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_08 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_09 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_10 | 19:25 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_11 | 20:00 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_07 | 17:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_08 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_09 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_10 | 19:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_11 | 20:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_12 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_01 | 11:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 12:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 12:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -33,19 +33,19 @@
 | MIZ_08 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_09 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_10 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_11 | 17:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_12 | 18:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_11 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_12 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_01 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_02 | 15:02 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_03 | 15:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_04 | 16:07 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_05 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| OHI_06 | 17:12 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_07 | 17:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_08 | 18:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_09 | 18:55 | DISCOVERED |  | … | - | - | - |  |
-| OHI_10 | 19:30 | DISCOVERED |  | … | - | - | - |  |
-| OHI_11 | 20:10 | DISCOVERED |  | … | - | - | - |  |
-| OHI_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| OHI_06 | 17:12 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_07 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_08 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 18:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_10 | 19:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
