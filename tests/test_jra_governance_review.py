@@ -92,3 +92,18 @@ def test_rerun_keeps_session_blue_purple(tmp_path):
     c2 = [x for x in again["races"][0]["challenges"] if x["code"] == c["code"]][0]
     assert c2["blue_response"]["by"] == "session test" and c2["purple"]["disposition"] == "SHADOW"
     assert again["session_review"]["by"] == "session test"
+
+
+def test_day_rerun_never_drops_previously_recorded_races(tmp_path):
+    import json as _json
+    from pathlib import Path as _P
+    import jra_governance_review as GR
+    out = tmp_path / "runtime/jra_governance"
+    out.mkdir(parents=True)
+    prev = {"races": [{"race_id": "KM-JRA-TKY-20261128-R01", "challenges": [
+        {"code": "SECOND_NOT_P2", "layer": "RED-3", "severity": "P1",
+         "blue_response": {"response": "UNKNOWN", "by": "machine"}, "purple": {}}]}]}
+    (out / "2026-11-28.json").write_text(_json.dumps(prev))
+    d = GR.day(_P(tmp_path), "2026-11-28")
+    assert d["summary"]["races"] == 1 and d["races"][0]["kept_from_previous_run"] is True
+    assert d["summary"]["by_code"]["SECOND_NOT_P2"] == 1
