@@ -47,6 +47,9 @@ Candidates
   missing from W (no single-favourite axis on windy days).
   Each has a same-count control (P3 by market order / W by Static rank) in the same firing races.
   Race-card facts come only from the signed request snapshot frozen at or before prediction_cutoff.
+- DRIVE04 (Drive 精読 J1 2026-11-30, 「危険な1番人気の見抜き方」): W_FAV_CHANGES3_ADD_MKT2 adds the market 2nd as
+  W head when the favourite has >= 3 condition changes vs its last run (distance, surface, rider, rest,
+  weight, venue); same-count Static control; SKIP_TOP3_ALL_CHANGES2 skips when each of the top-3 has >= 2.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -578,6 +581,83 @@ CANDIDATES.update({
 
 
 CANDIDATES['VENUE_KYO_W1_EXACTA_FIELD'] = kyo_w1_exacta_field
+
+
+# DRIVE04 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE04.json).
+# Source: Project「中央競馬版・危険な1番人気の見抜き方」(gap n106/n113). Recorded challengers, NON-PRODUCTION.
+# Pre-race condition changes of one runner vs its last run, from the race card frozen before the cutoff.
+CHANGE_DIST_M, CHANGE_REST_DAYS, CHANGE_WEIGHT_KG = 400, 90, 2.0
+
+
+def condition_changes(ctx, r):
+    """List of change codes (DIST/SURF/JOCKEY/REST/WEIGHT/VENUE) vs the last run; None without a last run."""
+    runs = r.get('recent_runs') or []
+    if not runs:
+        return None
+    last, out = runs[0], []
+    if ctx.get('distance_m') and last.get('distance_m') and abs(ctx['distance_m'] - last['distance_m']) >= CHANGE_DIST_M:
+        out.append('DIST')
+    if ctx.get('surface') and last.get('surface') and ctx['surface'] != last['surface']:
+        out.append('SURF')
+    if r.get('jockey') and last.get('jockey') and str(r['jockey']).replace(' ', '') != str(last['jockey']).replace(' ', ''):
+        out.append('JOCKEY')
+    try:
+        import datetime as dt
+        if (dt.date.fromisoformat(ctx['race_date']) - dt.date.fromisoformat(last['date'])).days >= CHANGE_REST_DAYS:
+            out.append('REST')
+    except (KeyError, TypeError, ValueError):
+        pass
+    if r.get('assigned_weight') is not None and last.get('assigned_weight') is not None \
+            and r['assigned_weight'] - last['assigned_weight'] >= CHANGE_WEIGHT_KG:
+        out.append('WEIGHT')
+    if ctx.get('venue_name') and not any(x.get('venue') == ctx['venue_name'] for x in runs):
+        out.append('VENUE')
+    return out
+
+
+def _market_changes(f, n):
+    """[(runner_id, changes)] for the pre-cutoff market top-n, else None (no card / no market)."""
+    rc_, mk = race_card(f), market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    return [(k, condition_changes(ctx, runners[k]) if k in runners else None) for k in mk[:n]]
+
+
+def _fav_changes3_pick(f):
+    top = _market_changes(f, 2)
+    if not top or len(top) < 2 or top[0][1] is None or len(top[0][1]) < 3:
+        return None
+    return [top[1][0]] if top[1][0] not in _live(f, 'W') else None
+
+
+def w_fav_changes3_add_mkt2(f):
+    picks = _fav_changes3_pick(f)
+    return bool(picks) and _add_heads(f, picks, 'W_FAV_CHANGES3_ADD_MKT2')
+
+
+def w_fav_changes3_static_same_count_control(f):
+    picks = _fav_changes3_pick(f)
+    if not picks:
+        return False
+    W = _live(f, 'W')
+    ctl = [r for r in (str(x) for x in f['static_prediction']['ranking']) if r not in W][:len(picks)]
+    return _add_heads(f, ctl, 'W_FAV_CHANGES3_STATIC_SAME_COUNT_CONTROL')
+
+
+def skip_top3_all_changes2(f):
+    top = _market_changes(f, 3)
+    if not top or len(top) < 3 or any(c is None or len(c) < 2 for _, c in top):
+        return False
+    f['_skip_bet'] = True
+    return True
+
+
+CANDIDATES.update({
+    'W_FAV_CHANGES3_ADD_MKT2': w_fav_changes3_add_mkt2,
+    'W_FAV_CHANGES3_STATIC_SAME_COUNT_CONTROL': w_fav_changes3_static_same_count_control,
+    'SKIP_TOP3_ALL_CHANGES2': skip_top3_all_changes2,
+})
 
 
 def _settle(f, official):
