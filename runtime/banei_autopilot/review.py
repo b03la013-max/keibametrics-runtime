@@ -1136,11 +1136,28 @@ def daily(out, q):
     return True
 
 
+def backfill_condition(rv, day_dir):
+    """旧コードで書いた反省（condition・primary なし）を、累計の集計の時だけ補う（データのファイルは書き換えない）。
+    11/30 反省会：11/29 の review.json は #535 より前のコードで書かれ、反省会が card.md だけを作り直したため
+    run.review_stale が働かず、個別条件の成績（condition_ledger）から 11/29 の 12R が抜けていた。"""
+    if not rv or (rv.get('condition') and rv.get('primary')):
+        return rv
+    rv = dict(rv)
+    if not rv.get('condition'):
+        key = rv.get('key')
+        rec = _j(Path(day_dir) / f'R{key}.json') or {}
+        if rec.get('header') and rv.get('field'):
+            rv['condition'] = race_condition(rec.get('header'), rv.get('moisture_band'), rv['field'])
+    if not rv.get('primary') and rv.get('proposals') is not None:
+        rv['primary'] = primary_issue(rv['proposals'], rv.get('pfs'))
+    return rv
+
+
 def period(root):
     revs, missed, days = [], 0, []
     for d in sorted(p for p in Path(root).iterdir() if (p / 'review' / 'daily_summary.json').exists()):
         days.append(d.name)
-        revs += [_j(f) for f in sorted((d / 'review').glob('R*.review.json'))]
+        revs += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]
         missed += (_j(d / 'review' / 'daily_summary.json') or {}).get('missed', 0)
     revs = [x for x in revs if x]
     if not revs:

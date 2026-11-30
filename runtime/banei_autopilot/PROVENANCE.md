@@ -104,3 +104,5 @@
 検証の進み具合（2026-11-29 夜）：本番 KM-BAN-v4.0-static-r1（BASE）のまま、formula_sha 3579c269394f。影の候補は最長 48R（昇格条件 100R に未達）で、昇格・戻す・引退なし。勝ち馬の評価順位で本番より良い方向は MKT50（48R で −0.542）・MKT30_PICKS（36R で −0.361）・MKT30／TRACKFIT（−0.271）。`EXACT_UNIV` は合計 20〜30点（同じ30点の比較でない）として KAG-BAN Purple が REJECTED（記録は残す）、狙いどおりの版 `EXACT_UNIV_FILL`（EXACT_PICK=UNIVERSE＋TRIO_FILL）を登録。根拠区分はすべて「仮置き／影で検証中」のまま。
 
 新しい候補は `challengers.PREREG` に新しい登録日で追加し、既存の候補は書き換えない。落とした候補は `REJECTED` として残す。
+
+検証の進み具合（2026-11-30 夜）：本番 KM-BAN-v4.0-static-r1（BASE）のまま、formula_sha 3579c269394f（ticketsの実装 sha は影の候補用の TRIO_FILL・EXACT_PICK 追加で変わったが本番の値は None のまま）。影の候補は最長 60R（昇格条件 100R に未達）で、昇格・戻す・引退なし。勝ち馬の評価順位で本番より良い方向は MKT50（60R で −0.483）・MKT30_PICKS（36R で −0.389）・MKT30（−0.283）。根拠区分はすべて「仮置き／影で検証中」のまま。

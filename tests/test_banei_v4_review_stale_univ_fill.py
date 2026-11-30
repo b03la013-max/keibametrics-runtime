@@ -20,6 +20,7 @@ def test_review_stale_when_settled_race_has_no_card(tmp_path):
     assert run.review_stale(tmp_path, q)
     (tmp_path / 'review').mkdir()
     (tmp_path / 'review' / 'R01.card.md').write_text('# R1\n')
+    (tmp_path / 'review' / 'R01.review.json').write_text(json.dumps({'primary': 'OK', 'condition': {'class': 'B'}}))
     assert not run.review_stale(tmp_path, q)                  # 締切超過のレースはカードを求めない
 
 
