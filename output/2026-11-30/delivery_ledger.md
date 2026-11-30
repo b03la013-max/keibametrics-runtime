@@ -1,12 +1,12 @@
-# 地方版 配送台帳 2026-11-30（16:38時点）
+# 地方版 配送台帳 2026-11-30（16:42時点）
 
 - 管理Race 35／発走済み 21
-- PAPER：凍結 35・Push検証 35・送信 24（発走前 24）・読み戻し一致 24・本人確認 0
+- PAPER：凍結 35・Push検証 34・送信 24（発走前 24）・読み戻し一致 24・本人確認 0
 - 正式：試行 24・Signed FINAL 24（NO-BET 0）・発走前送信 24・読み戻し一致 24・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 21／重要変更 18／Revision 2署名 18
+- 10分前チェック：確認 22／重要変更 19／Revision 2署名 19
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -18,8 +18,8 @@
 | KNZ_05 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:22 | ○ | SIGNED_FINAL | 14:57 | ○ |  |
 | KNZ_06 | 15:40 | POSTRESULT_DIAGNOSTIC | 14:57 | ○ | SIGNED_FINAL | 15:32 | ○ |  |
 | KNZ_07 | 16:15 | POSTRESULT_DIAGNOSTIC | 15:32 | ○ | SIGNED_FINAL | 16:07 | ○ |  |
-| KNZ_08 | 16:50 | PRESTART_PUSH_VERIFIED | 16:07 | ○ | SIGNED_FINAL | 16:08 | ○ |  |
-| KNZ_09 | 17:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_08 | 16:50 | PRESTART_PUSH_VERIFIED | 16:07 | ○ | SIGNED_FINAL | 16:42 | ○ |  |
+| KNZ_09 | 17:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_10 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_11 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 11:50 | POSTRESULT_DIAGNOSTIC | 11:08 | ○ | SIGNED_FINAL | 11:42 | ○ |  |
@@ -30,7 +30,7 @@
 | MIZ_06 | 14:35 | POSTRESULT_DIAGNOSTIC | 13:52 | ○ | SIGNED_FINAL | 14:26 | ○ |  |
 | MIZ_07 | 15:10 | POSTRESULT_DIAGNOSTIC | 14:28 | ○ | SIGNED_FINAL | 14:29 | ○ |  |
 | MIZ_08 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:02 | ○ | SIGNED_FINAL | 15:36 | ○ |  |
-| MIZ_09 | 16:20 | PRESTART_PUSH_VERIFIED | 15:37 | ○ | SIGNED_FINAL | 16:11 | ○ |  |
+| MIZ_09 | 16:20 | POSTRESULT_DIAGNOSTIC | 15:37 | ○ | SIGNED_FINAL | 16:11 | ○ |  |
 | MIZ_10 | 16:55 | PRESTART_PUSH_VERIFIED | 16:12 | ○ | SIGNED_FINAL | 16:13 | ○ |  |
 | MIZ_11 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_12 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
