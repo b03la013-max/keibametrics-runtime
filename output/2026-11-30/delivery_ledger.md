@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-11-30（19:25時点）
+# 地方版 配送台帳 2026-11-30（19:28時点）
 
 - 管理Race 35／発走済み 32
-- PAPER：凍結 35・Push検証 34・送信 33（発走前 33）・読み戻し一致 33・本人確認 0
-- 正式：試行 33・Signed FINAL 33（NO-BET 0）・発走前送信 33・読み戻し一致 33・本人確認 0
+- PAPER：凍結 35・Push検証 35・送信 34（発走前 34）・読み戻し一致 34・本人確認 0
+- 正式：試行 34・Signed FINAL 34（NO-BET 0）・発走前送信 34・読み戻し一致 34・本人確認 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
@@ -44,7 +44,7 @@
 | OHI_08 | 18:10 | POSTRESULT_DIAGNOSTIC | 17:29 | ○ | SIGNED_FINAL | 17:30 | ○ |  |
 | OHI_09 | 18:50 | POSTRESULT_DIAGNOSTIC | 18:07 | ○ | SIGNED_FINAL | 18:41 | ○ |  |
 | OHI_10 | 19:30 | PRESTART_PUSH_VERIFIED | 18:47 | ○ | SIGNED_FINAL | 19:21 | ○ |  |
-| OHI_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:27 | ○ | SIGNED_FINAL | 19:28 | ○ |  |
 | OHI_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
