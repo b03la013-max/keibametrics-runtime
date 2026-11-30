@@ -118,6 +118,22 @@ def analyze_final(final, *, race_id, now, artifact_sha256):
            'PARTIAL' if uncovered and wagered else 'UNKNOWN',
            'SHADOW' if uncovered and wagered else 'NO-CHANGE',
            'requires independently bound head-local P2 evidence')
+    # RED-3 (2026-11-30): the frozen KRS winner world disagrees with W.
+    summ = (final.get('krs_prediction_utility') or {}).get('summary') or []
+    ssrw = sorted(((float(x['SSR-W']), str(x['horse_no'])) for x in summ
+                   if isinstance(x, dict) and x.get('SSR-W') is not None and x.get('horse_no') is not None),
+                  reverse=True)
+    if ssrw:
+        top = ssrw[0][1]
+        bad = top not in w_candidates
+        record('RED-3', 'KRS_SSRW_TOP_NOT_W', 'CHALLENGE' if bad else 'PASS', 'P1' if bad else 'INFO',
+               {'krs_top': top, 'ssr_w_top': round(ssrw[0][0], 4), 'w': w_candidates,
+                'predicts': {'event': 'WINNER_IS', 'horses': [top]} if bad else None},
+               'PARTIAL' if bad else 'EXISTING', 'SHADOW' if bad else 'NO-CHANGE',
+               'uncalibrated SSR-W used only as a disagreement signal')
+    else:
+        record('RED-3', 'KRS_SSRW_TOP_NOT_W', 'UNKNOWN', 'INFO', {'reason': 'no frozen KRS summary'},
+               'UNKNOWN', 'NO-CHANGE', 'KRS absent')
     record('RED-3', 'PAIR_THIRD_SOURCE', 'UNKNOWN', 'INFO',
            {'reason': 'final headline roles alone cannot prove Pair-local Third closure'},
            'UNKNOWN', 'NO-CHANGE', 'require verified semantic graph readback')
@@ -144,6 +160,22 @@ def analyze_final(final, *, race_id, now, artifact_sha256):
                    {'missing_w': missing, 'ordered_heads': sorted(ordered_heads)},
                    'PARTIAL', 'SHADOW', 'final Role-to-Ticket closure')
     if wagered:
+        in_tickets = {str(v) for t in selections if isinstance(t, dict) for v in (t.get('selection') or [])}
+        orphan = [h for h in w_candidates if h not in in_tickets]
+        record('RED-4', 'W_WITHOUT_ANY_TICKET', 'CHALLENGE' if orphan else 'PASS', 'P1' if orphan else 'INFO',
+               {'w_without_ticket': orphan,
+                'predicts': {'event': 'IN_TOP3', 'horses': orphan} if orphan else None},
+               'ACCEPT' if orphan else 'EXISTING', 'REGRESSION-ONLY' if orphan else 'NO-CHANGE',
+               'every W runner should reach at least one ticket')
+        trio_sets = {frozenset(str(v) for v in t['selection']) for t in selections if isinstance(t, dict)
+                     and t.get('bet_type') == 'TRIO' and t.get('selection')}
+        dup = [t for t in selections if isinstance(t, dict) and t.get('bet_type') == 'TRIFECTA'
+               and frozenset(str(v) for v in t.get('selection') or []) in trio_sets]
+        dup_stake = sum(int(t.get('stake') or 0) for t in dup)
+        record('RED-4', 'CROSS_TYPE_DUPLICATE_EXPOSURE', 'CHALLENGE' if dup else 'PASS', 'P2' if dup else 'INFO',
+               {'trifecta_on_trio_sets': len(dup), 'duplicate_stake': dup_stake, 'structural': True},
+               'PARTIAL' if dup else 'EXISTING', 'SHADOW' if dup else 'NO-CHANGE',
+               'same three-horse set bought as both TRIO and TRIFECTA concentrates risk')
         ordered_stake = sum(int(t.get('stake') or 0) for t in selections if isinstance(t, dict)
                             and t.get('bet_type') in ('EXACTA', 'TRIFECTA'))
         multi_stake = sum(int(t.get('stake') or 0) for t in selections if isinstance(t, dict)
@@ -206,6 +238,75 @@ def freeze_day(root, date, *, now=None):
             'production_effect': 'NONE', 'true_forward_claim': False}
 
 
+def _confirmed(code, evidence, top3, settle, mp):
+    """Did the frozen challenge come true? None = not testable from stored outcomes."""
+    pred = (evidence or {}).get('predicts') or {}
+    horses = [str(h) for h in pred.get('horses') or []]
+    if code == 'STATIC_TOP3_NOT_W' and not pred:
+        horses = [str(h) for h in (evidence or {}).get('static_top3_not_w') or []]
+        pred = {'event': 'WINNER_IN'} if horses else {}
+    if pred and top3:
+        if pred.get('event') in ('WINNER_IN', 'WINNER_IS'):
+            return top3[0] in horses
+        if pred.get('event') == 'IN_TOP3':
+            return bool(set(horses) & set(top3[:3]))
+    if code == 'GLOBAL_P2_CANDIDATE_GAP':
+        return None
+    if code in ('MULTI_PRIMARY_ABSENT', 'ORDERED_STAKE_EXCEEDS_MULTI') and settle and mp:
+        a = mp.get('MP-A') or {}
+        if a.get('status') == 'SETTLED' and settle.get('total_payout') is not None:
+            return a.get('payout', 0) > settle.get('total_payout', 0)
+    return None
+
+
+def _mp_settled(root, race_id):
+    import sys as _s
+    _s.path.insert(0, str(Path(root) / 'runtime/analysis'))
+    try:
+        import jra_multi_primary_shadow as MP
+        date = race_id.split('-')[3]
+        pre = _read(Path(root) / f'runtime/jra_multi_primary/{date[:4]}-{date[4:6]}-{date[6:]}/{race_id}.json')
+        pay = _read(Path(root) / f'runtime/jra_multi_primary/payouts/{race_id}.json')
+        res = _read(Path(root) / f'runtime/results/{race_id}.json')
+        return MP.evaluate_race(pre, pay, res) if pre.get('status') == 'FROZEN' else None
+    except Exception:  # noqa: BLE001 - optional evidence
+        return None
+
+
+def precision(root, dates=None):
+    """Challenge Precision / false-challenge rate per code over all frozen pre-start Shadows."""
+    root = Path(root)
+    stats = {}
+    for path in sorted((root / 'runtime/jra_governance/prerace').glob('KM-JRA-*.json')):
+        rec = _read(path)
+        rid = rec.get('race_id')
+        if dates and rid.split('-')[3] not in {d.replace('-', '') for d in dates}:
+            continue
+        try:
+            res = _read(root / f'runtime/results/{rid}.json')
+        except (OSError, ValueError):
+            continue
+        top3 = [str(x) for x in (res.get('official_result') or {}).get('top3') or []]
+        if not top3:
+            continue
+        mp = None
+        for c in rec.get('checks') or []:
+            if c.get('status') != 'CHALLENGE':
+                continue
+            if c['code'] in ('MULTI_PRIMARY_ABSENT', 'ORDERED_STAKE_EXCEEDS_MULTI') and mp is None:
+                mp = _mp_settled(root, rid) or {}
+            ok = _confirmed(c['code'], c.get('evidence'), top3, res.get('settlement'), mp)
+            st = stats.setdefault(c['code'], {'layer': c['layer'], 'challenges': 0, 'testable': 0, 'confirmed': 0})
+            st['challenges'] += 1
+            if ok is not None:
+                st['testable'] += 1
+                st['confirmed'] += int(ok)
+    for st in stats.values():
+        st['challenge_precision'] = round(st['confirmed'] / st['testable'], 3) if st['testable'] else None
+        st['false_challenge_rate'] = round(1 - st['challenge_precision'], 3) if st['testable'] else None
+    return stats
+
+
 def audit_day(root, date):
     """Post-start linkage only: never rewrites a pre-start challenge."""
     root = Path(root)
@@ -225,7 +326,10 @@ def audit_day(root, date):
               'independence': 'LEVEL-1', 'forward_oos_performance_claim': False,
               'prestart_shadow_count': len(rows),
               'post_result_join_count': sum(x['status'] == 'POST_LINKED_RESEARCH_ONLY' for x in rows),
-              'missing_independent_commit_proof': True, 'races': rows}
+              'missing_independent_commit_proof': True,
+              'precision_day': precision(root, [date]), 'precision_cumulative': precision(root),
+              'precision_note': 'confirmed = the frozen challenge came true after the race; LEVEL-1 self-audit, not independent',
+              'races': rows}
     out = root / 'runtime/jra_governance/pre_audit' / (date+'.json')
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2)+'\n', encoding='utf-8')
