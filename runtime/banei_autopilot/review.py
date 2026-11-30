@@ -9,6 +9,7 @@
 import json
 import re
 from pathlib import Path
+from collections import Counter
 
 DECISION_STAGES = (30, 100)
 
@@ -134,6 +135,47 @@ def compression_loss(fin, order3, tk):
     return {'in_universe': in_univ,
             'compressed_out_trio': bool(in_univ and not any(set(x) == {w_, s_, t_} for x in tk.get('trio') or [])),
             'compressed_out_exact': bool(in_univ and not any(tuple(x) == (w_, s_, t_) for x in tk.get('exact') or []))}
+
+
+def drop_path(fin, order3, tk):
+    """着順の組が券面に無かった経路（11/30 ChatGPT 反省 P0-2・P0-3 の読み替え、地方版の正解経路の内訳と同じ考え。証拠のみ）。
+
+    券種ごとに SELECTED（買った）／REMOVED:<理由>（作ったが30点への圧縮で消した、tickets.removed に記録あり）／
+    NOT_FORMED（役割の全組合せにはあったが、1〜3列目の組み立てで作られなかった＝削除の記録が残らない）／
+    OUT_OF_ROLE（役割の段階で無い）。役割外の馬を含む組が当たったときは hit_outside_role（穴印の線などで拾った当たり）。
+    """
+    w_, s_, t_ = (int(x) for x in order3)
+    in_univ = all(fin[k]['in_role'] for k in ('1', '2', '3'))
+    removed = tk.get('removed') or []
+
+    def _path(kind, bought, key):
+        if bought:
+            return 'SELECTED'
+        for r in removed:
+            if len(r) >= 3 and r[0] == kind and key(r[1]):
+                return f'REMOVED:{r[2]}'
+        return 'NOT_FORMED' if in_univ else 'OUT_OF_ROLE'
+
+    is_trio = lambda x: {int(v) for v in x} == {w_, s_, t_}
+    is_exact = lambda x: tuple(int(v) for v in x) == (w_, s_, t_)
+    trio_b = any(is_trio(x) for x in tk.get('trio') or [])
+    exact_b = any(is_exact(x) for x in tk.get('exact') or [])
+    return {'path_trio': _path('三連複', trio_b, is_trio),
+            'path_exact': _path('三連単', exact_b, is_exact) if tk.get('exact') or any(r[0] == '三連単' for r in removed) else 'NO_EXACT',
+            'hit_outside_role': bool((trio_b or exact_b) and not in_univ)}
+
+
+def drop_path_summary(revs):
+    """drop_path の累計（券種ごとの経路の数と、役割外で拾った当たりのレース数）。"""
+    out = {'trio': Counter(), 'exact': Counter(), 'hit_outside_role': 0}
+    for x in revs:
+        d = (x.get('funnel') or {})
+        if 'path_trio' not in d:
+            continue
+        out['trio'][d['path_trio'].split(':')[0]] += 1
+        out['exact'][d['path_exact'].split(':')[0]] += 1
+        out['hit_outside_role'] += bool(d.get('hit_outside_role'))
+    return {'trio': dict(out['trio']), 'exact': dict(out['exact']), 'hit_outside_role': out['hit_outside_role']}
 
 
 def winner_off_ticket(tk, winner, stake=None):
@@ -419,6 +461,7 @@ def _race_review_core(out, key, r):
     # 圧縮で消えた勝ち筋（Coverage Preservation の点検、証拠のみ）: 着順の組が役割の全組合せ（Universe）には
     # あったのに、30点への圧縮で券面から外れたか。役割の段階で無ければ圧縮の責任ではない。
     funnel.update(compression_loss(fin, (w_, s_, t_), tk))
+    funnel.update(drop_path(fin, (w_, s_, t_), tk))
     # 着順馬ごとの経路（Formal Post-Race Review 16〜18節の簡易版）: 役割 → 三連複に入ったか → 三連単に入ったか
     for k, f in fin.items():
         n_ = f['no']
@@ -1014,7 +1057,7 @@ def summarize(revs, missed):
             'by_w_count': by_w_count(revs), 'by_gap_wcount': by_gap_wcount(revs), 'rank_discrimination': rank_discrimination(revs),
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
             'axis_dependency': axis_dependency_summary(revs), 'market_drift': market_drift_summary(revs),
-            'flat_components': flat_components_summary(revs)}
+            'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs)}
 
 
 def _md(title, s, revs=None):
@@ -1031,6 +1074,9 @@ def _md(title, s, revs=None):
          f"／勝ち馬が券面に無いまま買った {s.get('winner_off_ticket', 0)}R（{s.get('winner_off_ticket_stake', 0):,}円）",
          f"- 圧縮で消えた勝ち筋: 着順の組が役割の全組合せにあった {s['funnel'].get('in_universe', 0)}R のうち、"
          f"30点への圧縮で三連複から外れた {s['funnel'].get('compressed_out_trio', 0)}R・三連単から外れた {s['funnel'].get('compressed_out_exact', 0)}R",
+         f"- 着順の組の経路（SELECTED 買った／REMOVED 圧縮で削除／NOT_FORMED 組み立てで作られず／OUT_OF_ROLE 役割外）: "
+         f"三連複 {(s.get('drop_path') or {}).get('trio', {})}・三連単 {(s.get('drop_path') or {}).get('exact', {})}"
+         f"／役割外の馬で拾った当たり {(s.get('drop_path') or {}).get('hit_outside_role', 0)}R",
          f"- P0/P1: {s['p0p1'] or 'なし'}"]
     ca = s.get('component_auc') or {}
     if ca:
