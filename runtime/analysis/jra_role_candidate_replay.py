@@ -50,6 +50,9 @@ Candidates
 - DRIVE04 (Drive 精読 J1 2026-11-30, 「危険な1番人気の見抜き方」): W_FAV_CHANGES3_ADD_MKT2 adds the market 2nd as
   W head when the favourite has >= 3 condition changes vs its last run (distance, surface, rider, rest,
   weight, venue); same-count Static control; SKIP_TOP3_ALL_CHANGES2 skips when each of the top-3 has >= 2.
+- DRIVE05 (Drive 精読 J1 2026-11-30, 現級善戦止まり): NO_HEAD_CLASS_STUCK drops Production EXACTA/TRIFECTA
+  tickets headed by a runner with >= 2 seconds/thirds and no win in today's class (recent runs on the card);
+  TRIO kept, no MEC rebuild. Same-count control drops the same number of EXACTA/TRIFECTA tickets headed by others.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -657,6 +660,85 @@ CANDIDATES.update({
     'W_FAV_CHANGES3_ADD_MKT2': w_fav_changes3_add_mkt2,
     'W_FAV_CHANGES3_STATIC_SAME_COUNT_CONTROL': w_fav_changes3_static_same_count_control,
     'SKIP_TOP3_ALL_CHANGES2': skip_top3_all_changes2,
+})
+
+
+# DRIVE05 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE05.json).
+# Source: gap n107「現級で2・3着が多いのに勝ち切れない馬は三連複の軸にはしても三連単・馬単の1着には固定しない」.
+# Recorded challenger, NON-PRODUCTION. Ticket filter only (no MEC rebuild, no new tickets).
+def class_code(text):
+    """Normalised JRA class of a race-class text; None when unknown (新馬・障害・unparsed)."""
+    t = str(text or '').replace(' ', '')
+    if not t or '障害' in t or '新馬' in t:
+        return None
+    if '未勝利' in t:
+        return 'MAIDEN'
+    for k in ('1', '2', '3'):
+        if f'{k}勝ク' in t:
+            return f'C{k}'
+    if any(x in t for x in ('G', 'Ｇ', 'リステッド', 'オープン', 'OP')):
+        return 'OPEN'
+    return None
+
+
+STUCK_MIN_PLACES = 2
+
+
+def class_stuck(ctx, r):
+    """True when the runner has >= 2 seconds/thirds and no win in today's class among its card runs."""
+    cur = class_code(ctx.get('race_class'))
+    if cur is None:
+        return False
+    runs = [x for x in (r.get('recent_runs') or []) if class_code(x.get('race_class_text')) == cur]
+    if any(x.get('finish') == 1 for x in runs):
+        return False
+    return sum(1 for x in runs if x.get('finish') in (2, 3)) >= STUCK_MIN_PLACES
+
+
+def _ordered_head(t):
+    if t.get('bet_type') not in ('EXACTA', 'TRIFECTA'):
+        return None
+    sel = t.get('selection') or []
+    return str(sel[0]) if sel else None
+
+
+def _stuck_split(f):
+    """(stuck runner ids, Production tickets) or None (no card / no stuck head among ordered tickets)."""
+    rc_ = race_card(f)
+    tk = (f.get('final_ticket') or {}).get('tickets') or []
+    if rc_ is None or not tk:
+        return None
+    ctx, runners = rc_
+    stuck = {k for k, r in runners.items() if class_stuck(ctx, r)}
+    if not any(_ordered_head(t) in stuck for t in tk):
+        return None
+    return stuck, tk
+
+
+def no_head_class_stuck(f):
+    sp = _stuck_split(f)
+    if not sp:
+        return False
+    stuck, tk = sp
+    f['_replace_tickets'] = [t for t in tk if _ordered_head(t) not in stuck]
+    return True
+
+
+def no_head_class_stuck_same_count_control(f):
+    sp = _stuck_split(f)
+    if not sp:
+        return False
+    stuck, tk = sp
+    n = sum(1 for t in tk if _ordered_head(t) in stuck)
+    other = [i for i, t in enumerate(tk) if _ordered_head(t) is not None and _ordered_head(t) not in stuck]
+    drop = set(sorted(other, key=lambda i: (tk[i].get('mec_tier') == 'CORE', -i))[:n])
+    f['_replace_tickets'] = [t for i, t in enumerate(tk) if i not in drop]
+    return True
+
+
+CANDIDATES.update({
+    'NO_HEAD_CLASS_STUCK': no_head_class_stuck,
+    'NO_HEAD_CLASS_STUCK_SAME_COUNT_CONTROL': no_head_class_stuck_same_count_control,
 })
 
 

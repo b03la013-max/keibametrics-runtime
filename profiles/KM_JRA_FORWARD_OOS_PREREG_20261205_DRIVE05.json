@@ -1,0 +1,41 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE05",
+ "registered_at": "2026-11-30T03:50:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J1 bundle; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE04.json",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "DRIVE05": "gap_tracker n107 (Drive 精読, 中央の役割候補): 現級で2・3着が多いのに勝ち切れない『現級善戦止まり』の馬は三連複の軸にはしても三連単・馬単の1着には固定しない. UNVERIFIED heuristic (no tally in the source)."
+ },
+ "inputs_rule": "today's class from the signed request snapshot race card (race_class); past classes from recent_runs[].race_class_text on the same card, normalised to MAIDEN/C1/C2/C3/OPEN (新馬・障害・unparsed = unknown, arm does not use them). A runner is class-stuck when it has >= 2 finishes in 2nd/3rd and no win among its card runs in today's class.",
+ "evidence_rule": "same as DRIVE01. Known-result replay is context only. Context 2026-11 (204 paid races on main, known results): fires in 66 races; candidate PFS 28.28 (excl. max 25.24) vs same-count control 39.06 (34.70) vs Production 36.57 — the context does NOT favour the candidate; it is registered so the forward count decides, and the reject rule below applies.",
+ "budget_note": "ticket filter only: Production tickets minus EXACTA/TRIFECTA headed by a class-stuck runner; TRIO kept; no MEC rebuild, no new tickets. Investment falls; report PFS, PFS excl. max payout, net profit change and investment change together.",
+ "arms": [
+  {
+   "id": "NO_HEAD_CLASS_STUCK",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "drop Production EXACTA/TRIFECTA tickets whose 1st position is a class-stuck runner",
+   "why": "source n107: a runner that keeps finishing 2nd/3rd in the class is a TRIO axis, not a head",
+   "metric": "net profit change vs frozen Production tickets; must beat NO_HEAD_CLASS_STUCK_SAME_COUNT_CONTROL",
+   "promote_if": "at 100 firing races beats Production and the control on net profit and PFS excl. max payout -> Owner decision",
+   "reject_if": "at 50 firing races not better than the control"
+  },
+  {
+   "id": "NO_HEAD_CLASS_STUCK_SAME_COUNT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "drop the same number of EXACTA/TRIFECTA tickets headed by non-stuck runners (non-CORE first, then the last in Production order); when fewer exist, drop all of them (shortfall is reported)",
+   "metric": "net profit change",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_connected": {
+  "n117": "少頭数の複勝軸: JRA Production has no PLACE (複勝) tickets (TRIFECTA/TRIO/EXACTA only), so there is no axis to change",
+  "n100_n101": "初ブリンカー: the card has blinker_declared for today only, no previous-run equipment, so 『初』 cannot be told; declared blinker is already KM-JRA-CH-EQUIP-BLINKER-v1 in jra_feature_challenger.py"
+ }
+}
