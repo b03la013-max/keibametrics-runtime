@@ -1604,6 +1604,27 @@ def _end_of_day_research_dispatch(root: Path, race_date: str, now=None, run=None
     return done
 
 
+def _eod_wait_seconds(root: Path, race_date: str, now=None, max_wait=3000):
+    """2026-11-30 P0: the loop ended (NO_PENDING_WORK) at 16:21 JST, before last post + 40 min (16:40), so the
+    end-of-day research / 複系主戦 settlement was never dispatched. When every race is terminal and the dispatch
+    is still due within max_wait seconds, return how long the loop should wait before its last dispatch."""
+    if race_date in _EOD_DISPATCHED:
+        return None
+    now = now or _dt.datetime.now(_dt.timezone.utc)
+    p = root / 'runtime/jra_race_day_status' / f'{race_date}.json'
+    if not p.exists():
+        return None
+    races = json.loads(p.read_text()).get('races') or []
+    races = races if isinstance(races, list) else list(races.values())
+    if not races or any(not any(t in str(r.get('state') or '') for t in _TERMINAL) for r in races):
+        return None
+    posts = [_dt.datetime.fromisoformat(r['post']) for r in races if r.get('post')]
+    if not posts:
+        return None
+    wait = (max(posts) + _dt.timedelta(minutes=41) - now).total_seconds()
+    return max(0.0, wait) if wait <= max_wait else None
+
+
 def _commit(root: Path, race_date: str) -> None:
     paths = [f"runtime/jra_race_day_plan/{race_date}.state.json", f"runtime/jra_race_day_plan/{race_date}.schedule.json",
              f"runtime/jra_race_day_status/{race_date}.json", f"runtime/jra_race_day_status/{race_date}.md"]
@@ -1846,6 +1867,15 @@ def main(argv=None):
             stop_reason='NO_OFFICIAL_MEETINGS' if no_meetings else 'CALENDAR_ACCESS_DENIED_NO_CHAIN'
             break
         if not pending:
+            budget=a.max_loop_seconds+600-(time.monotonic()-started)  # stay inside the 45-min job timeout
+            wait=(_eod_wait_seconds(root,a.date,max_wait=budget)
+                  if a.loop_until and not no_meetings and budget>0 else None)
+            if wait is not None:  # all races terminal: stay for the end-of-day dispatch (2026-11-30 P0)
+                time.sleep(wait)
+                try:
+                    _end_of_day_research_dispatch(root,a.date)
+                except Exception as exc:  # noqa: BLE001
+                    print(json.dumps({"stage":"END_OF_DAY_RESEARCH_DISPATCH","error":str(exc)[:300]}),flush=True)
             stop_reason='NO_PENDING_WORK_NO_CHAIN'
             break
         if not a.loop_until:
