@@ -1,0 +1,31 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE09",
+ "registered_at": "2026-11-30T15:50:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J1 bundle; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE08.json",
+ "production_effect": "NONE",
+ "first_eligible_card": "2026-12-05",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "n153": "jra_original_principles_trio_primary_prompt.md §P0-04（勝ち切り軸と馬券圏軸を区別する。ZAI-WIN だけで三連複の軸を決めない。W から下げたというだけで三連複からも全消去しない）: TRIO_PLACE_AXIS（W 非採用でも ZAI_PLACE 上位で DCR 適格の馬を三連複1頭軸に残し、ZAI_WIN 首位軸の同数対照と比べる）. UNVERIFIED design proposal (no tally in the source)."
+ },
+ "definitions": {
+  "dcr_eligible": "dcr_score >= the field median of dcr_score (the source names DCR eligibility without a threshold; fixed here before the first forward card)",
+  "place_axis": "highest zai_place among DCR-eligible runners (ties by Static rank)",
+  "win_axis": "highest zai_win in the field (ties by Static rank)",
+  "partners": "Static ranking excluding the axis; pool k = max(4, smallest k with C(k,2) >= m); pairs ordered by rank sum then lexicographic"
+ },
+ "inputs_rule": "frozen FINAL only: final_ticket.tickets (TRIO count m and stakes), role_registry (live W), final_prediction_package.index_provenance_replay.runners[*].zai_place/zai_win/dcr_score, static_prediction.ranking. No field read after prediction_cutoff.",
+ "evidence_rule": "same as DRIVE01. Known-result replay is context only. The forward count decides.",
+ "budget_note": "only the m Production TRIO tickets are re-pointed, same count and same stakes; EXACTA/TRIFECTA untouched; no MEC rebuild.",
+ "fire_rule": "both arms fire on the same races: Production has TRIO tickets, place_axis is not a live W, place_axis != win_axis",
+ "arms": [
+  {"id": "TRIO_PLACE_AXIS", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CANDIDATE",
+   "rule": "re-point the m Production TRIO tickets to place_axis + the m best partner pairs",
+   "metric": "top-3 survival of the axis, TRIO hit, net profit and PFS excl. max payout vs TRIO_WIN_AXIS_SAME_COUNT_CONTROL and Production",
+   "promote_if": "at 100 firing races beats Production and the control on TRIO hits and net profit -> Owner decision (R51 改定)",
+   "reject_if": "at 50 firing races not better than the control"},
+  {"id": "TRIO_WIN_AXIS_SAME_COUNT_CONTROL", "tracker": "runtime/analysis/jra_role_candidate_replay.py", "kind": "SHADOW_CONTROL",
+   "scope": "same firing races", "rule": "same 1-axis shape and partner rule with win_axis as the axis (separates the place-axis choice from the 1-axis TRIO structure)", "promote_if": "control arm", "reject_if": "n/a"}
+ ]
+}
