@@ -586,17 +586,59 @@ def backfill(since, until):
     return len(rows)
 
 
+KEEP_ON_REFRESH = ('session_note', 'chatgpt_response', 'hypothesis')
+
+
+def refresh(date):
+    """Re-judge a day's per-race reviews once the official results (人気・通過順・上がり3F) have arrived.
+
+    The daily review runs in the evening, before the night results backfill, so every race carries the P0
+    '公式成績が未収集' and P1/P2 lack popularity and pace. This re-runs the day with the history and keeps what
+    the review session wrote (session_note / chatgpt_response / hypothesis). Only rewrites when the history is
+    now available and at least one review still lacks it; never touches the ledger rows of other days.
+    """
+    od = OUT / date
+    old = {Path(f).stem: jload(f, {}) for f in glob.glob(str(od / 'KM-JRA-*.json'))}
+    if not old or not history_races(date):
+        return {'date': date, 'refreshed': 0, 'reason': 'NO_REVIEWS' if not old else 'NO_RESULTS_YET'}
+    if all((o or {}).get('history_available') for o in old.values()):
+        return {'date': date, 'refreshed': 0, 'reason': 'ALREADY_COMPLETE'}
+    recs, ledger = run_day(date, write=False)
+    n = 0
+    for r in recs:
+        o = old.get(r['race_id']) or {}
+        for k in KEEP_ON_REFRESH:
+            if o.get(k) is not None and r.get(k) is None:
+                r[k] = o[k]
+        r['refreshed_after_results'] = True
+        if public(r) != o:
+            n += 1
+    od.mkdir(parents=True, exist_ok=True)
+    for r in recs:
+        (od / f"{r['race_id']}.json").write_text(json.dumps(public(r), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    summ = jload(od / '_day_summary.json', {}) or {}
+    summ.update({'venue_summary': venue_summary(ledger, date), 'refreshed_after_results': True,
+                 'rows': [{k: r[k] for k in ('race_id', 'condition_key', 'state_class', 'first_failure', 'pfs', 'weakness_types', 'p1')} for r in recs]})
+    (od / '_day_summary.json').write_text(json.dumps(summ, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    return {'date': date, 'refreshed': n, 'races': len(recs)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('day'); a.add_argument('date'); a.add_argument('--private-dir'); a.add_argument('--responses')
     b = sub.add_parser('backfill'); b.add_argument('--since', default='2026-10-01'); b.add_argument('--until', default='9999-12-31')
     c = sub.add_parser('venue-summary'); c.add_argument('--date')
+    r = sub.add_parser('refresh'); r.add_argument('dates', nargs='*')
     x = ap.parse_args(argv)
     if x.cmd == 'day':
         recs, _ = run_day(x.date, x.private_dir, responses=x.responses)
         print(json.dumps({'date': x.date, 'races': len(recs), 'predicted': sum(r['state_class'] == 'PREDICTED' for r in recs)},
                          ensure_ascii=False))
+    elif x.cmd == 'refresh':
+        ds = x.dates or sorted(Path(p).name for p in glob.glob(str(OUT / '20??-??-??')))[-7:]
+        print(json.dumps([refresh(d) for d in ds], ensure_ascii=False))
     elif x.cmd == 'backfill':
         print(json.dumps({'backfilled_rows': backfill(x.since, x.until)}))
     else:
