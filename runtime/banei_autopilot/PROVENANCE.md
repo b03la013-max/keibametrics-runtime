@@ -18,6 +18,7 @@
   昇格（事前に固定した条件を満たした候補）・戻す（昇格前の本番 PREV が勝ったら）・引退（300Rで昇格しない候補）・
   新候補の自動登録（本番の数値設定の近傍）を行う。状況は `output_ban/improvement_status.md`。
 - P1仮説からの候補は、毎晩の作業が `candidates_queue.json` に追加する（PRでmainへ）。
+- 事前登録の時刻（2026-12-01、B5・ChatGPT 11/29 帯広反省）：`candidates_queue.json` の各候補に main へ入った commit 時刻 `queued_at`・`queued_commit` を持たせ、registry の取り込み時刻 `registered`（夜の反省会の後になることがある）とは別に記録する。`registry.prereg_times` が最初の影の凍結時刻と前向きの起点を `challenger_registry.json` の `prereg_times` と improvement_status.md に書く。queue の commit より前に凍結された影は前向き比較に数えない（既存データでは各候補の比較レース数は不変）。根拠区分：監査記録（証拠のみ・本番の点数と券面に影響しない）。
 - 昇格した設定は版名（例 `KM-BAN-v4.0-static-r1+MKT30@20261205`）として予想記録に残り、過去の予想は書き換えない。
 
 ## 反省会の物差し（証拠のみ・本番の点数に影響しない）
