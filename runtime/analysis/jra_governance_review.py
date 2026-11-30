@@ -204,6 +204,18 @@ def day(root, date):
         for c in r["challenges"]:
             if (r["race_id"], c["code"]) in kept:
                 c["blue_response"], c["purple"] = kept[(r["race_id"], c["code"])]
+    # never shrink: a re-run that cannot rebuild a race (missing FINAL/RESULT in that checkout) keeps the
+    # previously recorded race instead of dropping it (2026-11-28 file fell from 20 to 3 races on 11/29).
+    rebuilt = {r["race_id"] for r in races}
+    for r in (prev or {}).get("races") or []:
+        if r.get("race_id") not in rebuilt:
+            r["kept_from_previous_run"] = True
+            races.append(r)
+            for c in r.get("challenges") or []:
+                counts[c["code"]] = counts.get(c["code"], 0) + 1
+    races.sort(key=lambda r: r["race_id"])
+    summary.update(races=len(races), challenges=sum(counts.values()), by_code=counts,
+                   p0=sum(v for k, v in counts.items() if SEVERITY.get(k) == "P0"))
     for k, v in counts.items():
         summary["by_layer"][LAYER[k]] = summary["by_layer"].get(LAYER[k], 0) + v
     out = {"profile": PROFILE, "race_date": date, "production_effect": "NONE", "independence": "LEVEL-1",

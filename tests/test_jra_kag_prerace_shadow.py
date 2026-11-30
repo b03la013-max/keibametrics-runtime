@@ -96,3 +96,25 @@ def test_post_audit_never_upgrades_oos_status(tmp_path):
     assert audit['post_result_join_count'] == 1
     assert audit['missing_independent_commit_proof'] is True
     assert audit['forward_oos_performance_claim'] is False
+
+
+def test_krs_disagreement_orphan_w_duplicate_exposure_and_precision(tmp_path):
+    f = a_final(trio=True)
+    f['final_prediction_package']['roles'] = {'1': ['W'], '2': ['P2'], '3': ['P3'], '4': ['W']}
+    f['final_ticket']['tickets'].append({'bet_type': 'TRIFECTA', 'selection': [2, 1, 3], 'stake': 100})
+    f['krs_prediction_utility'] = {'summary': [{'horse_no': 3, 'SSR-W': 0.4}, {'horse_no': 1, 'SSR-W': 0.3}]}
+    rec = G.analyze_final(f, race_id=RID, now=at('2026-11-29T09:40:00+09:00'), artifact_sha256='x')
+    ch = {c['code']: c for c in rec['checks'] if c['status'] == 'CHALLENGE'}
+    assert ch['KRS_SSRW_TOP_NOT_W']['evidence']['krs_top'] == '3'
+    assert ch['W_WITHOUT_ANY_TICKET']['evidence']['w_without_ticket'] == ['4']
+    assert ch['CROSS_TYPE_DUPLICATE_EXPOSURE']['evidence']['duplicate_stake'] == 100
+    out = tmp_path / 'runtime/jra_governance/prerace' / (RID + '.json')
+    out.parent.mkdir(parents=True)
+    out.write_text(json.dumps(rec))
+    res = tmp_path / 'runtime/results' / (RID + '.json')
+    res.parent.mkdir(parents=True)
+    res.write_text(json.dumps({'official_result': {'top3': [3, 4, 1]}, 'settlement': {'total_payout': 0}}))
+    p = G.precision(tmp_path)
+    assert p['KRS_SSRW_TOP_NOT_W']['confirmed'] == 1 and p['W_WITHOUT_ANY_TICKET']['confirmed'] == 1
+    assert p['STATIC_TOP3_NOT_W']['challenge_precision'] == 1.0
+    assert p['CROSS_TYPE_DUPLICATE_EXPOSURE']['testable'] == 0
