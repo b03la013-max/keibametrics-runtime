@@ -81,7 +81,53 @@ def _merge_queue(reg):
         q = {}
     for cid, c in (q.get('candidates') or {}).items():
         add(reg, cid, c.get('what', ''), c.get('config') or {}, c.get('why', 'queue'))
+        r = reg['candidates'].get(cid)
+        if r is not None:                                     # B5（ChatGPT 2026-11-29 帯広反省）: 事前登録の時刻を別に持つ
+            for k in ('queued_at', 'queued_commit'):
+                if c.get(k) and not r.get(k):
+                    r[k] = c[k]
     return reg
+
+
+def _ts(v):
+    try:
+        t = datetime.fromisoformat(str(v))
+        return t if t.tzinfo else t.replace(tzinfo=JST)
+    except (TypeError, ValueError):
+        return None
+
+
+def prereg_times(revs, reg):
+    """候補ごとの「事前登録の時刻」を3つに分けて記録する（証拠のみ。比較の数え方は counts_forward）。
+    queued_at: candidates_queue.json に入った main の commit 時刻（PR のマージ時刻）。
+    registered: registry に取り込まれた時刻（夜の反省会の後になることがあり、事前登録の時刻としては読まない）。
+    first_shadow_frozen_at: その候補の影の券が初めて発走前に凍結された時刻。
+    forward_from: queued_at（分からなければ first_shadow_frozen_at）。これより前に凍結された影は前向き比較に数えない。
+    shadow_rows_without_frozen_at: 凍結時刻を持たない古い影の記録の数（その分は従来の規則：設定の指紋の一致、指紋も無ければ登録より後に発走したレース）。"""
+    first, nofz = {}, {}
+    for x in revs:
+        for cid, row in ((x.get('shadow') or {}).items()):
+            if not isinstance(row, dict) or 'error' in row:
+                continue
+            t = _ts(row.get('frozen_at'))
+            if t is None:
+                nofz[cid] = nofz.get(cid, 0) + 1                  # 凍結時刻を持たない古い記録（11/30 より前の反省の形式）
+            elif cid not in first or t < first[cid]:
+                first[cid] = t
+    out = {}
+    for cid, c in reg['candidates'].items():
+        q, f = _ts(c.get('queued_at')), first.get(cid)
+        ff = q or f                                               # queue の commit 時刻が分かればそれ、無ければ最初の影の凍結
+        rec = {'queued_at': c.get('queued_at'), 'queued_commit': c.get('queued_commit'), 'registered': c.get('registered'),
+               'first_shadow_frozen_at': f.isoformat(timespec='seconds') if f else None,
+               'forward_from': ff.isoformat(timespec='seconds') if ff else None,
+               'shadow_rows_without_frozen_at': nofz.get(cid, 0)}
+        rg = _ts(c.get('registered'))
+        rec['registered_after_first_shadow'] = bool(rg and f and rg > f)
+        out[cid] = rec
+        if f and not c.get('first_shadow_frozen_at'):
+            c['first_shadow_frozen_at'] = rec['first_shadow_frozen_at']
+    return out
 
 
 # Owner の採否（registry の自動規則の外で Owner が決めたもの）。記録は消さず status だけを変える（試して落とした候補も残す）。
@@ -133,7 +179,7 @@ def add(reg, cid, what, config, why):
     return True
 
 
-def counts_forward(x, row, cand_sha, registered):
+def counts_forward(x, row, cand_sha, registered, queued_at=None):
     """厳格な前向き比較に数えてよいレースか（ChatGPT 2026-11-29 帯広反省：「候補の登録が当日 20:27 なので、
     その日のレースを事前登録済みの前向き比較と認めるには追加の監査が要る」への対応）。
     - 影の券が発走前に凍結されていること（frozen_at < 発走時刻）。
@@ -142,6 +188,10 @@ def counts_forward(x, row, cand_sha, registered):
     post, fz = x.get('post'), row.get('frozen_at')
     if post and fz and fz >= post:
         return False
+    if queued_at and fz:                                          # B5: queue の main commit より前に凍結された影は数えない
+        q, f = _ts(queued_at), _ts(fz)
+        if q and f and f < q:
+            return False
     if row.get('config_sha'):
         return cand_sha is None or row['config_sha'] == cand_sha
     return not (registered and post and post <= registered)
@@ -160,7 +210,7 @@ def _pairs(revs, cid, since, cand=None, base_cfg=None):
             continue
         if since and (x.get('day') or '') < since:
             continue
-        if cand is not None and not (counts_forward(x, c, cand_sha, reg_at) and counts_forward(x, b, base_sha, None)):
+        if cand is not None and not (counts_forward(x, c, cand_sha, reg_at, (cand or {}).get('queued_at')) and counts_forward(x, b, base_sha, None)):
             continue
         if b.get('winner_win_rank') is None or c.get('winner_win_rank') is None:
             continue
@@ -358,6 +408,10 @@ def step(root, log=lambda *a: None):
         reg['formula_ledger_error'] = f'{type(e).__name__}:{str(e)[:120]}'
     reg['history'] += [{'at': _now(), 'event': e, 'candidate': c, 'evidence': t} for e, c, t in events]
     reg['last_step'] = {'at': _now(), 'table': table}
+    try:
+        reg['prereg_times'] = prereg_times(revs, reg)
+    except Exception as e:                                        # 記録の集計は本処理を止めない
+        reg['prereg_times'] = {'error': f'{type(e).__name__}:{str(e)[:120]}'}
     save(root, reg)
     _status_md(root, reg, table)
     for e, c, t in events:
@@ -380,6 +434,18 @@ def _status_md(root, reg, table):
         L.append(f"| {cid} | {c.get('what', '')} | {t.get('n', 0)} | {t.get('mean_rank_diff', '')} | {t.get('upper', '')} | "
                  f"{t.get('top3_diff', '')} | {t.get('pfs_ex_top1_base', '')}→{t.get('pfs_ex_top1_cand', '')} | "
                  f"{'満たす' if t.get('promote') else ''} |")
+    pt = reg.get('prereg_times') or {}
+    rows = [(cid, d) for cid, d in sorted(pt.items()) if isinstance(d, dict) and cid in table]
+    if rows:
+        L += ['', '## 事前登録の時刻（B5、証拠のみ）', '',
+              'queue＝candidates_queue.json に入った main の commit 時刻。registry 取り込みは夜の反省会の後になることがあり、'
+              '事前登録の時刻としては読まない。前向き比較は「前向きの起点」（queue の commit 時刻、不明なら最初の影の凍結）より後に凍結した影だけを数える。'
+              '凍結時刻の無い古い記録は従来の規則（設定の指紋の一致、指紋も無ければ登録より後に発走したレース）で数える。', '',
+              '| 候補 | queue（main commit） | registry 取り込み | 最初の影の凍結 | 前向きの起点 | 凍結時刻なしの記録 |', '|---|---|---|---|---|---|']
+        L += [f"| {cid} | {d.get('queued_at') or '不明'}{' ' + d['queued_commit'] if d.get('queued_commit') else ''} | "
+              f"{d.get('registered') or ''}{'（影の凍結より後）' if d.get('registered_after_first_shadow') else ''} | "
+              f"{d.get('first_shadow_frozen_at') or ''} | {d.get('forward_from') or ''} | {d.get('shadow_rows_without_frozen_at') or 0} |"
+              for cid, d in rows]
     k = reg.get('kcp') or {}
     if k.get('component_auc'):
         L += ['', '## KCP-BAN 指数の成分の識別力（毎晩更新）', '',
