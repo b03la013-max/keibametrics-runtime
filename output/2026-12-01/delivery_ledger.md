@@ -1,0 +1,51 @@
+# 地方版 配送台帳 2026-12-01（21:07時点）
+
+- 管理Race 36／発走済み 0
+- PAPER：凍結 5・Push検証 0・送信 0（発走前 0）・読み戻し一致 0・本人確認 0
+- 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0・本人確認 0
+- 発走前PAPER配送なしで発走：なし
+- 発走前の正式配送なしで発走（未試行を含む）：なし
+- 正式の停止工程：なし
+- 10分前チェック：確認 0／重要変更 0／Revision 2署名 0
+- 停止工程：なし／配送再試行：なし
+
+| Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
+|---|---|---|---|---|---|---|---|---|
+| KNZ_01 | 14:10 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_02 | 14:45 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_03 | 15:20 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_04 | 15:55 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_05 | 16:30 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_06 | 17:05 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_07 | 17:40 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_08 | 18:15 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_09 | 18:50 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_10 | 19:25 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_11 | 20:00 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_01 | 11:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_02 | 12:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_03 | 12:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_04 | 13:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_05 | 14:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_06 | 14:40 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_07 | 15:10 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_08 | 15:45 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_09 | 16:20 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_10 | 16:55 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_11 | 17:30 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_12 | 18:05 | DISCOVERED |  | … | - | - | - |  |
+| OHI_01 | 14:30 | DISCOVERED |  | … | - | - | - |  |
+| OHI_02 | 15:02 | DISCOVERED |  | … | - | - | - |  |
+| OHI_03 | 15:35 | DISCOVERED |  | … | - | - | - |  |
+| OHI_04 | 16:07 | DISCOVERED |  | … | - | - | - |  |
+| OHI_05 | 16:40 | DISCOVERED |  | … | - | - | - |  |
+| OHI_06 | 17:12 | DISCOVERED |  | … | - | - | - |  |
+| OHI_07 | 17:45 | DISCOVERED |  | … | - | - | - |  |
+| OHI_08 | 18:20 | DISCOVERED |  | … | - | - | - |  |
+| OHI_09 | 18:55 | DISCOVERED |  | … | - | - | - |  |
+| OHI_10 | 19:30 | DISCOVERED |  | … | - | - | - |  |
+| OHI_11 | 20:10 | DISCOVERED |  | … | - | - | - |  |
+| OHI_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+
+<sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
