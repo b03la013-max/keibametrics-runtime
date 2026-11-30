@@ -71,6 +71,10 @@ Candidates
   (dcr_score >= field median) is not a live W, the Production TRIO tickets (m) are re-pointed to that runner as a
   1-axis TRIO with the m best partner pairs (Static order, pairs by rank sum); the same-count control uses the
   ZAI_WIN top runner as the axis with the same partner rule. EXACTA/TRIFECTA and stakes kept, no MEC rebuild.
+- DRIVE10 (Drive 精読 J1 2026-11-30, TRIO_TWO_AXIS_VS_PILLAR): when every Production TRIO ticket (m >= 2) fixes the
+  same two runners A/B and A/B share the pace load (same field tertile of PRI), the m TRIO tickets are re-pointed to the
+  two-pillar split (ceil(m/2) tickets A-axis without B, the rest B-axis without A); the same-count control rebuilds the
+  same two-axis-fixed shape (A+B + the m best partners in Static order). EXACTA/TRIFECTA and stakes kept.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -1103,6 +1107,104 @@ def trio_win_axis_same_count_control(f):
 CANDIDATES.update({
     'TRIO_PLACE_AXIS': trio_place_axis,
     'TRIO_WIN_AXIS_SAME_COUNT_CONTROL': trio_win_axis_same_count_control,
+})
+
+
+# DRIVE10 (地方/ばんえい Drive 精読 J1, 2026-11-30; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE10.json).
+# Source: jra_original_principles_trio_primary_prompt.md §P0-04「二頭軸固定は両馬の同時好走が必要。両馬が同じペース負荷・
+# 競り合い・状態不安を共有する場合、見かけ上の点数削減で安全になったと考えない。二本柱分散を二頭軸固定へ誤実装しない」(gap n154).
+# Recorded challenger, NON-PRODUCTION. The source gives no sharing threshold; "shared pace load" is pre-registered here as
+# both axes in the same field tertile of PRI (base_final_values.PRI), fixed before the first forward card.
+
+
+def _pri(f):
+    rr = ((f.get('final_prediction_package') or {}).get('index_provenance_replay') or {}).get('runners') or {}
+    vals = {}
+    for k in _static_order(f):
+        v = ((rr.get(k) or {}).get('base_final_values') or {}).get('PRI')
+        if v is None:
+            return None
+        vals[k] = float(v)
+    return vals
+
+
+def pri_tertile(f, rid):
+    pri = _pri(f)
+    if not pri or rid not in pri:
+        return None
+    order = _static_order(f)
+    ranked = sorted(pri, key=lambda k: (-pri[k], order.index(k)))
+    return 3 * ranked.index(rid) // len(ranked)
+
+
+def two_axis(f):
+    """(A, B) when every TRIO ticket (m >= 2) contains the same two runners, best Static first; else None."""
+    tr = [set(str(x) for x in t.get('selection') or []) for t in (f.get('final_ticket') or {}).get('tickets') or []
+          if t.get('bet_type') == 'TRIO']
+    if len(tr) < 2:
+        return None
+    common = set.intersection(*tr)
+    if len(common) != 2:
+        return None
+    order = _static_order(f)
+    return tuple(sorted(common, key=lambda k: order.index(k) if k in order else 99))
+
+
+def _two_axis_fires(f):
+    ax = two_axis(f)
+    if not ax:
+        return None
+    ta, tb = pri_tertile(f, ax[0]), pri_tertile(f, ax[1])
+    if ta is None or tb is None or ta != tb:
+        return None
+    return ax
+
+
+def _pairs(pool, n):
+    from itertools import combinations
+    return [(pool[i], pool[j]) for i, j in sorted(combinations(range(len(pool)), 2), key=lambda c: (sum(c), c))[:n]]
+
+
+def _two_axis_rebuild(f, combos_fn, tag):
+    ax = _two_axis_fires(f)
+    if not ax:
+        return False
+    tk = f['final_ticket']['tickets']
+    idx = [i for i, t in enumerate(tk) if t.get('bet_type') == 'TRIO']
+    combos = combos_fn(f, ax, len(idx))
+    if combos is None or len(combos) < len(idx) or len(set(map(frozenset, combos))) < len(idx):
+        return False
+    new = {i: _trio_tickets([c], int(tk[i].get('stake', 100)), tag)[0] for c, i in zip(combos, idx)}
+    f['_replace_tickets'] = [new.get(i, t) for i, t in enumerate(tk)]
+    return True
+
+
+def _pillar_combos(f, ax, m):
+    a, b = ax
+    outs = [k for k in _static_order(f) if k not in ax]
+    na, nb = -(-m // 2), m // 2
+    pa, pb = _pairs(outs, na), _pairs(outs, nb)
+    if len(pa) < na or len(pb) < nb:
+        return None
+    return [(a, x, y) for x, y in pa] + [(b, x, y) for x, y in pb]
+
+
+def _two_axis_combos(f, ax, m):
+    outs = [k for k in _static_order(f) if k not in ax][:m]
+    return [(ax[0], ax[1], x) for x in outs] if len(outs) == m else None
+
+
+def trio_two_axis_vs_pillar(f):
+    return _two_axis_rebuild(f, _pillar_combos, 'TRIO_TWO_AXIS_VS_PILLAR')
+
+
+def trio_two_axis_same_count_control(f):
+    return _two_axis_rebuild(f, _two_axis_combos, 'TRIO_TWO_AXIS_SAME_COUNT_CONTROL')
+
+
+CANDIDATES.update({
+    'TRIO_TWO_AXIS_VS_PILLAR': trio_two_axis_vs_pillar,
+    'TRIO_TWO_AXIS_SAME_COUNT_CONTROL': trio_two_axis_same_count_control,
 })
 
 
