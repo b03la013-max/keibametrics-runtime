@@ -490,7 +490,16 @@ def review_stale(out, q):
     個別条件の成績が出なかった）。新しいコードで動いた最初の tick で daily() をやり直して自分で直す。
     昇格・戻す（registry.step）は review_done の初回だけなので、やり直しで二重に動かない。"""
     rd = out / 'review'
-    return any(r.get('state') == 'SETTLED' and not (rd / f'R{k}.card.md').exists() for k, r in q['races'].items())
+
+    def stale(k):
+        if not (rd / f'R{k}.card.md').exists():
+            return True
+        try:                                          # card.md だけ作り直され review.json が旧い（11/29）場合も
+            rv = json.loads((rd / f'R{k}.review.json').read_text())
+        except (OSError, ValueError):
+            return True
+        return not (rv.get('primary') and rv.get('condition'))
+    return any(r.get('state') == 'SETTLED' and stale(k) for k, r in q['races'].items())
 
 
 def _urgent_soon(q, now, within=3):
