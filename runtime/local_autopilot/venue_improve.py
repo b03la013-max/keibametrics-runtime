@@ -85,6 +85,11 @@ def race_ledger(root, day):
     except Exception:
         mix = {}
     fe = {r.get('race'): r for r in ((_load(dd / 'review' / 'formal_eval.json') or {}).get('races') or [])}
+    try:   # which indices saw / missed the 1st-3rd horse (race_diag, Owner 2026-12-01)
+        from runtime.local_autopilot import race_diag
+        diag = race_diag.day(root, day)
+    except Exception:
+        diag = {'races': {}}
     cands = auto_promote.candidates(root)
     vst = load(root)
     fam_of = {}
@@ -123,12 +128,12 @@ def race_ledger(root, day):
                      'pfs': live.get('pfs'), 'settlement_source': live.get('source'),
                      'replay_mismatch': live.get('replay_mismatch'), 'first_failure': rv.get('first_material_failure'), 'proposals': props,
                      'delivered': (va or ga or {}).get('candidate') or 'R54_60', 'venue_specific': bool(va),
-                     'no_bet': bool(sm.get('no_bet'))})
+                     'no_bet': bool(sm.get('no_bet')), 'diag': (diag.get('races') or {}).get(key)})
     n_rev = len(rows)
     n_sum = sum(1 for _ in (dd / 'formal').glob('*.summary.json')) if (dd / 'formal').exists() else 0
     out = {'profile': PROFILE, 'day': day, 'races': rows, 'reviews': n_rev, 'formal_races': n_sum,
            'replay_mismatches': [r['race'] for r in rows if r.get('replay_mismatch')],
-           'complete': n_rev >= n_sum}
+           'complete': n_rev >= n_sum, 'not_reproduced': diag.get('not_reproduced') or []}
     (dd / 'review').mkdir(exist_ok=True)
     (dd / 'review' / 'race_improvements.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
     (dd / 'review' / 'race_improvements.md').write_text(ledger_md(out))
@@ -139,11 +144,14 @@ def ledger_md(led):
     warn = []
     if not led.get('complete', True):
         warn.append(f"- **注意：反省 {led.get('reviews')}R／正式 {led.get('formal_races')}R（未完。次の周回で作り直す）**")
+    if led.get('not_reproduced'):
+        warn.append(f"- **P0：指数の再計算が配信順位を再現しないレース {len(led['not_reproduced'])}R（{'・'.join(led['not_reproduced'])}）**")
     if led.get('replay_mismatches'):
         warn.append(f"- **P0：再計算と正式精算が食い違うレース {len(led['replay_mismatches'])}R（{'・'.join(led['replay_mismatches'])}）**")
     L = [f"## 全レース個別の反省と改善の接続（{led['day']}）", ''] + warn + ['',
          '各レースの P0/P1/P2 を、その競馬場の改善案（同じ60点）に1件ずつつなぎます。承認不要・永続。', '',
-         '| レース | 着順 | 投資 | 払戻 | PFS | 最初の断線 | 反省（P0/P1/P2） | 改善の打ち手 | 配信方式 |', '|---|---|---|---|---|---|---|---|---|']
+         '| レース | 着順 | 投資 | 払戻 | PFS | 最初の断線 | 反省（P0/P1/P2） | 指数の診断（1〜3着） | 改善の打ち手 | 配信方式 |',
+         '|---|---|---|---|---|---|---|---|---|---|']
     for r in led['races']:
         pr = '<br>'.join(f"{p['tier']} {p['id'].split(':', 1)[-1]}" for p in r['proposals']) or '—'
         fx = '<br>'.join(('・'.join(p['families']) or '測定のみ') + (f"（比較中 {len(p['comparing'])}案）" if p['comparing'] else '')
@@ -151,8 +159,16 @@ def ledger_md(led):
         L.append(f"| {VENUE_JA.get(r['venue'], r['venue'])}{r['race_no'] or r['race'].split('_')[-1]}R | "
                  f"{'-'.join(str(x) for x in r['order']) or '—'} | {r['invest'] if r['invest'] is not None else '—'} | "
                  f"{r['payout'] if r['payout'] is not None else '—'} | {r['pfs'] if r['pfs'] is not None else '—'} | "
-                 f"{r['first_failure'] or '—'} | {pr} | {fx} | {r['delivered']}{'（場別）' if r['venue_specific'] else ''} |")
+                 f"{r['first_failure'] or '—'} | {pr} | {_diag_line(r.get('diag'))} | {fx} | {r['delivered']}{'（場別）' if r['venue_specific'] else ''} |")
     return '\n'.join(L) + '\n'
+
+
+def _diag_line(d):
+    try:
+        from runtime.local_autopilot import race_diag
+        return race_diag.line(d)
+    except Exception:
+        return '—'
 
 
 # ------------------------------------------------------------------ 2. venue candidates
@@ -181,6 +197,27 @@ def generate(root, today, venues):
             continue
         used = used_global | {c['variant'] for c in mine}
         done = False
+        try:   # the index that most often dragged this venue's 1st/2nd horses (race_diag) -> neutralise it at this venue
+            from runtime.local_autopilot import kiep, race_diag
+            for idx, n in race_diag.venue_drag(root, today, v):
+                if n < 3 or idx not in kiep.INDEX_IDS:
+                    break
+                name = formal_mix.gen_name('IDXABL', drop=kiep.INDEX_IDS.index(idx))
+                if name in used:
+                    continue
+                cid = f"V{len(st['candidates']) + 1:03d}-{v}-IDXABL-{idx.replace('/', '')}"
+                st['candidates'][cid] = {'venue': v, 'variant': name, 'family': 'IDXABL',
+                                         'params': {'drop': kiep.INDEX_IDS.index(idx)}, 'status': 'EVALUATING',
+                                         'registered_at': datetime.now().astimezone().isoformat(),
+                                         'first_eligible_post': nxt + 'T00:00:00+09:00',
+                                         'origin': {'day': today, 'priority': f'DRAG:{idx}', 'count_14d': n}}
+                new.append(cid)
+                used.add(name)
+                break
+        except Exception:
+            pass
+        if sum(c['status'] == 'EVALUATING' for c in st['candidates'].values() if c['venue'] == v) >= MAX_EVALUATING_PER_VENUE:
+            continue
         for pid, n in _venue_priorities(root, today, v):
             for fam in auto_candidates.PRIORITY_FAMILIES.get(pid, []):
                 for params in auto_candidates.FAMILY_GRID.get(fam, []):
