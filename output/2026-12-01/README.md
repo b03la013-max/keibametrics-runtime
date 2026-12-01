@@ -17,11 +17,11 @@
 | 最初の失敗 | なし |
 | 初回起動 / Plan完成 / 初予想 / 全Race初版完成 | 21:00:04 / 21:03:07 / 21:03:08 / 21:44:19 |
 | 最早発走 | 11:45 |
-| Provider要求 | 141回・待機4123秒 |
+| Provider要求 | 142回・待機4123秒 |
 
 ## 公式29指数シャドー（候補算術 materialize_candidate・正式Consumerではない）
 
-予想36Rのうち実行36R／386頭×29＝11194セル（期待値 11194）：CALCULATED 9838・RULED-NEUTRAL 1356・RULED-HOLD 0・NOT-APPLICABLE 0・UNRESOLVED 0。正式経路と同じセル検査：通過 11194／。KRS実試行 0（外部Engine未呼出）。
+予想36Rのうち実行36R／386頭×29＝11194セル（期待値 11194）：CALCULATED 9855・RULED-NEUTRAL 1339・RULED-HOLD 0・NOT-APPLICABLE 0・UNRESOLVED 0。正式経路と同じセル検査：通過 11194／。KRS実試行 0（外部Engine未呼出）。
 
 ## PAPERエンジン vs 公式29指数シャドー（同一出馬表）
 
@@ -82,5 +82,5 @@
 | [9R](KNZ_09.md) | 18:50 | POSTRESULT_DIAGNOSTIC | 直前版 | 18:05 | 18:05 | ◎3 ルナカカオ | ワイド 3-5 / 3-8<br>三連複 3-5-10 / 3-5-7 / 3-5-6 / 3-4-5 / 3-5-8 | 5-3-7 払戻590円 |
 | [10R](KNZ_10.md) | 19:25 | PRESTART_PUSH_VERIFIED | 直前版 | 18:40 | 18:40 | ◎3 リュウジンオー | 単勝 3<br>馬単 3→9,2 |  |
 | [11R](KNZ_11.md) | 20:00 | PRESTART_PUSH_VERIFIED | 直前版 | 19:15 | 19:15 | ◎2 ハクサンパイオニア | 単勝 2<br>馬単 2→3,4 |  |
-| [12R](KNZ_12.md) | 20:40 | PRESTART_PUSH_VERIFIED | 朝版 | 21:43 | 21:43 | ◎5 リアアーテシアン | 馬単 5→7,3,9<br>三連単 5→7,3→7,3,9,2,8 |  |
+| [12R](KNZ_12.md) | 20:40 | PREDICTION_COMPLETE | 直前版 | 19:55 | 19:55 | ◎5 リアアーテシアン | 単勝 5<br>馬単 5→7,4 |  |
 
