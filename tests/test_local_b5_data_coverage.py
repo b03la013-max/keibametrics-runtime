@@ -68,3 +68,36 @@ def test_write_daily_splits_settled_with_and_without_thin(tmp_path):
     assert (d / 'review' / 'data_coverage.md').read_text().count('OHI_02') == 1
     # the race files are not modified
     assert json.loads((d / 'OHI_02.json').read_text()) == _doc(bw_have=0)
+
+
+def _kb(doc, status='USED', kba=0, tmi=0):
+    doc['prediction']['sbo'] = {'keibabook': {'status': status}}
+    for i, r in enumerate(doc['prediction']['ranking']):
+        r['KBA'] = 55.0 if i < kba else None
+        r['TMI'] = 60.0 if i < tmi else None
+    return doc
+
+
+def test_kba_rate_reported_only_when_bands_used_and_never_a_flag():
+    c = dc.race_coverage(_kb(_doc(), kba=0, tmi=3), _full(6, 6))
+    assert c['kb_status'] == 'USED' and c['kba_rate'] == 0.0 and c['tmi_rate'] == 0.5
+    assert c['flags'] == []
+    c = dc.race_coverage(_kb(_doc(), status='NOT_PROVIDED', kba=6), _full(6, 6))
+    assert c['kb_status'] == 'NOT_PROVIDED' and c['kba_rate'] is None
+    assert dc.race_coverage(_doc(), _full(6, 6))['kb_status'] == 'UNKNOWN'
+
+
+def test_keibabook_summary_detects_all_missing_kba(tmp_path):
+    d = tmp_path / '2026-12-01'
+    d.mkdir()
+    (d / 'OHI_01.json').write_text(json.dumps(_kb(_doc(), kba=0, tmi=6)))
+    (d / 'OHI_02.json').write_text(json.dumps(_kb(_doc(), kba=0, tmi=6)))
+    (d / 'MIZ_01.json').write_text(json.dumps(_kb(_doc(), status='NOT_PROVIDED')))
+    o = dc.write_daily(d)
+    kb = o['keibabook']
+    assert kb['status_counts'] == {'USED': 2, 'NOT_PROVIDED': 1} and kb['used_races'] == 2
+    assert kb['kba_rate_mean'] == 0.0 and kb['tmi_rate_mean'] == 1.0 and kb['kba_all_missing'] is True
+    assert 'KBA 全件欠落' in (d / 'review' / 'data_coverage.md').read_text()
+    (d / 'OHI_02.json').write_text(json.dumps(_kb(_doc(), kba=3, tmi=6)))
+    kb = dc.day(d)['keibabook']
+    assert kb['kba_all_missing'] is False and kb['races_with_any_kba'] == 1 and kb['kba_rate_mean'] == 0.25

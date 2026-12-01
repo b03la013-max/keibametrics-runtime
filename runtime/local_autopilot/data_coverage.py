@@ -14,6 +14,13 @@ Per race (<day>/<KEY>.json, the frozen prediction):
   - dup_no     : the same horse number appears twice in the ranking
 Flags: PRIOR_LOW (< PRIOR_MIN), BLOOD_LOW (< BLOOD_MIN), BW_LOW (直前版 and < BW_MIN), DUP_NO.
 Missing data stays missing (UNKNOWN), never filled with 0.
+
+競馬ブック external inputs (B5 n329, 入力分担・情報収集運用条項 v1.1): per race, the frozen keibabook status
+(prediction.sbo.keibabook.status) and, when the bands were USED, the share of active runners with a KBA value
+(能力表 RT/CPU) and with a TMI value (TM印). engine treats a missing KBA as 52, so KBA_WEIGHT has no effect on a
+race whose kba_rate is 0. These are reported as a day-level table (keibabook) and never become race flags, so the
+thin/clean split above is unchanged. Starting to capture RT/CPU would change production F3S: that is an Owner
+decision, not done here.
 """
 from __future__ import annotations
 
@@ -21,7 +28,7 @@ import json
 import re
 from pathlib import Path
 
-PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.0-20261201'
+PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.1-20261201'
 PRIOR_MIN = 0.90
 BLOOD_MIN = 0.50
 BW_MIN = 0.80
@@ -80,7 +87,30 @@ def race_coverage(pred_doc, full29=None):
     if out['dup_no']:
         flags.append('DUP_NO')
     out['flags'] = flags
+    sbo = p.get('sbo') if isinstance(p.get('sbo'), dict) else {}
+    kbm = sbo.get('keibabook') if isinstance(sbo.get('keibabook'), dict) else None
+    out['kb_status'] = (kbm or {}).get('status') or 'UNKNOWN'
+    if out['kb_status'] == 'USED' and rk:
+        out['kba_rate'] = _rate(sum(1 for r in rk if isinstance(r.get('KBA'), (int, float))), active)
+        out['tmi_rate'] = _rate(sum(1 for r in rk if isinstance(r.get('TMI'), (int, float))), active)
+    else:
+        out['kba_rate'] = out['tmi_rate'] = None
     return out
+
+
+def keibabook_summary(races):
+    """Day-level 競馬ブック coverage (evidence only, no race flag)."""
+    st = {}
+    for r in races:
+        st[r.get('kb_status', 'UNKNOWN')] = st.get(r.get('kb_status', 'UNKNOWN'), 0) + 1
+    used = [r for r in races if r.get('kb_status') == 'USED']
+    kba, n = _mean([r.get('kba_rate') for r in used])
+    tmi, _ = _mean([r.get('tmi_rate') for r in used])
+    with_kba = sum(1 for r in used if (r.get('kba_rate') or 0) > 0)
+    return {'status_counts': st, 'used_races': len(used), 'kba_rate_mean': kba, 'tmi_rate_mean': tmi,
+            'races_with_any_kba': with_kba,
+            'kba_all_missing': bool(used) and with_kba == 0,
+            'note': 'KBA missing is scored as 52 by engine (KBA_WEIGHT has no effect); capture start = Owner decision'}
 
 
 def _mean(xs):
@@ -125,6 +155,7 @@ def day(day_dir):
     return {'profile': PROFILE, 'day': dd.name, 'production_effect': 'NONE (evidence only)',
             'thresholds': {'prior_min': PRIOR_MIN, 'blood_min': BLOOD_MIN, 'bw_min_chokuzen': BW_MIN},
             'races_total': len(races), 'flag_counts': flag_counts,
+            'keibabook': keibabook_summary(races),
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
 
@@ -139,6 +170,14 @@ def md(o):
         a = o[k]
         L.append(f"| {lab} | {a['races']} | {a['pfs_mean'] if a['pfs_mean'] is not None else '—'} | "
                  f"{a['win_rate'] if a['win_rate'] is not None else '—'} |")
+    kb = o.get('keibabook') or {}
+    if kb:
+        f = lambda v: '—' if v is None else f'{v:.0%}'
+        L += ['', f"- 競馬ブック：状態 " + ('、'.join(f'{k} {v}R' for k, v in sorted(kb['status_counts'].items())) or 'なし')
+              + f"。USED {kb['used_races']}R の能力表RT/CPU（KBA）取得率 平均 {f(kb['kba_rate_mean'])}"
+              f"（KBAが1頭でもあるR {kb['races_with_any_kba']}）・TM印 平均 {f(kb['tmi_rate_mean'])}"
+              + ('。**KBA 全件欠落**：engine は欠落を52扱いにするため KBA_WEIGHT は実質0（取得開始は Owner 判断）'
+                 if kb['kba_all_missing'] else '')]
     thin = [r for r in o['races'] if r['flags']]
     if thin:
         L += ['', '| レース | 版 | 前走 | 血統 | 馬体重 | 該当 |', '|---|---|---|---|---|---|']
