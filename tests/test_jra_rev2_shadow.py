@@ -76,18 +76,31 @@ DETAIL = {"race_environment": {"going": "良"}, "runners": [
 SNAP = {"fetched_at": "2026-12-06T00:55:00+00:00", "cutoff_relation": "PRE_CUTOFF", "snapshot_sha256": "s", "source_id": "JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION"}
 
 
-def test_observe_freezes_once_inside_window_with_cutoff_at_post(tmp_path, monkeypatch):
+def _snap(at):
+    return dict(SNAP, fetched_at=at, snapshot_sha256="s" + at[-8:-6])
+
+
+def test_observe_takes_two_points_and_freezes_once(tmp_path, monkeypatch):
     rid = _obs_env(tmp_path, monkeypatch)
     calls = []
     def fetch(cutoff, d, mk, rno):
-        calls.append((cutoff, d, mk, rno)); return DETAIL, SNAP
+        calls.append((cutoff, d, mk, rno))
+        at = "2026-12-06T00:53:00+00:00" if len(calls) == 1 else "2026-12-06T00:54:30+00:00"
+        return DETAIL, _snap(at)
+    od = tmp_path / "runtime/jra_rev2_shadow/2026-12-06/obs"
     assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 50, tzinfo=JST), fetch) == []
-    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST), fetch) == [{"race_id": rid, "status": "OBSERVED"}]
-    assert calls == [("2026-12-06T10:05:00+09:00", "2026-12-06", "0520260509", 1)]
-    rec = json.loads((tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.json").read_text())
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 53, tzinfo=JST), fetch) == []
+    assert (od / f"{rid}.first.json").exists() and not (od / f"{rid}.json").exists()
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 53, 50, tzinfo=JST), fetch) == [] and len(calls) == 1
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 54, 30, tzinfo=JST), fetch) == [{"race_id": rid, "status": "OBSERVED"}]
+    assert calls[0] == ("2026-12-06T10:05:00+09:00", "2026-12-06", "0520260509", 1) and len(calls) == 2
+    rec = json.loads((od / f"{rid}.json").read_text())
+    assert rec["first_observed_at"] == "2026-12-06T00:53:00+00:00" and rec["observed_at"] == "2026-12-06T00:54:30+00:00"
     assert [r["horse_no"] for r in rec["runners"]] == [1, 2] and rec["runners"][1]["current_body_weight_change"] == -6
-    assert rec["snapshot_sha256"] == "s" and rec["production_effect"] == "NONE"
-    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 57, tzinfo=JST), fetch) == [] and len(calls) == 1
+    assert rec["production_effect"] == "NONE" and not (od / f"{rid}.first.json").exists()
+    snap = json.loads((od / f"{rid}.snap.json").read_text())
+    assert snap["second"]["snap"]["fetched_at"] == "2026-12-06T00:54:30+00:00"
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 58, tzinfo=JST), fetch) == [] and len(calls) == 2
     assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 10, 6, tzinfo=JST), fetch) == []
 
 
@@ -108,4 +121,4 @@ def test_observe_rejects_post_cutoff_snapshot(tmp_path, monkeypatch):
     rid = _obs_env(tmp_path, monkeypatch)
     late = dict(SNAP, cutoff_relation="POST_CUTOFF")
     assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST), lambda *a: (DETAIL, late)) == []
-    assert not (tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.json").exists()
+    assert not (tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.first.json").exists()

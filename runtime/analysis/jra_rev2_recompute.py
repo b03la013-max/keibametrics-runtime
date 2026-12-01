@@ -78,51 +78,60 @@ def withdrawn(obs):
     return sorted(r["horse_no"] for r in obs.get("runners") or [] if r.get("status") not in ACTIVE)
 
 
-def patch_source(env, obs):
-    """Revision-1 SOURCE with only the T-10 market / body-weight / going facts replaced."""
+def patch_source(env, obs, snaps):
+    """Revision-1 SOURCE with the T-10 official card in place of the Rev1 card facts, using Production code.
+
+    * primary detail: win_odds / popularity_rank / current_body_weight / change from the first T-10 point,
+      bound to that point's snapshot (the Rev1 primary snapshot entry is replaced by it);
+    * market observation rebuilt by jra_market_observation.build_market_observation;
+    * AKI two-point series rebuilt by attach_aki_external_observations (first → second T-10 point, the
+      Rev1 re-observation snapshot is replaced by the second point);
+    * current environment (going / weather) re-bound by bind_latest_environment from the second point's raw.
+    Every other fact (history, pedigree, people, packs, same-day results) is Revision 1's.
+    """
+    from jra_market_observation import (attach_aki_external_observations, enrich_with_market_observation,
+                                        sha_obj, EXTERNAL_TARGET_INTERVAL_SECONDS, EXTERNAL_CUTOFF_MARGIN_SECONDS)
+    from jra_current_environment import bind_latest_environment
     env = copy.deepcopy(env)
-    a = env["artifact"]
-    t10 = {str(r["horse_no"]): r for r in obs["runners"]}
-    at = obs["observed_at"]
-    cutoff = (_t(at) + dt.timedelta(seconds=1)).isoformat()
-    detail = a.get("jra_official_race_card_detail") or {}
-    ids = {str(r.get("horse_no")) for r in detail.get("runners") or []}
-    if ids != set(t10):
+    art = env["artifact"]
+    (da, sa), (db, sb) = (snaps["first"]["detail"], snaps["first"]["snap"]), (snaps["second"]["detail"], snaps["second"]["snap"])
+    if sa.get("snapshot_sha256") != obs.get("first_snapshot_sha256") or sb.get("snapshot_sha256") != obs.get("snapshot_sha256"):
+        raise ValueError("REV2_SNAPSHOT_BINDING_MISMATCH")
+    t1, t2 = _t(sa["fetched_at"]), _t(sb["fetched_at"])
+    cutoff = max(t2 + dt.timedelta(seconds=1),
+                 t1 + dt.timedelta(seconds=EXTERNAL_TARGET_INTERVAL_SECONDS + EXTERNAL_CUTOFF_MARGIN_SECONDS + 1)).isoformat()
+    detail = art["jra_official_race_card_detail"]
+    new = {str(r.get("horse_no")): r for r in da.get("runners") or [] if r.get("horse_no") is not None}
+    if {str(r.get("horse_no")) for r in detail.get("runners") or []} != set(new):
         raise ValueError("REV2_RUNNER_SET_CHANGED")
     changes = {}
     for r in detail["runners"]:
-        n = t10[str(r["horse_no"])]
+        n = new[str(r["horse_no"])]
         for k in DETAIL_FIELDS:
-            if n.get(k) is not None and n.get(k) != r.get(k):
-                changes.setdefault(str(r["horse_no"]), {})[k] = {"rev1": r.get(k), "t10": n[k]}
-                r[k] = n[k]
-    mo = a.get("jra_official_market_observation") or {}
-    for r in mo.get("runners") or []:
-        n = t10.get(str(r.get("horse_no"))) or {}
-        for k in ("win_odds", "popularity_rank"):
-            if n.get(k) is not None:
-                r[k] = n[k]
-    if mo:
-        mo["captured_at"] = at
-    series = a.get("aki_external_observations") or []
-    odds = {k: v["win_odds"] for k, v in t10.items() if isinstance(v.get("win_odds"), (int, float))}
-    going = obs.get("going") or (series[-1]["going"] if series else None)
-    if series and set(odds) == set(series[0]["win_odds"]):
-        last = copy.deepcopy(series[-1])
-        # evidence_refs stay on Rev1's re-observation snapshot: the current-environment binder resolves the
-        # race context (weather) from that signed raw; the T-10 facts are carried in the fields themselves.
-        last.update({"observed_at": at, "win_odds": odds, "going": going,
-                     "rev2_t10_observation_sha256": obs.get("snapshot_sha256")})
-        a["aki_external_observations"] = [series[0], last]
-        a["aki_external_observations_sha256"] = sha(a["aki_external_observations"])
-    ctx = a.get("jra_race_context") or {}
-    if obs.get("going") and ctx and ctx.get("going") != obs["going"]:
-        changes["_going"] = {"rev1": ctx.get("going"), "t10": obs["going"]}
-        ctx["going"] = obs["going"]
-        a["jra_race_context_sha256"] = sha(ctx)
-    a["prediction_cutoff"] = cutoff
-    a["source_freeze_at"] = cutoff
-    a["source_snapshot_sha256"] = sha({k: v for k, v in a.items() if k != "source_snapshot_sha256"})
+            if n.get(k) != r.get(k):
+                changes.setdefault(str(r["horse_no"]), {})[k] = {"rev1": r.get(k), "t10": n.get(k)}
+            r[k] = n.get(k)
+    old_primary = detail.get("source_snapshot_sha256")
+    detail["source_snapshot_sha256"] = sa["snapshot_sha256"]
+    detail["sha256"] = sha_obj({k: v for k, v in detail.items() if k != "sha256"})
+    art["jra_official_race_card_detail_sha256"] = sha_obj(detail)
+    art["sources"] = [x for x in art.get("sources") or []
+                      if not (x.get("source_id") == "JRA-OFFICIAL-RACE-CARD-DETAIL" and x.get("snapshot_sha256") == old_primary)
+                      and x.get("source_id") != "JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION"] + [sa]
+    enrich_with_market_observation(art)
+    attach_aki_external_observations(art, cutoff, refetch=lambda: (db, sb), sleep=lambda s: None,
+                                     now=lambda: t1 + dt.timedelta(seconds=EXTERNAL_TARGET_INTERVAL_SECONDS))
+    if (art.get("aki_external_observation_status") or {}).get("status") != "PASS":
+        raise ValueError("REV2_AKI_SERIES_FAILED:" + str((art.get("aki_external_observation_status") or {}).get("reason")))
+    before = (art.get("jra_race_context") or {}).get("going")
+    art = bind_latest_environment(art, cutoff)
+    after = (art.get("jra_race_context") or {}).get("going")
+    if before != after:
+        changes["_going"] = {"rev1": before, "t10": after}
+    art["prediction_cutoff"] = cutoff
+    art["source_freeze_at"] = cutoff
+    art["source_snapshot_sha256"] = sha({k: v for k, v in art.items() if k != "source_snapshot_sha256"})
+    env["artifact"] = art
     return env, cutoff, changes
 
 
@@ -216,7 +225,10 @@ def recompute(race_id, date, now=None, root=ROOT):
             if base["ranking"] != fr:
                 rec["status"] = "PARITY_FAILED"
             else:
-                env2, cutoff, changes = patch_source(env, obs)
+                snaps = _j(OUT / date / "obs" / f"{race_id}.snap.json")
+                if not snaps:
+                    raise ValueError("REV2_SNAPSHOTS_MISSING")
+                env2, cutoff, changes = patch_source(env, obs, snaps)
                 it2 = dict(intent, prediction_cutoff=cutoff, external_dispatch_deadline_at=cutoff)
                 rev2 = static_and_tickets(it2, env2, final, cutoff)
                 rec.update(status="RECOMPUTED", rev2_cutoff=cutoff, changes=changes, rev1_mec_replay=base, rev2=rev2,
@@ -231,7 +243,7 @@ def run(date, race=None, root=ROOT):
     done = []
     for p in sorted((OUT / date / "obs").glob("KM-JRA-*.json")):
         rid = p.stem
-        if race and rid != race:
+        if "." in rid or (race and rid != race):  # .snap / .first side files
             continue
         dst = OUT / date / "full" / f"{rid}.json"
         if dst.exists():
@@ -317,40 +329,54 @@ def audit(date, root=ROOT):
 
 
 def selftest(race_id, out_dir, root=ROOT):
-    """Known past race, no new facts: (a) T-10 == Rev1 facts must reproduce Rev1; (b) a perturbed market."""
+    """Known past race, no new facts. Rev1's own two official pages stand in for the T-10 pair:
+    (a) identical -> Rev2 must reproduce Rev1; (b) perturbed first-point market / body weight."""
     global OUT
+    import base64
+    import gzip
+    from jra_race_card_detail import parse_race_card_detail
     env = source_envelope(race_id, root)
     final = _j(root / f"runtime/final_artifacts/{race_id}.json")
-    d = env["artifact"]["jra_official_race_card_detail"]
-    rs = [{"horse_no": r["horse_no"], **{k: r.get(k) for k in DETAIL_FIELDS}, "status": "ACTIVE"} for r in d["runners"]]
+    art = env["artifact"]
+    d = art["jra_official_race_card_detail"]
+    sa = next(x for x in art["sources"] if x.get("source_id") == "JRA-OFFICIAL-RACE-CARD-DETAIL"
+              and x.get("snapshot_sha256") == d.get("source_snapshot_sha256"))
+    sb = next(x for x in art["sources"] if x.get("source_id") == "JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION")
+    db = parse_race_card_detail(gzip.decompress(base64.b64decode(sb["raw_gzip_b64"])), sb.get("content_type", ""))
+    db["source_snapshot_sha256"] = sb["snapshot_sha256"]
     rank = [str(x) for x in final["final_prediction_package"]["ranking"]]
-    at = (_t(final["scheduled_post_at"]) - dt.timedelta(minutes=10)).isoformat()  # the T-10 instant
-    pert = copy.deepcopy(rs)
-    by = {str(r["horse_no"]): r for r in pert}
+    pert = copy.deepcopy(d)
+    by = {str(r["horse_no"]): r for r in pert["runners"]}
     top, nxt = by[rank[0]], by[rank[1]]
     top.update(win_odds=round((top["win_odds"] or 2) * 2.5, 1), current_body_weight=(top["current_body_weight"] or 480) - 14,
                current_body_weight_change=-14)
     nxt.update(win_odds=round(max(1.1, (nxt["win_odds"] or 5) * 0.5), 1))
-    order = sorted(pert, key=lambda r: r["win_odds"] or 999)
-    for i, r in enumerate(order, 1):
+    for i, r in enumerate(sorted(pert["runners"], key=lambda r: r["win_odds"] or 999), 1):
         r["popularity_rank"] = i
     saved, OUT = OUT, Path(out_dir)
     res = {}
     try:
-        for name, runners in (("identical", rs), ("perturbed", pert)):
-            o = {"status": "OBSERVED", "observed_at": at, "post": final["scheduled_post_at"], "snapshot_sha256": "SELFTEST",
-                 "going": None, "runners": runners}
+        for name, da in (("identical", d), ("perturbed", pert)):
+            o = {"status": "OBSERVED", "observed_at": sb["fetched_at"], "first_observed_at": sa["fetched_at"],
+                 "post": final["scheduled_post_at"], "snapshot_sha256": sb["snapshot_sha256"],
+                 "first_snapshot_sha256": sa["snapshot_sha256"], "going": None,
+                 "runners": [{"horse_no": r["horse_no"], **{k: r.get(k) for k in DETAIL_FIELDS}, "status": "ACTIVE"}
+                             for r in da["runners"]]}
             o["sha256"] = sha(o)
-            (OUT / name / "obs").mkdir(parents=True, exist_ok=True)
-            (OUT / name / "obs" / f"{race_id}.json").write_text(json.dumps(o, ensure_ascii=False))
+            od = OUT / name / "obs"
+            od.mkdir(parents=True, exist_ok=True)
+            (od / f"{race_id}.json").write_text(json.dumps(o, ensure_ascii=False))
+            (od / f"{race_id}.snap.json").write_text(json.dumps(
+                {"first": {"detail": da, "snap": sa}, "second": {"detail": db, "snap": sb}}, ensure_ascii=False))
             rec = recompute(race_id, name, root=root)
-            r2 = rec.get("rev2") or {}
+            r1, r2 = rec.get("rev1_mec_replay") or {}, rec.get("rev2") or {}
             res[name] = {"status": rec["status"], "error": rec.get("error"), "parity": rec.get("parity"),
-                         "rev1_ranking": (rec.get("rev1_mec_replay") or {}).get("ranking"), "rev2_ranking": r2.get("ranking"),
-                         "rev1_W": ((rec.get("rev1_mec_replay") or {}).get("active_columns") or {}).get("W"),
-                         "rev2_W": (r2.get("active_columns") or {}).get("W"),
-                         "rev2_tickets": len(r2.get("tickets") or []), "rev2_mec_refused": r2.get("mec_refused"),
-                         "rev2_equals_rev1_tickets": _ticket_keys(r2.get("tickets")) == _ticket_keys((rec.get("rev1_mec_replay") or {}).get("tickets"))}
+                         "changes": rec.get("changes"),
+                         "rev1_ranking": r1.get("ranking"), "rev2_ranking": r2.get("ranking"),
+                         "rev1_W": (r1.get("active_columns") or {}).get("W"), "rev2_W": (r2.get("active_columns") or {}).get("W"),
+                         "rev2_tickets": len(r2.get("tickets") or []), "rev2_investment": r2.get("investment"),
+                         "rev2_mec_refused": r2.get("mec_refused"),
+                         "rev2_equals_rev1_tickets": _ticket_keys(r2.get("tickets")) == _ticket_keys(r1.get("tickets"))}
     finally:
         OUT = saved
     return res

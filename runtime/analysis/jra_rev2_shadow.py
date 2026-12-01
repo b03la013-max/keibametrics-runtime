@@ -21,7 +21,7 @@ written once, at the first check inside the window).
 
 v2 (Owner 2026-11-28 15:48「10分前に直前再予想すべきでは」→「完全な再予想を作り、まず記録」):
   * observe: inside T-12..T-0 the race-day loop re-fetches the official JRADB 出馬表 (単勝オッズ・人気・
-    当日馬体重・増減・取消) once per race, with jra_race_card_detail.fetch_race_card_reobservation(cutoff=post),
+    当日馬体重・増減・取消) twice per race (>= 80 s apart, the Production AKI two-point rule), with jra_race_card_detail.fetch_race_card_reobservation(cutoff=post),
     and freezes it with its snapshot SHA-256 under runtime/jra_rev2_shadow/<date>/obs/<race_id>.json.
     A fetch after post is refused by the snapshot gate; a failure is recorded and Revision 1 stands.
   * recompute (research workflow, may run after post because its only inputs are pre-post
@@ -126,27 +126,46 @@ def _default_fetch(cutoff, race_date, meeting_key, race_no):
     return fetch_race_card_reobservation(cutoff, race_date=race_date, meeting_key=meeting_key, race_no=race_no)
 
 
-def observation_record(race_id, post, detail, snap, now):
-    runners = []
-    for r in detail.get("runners") or []:
-        if r.get("horse_no") is None:
-            continue
-        runners.append({"horse_no": int(r["horse_no"]), **{k: r.get(k) for k in OBS_FIELDS}})
+SECOND_POINT_SECONDS = 80   # Production AKI two-point rule: >= 75 s between the two official observations
+
+
+def _facts(detail):
+    return sorted(({"horse_no": int(r["horse_no"]), **{k: r.get(k) for k in OBS_FIELDS}}
+                   for r in detail.get("runners") or [] if r.get("horse_no") is not None), key=lambda x: x["horse_no"])
+
+
+def observation_record(race_id, post, a, b, now):
+    """a / b = (detail, snap) of the first (~T-12) and second (>= 80 s later) official observations."""
+    (da, sa), (db, sb) = a, b
     rec = {"profile": OBS_PROFILE, "race_id": race_id, "record_only": True, "production_effect": "NONE",
            "status": "OBSERVED", "post": post, "attempted_at": now.isoformat(timespec="seconds"),
-           "observed_at": snap.get("fetched_at"), "cutoff_relation": snap.get("cutoff_relation"),
-           "snapshot_sha256": snap.get("snapshot_sha256"), "source_id": snap.get("source_id"),
-           "going": (detail.get("race_environment") or {}).get("going"),
-           "runners": sorted(runners, key=lambda x: x["horse_no"])}
+           "observed_at": sb.get("fetched_at"), "first_observed_at": sa.get("fetched_at"),
+           "cutoff_relation": sb.get("cutoff_relation"),
+           "snapshot_sha256": sb.get("snapshot_sha256"), "first_snapshot_sha256": sa.get("snapshot_sha256"),
+           "going": (db.get("race_environment") or {}).get("going"),
+           "runners": _facts(da), "second_runners": _facts(db)}
     rec["sha256"] = _sha(rec)
     return rec
 
 
-def observe(date, now=None, fetch=None):
-    """T-12..T-0 official re-observation for every race with a signed FINAL; written once, never rewritten.
+def _fail(dst, rid, post, now, e, final_by):
+    err = {"at": now.isoformat(timespec="seconds"), "error": f"{type(e).__name__}:{str(e)[:200]}"}
+    with (dst.parent / f"{rid}.attempts.jsonl").open("a") as fh:
+        fh.write(json.dumps(err, ensure_ascii=False) + "\n")
+    if now >= final_by:
+        rec = {"profile": OBS_PROFILE, "race_id": rid, "record_only": True, "production_effect": "NONE",
+               "status": "FETCH_FAILED", "post": post, "last_error": err, "revision_in_force": "REV1"}
+        rec["sha256"] = _sha(rec)
+        dst.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
+        return {"race_id": rid, "status": "FETCH_FAILED"}
+    return None
 
-    One attempt per race per loop iteration. A failed attempt is appended to obs/<race_id>.attempts.jsonl;
-    if no attempt has succeeded by post-2 minutes a FETCH_FAILED record is frozen and Revision 1 stands.
+
+def observe(date, now=None, fetch=None):
+    """T-12..T-0 official re-observation (two points, >= 80 s apart, like Production's AKI pair) per race
+    with a signed FINAL. The first point is kept in obs/<race_id>.first.json until the second is taken;
+    the final record obs/<race_id>.json and the raw snapshots obs/<race_id>.snap.json are written once.
+    Failures go to obs/<race_id>.attempts.jsonl; nothing by post-2 minutes -> FETCH_FAILED (Rev1 stands).
     """
     now = now or dt.datetime.now(JST)
     fetch = fetch or _default_fetch
@@ -158,32 +177,39 @@ def observe(date, now=None, fetch=None):
             continue
         if not (p - dt.timedelta(minutes=WINDOW_MIN) <= now < p):
             continue
-        dst = OUT / date / "obs" / f"{rid}.json"
-        final = _j(ROOT / f"runtime/final_artifacts/{rid}.json")
-        if dst.exists() or not final:
+        od = OUT / date / "obs"
+        dst = od / f"{rid}.json"
+        if dst.exists() or not _j(ROOT / f"runtime/final_artifacts/{rid}.json"):
             continue
+        od.mkdir(parents=True, exist_ok=True)
+        first_p = od / f"{rid}.first.json"
+        first = _j(first_p)
+        final_by = p - dt.timedelta(minutes=2)
         it = intent_for(rid)
         mk = (it.get("jra_source") or {}).get("jra_meeting_key")
-        dst.parent.mkdir(parents=True, exist_ok=True)
+        if first:
+            t1 = dt.datetime.fromisoformat(first["snap"]["fetched_at"].replace("Z", "+00:00"))
+            if now < t1 + dt.timedelta(seconds=SECOND_POINT_SECONDS):
+                continue
         try:
             if not mk or not it.get("race_no"):
                 raise ValueError("REV2_OBS_INTENT_MEETING_KEY_MISSING")
             detail, snap = fetch(p.isoformat(), it.get("race_date") or date, mk, int(it["race_no"]))
-            rec = observation_record(rid, post, detail, snap, now)
-            if rec["cutoff_relation"] == "POST_CUTOFF":
+            if snap.get("cutoff_relation") == "POST_CUTOFF":
                 raise ValueError("REV2_OBS_POST_CUTOFF")
         except Exception as e:  # noqa: BLE001 - observation only; Revision 1 stands
-            err = {"at": now.isoformat(timespec="seconds"), "error": f"{type(e).__name__}:{str(e)[:200]}"}
-            with (dst.parent / f"{rid}.attempts.jsonl").open("a") as fh:
-                fh.write(json.dumps(err, ensure_ascii=False) + "\n")
-            if now >= p - dt.timedelta(minutes=2):
-                rec = {"profile": OBS_PROFILE, "race_id": rid, "record_only": True, "production_effect": "NONE",
-                       "status": "FETCH_FAILED", "post": post, "last_error": err, "revision_in_force": "REV1"}
-                rec["sha256"] = _sha(rec)
-                dst.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
-                done.append({"race_id": rid, "status": "FETCH_FAILED"})
+            r = _fail(dst, rid, post, now, e, final_by)
+            if r:
+                done.append(r)
             continue
+        if not first:
+            first_p.write_text(json.dumps({"detail": detail, "snap": snap}, ensure_ascii=False) + "\n")
+            continue
+        rec = observation_record(rid, post, (first["detail"], first["snap"]), (detail, snap), now)
+        (od / f"{rid}.snap.json").write_text(json.dumps({"first": first, "second": {"detail": detail, "snap": snap}},
+                                                         ensure_ascii=False) + "\n")
         dst.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
+        first_p.unlink()
         done.append({"race_id": rid, "status": "OBSERVED"})
     return done
 
