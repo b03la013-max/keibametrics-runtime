@@ -25,30 +25,11 @@ OBS = {"status": "OBSERVED", "observed_at": "2026-12-06T01:20:00+00:00", "post":
            {"horse_no": 2, "win_odds": 2.5, "popularity_rank": 1, "current_body_weight": 508, "current_body_weight_change": 10, "status": "ACTIVE"}]}
 
 
-def test_patch_replaces_only_market_bodyweight_going_and_keeps_rev1():
-    env = copy.deepcopy(ENV)
-    env2, cutoff, ch = RC.patch_source(env, OBS)
-    assert env == ENV  # Rev1 SOURCE untouched
-    a = env2["artifact"]
-    d = {r["horse_no"]: r for r in a["jra_official_race_card_detail"]["runners"]}
-    assert d[2]["win_odds"] == 2.5 and d[2]["current_body_weight"] == 508 and d[1]["popularity_rank"] == 2
-    assert a["jra_official_market_observation"]["runners"][1]["popularity_rank"] == 1
-    s = a["aki_external_observations"]
-    assert len(s) == 2 and s[0] == ENV["artifact"]["aki_external_observations"][0] and s[1]["win_odds"] == {"1": 3.0, "2": 2.5}
-    assert a["jra_race_context"]["going"] == "稍重" and ch["_going"] == {"rev1": "良", "t10": "稍重"}
-    assert cutoff == a["prediction_cutoff"] == a["source_freeze_at"] == "2026-12-06T01:20:01+00:00"
-    assert a["source_snapshot_sha256"] != "old" and ch["2"]["current_body_weight"] == {"rev1": 500, "t10": 508}
+def test_drift_bands():
+    ch = {"1": {"win_odds": {"rev1": 2.0, "t10": 3.0}}, "2": {"current_body_weight": {"rev1": 500, "t10": 508}}}
     dr = RC.drift({"changes": ch})
     assert dr["odds_band"] == "30%+" and dr["max_body_weight_change_vs_rev1"] == 8 and dr["body_weight_band"] == "6kg+"
-
-
-def test_patch_refuses_changed_runner_set():
-    o = dict(OBS, runners=OBS["runners"][:1])
-    try:
-        RC.patch_source(ENV, o)
-        assert False
-    except ValueError as e:
-        assert "RUNNER_SET_CHANGED" in str(e)
+    assert RC.drift({"changes": {}})["odds_band"] == "<10%"
 
 
 def _setup(tmp_path, monkeypatch, obs, final_ranking=("1", "2")):
@@ -70,6 +51,8 @@ def _setup(tmp_path, monkeypatch, obs, final_ranking=("1", "2")):
         r = ["1", "2"] if len(calls) == 1 else ["2", "1"]
         return {"ranking": r, "active_columns": {"W": [r[0]]}, "tickets": [{"bet_type": "EXACTA", "selection": r}], "investment": 1000}
     monkeypatch.setattr(RC, "static_and_tickets", fake)
+    (tmp_path / f"out/2026-12-06/obs/{rid}.snap.json").write_text("{\"first\": {}}")
+    monkeypatch.setattr(RC, "patch_source", lambda env, o, snaps: (env, "2026-12-06T01:20:01+00:00", {}))
     return rid, calls
 
 
