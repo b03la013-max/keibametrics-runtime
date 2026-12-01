@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-01（17:50時点）
+# 地方版 配送台帳 2026-12-01（17:56時点）
 
 - 管理Race 36／発走済み 25
 - PAPER：凍結 36・Push検証 36・送信 28（発走前 28）・読み戻し一致 28・本人確認 0
@@ -6,7 +6,7 @@
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 25／重要変更 23／Revision 2署名 23
+- 10分前チェック：確認 26／重要変更 24／Revision 2署名 24
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -34,7 +34,7 @@
 | MIZ_09 | 16:20 | POSTRESULT_DIAGNOSTIC | 15:37 | ○ | SIGNED_FINAL | 16:12 | ○ |  |
 | MIZ_10 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:13 | ○ | SIGNED_FINAL | 16:47 | ○ |  |
 | MIZ_11 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:47 | ○ | SIGNED_FINAL | 17:22 | ○ |  |
-| MIZ_12 | 18:05 | PRESTART_PUSH_VERIFIED | 17:22 | ○ | SIGNED_FINAL | 17:23 | ○ |  |
+| MIZ_12 | 18:05 | PRESTART_PUSH_VERIFIED | 17:22 | ○ | SIGNED_FINAL | 17:56 | ○ |  |
 | OHI_01 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:45 | ○ | SIGNED_FINAL | 14:20 | ○ |  |
 | OHI_02 | 15:02 | POSTRESULT_DIAGNOSTIC | 14:17 | ○ | SIGNED_FINAL | 14:54 | ○ |  |
 | OHI_03 | 15:35 | POSTRESULT_DIAGNOSTIC | 14:51 | ○ | SIGNED_FINAL | 15:26 | ○ |  |
