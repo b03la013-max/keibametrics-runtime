@@ -600,6 +600,10 @@ def auto_promotion_daily(q, out):
     races = (q or {}).get('races') or {}
     if not races or not all(str(x.get('status', '')).startswith('POSTRESULT') for x in races.values()):
         return None
+    # every settled race's own review must exist first (or have exhausted its attempts), otherwise the day's
+    # last race is left out of VENUE_IMPROVE (11/29 KOC_12, 11/30 OHI_12: "34 races" of 35)
+    if not all(x.get('review') or x.get('review_attempts', 0) >= 2 for x in races.values() if x.get('settlement') is not None):
+        return None
     st = auto_promote.load_state(ROOT)
     if (st.get('last_decision') or {}).get('day') == out.name:
         return None
