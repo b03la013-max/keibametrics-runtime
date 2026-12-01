@@ -402,7 +402,13 @@ def predict(reader, r, today, edition, out, cards):
                                      'revision': revision, 'scratched': race['scratched'], 'newcomers': race['newcomers'],
                                      'active_runners': len(runners), 'prediction': slim, 'paper': True, 'calibrated': False})
     r['status'] = 'PREDICTION_COMPLETE'
-    r['editions'].append({'edition': edition, 'rev': rev_id, 'source_sha256': src_sha, 'ticket_sha256': ticket_sha,
+    t4 = time.monotonic()
+    try:  # B5 n56 stage timing ledger: evidence only (never consumed by ranking / tickets / KRS / capital)
+        from runtime.local_autopilot import stage_timing
+        stages = stage_timing.record(t0, t1, t2, t3, t4, saved_at, cutoff(r), fetched)
+    except Exception as exc:
+        stages = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
+    r['editions'].append({'edition': edition, 'rev': rev_id, 'stage_timing': stages, 'source_sha256': src_sha, 'ticket_sha256': ticket_sha,
                           'source_fetched_at': fetched, 'saved_at': saved_at, 'frozen_at': saved_at, 'revision': revision,
                           'delivery': {'GENERATED': saved_at, 'FROZEN': saved_at, 'COMMITTED': None, 'PUSH_VERIFIED': None,
                                        'LINK_AVAILABLE': None, 'USER_DELIVERY_SENT': 'NOT_CONNECTED',
@@ -414,7 +420,8 @@ def predict(reader, r, today, edition, out, cards):
     r['active_runners'] = len(runners)
     r['scratched'] = race['scratched']
     r['last_error'] = None
-    return {'fetch_s': round(t1 - t0, 2), 'compute_s': round(t2 - t1, 2), 'shadow_s': round(t3 - t2, 2)}
+    return {'fetch_s': round(t1 - t0, 2), 'compute_s': round(t2 - t1, 2), 'shadow_s': round(t3 - t2, 2),
+            'render_write_s': round(t4 - t3, 2)}
 
 
 DATA_REMOTE = 'origin/local-autopilot-data'
@@ -1425,6 +1432,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         data_coverage.write_daily(out)
                     except Exception as e:
                         log('DATA_COVERAGE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n56: stage timing ledger daily summary (evidence only)
+                        from runtime.local_autopilot import stage_timing
+                        stage_timing.write_daily(out)
+                    except Exception as e:
+                        log('STAGE_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # Blue/Red/Purple governance (KAG; Owner 2026-11-27 22:49): ledger daily. Purple SHADOW becomes an
                         from runtime.local_autopilot import kag   # automatic candidate (Owner 2026-11-28 23:32 「改善は承認無しで」)
                         kag.write_daily(ROOT, out.name)
