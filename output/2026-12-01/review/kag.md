@@ -1,14 +1,14 @@
-### 三チーム統治（Blue／Red／Purple）2026-12-01・7R
+### 三チーム統治（Blue／Red／Purple）2026-12-01・8R
 
 Red は固定の機械検査（独立性 LEVEL-1）。ChatGPT の日次総括は外部の Red（LEVEL-3）として扱う。Purple は本番を変えない。
 
-- Red の指摘：本日 8 件
+- Red の指摘：本日 9 件
 
 | Red の指摘（層） | 本日 | 直近7日 | Blue の応答 | 既存の仕組み | Purple 裁定 |
 |---|---|---|---|---|---|
 | 的中したのに赤字（RED-4 Decision/Capital） | 5 | 48 | EXISTING | KSP 予算系列（B1〜B6）・robustness の的中赤字 | 既存の仕組みで吸収 |
 | 全MECにあった的中券を60点で落とした（RED-4 Decision/Capital） | 3 | 32 | EXISTING | auto_candidates CAP_LOST_HIT → PAIRFULL・CORE・KRSCAP | 既存の仕組みで吸収 |
-| 人気3位内の勝ち馬を正式6位以下（RED-2 Prediction） | 0 | 20 | EXISTING | G008-WPLUS-add3（配信中）・WPLUS・MKTP2 | 既存の仕組みで吸収 |
+| 人気3位内の勝ち馬を正式6位以下（RED-2 Prediction） | 1 | 21 | EXISTING | G008-WPLUS-add3（配信中）・WPLUS・MKTP2 | 既存の仕組みで吸収 |
 | 勝ち馬は W 内なのに2着が P2 外（RED-3 Role/Semantic） | 0 | 18 | EXISTING | MKTP2・P2PLUS・role_shadow（勝ち馬別2着） | 既存の仕組みで吸収 |
 | 勝ち馬の指数の3割以上が中立（RED-1 Evidence） | 0 | 1 | EXISTING | index_health の全馬同値率・KIEP の除去実験 | 既存の仕組みで吸収 |
 
