@@ -730,6 +730,8 @@ def write_split(root, name='hist_stats', races=None, src=None, min_age_h=20):
         if nar or races is None:
             races, src = load_sources(root, nar)
         sp = split_check(races, src)
+        from runtime.local_autopilot import key_audit   # B5 n267: NAR/Rakuten horse_key link rate (evidence only)
+        key_audit.write(root, races)
         dump(sp, out)
         Path(root, f'{name}_split.md').write_text(split_md(sp))
         return sp
