@@ -1596,7 +1596,7 @@ def _end_of_day_research_dispatch(root: Path, race_date: str, now=None, run=None
         return []
     done = []
     for wf in ('km-jra-index-research.yml', 'km-jra-candidate-auto-postresult-closedloop.yml',
-               'km-jra-multi-primary.yml'):
+               'km-jra-multi-primary.yml', 'km-jra-rev2-recompute.yml'):
         try:
             (run or subprocess.run)(['gh', 'workflow', 'run', wf, '--ref', 'main'], check=True, timeout=30,
                                     capture_output=True, text=True)
