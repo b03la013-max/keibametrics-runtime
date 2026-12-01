@@ -41,3 +41,10 @@ def test_condition_ledger_and_card():
     assert led['class×moisture']['B×WET']['races'] == 1
     md = R.race_card_md(_rv('A', True, 200, 3000, 6000))
     assert 'P0: なし' in md and 'X（+500円）' in md
+
+
+def test_kiep_missing_rate_excludes_unmeasured_races():
+    measured = {'component_health': {'bsi': {'field': 10, 'missing': 1}}}
+    unmeasured = {'component_health': {'bsi': {'field': 10, 'missing': 10}}}
+    c = R.kiep_summary([measured, unmeasured])['components']['bsi']
+    assert c['missing_rate'] == 0.1 and c['unmeasured_races'] == 1

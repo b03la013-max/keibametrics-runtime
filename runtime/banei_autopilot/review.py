@@ -877,7 +877,11 @@ def kiep_summary(revs):
         for f in x.get('feeds_present') or []:
             feeds[f] = feeds.get(f, 0) + 1
         for k, d in (x.get('component_health') or {}).items():
-            h = health.setdefault(k, {'field': 0, 'missing': 0, 'high': [0, 0], 'mid': [0, 0], 'low': [0, 0], 'races': 0})
+            h = health.setdefault(k, {'field': 0, 'missing': 0, 'high': [0, 0], 'mid': [0, 0], 'low': [0, 0], 'races': 0,
+                                      'unmeasured_races': 0})
+            if d['field'] and d['missing'] == d['field']:      # 全頭に値が無い＝そのレースは計測していない（11/24以前の BSI・ISV など）
+                h['unmeasured_races'] += 1                  # 欠損率には入れず、未計測のレース数として別に数える（ChatGPT 12/01「欠損率48.2%」）
+                continue
             h['field'] += d['field']
             h['missing'] += d['missing']
             if 'high' in d:
@@ -892,6 +896,7 @@ def kiep_summary(revs):
     comp = {}
     for k, h in health.items():
         comp[k] = {'missing_rate': round(h['missing'] / h['field'], 3) if h['field'] else None, 'races': h['races'],
+                   'unmeasured_races': h['unmeasured_races'],
                    **{f'top3_rate_{g}': round(h[g][0] / h[g][1], 3) if h[g][1] else None for g in ('high', 'mid', 'low')}}
         hi, mi, lo = (comp[k][f'top3_rate_{g}'] for g in ('high', 'mid', 'low'))
         comp[k]['monotonic'] = None if None in (hi, mi, lo) else bool(hi >= mi >= lo)
