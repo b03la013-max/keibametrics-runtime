@@ -123,13 +123,13 @@ def patch_source(env, obs, snaps):
                                      now=lambda: t1 + dt.timedelta(seconds=EXTERNAL_TARGET_INTERVAL_SECONDS))
     if (art.get("aki_external_observation_status") or {}).get("status") != "PASS":
         raise ValueError("REV2_AKI_SERIES_FAILED:" + str((art.get("aki_external_observation_status") or {}).get("reason")))
+    art["prediction_cutoff"] = cutoff
+    art["source_freeze_at"] = cutoff
     before = (art.get("jra_race_context") or {}).get("going")
     art = bind_latest_environment(art, cutoff)
     after = (art.get("jra_race_context") or {}).get("going")
     if before != after:
         changes["_going"] = {"rev1": before, "t10": after}
-    art["prediction_cutoff"] = cutoff
-    art["source_freeze_at"] = cutoff
     art["source_snapshot_sha256"] = sha({k: v for k, v in art.items() if k != "source_snapshot_sha256"})
     env["artifact"] = art
     return env, cutoff, changes
