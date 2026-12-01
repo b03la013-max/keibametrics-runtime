@@ -44,9 +44,19 @@ def _acks(day_dir):
     return out
 
 
+# P0-07 (2026-12-01): Owner 2026-11-20「配信は届いている。配信ごとの受領操作はしたくない」. USER_REACHED stays recorded
+# (only the Owner's own statement sets it) but is not a required stage: it is never a first failed stage, a stop or an
+# improvement item, and the reports show it as 記録のみ.
+NOT_REQUIRED_STAGES = ('USER_REACHED',)
+OWNER_RECEIPT_POLICY = 'OWNER_20261120_DELIVERY_REACHES_NO_PER_DELIVERY_ACK (record only, not counted as failure)'
+
+
 def _track(states, post, cut):
-    order = list(states)
+    order = [k for k in states if k not in NOT_REQUIRED_STAGES]
     first_missing = next((k for k in order if not states[k]['ok']), None)
+    for k in NOT_REQUIRED_STAGES:
+        if k in states:
+            states[k]['required'] = False
     sub = states.get('DELIVERY_SUBMITTED', {}).get('at')
     return {'states': states, 'first_failed_stage': first_missing,
             'prestart_delivery': bool(sub and post and _t(sub) < post),
@@ -96,7 +106,7 @@ def race_entry(q, key, r, acks, now, cutoff_min, max_attempts):
     open_ = status not in TERMINAL and not r.get('settlement')
     # a stop is only a stop once the deadline passed or the race is terminal; before that it is WAITING
     closed = (cut is not None and now >= cut) or status in TERMINAL
-    stop = paper['first_failed_stage'] if closed and paper['first_failed_stage'] not in (None, 'USER_REACHED') else None
+    stop = paper['first_failed_stage'] if closed and paper['first_failed_stage'] not in (None,) + NOT_REQUIRED_STAGES else None
     waiting = None if closed else paper['first_failed_stage']
     retry = {
         'reason_code': r.get('failed_code') or r.get('last_error') or (f.get('error') if f else None),
@@ -148,6 +158,7 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
     }
     return {'profile': PROFILE, 'race_date': q.get('race_date'), 'generated_at': now.isoformat(),
             'note': 'USER_REACHED counts only the Owner\'s own confirmation; GitHub post/read-back is not proof of reading.',
+            'owner_receipt_policy': OWNER_RECEIPT_POLICY,
             'summary': summary, 'races': rows}
 
 
@@ -165,9 +176,9 @@ def md(L):
     out = [f"# 地方版 配送台帳 {L['race_date']}（{L['generated_at'][11:16]}時点）", '',
            f"- 管理Race {s['races_managed']}／発走済み {s['posted_races']}",
            f"- PAPER：凍結 {p['frozen']}・Push検証 {p['push_verified']}・送信 {p['submitted']}（発走前 {p['submitted_prestart']}）"
-           f"・読み戻し一致 {p['accepted']}・本人確認 {p['user_reached_owner_confirmed']}",
+           f"・読み戻し一致 {p['accepted']}（本人の受領操作は不要＝Owner 11/20、失敗に数えない）",
            f"- 正式：試行 {f['attempted']}・Signed FINAL {f['signed_final']}（NO-BET {f['no_bet']}）・発走前送信 {f['submitted_prestart']}"
-           f"・読み戻し一致 {f['accepted']}・本人確認 {f['user_reached_owner_confirmed']}",
+           f"・読み戻し一致 {f['accepted']}",
            f"- 発走前PAPER配送なしで発走：{s['posted_without_prestart_paper_delivery'] or 'なし'}",
            f"- 発走前の正式配送なしで発走（未試行を含む）：{s['posted_without_prestart_formal'] or 'なし'}",
            f"- 正式の停止工程：{s['formal_stops'] or 'なし'}",

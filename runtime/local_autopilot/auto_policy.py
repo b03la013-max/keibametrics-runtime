@@ -213,8 +213,16 @@ def md(recs):
 REV_FIRST = '2026-12-01'
 
 
-def rev_rows(root, since=REV_FIRST):
+def settle_delivered(summary, res):
+    """The single Revision settlement (P0-02, 2026-12-01): the delivered tickets of that revision on the official result,
+    non-starters refunded. Used by rev_rows (the adoption rule) and rev_audit (the daily report)."""
     from runtime.local_autopilot import shadow_measure as smz
+    ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
+    return smz.settle([(t['bet_type'], [int(y) for y in t['selection']]) for t in summary.get('tickets') or []],
+                      res['payouts'], ns)[:2]
+
+
+def rev_rows(root, since=REV_FIRST):
     rows = []
     for d2 in sorted(Path(root).glob('20??-??-??/formal/rev2')):
         day = d2.parent.parent.name
@@ -230,10 +238,7 @@ def rev_rows(root, since=REV_FIRST):
                 continue
             if not res.get('payouts') or s2.get('status') != 'SIGNED_FINAL':
                 continue
-            ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
-            st = lambda s: smz.settle([(t['bet_type'], [int(y) for y in t['selection']]) for t in s.get('tickets') or []],
-                                      res['payouts'], ns)[:2]
-            rows.append({'day': day, 'key': key, 'REV1': st(s1), 'REV2': st(s2)})
+            rows.append({'day': day, 'key': key, 'REV1': settle_delivered(s1, res), 'REV2': settle_delivered(s2, res)})
     return rows
 
 

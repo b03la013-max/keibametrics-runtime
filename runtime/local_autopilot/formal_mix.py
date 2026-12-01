@@ -179,6 +179,16 @@ def gen_variant(summary, name, base=None):
             return base
         capped = cap_tickets(mec, [str(h) for h in rk], CAP)
         return [(t['bet_type'], [int(x) for x in t['selection']]) for t in capped['tickets']]
+    if fam == 'JRACLS':         # P0-03 (2026-12-01): JRA 転入初戦のクラス換算をした正式 Static (jra_transfer.py) を、同じ MEC・
+        # 同じ60点上限・配信中の券面規則（G008 = W＋人気3頭）に通す。換算データが無いレースは配信中の規則そのもの。
+        from runtime.local_autopilot import jra_transfer as jt
+        jc = (summary.get('_jracls') or {}).get(name)
+        if not jc or jc.get('error') or not jc.get('r54'):
+            return w_plus_market(summary, base, rank, w, p2, add=jt.CHAMPION_ADD)
+        s2 = dict(summary, ranking=[str(x) for x in jc['ranking']], roles=jc['roles'])
+        p2b, wb = _p2(s2)
+        base2 = [(t[0], [int(x) for x in t[1]]) for t in jc['r54']]
+        return w_plus_market(s2, base2, [int(x) for x in jc['ranking']], wb, p2b, add=jt.CHAMPION_ADD)
     if fam == 'CORE':           # CORE_LAYER_60 with the core pair set = top-n P2
         return core_layer(summary, base, w, p2, core_n=k['n'])
     raise ValueError(f'unknown family {fam}')
@@ -356,6 +366,15 @@ def races(root, since=None):
                 ec = json.loads((fd / f'{key}.ext_connection.json').read_text()) if (fd / f'{key}.ext_connection.json').exists() else {}
                 summ['_abl_src'] = {'full29': json.loads((fd / f'{key}.full29.json').read_text()), 'ext': ec.get('runners') or {}}
             except (OSError, ValueError):
+                pass
+        jr = [g for g in gen if str(g).startswith('GEN:JRACLS')]
+        if jr:   # P0-03 candidate: corrected ranking from the frozen pre-race artifacts of the effective revision
+            from runtime.local_autopilot import jra_transfer as jt
+            fd = d if (d / f'{key}.source_receipt.json').exists() else sp.parent
+            try:
+                qr = json.loads((Path(root) / row_day / 'queue.json').read_text())['races'][key]
+                summ['_jracls'] = {g: jt.ensure(fd, key, qr, g) for g in jr}
+            except (OSError, ValueError, KeyError):
                 pass
         for name, t in variants(summ, gen).items():
             i, p, h = sm.settle(t, res['payouts'], ns)

@@ -1,0 +1,113 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261201-R17-JRACLS",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-01T23:50:00+09:00",
+ "first_eligible_post": "2026-12-02T00:00:00+09:00",
+ "origin": "P0-03 大井10R（2026-12-01）の根本原因。Owner 2026-12-01 22:4x「今夜始める（推奨）」、常設方針 2026-11-21/11-28/11-29",
+ "candidate": {
+  "id": "G016-JRACLS-c0_82-f100-step8",
+  "variant": "GEN:JRACLS:c0=82:f=100:step=8",
+  "slot": "auto_candidates.json（自動候補 6/6 枠。G013 を打ち切って空けた枠）"
+ },
+ "root_cause_confirmed": {
+  "code": "runtime/local_nar_evidence_candidate.py _class_score：正規表現が『2勝クラス』『1勝クラス』の完全表記のみ。楽天近走欄は JRA 条件戦を『3歳上2勝ク』『4歳上1勝ク』、特別・S戦を『松戸特別』『欅S』と省略するため、JRA 1勝・2勝・特別・S は CLASS_UNRESOLVED=52（地方C3相当）、未勝利・新馬は54。",
+  "effect": "JRA 上級条件の大敗が『C3級での大敗』として HPI-L（class_level/opponent_strength/recent_finish/finish_margin）、NCI（previous_class/recent_opponent_class/class_change_pressure/transfer_class）、DRS/URP/HCS を下げ、TPI/SRI/ZAI/F3S へ波及。transfer_class は JRA 転入を 1.2 倍で扱うが前走 52 のため C2 以上では『昇級』として減点。class_move（JRA_TRANSFER_FIRST）は PAPER 側のみで正式29指数へ未接続。",
+  "example": "12/1 大井10R C2一：1番の前走『3歳上2勝ク』(京都11着) は 52 と読まれ、2走前・松戸特別も 52。正式 Static 16位。候補では9位（3番は5位→3位、5番は15位→10位）。",
+  "pri_opiv": "Rev2 の PRI/OPI-V 0.0 は欠損の 0 扱いではない。local_fullnumerical_candidate の式 PRI=100(1-|能力順位pct-人気順位pct|)、OPI-V=50+50(人気pct-能力pct) で、能力順位が最下位(16/16)・人気が2番→1番になったため 6.67/3.33→0.0/0.0 になった計算どおりの値。人気欠損時は 52 の中立が既に入っている。式の不具合ではないため本番修正はせず、根本の能力順位（上記）を候補で直す。"
+ },
+ "rule": "JRA の近走（venue が J で始まる）だけ、競走名から JRA の格 L（新馬・未勝利・障害未勝利=0、1勝=1、2勝・〇〇特別=2、3勝・〇〇S/賞/杯=3、OP・重賞・第N回=4、読めない名前は従来どおり）を読み、class_score = c0 + step×L（0〜100）を与える。着順スコアが 52 未満なら 52 + (1-f)(元の値-52) へ、着差は (1-f) 倍。それ以外の入力・式・重み・登録は不変。凍結カードで shadow29.run_production を換算あり/なしで2回実行し、その差分だけを凍結 Full29 に足し、凍結 EXT と同じ ext_connect で順位を作る（kiep.ranking）。その順位で build_static（幅3/6/9）→ build_mec_plan → cap_tickets(60) を通し、その上に配信中の規則 G008（W＋人気3頭）を適用。換算データが作れないレースは配信中の規則そのもの。",
+ "coefficients": {
+  "c0": 82,
+  "step": 8,
+  "f": 100,
+  "fitted_on": "2026-11-16〜2026-11-30 の正式 491R（11/13〜11/15 は正式レースなし）。目的関数＝3着内 AUC の平均（順位の質）。グリッド34通り（c0∈{52,58,64,70}×step∈{4,8}×f∈{0,50} の16通り＋c0∈{76,82,88}×step∈{8,12}×f∈{50,75,100} の18通り）。12/1 以降は検証のみ。",
+  "grid_note": "c0 82〜88・f100 で頭打ち（AUC 0.7178〜0.7180）。同点は step の小さい方。"
+ },
+ "in_sample_train_2026-11-16_to_11-30": {
+  "races": 491,
+  "ranking": {
+   "auc_top3": [
+    0.7014,
+    0.718
+   ],
+   "winner_rank_mean": [
+    3.595,
+    3.409
+   ],
+   "winner_top3": [
+    301,
+    314
+   ],
+   "winner_top1": [
+    164,
+    166
+   ],
+   "jra_transfer_first_horses": 102,
+   "jra_mean_relative_rank": [
+    0.737,
+    0.492
+   ],
+   "jra_winners": 29,
+   "jra_winner_median_rank": [
+    8,
+    6
+   ]
+  },
+  "tickets_same_60": {
+   "candidate": {
+    "pfs": 74.24,
+    "pfs_ex_top1": 54.43,
+    "hit_races": 300
+   },
+   "champion_rule_G008_on_stored_rank": {
+    "pfs": 74.44,
+    "pfs_ex_top1": 54.63,
+    "hit_races": 288
+   },
+   "venues_better": "5/9（KNZ・KSM・NGY・SAG・SON）",
+   "R54_60": {
+    "pfs": 70.81,
+    "hit_races": 215
+   }
+  }
+ },
+ "validation_2026-12-01_only": {
+  "races": 36,
+  "ranking": {
+   "auc_top3": [
+    0.6732,
+    0.6775
+   ],
+   "winner_rank_mean": [
+    3.778,
+    3.556
+   ],
+   "winner_top3": [
+    22,
+    22
+   ],
+   "jra_transfer_first_horses": 9,
+   "jra_mean_relative_rank": [
+    0.748,
+    0.506
+   ]
+  },
+  "tickets_same_60": {
+   "candidate": {
+    "pfs": 38.37,
+    "pfs_ex_top1": 23.62,
+    "hit_races": 25
+   },
+   "champion_rule": {
+    "pfs": 39.91,
+    "pfs_ex_top1": 25.2,
+    "hit_races": 25
+   }
+  }
+ },
+ "honest_reading": "順位の質（AUC・勝ち馬順位・JRA転入馬の位置）は学習・検証とも改善。ただし同じ60点の払戻は学習 −0.2pt・検証 −1.5pt とほぼ横ばい〜やや下（配信中の G008 が人気3頭を頭に足すため、人気のJRA転入馬の多くは既に買えている）。的中レースは学習で +12R。採否は既存の自動規則に任せる。",
+ "decision": "auto_promote の既存規則（KM-LOCAL-AUTO-PROMOTION-v1.0）：2026-12-02 以降の 100R 以上・同じレース・同じ点数で PFS と 最大払戻除くPFS と 的中R が配信中を上回り、2場以上で上回り、30pt 以上悪い場がなければ自動採用。採用後の次の 100R で下回れば自動で戻す。auto_candidates の引退規則（200R 未採用、または 100R で PFS と最大払戻除くPFS がともに下）もそのまま。",
+ "never_changes": "本番の29指数の式・登録・重み、KRS、MEC、60点上限、購入方針（推薦のみ・実購入なし）、資金方針、署名済みの過去記録",
+ "code": "runtime/local_autopilot/jra_transfer.py、formal_mix.gen_variant('JRACLS')、formal_mix.races（凍結成果物から <key>.jracls.<c0>-<step>-<f>.json を作成・キャッシュ）、formal_rakuten（昇格後のみ実時間で同じ計算）",
+ "note": "確率・期待値・Kelly には使わない。外部証拠 EXT は凍結値（夜間の再計算は EXT を付けない2回実行の差分で近似、昇格後の実時間計算は EXT 付きの行で差分）"
+}

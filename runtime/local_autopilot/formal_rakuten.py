@@ -498,11 +498,16 @@ def run_formal(r, out_dir, deadline):
                 from runtime.local_autopilot import auto_promote, formal_mix
                 promo = auto_promote.active_variant(Path(out_dir).parent, r['race_date'], venue=str(key).split('_')[0])
                 if promo:
+                    abl = {'full29': arts.get('full29'), 'ext': (arts.get('ext_connection') or {}).get('runners') or {}}
+                    if str(promo.get('variant')).startswith('GEN:JRACLS'):   # P0-03 candidate, only once promoted
+                        from runtime.local_autopilot import jra_transfer
+                        abl['jracls'] = {promo['variant']: jra_transfer.build(
+                            race, src, active, html, snap['fetched_at'], arts.get('full29'), abl['ext'], utility,
+                            jra_transfer.params_of(promo['variant']))}
                     capped = auto_promote.apply_to_cap(capped, req['static_prediction']['ranking'], roles, tickets,
                                                        formal_mix._market_order(Path(out_dir), key), promo,
                                                        krs=arts.get('krs_prediction_utility'),
-                                                       abl_src={'full29': arts.get('full29'),
-                                                                'ext': (arts.get('ext_connection') or {}).get('runners') or {}})
+                                                       abl_src=abl)
                     capped['sha256'] = _sha(capped)
                     mark('AUTO_PROMOTION', candidate=promo['candidate'], variant=promo['variant'],
                          tickets=len(capped['tickets']), investment=capped['kept_investment'])
