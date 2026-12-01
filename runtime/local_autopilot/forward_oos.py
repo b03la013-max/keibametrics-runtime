@@ -248,6 +248,7 @@ def evaluate_r3(root, p3):
     kb_buy, kb_ctl, g_hi, g_lo, ll = [], [], [], [], {'market': [], 'model': [], 'combined': []}
     hv = {'plain': [], 'discount': []}
     recalc_races = set()
+    kb_buy_races, kb_ctl_races = set(), set()   # n77 (11/19 PFS P0-2): count races separately from horses
     for x in sm.load(root):
         if (_post(root, x['day'], x['key']) or start.replace(year=1900)) < start:
             continue
@@ -265,10 +266,15 @@ def evaluate_r3(root, p3):
         for no, ev in (kg.get('by_horse') or {}).items():
             if int(no) in ns:
                 continue
+            rid = x['key'] + '@' + x['day']
             if ev['buy_match'] and not ev['caution_match']:
                 kb_buy.append(sm._role(res, int(no)))
+                if kb_buy[-1]:
+                    kb_buy_races.add(rid)
             elif not ev['buy_match'] and not ev['caution_match']:
                 kb_ctl.append(sm._role(res, int(no)))
+                if kb_ctl[-1]:
+                    kb_ctl_races.add(rid)
         odds = {r['no']: r.get('win') for r in ranking if r['no'] not in ns and r.get('win')}
         if len(odds) >= 2:
             o = sorted(odds.values())
@@ -292,6 +298,11 @@ def evaluate_r3(root, p3):
     return {
         'C7-KAMETANI-BUY-MATCH': {'buy_match': b, 'control': c, 'stage': _stage(len([v for v in kb_buy if v]), p3['stages']),
                                   'top3_diff': round(b['top3_rate'] - c['top3_rate'], 1) if b and c else None,
+                                  # n77: 'stage' stays horse-based (unchanged, as pre-registered); these are display-only
+                                  'stage_unit': 'horses',
+                                  'buy_match_horses': len([v for v in kb_buy if v]), 'buy_match_races': len(kb_buy_races),
+                                  'control_horses': len([v for v in kb_ctl if v]), 'control_races': len(kb_ctl_races),
+                                  'stage_by_races': _stage(len(kb_buy_races), p3['stages']),
                                   'races_from_recomputed_records_A2': len(recalc_races)},
         'C8-ODDS-GAP-FAVORITE': {'gap12_hi': hi, 'gap12_lo': lo, 'stage': _stage(len([v for v in g_hi + g_lo if v]), p3['stages']),
                                  'fav_win_diff': round(hi['win_rate'] - lo['win_rate'], 1) if hi and lo else None},
@@ -364,7 +375,9 @@ def md(o):
 def _md_r3(c):
     g = lambda d, k: (d or {}).get(k)
     c7, c8, c9, c10 = (c[k] for k in ('C7-KAMETANI-BUY-MATCH', 'C8-ODDS-GAP-FAVORITE', 'C9-BENTER-COMBINATION', 'C10-HARVILLE-DISCOUNT'))
-    return [f"- C7 亀谷 買い条件該当：{c7['stage']}／3着内率 該当 {g(c7['buy_match'], 'top3_rate')}%（{g(c7['buy_match'], 'races')}頭）"
+    return [f"- C7 亀谷 買い条件該当：{c7['stage']}（頭数基準。該当 {c7.get('buy_match_horses', g(c7['buy_match'], 'races'))}頭／"
+            f"{c7.get('buy_match_races', '?')}R、レース数基準 {c7.get('stage_by_races', '?')}、対照 {c7.get('control_horses', '?')}頭／"
+            f"{c7.get('control_races', '?')}R）／3着内率 該当 {g(c7['buy_match'], 'top3_rate')}%（{g(c7['buy_match'], 'races')}頭）"
             f" 対 非該当 {g(c7['control'], 'top3_rate')}%／複勝回収 {g(c7['buy_match'], 'place_pfs')}%"
             f"（うち {c7.get('races_from_recomputed_records_A2', 0)}R は11/19不具合分を凍結入力から再計算：修正A2）",
             f"- C8 オッズ断層（2番人気/1番人気 ≥ 2.5）：{c8['stage']}／1番人気勝率 断層あり {g(c8['gap12_hi'], 'win_rate')}%"
