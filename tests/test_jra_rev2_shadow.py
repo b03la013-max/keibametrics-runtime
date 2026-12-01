@@ -56,3 +56,56 @@ def test_check_writes_once_inside_the_window_only(tmp_path, monkeypatch):
     assert R2.check("2026-11-28", dt.datetime(2026, 11, 28, 9, 56, tzinfo=JST)) == [{"race_id": rid, "material": False}]
     assert R2.check("2026-11-28", dt.datetime(2026, 11, 28, 9, 58, tzinfo=JST)) == []
     assert R2.check("2026-11-28", dt.datetime(2026, 11, 28, 10, 6, tzinfo=JST)) == []
+
+
+def _obs_env(tmp_path, monkeypatch):
+    monkeypatch.setattr(R2, "ROOT", tmp_path); monkeypatch.setattr(R2, "OUT", tmp_path / "runtime/jra_rev2_shadow")
+    rid = "KM-JRA-TKY-20261206-R01"
+    for d in ("runtime/jra_race_day_status", "runtime/final_artifacts", "runtime/jra_formal_intents"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "runtime/jra_race_day_status/2026-12-06.json").write_text(json.dumps({"races": [{"race_id": rid, "post": "2026-12-06T10:05:00+09:00"}]}))
+    (tmp_path / f"runtime/final_artifacts/{rid}.json").write_text(json.dumps(FINAL))
+    (tmp_path / f"runtime/jra_formal_intents/{rid}-LIVE-R1.json").write_text(json.dumps(
+        {"race_no": 1, "race_date": "2026-12-06", "jra_source": {"jra_meeting_key": "0520260509"}}))
+    return rid
+
+
+DETAIL = {"race_environment": {"going": "良"}, "runners": [
+    {"horse_no": 2, "win_odds": 3.1, "popularity_rank": 1, "current_body_weight": 480, "current_body_weight_change": -6, "status": "ACTIVE"},
+    {"horse_no": 1, "win_odds": 5.0, "popularity_rank": 2, "current_body_weight": 500, "current_body_weight_change": 2, "status": "ACTIVE"}]}
+SNAP = {"fetched_at": "2026-12-06T00:55:00+00:00", "cutoff_relation": "PRE_CUTOFF", "snapshot_sha256": "s", "source_id": "JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION"}
+
+
+def test_observe_freezes_once_inside_window_with_cutoff_at_post(tmp_path, monkeypatch):
+    rid = _obs_env(tmp_path, monkeypatch)
+    calls = []
+    def fetch(cutoff, d, mk, rno):
+        calls.append((cutoff, d, mk, rno)); return DETAIL, SNAP
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 50, tzinfo=JST), fetch) == []
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST), fetch) == [{"race_id": rid, "status": "OBSERVED"}]
+    assert calls == [("2026-12-06T10:05:00+09:00", "2026-12-06", "0520260509", 1)]
+    rec = json.loads((tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.json").read_text())
+    assert [r["horse_no"] for r in rec["runners"]] == [1, 2] and rec["runners"][1]["current_body_weight_change"] == -6
+    assert rec["snapshot_sha256"] == "s" and rec["production_effect"] == "NONE"
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 57, tzinfo=JST), fetch) == [] and len(calls) == 1
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 10, 6, tzinfo=JST), fetch) == []
+
+
+def test_observe_failure_is_retried_then_frozen_as_failed(tmp_path, monkeypatch):
+    rid = _obs_env(tmp_path, monkeypatch)
+    def bad(*a):
+        raise ValueError("JRA_DETAIL_REOBSERVATION_POST_CUTOFF")
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST), bad) == []
+    assert not (tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.json").exists()
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 10, 3, 30, tzinfo=JST), bad) == [{"race_id": rid, "status": "FETCH_FAILED"}]
+    rec = json.loads((tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.json").read_text())
+    assert rec["revision_in_force"] == "REV1" and "POST_CUTOFF" in rec["last_error"]["error"]
+    lines = (tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.attempts.jsonl").read_text().splitlines()
+    assert len(lines) == 2
+
+
+def test_observe_rejects_post_cutoff_snapshot(tmp_path, monkeypatch):
+    rid = _obs_env(tmp_path, monkeypatch)
+    late = dict(SNAP, cutoff_relation="POST_CUTOFF")
+    assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST), lambda *a: (DETAIL, late)) == []
+    assert not (tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.json").exists()

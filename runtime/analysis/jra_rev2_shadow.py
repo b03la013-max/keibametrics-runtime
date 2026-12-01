@@ -18,6 +18,14 @@ written once, at the first check inside the window).
 
   python runtime/analysis/jra_rev2_shadow.py check 2026-11-28 [--now ISO]
   python runtime/analysis/jra_rev2_shadow.py audit 2026-11-28
+
+v2 (Owner 2026-11-28 15:48「10分前に直前再予想すべきでは」→「完全な再予想を作り、まず記録」):
+  * observe: inside T-12..T-0 the race-day loop re-fetches the official JRADB 出馬表 (単勝オッズ・人気・
+    当日馬体重・増減・取消) once per race, with jra_race_card_detail.fetch_race_card_reobservation(cutoff=post),
+    and freezes it with its snapshot SHA-256 under runtime/jra_rev2_shadow/<date>/obs/<race_id>.json.
+    A fetch after post is refused by the snapshot gate; a failure is recorded and Revision 1 stands.
+  * recompute (research workflow, may run after post because its only inputs are pre-post
+    observations): see runtime/analysis/jra_rev2_recompute.py.
 """
 from __future__ import annotations
 
@@ -104,6 +112,82 @@ def build(race_id, final, observed_at, notices, now):
     return rec
 
 
+OBS_PROFILE = "KM-JRA-REV2-OBSERVATION-v1"
+OBS_FIELDS = ("win_odds", "popularity_rank", "current_body_weight", "current_body_weight_change", "status")
+
+
+def intent_for(race_id):
+    return _j(ROOT / f"runtime/jra_formal_intents/{race_id}-LIVE-R1.json") or {}
+
+
+def _default_fetch(cutoff, race_date, meeting_key, race_no):
+    sys.path.insert(0, str(ROOT / "runtime/jra_source_runtime"))
+    from jra_race_card_detail import fetch_race_card_reobservation
+    return fetch_race_card_reobservation(cutoff, race_date=race_date, meeting_key=meeting_key, race_no=race_no)
+
+
+def observation_record(race_id, post, detail, snap, now):
+    runners = []
+    for r in detail.get("runners") or []:
+        if r.get("horse_no") is None:
+            continue
+        runners.append({"horse_no": int(r["horse_no"]), **{k: r.get(k) for k in OBS_FIELDS}})
+    rec = {"profile": OBS_PROFILE, "race_id": race_id, "record_only": True, "production_effect": "NONE",
+           "status": "OBSERVED", "post": post, "attempted_at": now.isoformat(timespec="seconds"),
+           "observed_at": snap.get("fetched_at"), "cutoff_relation": snap.get("cutoff_relation"),
+           "snapshot_sha256": snap.get("snapshot_sha256"), "source_id": snap.get("source_id"),
+           "going": (detail.get("race_environment") or {}).get("going"),
+           "runners": sorted(runners, key=lambda x: x["horse_no"])}
+    rec["sha256"] = _sha(rec)
+    return rec
+
+
+def observe(date, now=None, fetch=None):
+    """T-12..T-0 official re-observation for every race with a signed FINAL; written once, never rewritten.
+
+    One attempt per race per loop iteration. A failed attempt is appended to obs/<race_id>.attempts.jsonl;
+    if no attempt has succeeded by post-2 minutes a FETCH_FAILED record is frozen and Revision 1 stands.
+    """
+    now = now or dt.datetime.now(JST)
+    fetch = fetch or _default_fetch
+    done = []
+    for rid, post in sorted(schedule(date).items()):
+        try:
+            p = dt.datetime.fromisoformat(post.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if not (p - dt.timedelta(minutes=WINDOW_MIN) <= now < p):
+            continue
+        dst = OUT / date / "obs" / f"{rid}.json"
+        final = _j(ROOT / f"runtime/final_artifacts/{rid}.json")
+        if dst.exists() or not final:
+            continue
+        it = intent_for(rid)
+        mk = (it.get("jra_source") or {}).get("jra_meeting_key")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            if not mk or not it.get("race_no"):
+                raise ValueError("REV2_OBS_INTENT_MEETING_KEY_MISSING")
+            detail, snap = fetch(p.isoformat(), it.get("race_date") or date, mk, int(it["race_no"]))
+            rec = observation_record(rid, post, detail, snap, now)
+            if rec["cutoff_relation"] == "POST_CUTOFF":
+                raise ValueError("REV2_OBS_POST_CUTOFF")
+        except Exception as e:  # noqa: BLE001 - observation only; Revision 1 stands
+            err = {"at": now.isoformat(timespec="seconds"), "error": f"{type(e).__name__}:{str(e)[:200]}"}
+            with (dst.parent / f"{rid}.attempts.jsonl").open("a") as fh:
+                fh.write(json.dumps(err, ensure_ascii=False) + "\n")
+            if now >= p - dt.timedelta(minutes=2):
+                rec = {"profile": OBS_PROFILE, "race_id": rid, "record_only": True, "production_effect": "NONE",
+                       "status": "FETCH_FAILED", "post": post, "last_error": err, "revision_in_force": "REV1"}
+                rec["sha256"] = _sha(rec)
+                dst.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
+                done.append({"race_id": rid, "status": "FETCH_FAILED"})
+            continue
+        dst.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")
+        done.append({"race_id": rid, "status": "OBSERVED"})
+    return done
+
+
 def check(date, now=None):
     now = now or dt.datetime.now(JST)
     done = []
@@ -171,9 +255,12 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check"); c.add_argument("date"); c.add_argument("--now")
+    o = sub.add_parser("observe"); o.add_argument("date"); o.add_argument("--now")
     a = sub.add_parser("audit"); a.add_argument("date")
     x = ap.parse_args()
-    if x.cmd == "check":
+    if x.cmd == "observe":
+        print(json.dumps(observe(x.date, dt.datetime.fromisoformat(x.now) if x.now else None), ensure_ascii=False))
+    elif x.cmd == "check":
         print(json.dumps(check(x.date, dt.datetime.fromisoformat(x.now) if x.now else None), ensure_ascii=False))
     else:
         print(json.dumps(audit(x.date)["summary"], ensure_ascii=False))
