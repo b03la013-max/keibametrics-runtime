@@ -91,8 +91,17 @@ def ranking(full29, ext_runners, neutral=None, factor=0.0):
     return [int(x) for x in r]
 
 
+EXCLUDED = []   # (day, key, reason) of the last races() call
+
+
 def races(root):
+    """P0-01 (2026-12-01): the 5 races that did not reproduce (11/16 KNZ_12, OHI_09-12) were frozen before the R54
+    numerical consumer was active: their static ledger says numerical_prediction_consumption = False, i.e. the formal
+    ranking is the Static Owner v1.1 ordinal rule (past-start ordinals, no 29-index numbers), so no Full29 arithmetic
+    can reproduce it. It is not the missing-weight re-normalisation approximation. Such races are outside KIEP (an
+    index ablation cannot move a ranking that does not use the indices) and are listed in EXCLUDED with the reason."""
     out = []
+    del EXCLUDED[:]
     for sp in sorted(Path(root).glob('20??-??-??/formal/*.summary.json')):
         key = sp.name.split('.')[0]
         dd = sp.parent.parent
@@ -101,6 +110,10 @@ def races(root):
         res = _load(d / f'{key}.result.json') or _load(dd / f'{key}.result.json')
         fu, ec, sm = _load(d / f'{key}.full29.json'), _load(d / f'{key}.ext_connection.json'), _load(d / f'{key}.summary.json')
         if not res or not fu or not sm or not res.get('order') or sm.get('no_bet'):
+            continue
+        led = _load(d / f'{key}.static_ledger.json') or _load(sp.parent / f'{key}.static_ledger.json') or {}
+        if led.get('numerical_prediction_consumption') is False:
+            EXCLUDED.append((dd.name, key, 'STATIC_OWNER_V1_1_ORDINAL (numerical_prediction_consumption=false)'))
             continue
         gone = set(res.get('non_starters') or [])
         order = [int(x) for x in res['order'] if int(x) not in gone]
@@ -146,7 +159,8 @@ def evaluate(root):
         rep_ok += int(b is not None and b == r['stored'])
         base.append(b)
     R = [r for r in R if r['base']]
-    rep['reproduced'] = {'races': len(R), 'identical_to_stored_formal_ranking': rep_ok}
+    rep['reproduced'] = {'races': len(R), 'identical_to_stored_formal_ranking': rep_ok,
+                         'excluded_not_numerical_consumer': [f'{d} {k}: {why}' for d, k, why in EXCLUDED]}
     days = sorted({r['day'] for r in R})
     cut = days[max(1, int(len(days) * TRAIN_SHARE)) - 1] if len(days) > 1 else days[-1]
     halves = {'train': [r for r in R if r['day'] <= cut], 'test': [r for r in R if r['day'] > cut]}
@@ -202,7 +216,9 @@ def md(rep):
          '研究のみ。正式の算式・重み・順位・買い目は変更していません。無効化＝そのレースの全馬をその指数の平均値にする。',
          '基礎指数（HPI・CFI・RFI・BVI・JTI・CSI・BWI・NCI・EVI）は、それを使う総合系の指数（TPI・SRI・F3S・ZAI・WCI）へ'
          '正典の係数で波及させて計算（欠損時の重みの付け直しは再現しない近似）。', '',
-         f"- 正式の計算を再現できたレース：{rp['identical_to_stored_formal_ranking']}／{rp['races']}（順位が保存値と完全一致）",
+         f"- 正式の計算を再現できたレース：{rp['identical_to_stored_formal_ranking']}／{rp['races']}（順位が保存値と完全一致）"
+         + (f"。対象外 {len(rp.get('excluded_not_numerical_consumer') or [])}R（数値順位を使う前の Static v1.1 序数規則で凍結されたレース）"
+            if rp.get('excluded_not_numerical_consumer') else ''),
          f"- 学習 {rep['split']['train']}（3着内AUC {b['train']['auc_top3']}）／試験 {rep['split']['test']}（{b['test']['auc_top3']}）", '',
          '| 指数 | 学習 AUC の変化 | 試験 AUC の変化 | 判定 |', '|---|---|---|---|']
     J = {'DROP_HELPS': '**外すと良くなる**', 'NEEDED': '効いている', 'NO_EFFECT': 'ほぼ影響なし', 'MIXED': '期間で逆'}

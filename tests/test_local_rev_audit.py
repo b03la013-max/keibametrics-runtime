@@ -16,7 +16,7 @@ def test_rev2_audit_and_w_miss(tmp_path):
     d = tmp_path / '2026-11-20'
     _w(d / 'queue.json', {'races': {'SON_09': {}}})
     s1 = {'ranking': ['1', '2', '3'], 'roles': {'1': ['W'], '2': ['W', 'P2'], '3': ['P2']}, 'tickets': [{'bet_type': 'EXACTA', 'selection': [2, 1]}]}
-    s2 = {'ranking': ['1', '3', '2'], 'roles': {'1': ['W'], '3': ['W', 'P2'], '2': ['P2']}, 'revision_reasons': ['ROLE_SET_CHANGE'],
+    s2 = {'ranking': ['1', '3', '2'], 'roles': {'1': ['W'], '3': ['W', 'P2'], '2': ['P2']}, 'revision_reasons': ['ROLE_SET_CHANGE'], 'status': 'SIGNED_FINAL',
           'tickets': [{'bet_type': 'EXACTA', 'selection': [3, 1]}]}
     _w(d / 'formal' / 'SON_09.summary.json', s1)
     _w(d / 'formal' / 'rev2' / 'SON_09.summary.json', s2)

@@ -1079,7 +1079,7 @@ def report(q, out):
          f"| Race Discovery | {n}R |",
          f"| 発走前予測完成 | {pct(pre)} |",
          f"| 発走前GitHub push検証（実バイト照合） | {pct(delivered)}{f'（旧判定・push未検証 {len(legacy)}R）' if legacy else ''} |",
-         "| 本人Delivery／到達／ACK | 未接続（GitHub保存は本人受領の証拠ではない） |",
+         "| 本人の受領操作 | 不要（Owner 2026-11-20「配信は届いている。配信ごとの受領操作はしたくない」）。記録のみで失敗・改善項目に数えない |",
          f"| 朝版または発走前版あり | {pct(morning)} |",
          f"| 未作成（MISSED_DEADLINE） | {len(missed)}R |",
          f"| 失敗・保留 | {len(fails)}R |", f"| 最初の失敗 | {first_fail} |",

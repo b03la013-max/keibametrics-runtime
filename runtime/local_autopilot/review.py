@@ -628,8 +628,10 @@ def _audit(day_dir, q):
         '1_delivery': {'races_managed': led['races_managed'], 'formal_eligible_attempted': led['formal']['attempted'],
                        'paper_prestart_submitted': led['paper']['submitted_prestart'],
                        'formal_prestart_submitted': led['formal']['submitted_prestart'],
+                       # P0-07: kept as a record; the Owner decided 2026-11-20 that no per-delivery receipt is required
                        'user_reached_owner_confirmed': led['paper']['user_reached_owner_confirmed']
-                       + led['formal']['user_reached_owner_confirmed']},
+                       + led['formal']['user_reached_owner_confirmed'],
+                       'user_receipt_required': False},
         '2_computation': {'full29': full29, 'signed_final': sum(1 for f in formal if f.get('status') == 'SIGNED_FINAL'),
                           'krs_5000': sum(1 for f in formal if f.get('krs_actual_run_count') == 5000),
                           'no_bet': sum(1 for f in formal if f.get('no_bet')),
@@ -681,7 +683,7 @@ def _summary_md(title, s):
         d1, d2, d5, d6 = au['1_delivery'], au['2_computation'], au['5_learning'], au['6_failures']
         L += ['', '## 日次自律監査', '',
               f"1. 配送：管理 {d1['races_managed']}R／PAPER発走前送信 {d1['paper_prestart_submitted']}／正式試行 "
-              f"{d1['formal_eligible_attempted']}・発走前送信 {d1['formal_prestart_submitted']}／本人確認 {d1['user_reached_owner_confirmed']}",
+              f"{d1['formal_eligible_attempted']}・発走前送信 {d1['formal_prestart_submitted']}（本人の受領操作は不要＝Owner 11/20 方針、記録のみ・失敗に数えない）",
               f"2. 計算完走：Full29 {d2['full29']}／Signed FINAL {d2['signed_final']}／KRS5000 {d2['krs_5000']}／NO-BET {d2['no_bet']}"
               f"／HOLD {d2['hold'] or 'なし'}",
               '3. 精度：下表', f"4. PFS：PAPER {s['all_local']['paper_pfs']}%／正式推薦 {s['all_local']['formal_pfs']}%／実購入なし",

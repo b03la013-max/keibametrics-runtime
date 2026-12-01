@@ -46,6 +46,15 @@ def _idx(full29):
 
 
 def _replay(summary, res):
+    """Payout of the DELIVERED tickets (summary['tickets'], after auto-promotion and the budget policy) on the official
+    result. P0-02 (2026-12-01): this is the one Revision comparison, identical to auto_policy.rev_rows (same races =
+    signed Rev2 only, same券面 = delivered, same settlement = shadow_measure.settle with non-starters refunded).
+    Until 12/01 this replay used the pre-promotion R54_60 tickets (kept below as replay_r54_r1_r2, reference only)."""
+    from runtime.local_autopilot import auto_policy
+    return auto_policy.settle_delivered(summary, res)[1]
+
+
+def _replay_r54(summary, res):
     from runtime.local_autopilot import formal_mix, shadow_measure as sm
     ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
     return sm.settle(formal_mix.variants(summary)['R54_60'], res['payouts'], ns)[1]
@@ -64,7 +73,7 @@ def race(day_dir, key):
            'winner_rank_r1': rank1.index(w) + 1 if w in rank1 else None,
            'winner_in_W_r1': 'W' in roles1.get(w, [])}
     o1 = _odds(_j(d1 / f'{key}.source_receipt.json'))
-    if s2 and (s2.get('status') in ('HOLD', 'FAIL') or not s2.get('ranking')):
+    if s2 and (s2.get('status') != 'SIGNED_FINAL' or not s2.get('ranking')):
         # a Rev2 attempt that did not become a signed FINAL (e.g. timeout -> HOLD): Rev1 stays effective, so this race
         # is not a Rev1->Rev2 comparison (ChatGPT 11/27 P0-01: NGY_05 counted as "winner rank 3 -> None")
         out['revision2_not_effective'] = {'status': s2.get('status'), 'error': str(s2.get('error') or '')[:80]}
@@ -86,6 +95,7 @@ def race(day_dir, key):
                     'odds_r1': o1, 'odds_r2': o2})
         try:
             out['replay_payout_r1_r2'] = [_replay(s1, res), _replay(s2, res)]
+            out['replay_r54_r1_r2'] = [_replay_r54(s1, res), _replay_r54(s2, res)]
         except Exception:
             out['replay_payout_r1_r2'] = None
     else:
@@ -125,6 +135,8 @@ def day(day_dir):
             'w_gained_by_rev2': sum(1 for r in rev if not r['winner_in_W_r1'] and r['winner_in_W_r2']),
             'replay_payout_r1': sum((r.get('replay_payout_r1_r2') or [0, 0])[0] for r in rev),
             'replay_payout_r2': sum((r.get('replay_payout_r1_r2') or [0, 0])[1] for r in rev),
+            'replay_definition': 'DELIVERED_TICKETS (= auto_policy.rev_rows; signed Rev2 only; official payouts)',
+            'replay_r54_reference': [sum((r.get('replay_r54_r1_r2') or [0, 0])[i] for r in rev) for i in (0, 1)],
             'late_money': {k: {'horses': v[0], 'win_rate': rate(v, 1), 'top3_rate': rate(v, 2)} for k, v in late.items()},
             'w_miss': sum(1 for r in rows if r.get('w_miss')),
             'w_miss_market_top3': sum(1 for r in rows if r.get('w_miss') and (r['w_miss']['winner_market_rank'] or 99) <= 3),
@@ -154,7 +166,9 @@ def md(out, date):
     L = [f'# 修正版（Rev2）監査と勝ち馬漏れの診断 {date}（証拠のみ）', '',
          f"対象 {s['races']}R、うちRev2 {s['revision2']}R。勝ち馬の順位：改善 {s['winner_rank_better']}R／悪化 {s['winner_rank_worse']}R。"
          f"Rev2でWから外れた勝ち馬 {s['w_lost_by_rev2']}R／Rev2でWに入った勝ち馬 {s['w_gained_by_rev2']}R。"
-         f"同じ60点の払戻：Rev1 {s['replay_payout_r1']:,}円 → Rev2 {s['replay_payout_r2']:,}円。", '',
+         f"同じ60点の払戻（配信券面＝自動採用の判定と同じ集計）：Rev1 {s['replay_payout_r1']:,}円 → Rev2 {s['replay_payout_r2']:,}円。"
+         + (f"（参考：自動昇格前の R54_60 券面では {s['replay_r54_reference'][0]:,}円 → {s['replay_r54_reference'][1]:,}円）"
+            if s.get('replay_r54_reference') else ''), '',
          *_delta_line(s.get('replay_delta')),
          (lambda a, b: f"直前に買われた馬（Rev1→Rev2で単勝が25%以上短縮）{a['horses']}頭：勝率 {a['win_rate']}%・3着内 {a['top3_rate']}%"
                        f"／その他 {b['horses']}頭：勝率 {b['win_rate']}%・3着内 {b['top3_rate']}%（1日分は参考）")(s['late_money']['shortened'], s['late_money']['other']), '',
