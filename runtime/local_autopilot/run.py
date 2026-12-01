@@ -1432,6 +1432,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         data_coverage.write_daily(out)
                     except Exception as e:
                         log('DATA_COVERAGE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n46: MODEL-COMPARISON-ELIGIBLE per settled race (evidence only)
+                        from runtime.local_autopilot import model_eligibility
+                        model_eligibility.write_daily(out)
+                    except Exception as e:
+                        log('MODEL_ELIGIBILITY_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n56: stage timing ledger daily summary (evidence only)
                         from runtime.local_autopilot import stage_timing
                         stage_timing.write_daily(out)
