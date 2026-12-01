@@ -1,0 +1,21 @@
+{
+  "profile": "KM-JRA-FORWARD-OOS-PREREG-KCP-C3-v1",
+  "registered_at": "2026-12-01T09:00:00+09:00",
+  "task": "KCP-JRA weekly (Owner 2026-11-26 21:25 「先程のKCPは永続的に実施してください」; 2026-11-28 「改善は承認無しで進めて」「本番への採用も自動」), CAL-05 extension to SSR-T3",
+  "production_effect": "NONE",
+  "no_use": "SSR-T3 and the calibrated values are not probabilities for EV, Kelly, Role, MEC, Capital, purchase or Delivery",
+  "first_eligible_card": "2026-12-05",
+  "tracker": "runtime/analysis/jra_krs_calibration.py forward -> forward_summary.json kcp_c3 (runs in km-jra-index-research.yml)",
+  "input": "signed FINAL krs_prediction_utility.summary SSR-T3 (KRS-Engine v1.1.0 9929df99..., parameter_map 0.1-provisional 75cc9d0e...); official top3 from the stored result",
+  "arms": {"T3-IDENTITY": "SSR-T3 as published", "KCP-C3": "q = sigmoid(0.45 * logit(SSR-T3) + (-0.56)), per runner, SSR-T3 clipped to [1e-4, 1-1e-4]"},
+  "fit": "grid a 0.35..0.55 step 0.01, b -0.90..-0.30 step 0.02 minimising per-race sum of binary 3着内 log loss on race days 2026-10-11..2026-11-30 (408 races, 18 days); fixed, never refitted inside the evaluation",
+  "primary": "paired per-race sum of binary 3着内 log loss (KCP-C3 - T3-IDENTITY), lower is better",
+  "secondary": ["Brier", "ECE (10 bins)", "surface"],
+  "engine_change_rule": "if the engine version/SHA or parameter_map version/SHA changes, the race is excluded and the arm is re-registered",
+  "stages": [30, 100, 300],
+  "promotion_eligible": ">= 100 forward races with 95% CI upper < 0 on the primary. Adoption (per KM_JRA_AUTO_ADOPTION_LEDGER procedure) only allows the calibrated value to be shown as a 3着内 frequency next to SSR-T3; never EV/Kelly/purchase. New version name KCP-C3-v1 recorded in the ledger",
+  "reject": ">= 30 forward races with 95% CI lower > 0",
+  "rollback": "after adoption, revert to SSR-T3 display only if the next 100 forward races give CI lower > 0 on the primary or ECE(C3) > ECE(identity)",
+  "known_result_context_only": {"fit_races": 408, "fit_window_logloss_per_race": {"T3-IDENTITY": 7.1586, "KCP-C3": 6.5484},
+                                "split_check": "fit on 20261011..20261107 (210R) gave a=0.45,b=-0.50; on 20261108..20261130 (198R) 6.679 vs identity 7.257"}
+}
