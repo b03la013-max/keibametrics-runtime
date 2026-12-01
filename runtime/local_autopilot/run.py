@@ -1437,6 +1437,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         stage_timing.write_daily(out)
                     except Exception as e:
                         log('STAGE_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
+                        from runtime.local_autopilot import double_count
+                        double_count.write_daily(out)
+                    except Exception as e:
+                        log('DOUBLE_COUNT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # Blue/Red/Purple governance (KAG; Owner 2026-11-27 22:49): ledger daily. Purple SHADOW becomes an
                         from runtime.local_autopilot import kag   # automatic candidate (Owner 2026-11-28 23:32 「改善は承認無しで」)
                         kag.write_daily(ROOT, out.name)
