@@ -215,8 +215,18 @@ def decide(root, today, rows_fn=None):
             rec.setdefault('evaluated', {})[cid] = {'races': len(rows), 'passes': cmpd['passes'], 'checks': cmpd['checks'],
                                                     'candidate': cmpd['candidate'], 'champion': cmpd['champion'],
                                                     'venues': cmpd['venues'], 'against': champ_variant}
+            try:   # B5 n254/n255: evidence only (bootstrap p, power at 100R); never read by the rules below
+                from runtime.local_autopilot import multiplicity
+                rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)
+            except Exception as exc:
+                rec['evaluated'][cid]['stats'] = {'error': f'{type(exc).__name__}:{str(exc)[:80]}'}
             if cmpd['passes'] and (best is None or cmpd['candidate']['pfs_ex_top1'] > best[2]['candidate']['pfs_ex_top1']):
                 best = (cid, variant, cmpd)
+        try:   # B5 n255: k candidates judged today -> Bonferroni / Holm (evidence only)
+            from runtime.local_autopilot import multiplicity
+            rec['multiplicity'] = multiplicity.summarize({c: e.get('stats') or {} for c, e in (rec.get('evaluated') or {}).items()})
+        except Exception as exc:
+            rec['multiplicity'] = {'error': f'{type(exc).__name__}:{str(exc)[:80]}'}
         if best:
             if a:
                 rec['replaced'] = a['candidate']
@@ -228,7 +238,7 @@ def decide(root, today, rows_fn=None):
     st['profile'] = PROFILE
     st['last_decision'] = rec
     if rec['action'] in ('PROMOTE', 'DEMOTE'):
-        st['history'] = (st.get('history') or [])[-100:] + [{k: rec[k] for k in rec if k not in ('evaluated', 'detail')}]
+        st['history'] = (st.get('history') or [])[-100:] + [{k: rec[k] for k in rec if k not in ('evaluated', 'detail', 'multiplicity')}]
     state_path(root).write_text(json.dumps(st, ensure_ascii=False, indent=1) + '\n')
     return rec
 
@@ -266,4 +276,10 @@ def md(rec):
         L.append(f"- {cid}：{e['races']}R／PFS {c['pfs']}% 対 {'現行' if e.get('against', CHAMPION) == CHAMPION else e['against']} {h['pfs']}%／最大払戻除く {c['pfs_ex_top1']}% 対 "
                  f"{h['pfs_ex_top1']}%／的中 {c['hit_races']} 対 {h['hit_races']}／"
                  + ('条件をすべて満たす' if e['passes'] else '未達：' + '・'.join(k for k, v in e['checks'].items() if not v)))
-    return '\n'.join(L) + '\n'
+    out = '\n'.join(L) + '\n'
+    try:
+        from runtime.local_autopilot import multiplicity
+        out += multiplicity.md(rec)
+    except Exception:
+        pass
+    return out
