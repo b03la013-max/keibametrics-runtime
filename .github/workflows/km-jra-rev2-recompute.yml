@@ -53,7 +53,7 @@ jobs:
           python runtime/analysis/jra_rev2_recompute.py selftest "$RID" | tee selftest.json
           { echo "## Rev2 self-test $RID"; echo '```'; cat selftest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Recompute and audit
-        if: inputs.selftest_race == 
+        if: inputs.selftest_race == ''
         env:
           # The point-in-time pedigree corpus admits harvest files only after verifying their attestation.
           GH_TOKEN: ${{ github.token }}
