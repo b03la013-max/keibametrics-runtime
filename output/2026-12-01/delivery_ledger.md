@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-01（20:20時点）
+# 地方版 配送台帳 2026-12-01（20:31時点）
 
 - 管理Race 36／発走済み 34
 - PAPER：凍結 36・Push検証 36・送信 36（発走前 36）・読み戻し一致 36・本人確認 0
@@ -6,7 +6,7 @@
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 34／重要変更 30／Revision 2署名 30
+- 10分前チェック：確認 35／重要変更 31／Revision 2署名 31
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -22,7 +22,7 @@
 | KNZ_09 | 18:50 | POSTRESULT_DIAGNOSTIC | 18:07 | ○ | SIGNED_FINAL | 18:42 | ○ |  |
 | KNZ_10 | 19:25 | POSTRESULT_DIAGNOSTIC | 18:42 | ○ | SIGNED_FINAL | 18:43 | ○ |  |
 | KNZ_11 | 20:00 | POSTRESULT_DIAGNOSTIC | 19:17 | ○ | SIGNED_FINAL | 19:51 | ○ |  |
-| KNZ_12 | 20:40 | PRESTART_PUSH_VERIFIED | 19:55 | ○ | SIGNED_FINAL | 19:56 | ○ |  |
+| KNZ_12 | 20:40 | PRESTART_PUSH_VERIFIED | 19:55 | ○ | SIGNED_FINAL | 20:31 | ○ |  |
 | MIZ_01 | 11:45 | POSTRESULT_DIAGNOSTIC | 11:03 | ○ | SIGNED_FINAL | 11:37 | ○ |  |
 | MIZ_02 | 12:20 | POSTRESULT_DIAGNOSTIC | 11:39 | ○ | SIGNED_FINAL | 12:12 | ○ |  |
 | MIZ_03 | 12:55 | POSTRESULT_DIAGNOSTIC | 12:14 | ○ | SIGNED_FINAL | 12:47 | ○ |  |
@@ -45,7 +45,7 @@
 | OHI_08 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:39 | ○ | SIGNED_FINAL | 18:12 | ○ |  |
 | OHI_09 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:14 | ○ | SIGNED_FINAL | 18:47 | ○ |  |
 | OHI_10 | 19:30 | POSTRESULT_DIAGNOSTIC | 18:49 | ○ | SIGNED_FINAL | 19:20 | ○ |  |
-| OHI_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:27 | ○ | SIGNED_FINAL | 19:28 | ○ |  |
+| OHI_11 | 20:10 | POSTRESULT_DIAGNOSTIC | 19:27 | ○ | SIGNED_FINAL | 19:28 | ○ |  |
 | OHI_12 | 20:50 | PRESTART_PUSH_VERIFIED | 20:07 | ○ | SIGNED_FINAL | 20:08 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
