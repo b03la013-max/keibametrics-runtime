@@ -1521,10 +1521,15 @@ def _rev2_shadow_check(root: Path, race_date: str, now=None) -> list:
         if (p - _dt.timedelta(minutes=R2.WINDOW_MIN) <= now < p and (root/'runtime/final_artifacts'/f'{rid}.json').exists()
                 and not (root/'runtime/jra_rev2_shadow'/race_date/f'{rid}.json').exists()):
             due.append(rid)
+    obs = []
+    try:  # v2 full re-observation (odds・人気・馬体重・取消), written once per race inside the window
+        obs = R2.observe(race_date, now)
+    except Exception as exc:  # noqa: BLE001 - record only
+        print(json.dumps({"stage": "REV2_OBSERVE", "error": str(exc)[:300]}), flush=True)
     if not due:
-        return []
+        return obs
     jra_official_daily.record(root, race_date, force=True)
-    return R2.check(race_date, now)
+    return R2.check(race_date, now) + obs
 
 
 def _multi_primary_freeze(root: Path, race_date: str, now=None) -> list:
