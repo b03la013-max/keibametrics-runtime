@@ -93,6 +93,8 @@ jobs:
           python runtime/analysis/jra_multi_primary_shadow.py freeze "$D" || echo "MULTI_PRIMARY_FREEZE_FAILED" >> "$GITHUB_STEP_SUMMARY"
           # KCP-JRA CAL-05 (Owner 2026-11-26): fixed-T calibration of frozen FINAL SSR-W, record only.
           python runtime/analysis/jra_krs_calibration.py forward || echo "KCP_FORWARD_FAILED" >> "$GITHUB_STEP_SUMMARY"
+          # KCP-JRA CAL-03 Stage (positions vs official passing order), record only.
+          python runtime/analysis/jra_krs_stage.py > /dev/null || echo "KCP_STAGE_FAILED" >> "$GITHUB_STEP_SUMMARY"
           # Rev2 T-10 re-check audit (Owner 2026-11-21 10:19), record only.
           if [ -d "runtime/jra_rev2_shadow/$D" ]; then python runtime/analysis/jra_rev2_shadow.py audit "$D" || echo "REV2_AUDIT_FAILED" >> "$GITHUB_STEP_SUMMARY"; fi
           # KAG-JRA post-result Blue/Red/Purple (Owner 2026-11-27 22:49), LEVEL-1, research only.
