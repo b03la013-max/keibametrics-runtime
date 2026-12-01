@@ -1416,6 +1416,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         rev_audit.write_daily(out)        # Rev2 audit + winner-outside-W diagnosis (evidence only)
                     except Exception as e:
                         log('REV_AUDIT_FAIL', f'{type(e).__name__}:{e}')
+                    try:   # B5: inference-input coverage at freeze (prior runs / pedigree / body weight; evidence only)
+                        from runtime.local_autopilot import data_coverage
+                        data_coverage.write_daily(out)
+                    except Exception as e:
+                        log('DATA_COVERAGE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # Blue/Red/Purple governance (KAG; Owner 2026-11-27 22:49): ledger daily. Purple SHADOW becomes an
                         from runtime.local_autopilot import kag   # automatic candidate (Owner 2026-11-28 23:32 「改善は承認無しで」)
                         kag.write_daily(ROOT, out.name)
