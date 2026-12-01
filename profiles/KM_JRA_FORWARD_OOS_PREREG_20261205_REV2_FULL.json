@@ -1,14 +1,19 @@
 {
- "profile": "KM-JRA-FORWARD-OOS-PREREG-20261206-REV2-FULL",
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-REV2-FULL",
  "registered_at": "2026-12-01T11:40:00+09:00",
- "owner_decision": "2026-11-28 15:48「10分前に直前再予想すべきでは」→「完全な再予想を作り、まず記録（推奨）」。2開催（12/6-7, 12/13-14）の記録で本番化を判断",
+ "owner_decision": "2026-11-28 15:48「10分前に直前再予想すべきでは」→「完全な再予想を作り、まず記録（推奨）」。2開催（12/5-6, 12/12-13）の記録で本番化を判断",
  "arm": "REV2_FULL_T10 (runtime/analysis/jra_rev2_recompute.py)",
  "comparator": "REV1 の同じ経路の再生（rev1_mec_replay、署名済み FINAL と順位・券面が一致したレースのみ）",
  "record_only": true,
  "production_effect": "NONE",
- "first_eligible_race_date": "2026-12-06",
- "window": ["2026-12-06", "2026-12-07", "2026-12-13", "2026-12-14"],
- "decision_after": "2026-12-14 の全レース精算後",
+ "first_eligible_race_date": "2026-12-05",
+ "window": [
+  "2026-12-05",
+  "2026-12-06",
+  "2026-12-12",
+  "2026-12-13"
+ ],
+ "decision_after": "2026-12-13 の全レース精算後",
  "eligibility": [
   "obs の observed_at < 発走、計算の入力は発走前の観測だけ",
   "parity.ranking_equal と parity.tickets_equal がともに true",
@@ -24,5 +29,13 @@
  },
  "operational_precondition": "本番で T-10 に使うには、再計算が発走前に終わること（現状は血統コーパスの署名確認で約12分かかる。事前検証のキャッシュが必要）。条件を満たしても、これが解決するまでは記録のみを続ける",
  "if_not_met": "記録を継続し、2027-01 の開催分を加えて再判定",
- "never": ["Rev1 の署名済み FINAL・配信・精算を書き換えない", "結果を見て基準を変えない", "資金方針・三布告・60点上限は対象外"]
+ "never": [
+  "Rev1 の署名済み FINAL・配信・精算を書き換えない",
+  "結果を見て基準を変えない",
+  "資金方針・三布告・60点上限は対象外"
+ ],
+ "correction": {
+  "at": "2026-12-01T23:10:00+09:00",
+  "what": "暦の誤り（土日は 12/5・6、12/12・13）を修正。記録はまだ1件も無い時点の修正で、基準は変えていない。"
+ }
 }
