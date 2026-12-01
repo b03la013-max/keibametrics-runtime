@@ -324,7 +324,7 @@ def selftest(race_id, out_dir, root=ROOT):
     d = env["artifact"]["jra_official_race_card_detail"]
     rs = [{"horse_no": r["horse_no"], **{k: r.get(k) for k in DETAIL_FIELDS}, "status": "ACTIVE"} for r in d["runners"]]
     rank = [str(x) for x in final["final_prediction_package"]["ranking"]]
-    at = (_t(env["artifact"]["prediction_cutoff"]) + dt.timedelta(minutes=40)).isoformat()
+    at = (_t(final["scheduled_post_at"]) - dt.timedelta(minutes=10)).isoformat()  # the T-10 instant
     pert = copy.deepcopy(rs)
     by = {str(r["horse_no"]): r for r in pert}
     top, nxt = by[rank[0]], by[rank[1]]
