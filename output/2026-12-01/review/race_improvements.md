@@ -3,41 +3,41 @@
 
 各レースの P0/P1/P2 を、その競馬場の改善案（同じ60点）に1件ずつつなぎます。承認不要・永続。
 
-| レース | 着順 | 投資 | 払戻 | PFS | 最初の断線 | 反省（P0/P1/P2） | 改善の打ち手 | 配信方式 |
-|---|---|---|---|---|---|---|---|---|
-| 金沢1R | 3-4-7 | 6000 | 4210 | 70.2 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢2R | 9-4-8 | 6000 | 240 | 4.0 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢3R | 5-3-8 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| 金沢4R | 2-8-5 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| 金沢5R | 8-9-2 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| 金沢6R | 6-4-8 | 6000 | 1080 | 18.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢7R | 6-5-7 | 6000 | 2370 | 39.5 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢8R | 5-10-2 | 6000 | 290 | 4.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢9R | 5-3-7 | 6000 | 2040 | 34.0 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢10R | 3-9-1 | 6000 | 3170 | 52.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢11R | 3-2-5 | 6000 | 1590 | 26.5 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 金沢12R | 5-7-6 | 6000 | 220 | 3.7 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢1R | 8-12-4 | 6000 | 2950 | 49.2 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢2R | 2-5-12 | 6000 | 1170 | 19.5 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢3R | 12-4-5 | 6000 | 1880 | 31.3 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢4R | 3-11-5 | 6000 | 890 | 14.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢5R | 5-9-1 | 6000 | 33280 | 554.7 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| 水沢6R | 6-5-10 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| 水沢7R | 1-6-7 | 6000 | 2560 | 42.7 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢8R | 8-6-4 | 6000 | 2230 | 37.2 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢9R | 8-3-1 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| 水沢10R | 1-7-9 | 6000 | 3530 | 58.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢11R | 4-10-1 | 6000 | 320 | 5.3 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| 水沢12R | 9-5-7 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| OHI1R | 4-8-11 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| OHI2R | 9-5-2 | 6000 | 3930 | 65.5 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI3R | 5-10-1 | 6000 | 9390 | 156.5 | NONE | P2 CALIBRATION_BACKLOG | 測定のみ | G008-WPLUS-add3 |
-| OHI4R | 11-12-9 | 6000 | 600 | 10.0 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI5R | 2-8-10 | 6000 | 580 | 9.7 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI6R | 9-3-8 | 6000 | 0 | 0.0 | PREDICTION_ROLE_P2 | P1 ROLE_P2_MISS<br>P2 CALIBRATION_BACKLOG | MKTP2・P2PLUS・TRIOBOX（比較中 4案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI7R | 5-8-10 | 6000 | 1320 | 22.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI8R | 11-6-4 | 6000 | 0 | 0.0 | PREDICTION_ROLE_P2 | P1 ROLE_P2_MISS<br>P2 CALIBRATION_BACKLOG | MKTP2・P2PLUS・TRIOBOX（比較中 4案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI9R | 5-3-10 | 6000 | 0 | 0.0 | PREDICTION_ROLE_P2 | P1 ROLE_P2_MISS<br>P2 CALIBRATION_BACKLOG | MKTP2・P2PLUS・TRIOBOX（比較中 4案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI10R | 1-3-5 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>測定のみ | G008-WPLUS-add3 |
-| OHI11R | 4-10-6 | 6000 | 310 | 5.2 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
-| OHI12R | 1-6-10 | 6000 | 6050 | 100.8 | NONE | P2 CALIBRATION_BACKLOG | 測定のみ | G008-WPLUS-add3 |
+| レース | 着順 | 投資 | 払戻 | PFS | 最初の断線 | 反省（P0/P1/P2） | 指数の診断（1〜3着） | 改善の打ち手 | 配信方式 |
+|---|---|---|---|---|---|---|---|---|---|
+| 金沢1R | 3-4-7 | 6000 | 4210 | 70.2 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着3番 正式1位・上位3の指数16/24（上位）<br>2着4番 正式6位・上位3の指数8/24（統合で脱落）・足を引っ張った指数 CFIg-L(+1)、BVIg-L(+1)、JTI-L(+1)<br>3着7番 正式2位・上位3の指数15/24（上位） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢2R | 9-4-8 | 6000 | 240 | 4.0 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着9番 正式1位・上位3の指数11/24（上位）<br>2着4番 正式4位・上位3の指数4/24（一部の指数のみ）<br>3着8番 正式9位・上位3の指数0/24（指数が見落とし） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢3R | 5-3-8 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式7位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 W-AKI(+1)、P2-AKI(+1)、P3-AKI(+1)<br>2着3番 正式5位・上位3の指数6/24（統合で脱落）<br>3着8番 正式4位・上位3の指数15/24（統合で脱落） | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| 金沢4R | 2-8-5 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着2番 正式8位・上位3の指数2/24（指数が見落とし）<br>2着8番 正式6位・上位3の指数7/24（統合で脱落）・足を引っ張った指数 CFIg-L(+2)、T3I-L(+1)、ASI(+1)<br>3着5番 正式5位・上位3の指数6/24（統合で脱落） | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| 金沢5R | 8-9-2 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着8番 正式5位・上位3の指数6/24（統合で脱落）<br>2着9番 正式8位・上位3の指数0/24（指数が見落とし）<br>3着2番 正式6位・上位3の指数6/24（統合で脱落）・足を引っ張った指数 RFIg-L(+1)、JTI-L(+1)、EVI/CEV(+1) | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| 金沢6R | 6-4-8 | 6000 | 1080 | 18.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着6番 正式4位・上位3の指数14/24（統合で脱落）<br>2着4番 正式1位・上位3の指数16/24（上位）<br>3着8番 正式5位・上位3の指数9/24（統合で脱落）・足を引っ張った指数 P2-AKI(+2)、P3-AKI(+2)、ASI(+2) | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢7R | 6-5-7 | 6000 | 2370 | 39.5 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着6番 正式2位・上位3の指数13/24（上位）<br>2着5番 正式3位・上位3の指数8/24（上位）<br>3着7番 正式6位・上位3の指数1/24（指数が見落とし） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢8R | 5-10-2 | 6000 | 290 | 4.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式2位・上位3の指数16/24（上位）<br>2着10番 正式4位・上位3の指数2/24（指数が見落とし）<br>3着2番 正式3位・上位3の指数17/24（上位） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢9R | 5-3-7 | 6000 | 2040 | 34.0 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式2位・上位3の指数12/24（上位）<br>2着3番 正式1位・上位3の指数17/24（上位）<br>3着7番 正式3位・上位3の指数15/24（上位） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢10R | 3-9-1 | 6000 | 3170 | 52.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着3番 正式1位・上位3の指数16/24（上位）<br>2着9番 正式3位・上位3の指数18/24（上位）<br>3着1番 正式6位・上位3の指数4/24（一部の指数のみ）・足を引っ張った指数 ASI(+1) | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢11R | 3-2-5 | 6000 | 1590 | 26.5 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着3番 正式5位・上位3の指数4/24（一部の指数のみ）・足を引っ張った指数 ASI(+1)<br>2着2番 正式1位・上位3の指数23/24（上位）<br>3着5番 正式4位・上位3の指数6/24（統合で脱落） | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 金沢12R | 5-7-6 | 6000 | 220 | 3.7 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式1位・上位3の指数18/24（上位）<br>2着7番 正式2位・上位3の指数19/24（上位）<br>3着6番 正式4位・上位3の指数15/24（統合で脱落）・足を引っ張った指数 RFIg-L(+1)、JTI-L(+1)、EVI/CEV(+1) | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢1R | 8-12-4 | 6000 | 2950 | 49.2 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着8番 正式1位・上位3の指数18/24（上位）<br>2着12番 正式6位・上位3の指数2/24（指数が見落とし）・足を引っ張った指数 RFIg-L(+1)、EVI/CEV(+1)、SRI-L(+1)<br>3着4番 正式3位・上位3の指数6/24（上位） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢2R | 2-5-12 | 6000 | 1170 | 19.5 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着2番 正式2位・上位3の指数15/24（上位）<br>2着5番 正式4位・上位3の指数9/24（統合で脱落）<br>3着12番 正式6位・上位3の指数3/24（一部の指数のみ） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢3R | 12-4-5 | 6000 | 1880 | 31.3 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着12番 正式1位・上位3の指数15/24（上位）<br>2着4番 正式2位・上位3の指数19/24（上位）<br>3着5番 正式5位・上位3の指数8/24（統合で脱落） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢4R | 3-11-5 | 6000 | 890 | 14.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着3番 正式2位・上位3の指数16/24（上位）<br>2着11番 正式1位・上位3の指数14/24（上位）<br>3着5番 正式12位・上位3の指数1/24（指数が見落とし） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢5R | 5-9-1 | 6000 | 33280 | 554.7 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式8位・上位3の指数2/24（指数が見落とし）<br>2着9番 正式2位・上位3の指数16/24（上位）<br>3着1番 正式1位・上位3の指数20/24（上位） | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| 水沢6R | 6-5-10 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着6番 正式7位・上位3の指数2/24（指数が見落とし）<br>2着5番 正式11位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 CFIg-L(+1)<br>3着10番 正式1位・上位3の指数13/24（上位） | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| 水沢7R | 1-6-7 | 6000 | 2560 | 42.7 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着1番 正式1位・上位3の指数21/24（上位）<br>2着6番 正式6位・上位3の指数2/24（指数が見落とし）<br>3着7番 正式7位・上位3の指数4/24（一部の指数のみ） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢8R | 8-6-4 | 6000 | 2230 | 37.2 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着8番 正式1位・上位3の指数15/24（上位）<br>2着6番 正式4位・上位3の指数11/24（統合で脱落）<br>3着4番 正式7位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 CFIg-L(+2)、ZAI-PLACE(+1)、SRI-L(+1) | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢9R | 8-3-1 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着8番 正式6位・上位3の指数5/24（統合で脱落）・足を引っ張った指数 ASI(+2)、RFIg-L(+1)、SRI-L(+1)<br>2着3番 正式8位・上位3の指数3/24（一部の指数のみ）<br>3着1番 正式1位・上位3の指数15/24（上位） | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| 水沢10R | 1-7-9 | 6000 | 3530 | 58.8 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着1番 正式2位・上位3の指数17/24（上位）<br>2着7番 正式1位・上位3の指数18/24（上位）<br>3着9番 正式7位・上位3の指数9/24（統合で脱落） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢11R | 4-10-1 | 6000 | 320 | 5.3 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着4番 正式1位・上位3の指数16/24（上位）<br>2着10番 正式5位・上位3の指数1/24（指数が見落とし）<br>3着1番 正式2位・上位3の指数16/24（上位） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| 水沢12R | 9-5-7 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着9番 正式8位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 CFIg-L(+1)、ZAI-PLACE(+1)、SRI-L(+1)<br>2着5番 正式5位・上位3の指数7/24（統合で脱落）<br>3着7番 正式1位・上位3の指数12/24（上位） | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| OHI1R | 4-8-11 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着4番 正式9位・上位3の指数0/24（指数が見落とし）<br>2着8番 正式3位・上位3の指数6/24（上位）<br>3着11番 正式10位・上位3の指数1/24（指数が見落とし）・足を引っ張った指数 CFIg-L(+1) | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| OHI2R | 9-5-2 | 6000 | 3930 | 65.5 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着9番 正式10位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 CFIg-L(+1)<br>2着5番 正式1位・上位3の指数19/24（上位）<br>3着2番 正式5位・上位3の指数4/24（一部の指数のみ） | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI3R | 5-10-1 | 6000 | 9390 | 156.5 | NONE | P2 CALIBRATION_BACKLOG | 1着5番 正式3位・上位3の指数15/24（上位）<br>2着10番 正式1位・上位3の指数17/24（上位）<br>3着1番 正式6位・上位3の指数4/24（一部の指数のみ） | 測定のみ | G008-WPLUS-add3 |
+| OHI4R | 11-12-9 | 6000 | 600 | 10.0 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着11番 正式3位・上位3の指数16/24（上位）<br>2着12番 正式1位・上位3の指数17/24（上位）<br>3着9番 正式7位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 HPI-L(+1)、T3I-L(+1) | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI5R | 2-8-10 | 6000 | 580 | 9.7 | CAPITAL_EFFICIENCY | P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着2番 正式1位・上位3の指数15/24（上位）<br>2着8番 正式2位・上位3の指数16/24（上位）<br>3着10番 正式11位・上位3の指数1/24（指数が見落とし） | CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI6R | 9-3-8 | 6000 | 0 | 0.0 | PREDICTION_ROLE_P2 | P1 ROLE_P2_MISS<br>P2 CALIBRATION_BACKLOG | 1着9番 正式1位・上位3の指数15/24（上位）<br>2着3番 正式7位・上位3の指数2/24（指数が見落とし）・足を引っ張った指数 ASI(+1)<br>3着8番 正式3位・上位3の指数13/24（上位） | MKTP2・P2PLUS・TRIOBOX（比較中 4案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI7R | 5-8-10 | 6000 | 1320 | 22.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式5位・上位3の指数4/24（一部の指数のみ）・足を引っ張った指数 EVI/CEV(+1)<br>2着8番 正式1位・上位3の指数22/24（上位）<br>3着10番 正式3位・上位3の指数10/24（上位） | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI8R | 11-6-4 | 6000 | 0 | 0.0 | PREDICTION_ROLE_P2 | P1 ROLE_P2_MISS<br>P2 CALIBRATION_BACKLOG | 1着11番 正式2位・上位3の指数11/24（上位）<br>2着6番 正式14位・上位3の指数0/24（指数が見落とし）<br>3着4番 正式6位・上位3の指数2/24（指数が見落とし）・足を引っ張った指数 JTI-L(+2)、CSI-L(+2)、EVI/CEV(+2) | MKTP2・P2PLUS・TRIOBOX（比較中 4案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI9R | 5-3-10 | 6000 | 0 | 0.0 | PREDICTION_ROLE_P2 | P1 ROLE_P2_MISS<br>P2 CALIBRATION_BACKLOG | 1着5番 正式2位・上位3の指数14/24（上位）<br>2着3番 正式9位・上位3の指数2/24（指数が見落とし）<br>3着10番 正式6位・上位3の指数4/24（一部の指数のみ） | MKTP2・P2PLUS・TRIOBOX（比較中 4案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI10R | 1-3-5 | 6000 | 0 | 0.0 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P2 CALIBRATION_BACKLOG | 1着1番 正式16位・上位3の指数2/24（指数が見落とし）<br>2着3番 正式5位・上位3の指数10/24（統合で脱落）・足を引っ張った指数 CFIg-L(+1)、NCI(+1)、T3I-L(+1)<br>3着5番 正式15位・上位3の指数0/24（指数が見落とし）・足を引っ張った指数 ASI(+4)、T3I-L(+1)、WCI(+1) | WPLUS<br>測定のみ | G008-WPLUS-add3 |
+| OHI11R | 4-10-6 | 6000 | 310 | 5.2 | PREDICTION_ROLE_W | P1 ROLE_W_MISS<br>P1 HIT_BUT_LOSS<br>P2 CALIBRATION_BACKLOG | 1着4番 正式4位・上位3の指数14/24（統合で脱落）・足を引っ張った指数 NCI(+1)、T3I-L(+1)、P2-AKI(+1)<br>2着10番 正式2位・上位3の指数20/24（上位）<br>3着6番 正式5位・上位3の指数2/24（指数が見落とし） | WPLUS<br>CORE・TRIOBOX・WAXTRIO（比較中 3案）<br>測定のみ | G008-WPLUS-add3 |
+| OHI12R | 1-6-10 | 6000 | 6050 | 100.8 | NONE | P2 CALIBRATION_BACKLOG | 1着1番 正式1位・上位3の指数12/24（上位）<br>2着6番 正式6位・上位3の指数8/24（統合で脱落）・足を引っ張った指数 ASI(+1)<br>3着10番 正式3位・上位3の指数12/24（上位） | 測定のみ | G008-WPLUS-add3 |
