@@ -1,0 +1,77 @@
+name: JRA Rev2 Full Recompute (record only)
+run-name: JRA Rev2 完全な直前再予想 ${{ inputs.date || 'today' }} (record only)
+
+# Owner 2026-11-28 15:48「10分前に直前再予想すべきでは」→「完全な再予想を作り、まず記録（推奨）」.
+# Record only: re-runs the Production path (SOURCE→features→Base→ZAI→Static→Role→MEC) on Revision 1's
+# signed SOURCE with only the frozen T-10 official odds / popularity / body weight replaced, plus a parity
+# control on the unmodified SOURCE. Writes only runtime/jra_rev2_shadow/<date>/full*. Never signs, delivers
+# or settles anything; Revision 1 stays the only Production version.
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Race date (YYYY-MM-DD); default today JST"
+        required: false
+        default: ""
+      selftest_race:
+        description: "Self-test on a past race_id (identical + perturbed synthetic T-10; nothing committed)"
+        required: false
+        default: ""
+  schedule:
+    # Backstop only; the race-day loop dispatches this after the last race. Idempotent (write once).
+    - cron: "10 10,13 * * *"
+
+concurrency:
+  group: jra-rev2-recompute
+  cancel-in-progress: false
+
+jobs:
+  recompute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Tests
+        run: |
+          python -m pip install --disable-pip-version-check -q -r runtime/jra_source_runtime/requirements.txt cryptography==45.0.7 pytest
+          python -m pytest -q tests/test_jra_rev2_shadow.py tests/test_jra_rev2_recompute.py tests/test_git_persist_keep_upstream.py
+      - name: Self-test on a past race (not committed)
+        if: inputs.selftest_race != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ inputs.selftest_race }}
+        run: |
+          set -euo pipefail
+          python runtime/analysis/jra_rev2_recompute.py selftest "$RID" | tee selftest.json
+          { echo "## Rev2 self-test $RID"; echo '```'; cat selftest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Recompute and audit
+        if: inputs.selftest_race == 
+        env:
+          # The point-in-time pedigree corpus admits harvest files only after verifying their attestation.
+          GH_TOKEN: ${{ github.token }}
+          IN_DATE: ${{ inputs.date }}
+        run: |
+          set -euo pipefail
+          D="${IN_DATE:-$(TZ=Asia/Tokyo date +%F)}"
+          if [ ! -d "runtime/jra_rev2_shadow/$D/obs" ]; then echo "NO_OBSERVATIONS $D" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          python runtime/analysis/jra_rev2_recompute.py run "$D" | tee run.txt
+          python runtime/analysis/jra_rev2_recompute.py audit "$D" | tee audit.txt
+          { echo "## Rev2 full recompute $D"; cat run.txt; cat audit.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Persist Rev2 artefacts only
+        if: inputs.selftest_race == ''
+        run: |
+          set -euo pipefail
+          git config user.name "keibametrics-runtime"
+          git config user.email "actions@users.noreply.github.com"
+          git add runtime/jra_rev2_shadow
+          if git diff --cached --quiet; then echo "NO_CHANGE"; exit 0; fi
+          git commit -m "research: JRA Rev2 full recompute (record only) [skip ci]"
+          bash runtime/ops/git_persist_keep_upstream.sh runtime/jra_rev2_shadow/
