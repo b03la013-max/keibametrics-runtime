@@ -366,7 +366,7 @@ def predict(reader, r, today, edition, out, cards):
         try:
             from runtime.local_autopilot import weather, day_trend
             slim['weather'] = weather.observe(r['venue_id'], now_jst(), Path(os.environ.get('RUNNER_TEMP') or '/tmp') / 'km_weather_cache')
-            slim['day_trend'] = day_trend.build(out, r['venue_id'], now_jst())
+            slim['day_trend'] = day_trend.build(out, r['venue_id'], now_jst(), current_going=race.get('going'))
         except Exception as exc:
             slim['weather'] = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
     saved_at = now_jst().isoformat()
