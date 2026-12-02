@@ -17,15 +17,15 @@
 | 最初の失敗 | なし |
 | 初回起動 / Plan完成 / 初予想 / 全Race初版完成 | 21:00:14 / 21:04:10 / 21:04:10 / 21:45:32 |
 | 最早発走 | 10:30 |
-| Provider要求 | 83回・待機2746秒 |
+| Provider要求 | 84回・待機2746秒 |
 
 ## 公式29指数シャドー（候補算術 materialize_candidate・正式Consumerではない）
 
-予想36Rのうち実行36R／388頭×29＝11252セル（期待値 11252）：CALCULATED 9468・RULED-NEUTRAL 1784・RULED-HOLD 0・NOT-APPLICABLE 0・UNRESOLVED 0。正式経路と同じセル検査：通過 11252／。KRS実試行 0（外部Engine未呼出）。
+予想36Rのうち実行36R／387頭×29＝11223セル（期待値 11223）：CALCULATED 9461・RULED-NEUTRAL 1762・RULED-HOLD 0・NOT-APPLICABLE 0・UNRESOLVED 0。正式経路と同じセル検査：通過 11223／。KRS実試行 0（外部Engine未呼出）。
 
 ## PAPERエンジン vs 公式29指数シャドー（同一出馬表）
 
-比較36R：◎一致 13/36・順位相関（Spearman平均）0.64。シャドーは消費権限なし（Prediction/KRS/Ticket/Capital=false）。
+比較36R：◎一致 12/36・順位相関（Spearman平均）0.63。シャドーは消費権限なし（Prediction/KRS/Ticket/Capital=false）。
 
 ## 結果照合（PAPER・1点100円・発走前に凍結した最終Revisionのみ）
 
@@ -37,7 +37,7 @@
 
 | R | 発走（変更） | 状態 | 版 | 取得 | 保存 | 本命 | 買い目 | 結果 |
 |---|---|---|---|---|---|---|---|---|
-| [1R](OHI_01.md) | 14:30 | PRESTART_PUSH_VERIFIED | 朝版 | 21:20 | 21:20 | ◎9 ホクトポラリス | 馬単 9→6,2,4<br>三連単 9→6,2→6,2,4,5,8 |  |
+| [1R](OHI_01.md) | 14:30 | PREDICTION_COMPLETE | 直前版 | 13:45 | 13:45 | ◎9 ホクトポラリス | 馬単 9→2,5,4<br>三連単 9→2,5→2,5,4,8,3 |  |
 | [2R](OHI_02.md) | 15:02 | PRESTART_PUSH_VERIFIED | 朝版 | 21:23 | 21:23 | ◎4 タリース | ワイド 4-9 / 4-12<br>三連複 4-7-9 / 4-9-11 / 4-9-12 / 4-7-11 / 4-7-12 |  |
 | [3R](OHI_03.md) | 15:35 | PRESTART_PUSH_VERIFIED | 朝版 | 21:32 | 21:32 | ◎1 ディアローラ | ワイド 1-8 / 1-5<br>三連複 1-3-8 / 1-7-8 / 1-5-8 / 1-3-7 / 1-3-5 |  |
 | [4R](OHI_04.md) | 16:07 | PRESTART_PUSH_VERIFIED | 朝版 | 21:35 | 21:35 | ◎8 ブラーヴジャン | 馬単 8→5,10,9<br>三連単 8→5,10→5,10,9,3,12 |  |
