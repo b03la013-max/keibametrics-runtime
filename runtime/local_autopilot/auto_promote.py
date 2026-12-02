@@ -195,8 +195,17 @@ def decide(root, today, rows_fn=None):
         cmpd = compare(rows, a['variant'], CHAMPION)
         rec.update(action='PROBATION', candidate=a['candidate'], races=len(rows), detail=cmpd)
         ex_worse = cmpd['candidate']['pfs_ex_top1'] < cmpd['champion']['pfs_ex_top1']
-        if len(rows) >= MIN_RACES and (ex_worse if a.get('revert_rule') == 'PFS_EX_TOP1'
-                                       else cmpd['candidate']['pfs'] < cmpd['champion']['pfs'] and ex_worse):
+        demote_met = len(rows) >= MIN_RACES and (ex_worse if a.get('revert_rule') == 'PFS_EX_TOP1'
+                                                 else cmpd['candidate']['pfs'] < cmpd['champion']['pfs'] and ex_worse)
+        # record only (Drive 精読 n331, ChatGPT 12/02 反省「detail.checks 全 true なのに PROBATION」): under probation
+        # detail.checks is the promotion-style comparison for reference; the decision is demote_met alone
+        rec['probation'] = {'demote_rule': ('PFS_EX_TOP1' if a.get('revert_rule') == 'PFS_EX_TOP1'
+                                            else 'PFS_AND_PFS_EX_TOP1_BELOW_' + CHAMPION),
+                            'min_races': MIN_RACES, 'races': len(rows), 'demote_met': bool(demote_met),
+                            'status': 'DEMOTE' if demote_met else ('KEEP_PROMOTED' if len(rows) >= MIN_RACES
+                                                                  else 'KEEP_PROMOTED_UNDER_MIN_RACES'),
+                            'note': 'detail.checks は昇格条件の形での比較（参考）。試用中の判定は降格条件 demote_met だけ'}
+        if demote_met:
             st['active'] = None
             st.setdefault('blocked_until', {})[a['candidate']] = nxt
             rec.update(action='DEMOTE', effective_from=nxt)
@@ -274,6 +283,11 @@ def md(rec):
             'PROBATION': f"昇格中の {rec.get('candidate')} を監視中（{rec.get('races')}R）",
             'KEEP_CHAMPION': '昇格条件を満たす候補なし（現行の60点を継続）'}.get(a, a)
     L = [f'## 自動改善の判定（{rec.get("day")}）', '', head, '']
+    pb = rec.get('probation')
+    if pb:
+        L += [f"- 試用中の判定：{pb['status']}（降格条件 {pb['demote_rule']}、{pb['races']}R／最低 {pb['min_races']}R、"
+              f"降格条件{'成立' if pb['demote_met'] else '不成立'}）。detail.checks は昇格条件の形での参考比較で、"
+              "試用中の継続・降格には使わない", '']
     for cid, e in (rec.get('evaluated') or {}).items():
         c, h = e['candidate'], e['champion']
         L.append(f"- {cid}：{e['races']}R／PFS {c['pfs']}% 対 {'現行' if e.get('against', CHAMPION) == CHAMPION else e['against']} {h['pfs']}%／最大払戻除く {c['pfs_ex_top1']}% 対 "
