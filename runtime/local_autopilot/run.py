@@ -371,6 +371,12 @@ def predict(reader, r, today, edition, out, cards):
             slim['weather'] = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
     saved_at = now_jst().isoformat()
     src_sha = hashlib.sha256(html.encode()).hexdigest()
+    try:  # B5 n55/n263 market snapshot identity (source / odds_type / snapshot_id / 何時何分現在): evidence only
+        from runtime.local_autopilot import market_snapshot
+        mkt_snap = market_snapshot.identity(r['rid'], fetched, src_sha, r['post_current'], runners, html,
+                                            len(html.encode()))
+    except Exception as exc:
+        mkt_snap = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
     ticket_sha = hashlib.sha256(json.dumps(slim['tickets'], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     rev_n = len(r['editions']) + 1
     rev_dir = out / 'rev'
@@ -387,8 +393,8 @@ def predict(reader, r, today, edition, out, cards):
               'scratched': race['scratched'], 'roles': {'W': res['order'][0]['no'],
                                                          'P2': res['order'][1]['no'] if len(res['order']) > 1 else None,
                                                          'P3': res['order'][2]['no'] if len(res['order']) > 2 else None},
-              'ticket_sha256': ticket_sha, 'prediction': slim, 'paper': True, 'calibrated': False,
-              'code_version': CODE_VERSION, 'engine': 'Claude v4.3 PAPER', 'purchase_policy': 'EVERY_RACE'}
+              'ticket_sha256': ticket_sha, 'market_snapshot': mkt_snap, 'prediction': slim, 'paper': True,
+              'calibrated': False, 'code_version': CODE_VERSION, 'engine': 'Claude v4.3 PAPER', 'purchase_policy': 'EVERY_RACE'}
     (rev_dir / f"{rev_id}.json").write_text(json.dumps(frozen, ensure_ascii=False, indent=1, default=str) + '\n')
     (rev_dir / f"{rev_id}.md").write_text(md)
     if krs_input is not None:  # research-KRS input frozen with the revision (run later by the KRS job)
@@ -416,7 +422,8 @@ def predict(reader, r, today, edition, out, cards):
                           'before_cutoff': datetime.fromisoformat(saved_at) < cutoff(r),
                           'top': res['order'][0]['no'], 'quad': res['quad'], 'aki_form': res['aki']['form'],
                           'sbo': {k: sbo_meta.get(k) for k in ('status', 'fetched_at', 'sha256', 'coverage', 'active')},
-                          'keibabook': kb_meta})
+                          'keibabook': kb_meta,
+                          'market_snapshot_id': mkt_snap.get('snapshot_id')})
     r['active_runners'] = len(runners)
     r['scratched'] = race['scratched']
     r['last_error'] = None
@@ -1447,6 +1454,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         odds_drift.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('ODDS_DRIFT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n55/n263: market snapshot identity of the frozen win odds (evidence only)
+                        from runtime.local_autopilot import market_snapshot
+                        market_snapshot.write_daily(out)
+                    except Exception as e:
+                        log('MARKET_SNAPSHOT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n56: stage timing ledger daily summary (evidence only)
                         from runtime.local_autopilot import stage_timing
                         stage_timing.write_daily(out)
