@@ -1469,6 +1469,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         krs_discrimination.write_daily(out)
                     except Exception as e:
                         log('KRS_DISCRIMINATION_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n257: EXT label inputs x pre-race availability ledger (evidence only)
+                        from runtime.local_autopilot import feature_timing
+                        feature_timing.write_daily(out)
+                    except Exception as e:
+                        log('FEATURE_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
