@@ -28,6 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RT = ROOT / 'runtime'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jra_pack_timing as T  # noqa: E402
 OUT = RT / 'jra_race_reviews'
 LEDGER = OUT / 'ledger.json'
 PROFILE = 'KM-JRA-PER-RACE-REVIEW-v1'
@@ -237,8 +239,13 @@ def weakness_types(rec):
     return t
 
 
-def pack_sources(rid):
-    p = jload(RT / 'jra_supplemental_packs' / f'{rid}.json', {}) or {}
+def pack_sources(rid, final=None):
+    """Sources of the pack the FINAL consumed (by its recorded pack_sha256; the file on disk when it matches,
+    else the git version with that sha). Without a FINAL, the file on disk."""
+    if final:
+        p = T.pack_for_final(ROOT, rid, final) or {}
+    else:
+        p = jload(RT / 'jra_supplemental_packs' / f'{rid}.json', {}) or {}
     ids = [s.get('source_id', '') for s in p.get('sources') or []]
     have = {k: any(i.startswith(k) for i in ids) for k in ('BLOODB-', 'KEIBABOOK-', 'TSL-')}
     return have, p.get('runner_features') or {}
@@ -333,9 +340,12 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
     mpr = mp.get(rid) or {}
     rec['multi_primary'] = {k: {'investment': (mpr.get(k) or {}).get('investment'), 'payout': (mpr.get(k) or {}).get('payout'),
                                 'pfs': (mpr.get(k) or {}).get('pfs')} for k in ('MP-A', 'MP-B') if mpr.get(k)}
-    have, feats = pack_sources(rid)
+    have, feats = pack_sources(rid, final)
     rec['sources'] = {'BB': have['BLOODB-'], 'KB': have['KEIBABOOK-'], 'TSL': have['TSL-']}
     rec['info_gaps'] = [k for k, v in rec['sources'].items() if not v] if final else []
+    # TSL publishes ~09:00-09:25; an intent built before the day's first TSL pack reached main could not carry
+    # it (structural, P1). TSL present for the day but not in this pack stays P0 (weekday review 2026-12-02).
+    rec['tsl_timing'] = T.tsl_timing(rid, final, ROOT) if final and rec['info_gaps'] == ['TSL'] else None
     rec['pace'] = pace_from_passing(h, top3)
     rec['history_available'] = bool(h)
     rec['weakness_types'] = weakness_types(rec)
@@ -360,12 +370,19 @@ def judge(rec):
     """P0/P1/P2 one-liners from fixed rules (no result-fitted cutoffs)."""
     p0, p1, p2 = [], [], []
     sc = rec['state_class']
+    # P0 = acquisition / calculation / settlement defects only. Policy holds (jump races, PAPER) are expected
+    # outcomes of fixed rules and are listed in rec['holds'] (weekday review 2026-12-02).
     if sc == 'SCOPE_HOLD':
-        p0.append('障害戦は専用エンジンの範囲外（SCOPE_HOLD）で予測なし。運用上の想定どおりで、失ったのは予測機会のみ')
+        rec.setdefault('holds', []).append('障害戦は専用エンジンの範囲外（SCOPE_HOLD）で予測なし。運用上の想定どおりで、失ったのは予測機会のみ')
     elif sc == 'NO_FINAL':
         p0.append('FINAL が無い（予測を出せなかった）。status / Actions の原因を確認')
     if rec.get('info_gaps'):
-        p0.append('FINAL が使ったパックに ' + '・'.join(rec['info_gaps']) + ' が無い（情報の欠け）')
+        if rec.get('tsl_timing') == T.TSL_UNPUBLISHED:
+            p1.append('情報の欠け（構造）：予測の入力を作った時刻に、その日の TSL はまだ取り込まれていなかった（TSL の公開は 09:00〜09:25 頃）')
+        elif rec.get('tsl_timing') == T.TSL_SKIPPED:
+            p0.append('FINAL が使ったパックに TSL が無い：その日の TSL は入力を作る前に取り込まれていたが、このレースのパックが直前更新の対象から外れた')
+        else:
+            p0.append('FINAL が使ったパックに ' + '・'.join(rec['info_gaps']) + ' が無い（情報の欠け）')
     if not rec.get('history_available'):
         p0.append('公式成績（人気・通過順・上がり3F）が未収集。夜の公式成績収集後に補完する')
     w, s, t = rec['winner'], rec['second'], rec['third']
@@ -501,7 +518,7 @@ def md(rec, hist):
           f"TSL={'有' if rec['sources']['TSL'] else '無'}", '', '## 有料・外部情報の帯域（private のみ）']
     for h, b in (rec.get('_private_bands') or {}).items():
         L.append(f"- {h}番：" + ('、'.join(f'{k}={v}' for k, v in b.items()) or 'パックなし'))
-    L += ['', '## P0', *(f'- {x}' for x in rec['p0'] or ['なし']), '', '## P1', *(f'- {x}' for x in rec['p1'] or ['なし']),
+    L += ['', '## P0', *(f'- {x}' for x in rec['p0'] or ['なし']), *(['', '## 方針による保留（P0 ではない）', *(f'- {x}' for x in rec['holds'])] if rec.get('holds') else []), '', '## P1', *(f'- {x}' for x in rec['p1'] or ['なし']),
           '', '## P2', *(f'- {x}' for x in rec['p2'] or ['なし']), '', '## 同じ条件・同じ帯の過去（ledger）',
           f"- 同じ条件キー {hist['same_condition_races']}R／同じ帯 {hist['same_band_races']}R（帯の回収率 {hist['same_band_pfs']['pfs']}%）",
           f"- 帯の弱点の累計：{hist['same_band_weakness_counts']}",
@@ -540,7 +557,7 @@ def run_day(date, private_dir=None, write=True, responses=None):
         rec['decision_class'] = dc.get(rid)
         if dc.get(rid) == 'PAPER_POLICY':
             rec['weakness_types'].append('PAPER')
-            rec['p0'].append('PAPER（方針による保留：新馬の役割方針が未検証）で券面なし。参考券面は jra_nobet_shadow')
+            rec.setdefault('holds', []).append('PAPER（方針による保留：新馬の役割方針が未検証）で券面なし。参考券面は jra_nobet_shadow')
         hy = [v for (vid, t), v in VENUE_HYPOTHESES.items() if vid == rec['venue_id'] and t in rec['weakness_types']]
         rec['hypothesis'] = hy[0] if hy else None
         if resp.get(rid):

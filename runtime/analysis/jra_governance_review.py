@@ -33,18 +33,21 @@ import datetime as dt
 import glob
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import jra_pack_timing as PT  # noqa: E402
 OUT = ROOT / "runtime/jra_governance"
 PROFILE = "KM-JRA-KAG-POSTRESULT-v1"
 SEVERITY = {"FREEZE_AFTER_POST": "P0", "WINNER_NOT_IN_FROZEN_FIELD": "P0", "LOW_BAND_COVERAGE": "P2",
-            "PAID_SOURCE_MISSING_IN_PACK": "P0",
+            "PAID_SOURCE_MISSING_IN_PACK": "P0", "TSL_NOT_YET_CAPTURED_AT_FREEZE": "P2",
             "INDEPENDENT_WINNER_MISSING": "P1", "TOP3_WINNER_NOT_W": "P1", "KRS_SIGNAL_NOT_IN_ROLE": "P1",
             "SECOND_NOT_P2": "P1", "THIRD_NOT_P3": "P1", "W_CORRECT_NO_WINNING_TICKET": "P1",
             "HIT_BUT_LOSS": "P2", "NO_BET_WITH_WINNER_IN_W": "P2"}
 LAYER = {"FREEZE_AFTER_POST": "RED-1", "WINNER_NOT_IN_FROZEN_FIELD": "RED-1", "LOW_BAND_COVERAGE": "RED-1",
-         "PAID_SOURCE_MISSING_IN_PACK": "RED-1",
+         "PAID_SOURCE_MISSING_IN_PACK": "RED-1", "TSL_NOT_YET_CAPTURED_AT_FREEZE": "RED-1",
          "INDEPENDENT_WINNER_MISSING": "RED-2", "TOP3_WINNER_NOT_W": "RED-3", "KRS_SIGNAL_NOT_IN_ROLE": "RED-3",
          "SECOND_NOT_P2": "RED-3", "THIRD_NOT_P3": "RED-3", "W_CORRECT_NO_WINNING_TICKET": "RED-4",
          "HIT_BUT_LOSS": "RED-4", "NO_BET_WITH_WINNER_IN_W": "RED-4"}
@@ -116,12 +119,21 @@ def challenges(root, rid):
             add("LOW_BAND_COVERAGE", {"runners_below_half_of_max_bands": low, "runners": len(n)})
     m = re.search(r"-(\d{8})-R\d{2}", rid)
     if m and m.group(1) >= PAID_SOURCES_FROM:
-        pack = _j(root / f"runtime/jra_supplemental_packs/{rid}.json")
+        # the pack the FINAL consumed (recorded sha), not whatever is on disk now
+        pack = PT.pack_for_final(root, rid, final)
         ids = [str(x.get("source_id") if isinstance(x, dict) else x) for x in ((pack or {}).get("sources") or [])]
         missing = [k for k in PAID_SOURCES if not any(i.startswith(k + "-") for i in ids)]
-        if missing:
-            add("PAID_SOURCE_MISSING_IN_PACK", {"missing": missing, "pack_present": pack is not None,
-                                                "freeze": final.get("final_freeze_timestamp")})
+        timing = PT.tsl_timing(rid, final, root) if missing == ["TSL"] else None
+        if timing == PT.TSL_UNPUBLISHED:
+            # structural: the intent was built before the day's first TSL pack reached main (TSL publishes
+            # ~09:00-09:25, R01 opens at post - 55). Not a collection defect; kept visible as RED-1 P2.
+            add("TSL_NOT_YET_CAPTURED_AT_FREEZE", {"pack_read_at": PT.pack_attach_time(final).isoformat(),
+                                                   "day_first_tsl": PT.day_first_tsl(root, m.group(1)).isoformat()})
+        elif missing:
+            ev = {"missing": missing, "pack_present": pack is not None, "freeze": final.get("final_freeze_timestamp")}
+            if timing == PT.TSL_SKIPPED:
+                ev["tsl_timing"] = timing
+            add("PAID_SOURCE_MISSING_IN_PACK", ev)
     rank = {h: i + 1 for i, h in enumerate(ranking)}
     w = top3[0]
     if rank.get(w, 99) >= 7:
@@ -176,7 +188,7 @@ def day(root, date):
             counts[c["code"]] = counts.get(c["code"], 0) + 1
     for r in races:
         for c in r["challenges"]:
-            absorbed = [] if c["code"] == "PAID_SOURCE_MISSING_IN_PACK" else \
+            absorbed = [] if c["code"] in ("PAID_SOURCE_MISSING_IN_PACK", "TSL_NOT_YET_CAPTURED_AT_FREEZE") else \
                 [s for s in ABSORB.get(c["layer"], ()) if s in have]
             c["blue_response"] = {"response": "EXISTING" if absorbed else "UNKNOWN",
                                   "basis": absorbed or "no registered candidate for this layer",
