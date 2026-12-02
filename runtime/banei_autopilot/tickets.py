@@ -116,6 +116,7 @@ def compile_race(ev):
                 protected.add(t)
 
     # 7: compression to the cap — weak duplicates first (BAN-PRN / BAN-CRP / BAN-MCSS)
+    formed_trio, formed_exact = set(trio), list(exact)               # 圧縮の記録（証拠のみ）: 圧縮前に作った組
     weight = lambda c: sum(rows[n]['place_rank'] for n in c)          # larger = weaker
     removed = []
     def total():
@@ -165,12 +166,13 @@ def compile_race(ev):
         'G-CAPITAL': 'PASS' if len(trio_l) + len(exact) <= CAP_TOTAL else 'FAIL',
         'G-HOLE': 'PASS' if all(hole_link.values()) else 'GUARDED',
     }
+    compression = compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio_l, exact)
     if SINGLE_MODE:                                                    # shadow only
         trio_l, exact, exacta, single = _single_alloc(ev, rows, trio_l, exact)
         out = {'shape': label, 'trio_shape': tshape, 'exact_shape': eshape, 'axis': axis, 'second': second, 'third': third,
                'trio': trio_l, 'exact': exact, 'exacta': exacta, 'single': single, 'removed': removed,
                'pess_u': sorted(pess_u), 'terminal': terminal, 'hole_link': hole_link, 'gates': gates,
-               'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)},
+               'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
                'exposure': _exposure(trio_l, exact),
                'points': len(trio_l) + len(exact) + len(exacta), 'stake': (len(trio_l) + len(exact) + len(exacta)) * UNIT,
                'formality': 'REFERENCE-RENDERED'}
@@ -179,11 +181,32 @@ def compile_race(ev):
             'axis': axis, 'second': second, 'third': third,
             'trio': trio_l, 'exact': exact, 'removed': removed, 'pess_u': sorted(pess_u),
             'terminal': terminal, 'hole_link': hole_link, 'gates': gates,
-            'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)},
+            'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
             'exposure': _exposure(trio_l, exact),
             'points': len(trio_l) + len(exact), 'stake': (len(trio_l) + len(exact)) * UNIT,
             'formality': 'FORMAL' if all(v in ('PASS', 'GUARDED', 'NOT-APPLICABLE') for v in gates.values())
             else 'REFERENCE-RENDERED'}
+
+
+def compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio, exact):
+    """圧縮の記録（2026-12-02 開催の無い日の作業 (a)、証拠のみ・券面は変えない）。券種ごとに
+    universe＝役割の全組合せ（W×P2×P3）の数、formed＝1〜3列目の組み立てで作った数（圧縮前）、removed＝30点への圧縮で
+    外した数（規則ごと）、kept＝買った数、universe_kept／universe_removed／universe_not_formed＝役割の全組合せのうち
+    買った・圧縮で外した・組み立てで作られなかった数。"""
+    ut, ue = {tuple(sorted(x)) for x in universe_trio}, {tuple(x) for x in universe_exact}
+    kt, ke = {tuple(sorted(x)) for x in trio}, {tuple(x) for x in exact}
+    ft, fe = {tuple(sorted(x)) for x in formed_trio}, {tuple(x) for x in formed_exact}
+    out = {'cap': CAP_TOTAL}
+    for kind, name, U, F, K, norm in (('trio', '三連複', ut, ft, kt, lambda c: tuple(sorted(c))),
+                                       ('exact', '三連単', ue, fe, ke, tuple)):
+        rem = [r for r in removed if r[0] == name]
+        by_rule = {}
+        for r in rem:
+            by_rule[r[2]] = by_rule.get(r[2], 0) + 1
+        R = {norm(r[1]) for r in rem}
+        out[kind] = {'universe': len(U), 'formed': len(F), 'removed': len(rem), 'removed_by_rule': by_rule, 'kept': len(K),
+                     'universe_kept': len(U & K), 'universe_removed': len(U & (R - K)), 'universe_not_formed': len(U - F - K)}
+    return out
 
 
 def _single_alloc(ev, rows, base_trio, base_exact):

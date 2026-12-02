@@ -8,6 +8,7 @@
 import contextlib
 import copy
 import json
+from pathlib import Path
 
 import derive
 import engine
@@ -110,3 +111,109 @@ def run_all(race, rebuild, candidates=None, production=None):
         except Exception as e:                                   # a challenger never stops production
             out[cid] = {'error': f'{type(e).__name__}:{str(e)[:120]}'}
     return out
+
+
+# ---- 結果既知の参考値（2026-12-02 開催の無い日の作業）------------------------------------------------
+# 新しい候補を登録する前に、過去の全開催日の公開 R*.json（発走前に凍結した evaluation の合成値）から
+# 「順位づけの段階（engine._rank 以降）と券面（tickets）」だけを候補の設定で計算し直し、BASE と同じ物差しで比べる。
+# 生の入力（会員向けの新聞・指数の値）を使わないので、TPI より前の段階を変える候補（SBO_SHARE・BSI_W・CUTS・nopos 等）は
+# 計算できない（REPLAYABLE に無い設定は None を返す）。結果を見たあとの値なので、前向きの比較・昇格には数えない。
+REPLAYABLE = {'patch': {'MARKET_W', 'MARKET_W_PLACE', 'MARKET_W_CLOSE', 'MARKET_CLOSE_STRUCTS', 'PICKS_W', 'TRACKFIT_W', 'SCORE'},
+              'tpatch': None}                                   # tpatch（券面の規則）はすべて再計算できる
+
+
+def replayable(cfg):
+    cfg = cfg or {}
+    if cfg.get('cuts') or cfg.get('nopos'):
+        return False
+    return all(k in REPLAYABLE['patch'] for k in (cfg.get('patch') or {}))
+
+
+def replay(rec, cfg):
+    """公開の R*.json 1レース分 → (evaluation, tickets) を候補の設定で計算し直す。攻略条項の区分の旗（本命禁止・最低▲・
+    PHV 等）は凍結時の値をそのまま使う（engine._rules は生の BSI を要するため再計算しない）。"""
+    ev0 = rec['evaluation']
+    rows = copy.deepcopy(ev0['rows'])
+    race = {'moisture': rec.get('moisture'), 'pace': rec.get('pace'),
+            'young': bool(rows) and all((r.get('age') or 0) == 2 for r in rows)}
+    with applied(cfg), _patched(engine, {'_rules': lambda rows, race: None}):
+        engine._rank(rows, race)
+        ev = dict(ev0, rows=rows, **engine._race_level(rows, race))
+        tk = tickets.compile_race(ev)
+    return ev, tk
+
+
+def _pay(tk, pay):
+    tr = sum(pay.get('TRIO', {}).get('-'.join(map(str, x)), 0) for x in tk['trio'])
+    ex = sum(pay.get('TRIFECTA', {}).get('-'.join(map(str, x)), 0) for x in tk['exact'])
+    ea = sum(pay.get('EXACTA', {}).get('-'.join(map(str, x)), 0) for x in tk.get('exacta') or [])
+    return tr, ex, ea
+
+
+def _metrics(ev, tk, res):
+    w, s, t = res['order'][:3]
+    wo = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['win_rank'])]
+    po = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['place_rank'])]
+    tr, ex, ea = _pay(tk, res.get('payouts') or {})
+    return {'winner_win_rank': wo.index(w) + 1 if w in wo else None,
+            'top3_in_place5': sum(1 for n in (w, s, t) if n in po[:5]),
+            'second_in_p2': any(r['no'] == s and r.get('role_p2') for r in ev['rows']),
+            'winner_in_w': any(r['no'] == w and r.get('role_w') for r in ev['rows']),
+            'trio_hit': tr > 0, 'exact_hit': ex > 0, 'stake': tk['points'] * 100, 'return': tr + ex + ea,
+            'tickets': (sorted(map(tuple, tk['trio'])), [tuple(e) for e in tk['exact']])}
+
+
+def reference_races(root):
+    """過去の全開催日の精算済みレース: [(day, key, rec, result)]（直前見直しが効いたレースは Rev2 の券面）。"""
+    out = []
+    for d in sorted(p for p in Path(root).iterdir() if p.is_dir() and p.name[:2] == '20'):
+        try:
+            q = json.loads((d / 'queue.json').read_text())
+        except (OSError, ValueError):
+            continue
+        for k, r in sorted((q.get('races') or {}).items()):
+            eff = '.rev2' if r.get('effective') == 'rev2' else ''
+            p, rp = d / f'R{k}{eff}.json', d / f'R{k}.result.json'
+            if not p.exists() or not rp.exists():
+                continue
+            try:
+                rec, res = json.loads(p.read_text()), json.loads(rp.read_text())
+            except ValueError:
+                continue
+            if len(res.get('order') or []) >= 3 and (rec.get('evaluation') or {}).get('rows'):
+                out.append((d.name, k, rec, res))
+    return out
+
+
+def reference(root, cfg, base_cfg=None, where=None):
+    """結果既知の参考値（前向きの比較・昇格には数えない）。BASE も同じ再計算で並べる（再計算の誤差を両方に同じに入れる）。
+    where(rec, ev_base) -> bool で、狙いの条件のレースだけの集計も返す。"""
+    if not replayable(cfg):
+        return None
+    races = reference_races(root)
+    rows = []
+    for day, k, rec, res in races:
+        try:
+            evb, tkb = replay(rec, base_cfg or {})
+            evc, tkc = replay(rec, cfg)
+        except Exception:                                        # 参考値の計算は本処理に関係しない
+            continue
+        b, c = _metrics(evb, tkb, res), _metrics(evc, tkc, res)
+        rows.append({'day': day, 'key': k, 'base': b, 'cand': c, 'differs': b['tickets'] != c['tickets'],
+                     'target': bool(where(rec, evb)) if where else True})
+
+    def agg(sel):
+        if not sel:
+            return {'races': 0}
+        S = lambda side, f: sum(x[side][f] or 0 for x in sel)
+        n = len(sel)
+        return {'races': n, 'differs': sum(x['differs'] for x in sel),
+                'winner_rank_base': round(S('base', 'winner_win_rank') / n, 3), 'winner_rank_cand': round(S('cand', 'winner_win_rank') / n, 3),
+                'top3_in_place5_base': round(S('base', 'top3_in_place5') / n, 3), 'top3_in_place5_cand': round(S('cand', 'top3_in_place5') / n, 3),
+                'winner_in_w': [S('base', 'winner_in_w'), S('cand', 'winner_in_w')],
+                'second_in_p2': [S('base', 'second_in_p2'), S('cand', 'second_in_p2')],
+                'trio_hit': [S('base', 'trio_hit'), S('cand', 'trio_hit')], 'exact_hit': [S('base', 'exact_hit'), S('cand', 'exact_hit')],
+                'stake': [S('base', 'stake'), S('cand', 'stake')], 'return': [S('base', 'return'), S('cand', 'return')],
+                'max_points_cand': max(x['cand']['stake'] for x in sel) // 100}
+    return {'note': '結果既知の参考値（公開の凍結済み合成値からの再計算）。前向きの比較・昇格には数えない',
+            'all': agg(rows), 'target': agg([x for x in rows if x['target']]) if where else None}

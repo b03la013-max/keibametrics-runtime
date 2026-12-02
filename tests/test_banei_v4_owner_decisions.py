@@ -16,7 +16,8 @@ def test_owner_rejects_exact_by_w_once_and_keeps_record(tmp_path):
     for cid in ('EXACT_BY_W', 'AXIS2_EXACT_BY_W'):
         assert r['candidates'][cid]['status'] == 'REJECTED' and r['candidates'][cid]['decision_reason']
         assert r['candidates'][cid]['config']                        # 記録は残す
-    assert r['candidates']['EXACT_BY_W_FILL']['status'] == 'SHADOW'
+    assert r['candidates']['EXACT_UNIV_FILL']['status'] == 'SHADOW'
+    assert r['candidates']['EXACT_BY_W_FILL']['status'] == 'REJECTED'        # 2026-12-02 Purple 自動裁定（同じ30点にならない）
     n = sum(1 for h in r['history'] if h['event'] == 'OWNER_REJECTED')
     registry.save(tmp_path, r)
     assert sum(1 for h in registry.load(tmp_path)['history'] if h['event'] == 'OWNER_REJECTED') == n   # 二重に記録しない

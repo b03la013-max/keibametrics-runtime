@@ -345,6 +345,23 @@ def primary_issue(P, pfs):
     return 'OK' if (pfs or 0) >= 100 else 'P2:TICKET_SELECTION'
 
 
+def compression_md(rv):
+    """反省カードの圧縮の記録（券種ごと：役割の全組合せ → 組み立て → 圧縮で外した数（規則）→ 買った数、着順の組の経路）。"""
+    c, fu = rv.get('compression') or {}, rv.get('funnel') or {}
+    if not c:
+        return []
+    L = ['', '## 圧縮の記録（証拠のみ）']
+    for kind, name in (('trio', '三連複'), ('exact', '三連単')):
+        x = c.get(kind) or {}
+        rules = '・'.join(f"{k} {v}" for k, v in (x.get('removed_by_rule') or {}).items()) or 'なし'
+        L.append(f"- {name}: 役割の全組合せ {x.get('universe')}／組み立て {x.get('formed')}／圧縮で外した {x.get('removed')}（{rules}）"
+                 f"／買った {x.get('kept')}（全組合せのうち 買った {x.get('universe_kept')}・圧縮で外した {x.get('universe_removed')}"
+                 f"・作られなかった {x.get('universe_not_formed')}）")
+    if fu.get('path_trio'):
+        L.append(f"- 着順の組の経路: 三連複 {fu.get('path_trio')}・三連単 {fu.get('path_exact')}")
+    return L
+
+
 def race_card_md(rv):
     """1レースずつの反省カード（機械の部分）。夜間の反省会がこの下に考察と改善の行動を書く（R*.analysis.md）。"""
     f, c = rv['finishers'], rv.get('condition') or {}
@@ -358,6 +375,7 @@ def race_card_md(rv):
         x = f[k]
         L.append(f"| {k} | {x['no']} | {x['mark'] or ''} | {x['pop']} | {x['win_rank']} | {x['place_rank']} | {x['hole_rank']} | "
                  f"{'○' if x['in_role'] else '×'} | {'○' if x.get('in_trio_tickets') else '×'} | {'○' if x.get('in_exact_tickets') else '×'} |")
+    L += compression_md(rv)
     L += ['', '## P0・P1・P2']
     for lv in PRIMARY_ORDER:
         ids = [p['id'] + '：' + p['what'] for p in rv['proposals'] if p['level'] == lv]
@@ -541,7 +559,8 @@ def _race_review_core(out, key, r):
     if all(f['in_role'] for f in fin.values()) and (funnel.get('compressed_out_trio') or funnel.get('compressed_out_exact')) \
             and not (trio_ret or ex_ret):
         P.append({'id': 'P1:COMPRESSION_LOSS', 'level': 'P1', 'what': '1〜3着は役割に入っていたのに、30点への圧縮で券面から外れた',
-                  'evidence': {k: funnel.get(k) for k in ('compressed_out_trio', 'compressed_out_exact')}})
+                  'evidence': {**{k: funnel.get(k) for k in ('compressed_out_trio', 'compressed_out_exact', 'path_trio', 'path_exact')},
+                               'compression': tk.get('compression')}})   # どの規則で外したか（REMOVED:<規則>）と券面の圧縮の記録
     chain = failure_chain(ev['rows'], ev.get('marks'), tk, res['order'])
     orders = result_orders(res)
     dead_heat = None
@@ -552,6 +571,7 @@ def _race_review_core(out, key, r):
                                         for o in orders}}
         P.append({'id': 'P0:DEAD_HEAT', 'level': 'P0', 'what': '3着以内に同着：成立着順ごとに断線を記録', 'evidence': dead_heat})
     return {'key': key, 'order': res['order'][:3], 'shadow': shadow, 'chain': chain, 'dead_heat': dead_heat, 'funnel': funnel, 'exposure': exposure,
+            'compression': tk.get('compression'),
             'low_payout': low,
             'refund': res.get('refund'),
             'moisture_band': ev.get('moisture_band'), 'field': len(ev['rows']), 'pfs': res['pfs'], 'stake': res['stake'], 'return': res['return'],
