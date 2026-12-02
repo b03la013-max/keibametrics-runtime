@@ -1,0 +1,33 @@
+{
+  "profile": "KM-JRA-FORWARD-OOS-PREREG-KIEP-PRI-ABLATE-v1",
+  "registered_at": "2026-12-02T11:29:02.243742+00:00",
+  "task": "KIEP-JRA weekly 2026-12-02 (Owner 2026-11-26 21:43 永続実施; 2026-11-28 23:3x 改善・本番採用は自動)",
+  "production_effect": "NONE until the adoption rule below is met",
+  "candidate_id": "CAND-ZAIW-93232ad53f",
+  "version_name": "JRA-ZAI-WIN-v1.2-KIEP-PRI0",
+  "formula_sha256": "0d8afc6a353e432a141c3218003bb964de1d5e1ab8bbf857070977b387a2cfe8",
+  "parent": {"version": "ZAI-WIN v1.2", "formula_sha256": "e025ac268f08145abcdfef9e6e1c37e24ac88ad6c1fa6110f965b6af9c3d724a"},
+  "change": "ZAI-WIN v1.2 without PRI; the other 12 weights rescaled to sum 1 (no fitted coefficient). PRI itself and every other index keep their names and internals; ZAI-PLACE unchanged.",
+  "weights": {"HPI": 0.144538, "SSI": 0.128659, "CFI": 0.088506, "RFI": 0.055724, "JTI": 0.081227, "CSI": 0.066963, "TRI": 0.057486, "BWI": 0.030732, "GCI": 0.066846, "KGI": 0.07587, "BVI": 0.094938, "VMI": 0.108511},
+  "tracker": "runtime/analysis/jra_index_research.py (S3 Challenger slot: freeze before each race's FINAL freeze, evaluate_forward) + runtime/analysis/jra_index_evolution.py (promotion packet, strata)",
+  "registration_code": "runtime/analysis/jra_kiep_internal.py KIEP_CANDIDATES / register",
+  "first_eligible_card": "2026-12-05",
+  "selection": {
+    "fixed_split": {"train": "2026-10-11..2026-11-08 (239R)", "validation": "2026-11-14..2026-11-23 (117R)", "holdout": "2026-11-28..2026-11-30 (52R)"},
+    "family": "remove one of the weak indices named in formula_ledger / KIEP ablation (PRI, BVI) from ZAI-WIN v1.2",
+    "rule": "keep a variant only if its top-3 mean rank change is negative on train AND validation; holdout is looked at once and never used to re-choose",
+    "known_result_context_only": {
+      "PRI_removed": {"train": -0.036, "validation": -0.085, "holdout": -0.090, "all_408R": -0.057, "ci95_all": [-0.095, -0.019], "winner_in_top3_pts": -0.2},
+      "BVI_removed": {"train": -0.021, "validation": -0.083, "holdout": 0.083, "note": "not registered (holdout reversed)"},
+      "caveat": "v1.2 weights were themselves fitted on races up to 2026-11-14, so the train split is partly in-sample for the parent; only the forward races from 2026-12-05 decide"
+    }
+  },
+  "primary": "paired top-3 mean rank (Challenger - Production ZAI-WIN of the same race), lower is better; 95% bootstrap CI",
+  "secondary": ["winner rank", "winner in top 3", "surface and venue x surface strata (jra_oos_strata)"],
+  "stages": [30, 100, 300],
+  "adoption_rule": ">= 100 forward races AND primary CI upper < 0 AND winner-in-top-3 not worse by more than 2 points AND no surface with >= 30 races worse by more than 0.3 rank; then adopted automatically as a new ZAI-WIN version name with its own formula SHA (KM_JRA_AUTO_ADOPTION_LEDGER.json), earlier predictions never rewritten",
+  "reject": ">= 30 forward races with primary CI lower > 0 -> REJECTED (closed, never re-registered as is)",
+  "rollback_after_adoption": ">= 30 races after adoption AND (paired primary CI entirely worse than v1.2 recomputed on the same races OR max-payout-excluded PFS >= 10 points below v1.2 when computable) -> revert to v1.2 by PR",
+  "power_note": "pooled known-result effect -0.057 with per-race sd ~0.39 needs ~180 forward races for a CI upper < 0; the 100R review is expected to be undecided",
+  "forbidden": "no change to the weights, the parent, the forward start date or the rule after registration"
+}
