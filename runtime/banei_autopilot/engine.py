@@ -29,6 +29,9 @@ COMP_W = {'bta': 1.0, 'mpa': 1.0, 'brs': 1.0, 'wda': 1.0, 'front': 1.0, 'jbr': 1
           'adf': 1.0, 'bwl': 1.0, 'cci': 1.0, 'cpu': 1.0}                        # KCP-BAN: 識別力の低い成分を0にする影の候補用
 MARKET_FREE = False      # production False; shadow NOMKT: 第1段階（競走予測）で人気・オッズを一切使わない（予想ファースト・オッズセカンドの検証）
 MARKET_W = 0.0                                                # production 0 (market not blended); shadow challengers only
+MARKET_W_PLACE = 0.0     # production 0; shadow MKT_PLACE50: 人気を複勝順位（2・3着の列）だけに混ぜる。勝ちの順位（◎・1着候補）は変えない（2026-12-02 開催の無い日の作業、ROLE_P2_MISS）
+MARKET_W_CLOSE = 0.0     # production 0; shadow MKT50_CLOSE: レースの型（intel.race_structure、人気を混ぜる前の win_score）が MARKET_CLOSE_STRUCTS のときだけ人気を混ぜる
+MARKET_CLOSE_STRUCTS = ('MIXED', 'THREE')   # 混戦・三強（上位の差が小さく、本番の順位が決めきれていない型）
 
 RULESET = 'KM-BAN-v4.0-static-r1'
 
@@ -284,6 +287,17 @@ def _rank(rows, race):
             blend = sorted(rows, key=lambda x: (1 - MARKET_W) * x[name] + MARKET_W * x['pop'])
             for i, r in enumerate(blend):
                 r[name] = i + 1
+    if MARKET_W_CLOSE and all(r['pop'] for r in rows):        # shadow only (production 0): 混戦・三強のときだけ人気を混ぜる
+        import intel
+        if intel.race_structure(rows) in MARKET_CLOSE_STRUCTS:
+            for name in ('win_rank', 'place_rank'):
+                blend = sorted(rows, key=lambda x: (1 - MARKET_W_CLOSE) * x[name] + MARKET_W_CLOSE * x['pop'])
+                for i, r in enumerate(blend):
+                    r[name] = i + 1
+    if MARKET_W_PLACE and all(r['pop'] for r in rows):        # shadow only (production 0): 複勝順位だけに人気を混ぜる
+        blend = sorted(rows, key=lambda x: (1 - MARKET_W_PLACE) * x['place_rank'] + MARKET_W_PLACE * x['pop'])
+        for i, r in enumerate(blend):
+            r['place_rank'] = i + 1
     n = len(rows)
     for r in rows:
         # roles (spec 3-3). Hard EXCL only with explicit evidence flag, never from rank alone.
