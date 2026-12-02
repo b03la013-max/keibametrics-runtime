@@ -5,12 +5,12 @@
 | 組 | 計測R | 未計測R | 中央値 | 平均 | 重なり大R |
 |---|---|---|---|---|---|
 | VMI-KBA | 0 | 36 | — | — | 0 |
-| VMI-TMI | 24 | 12 | 0.6379 | 0.6012 | 7 |
+| VMI-TMI | 24 | 12 | 0.6379 | 0.5995 | 7 |
 | KBA-TMI | 0 | 36 | — | — | 0 |
 
 | レース | 版 | 該当 |
 |---|---|---|
-| OHI_02 | 朝版 | HIGH_OVERLAP_VMI_TMI |
+| OHI_02 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | OHI_07 | 朝版 | HIGH_OVERLAP_VMI_TMI |
 | SON_01 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | SON_02 | 直前版 | HIGH_OVERLAP_VMI_TMI |
