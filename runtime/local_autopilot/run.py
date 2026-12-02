@@ -1464,6 +1464,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         stage_timing.write_daily(out)
                     except Exception as e:
                         log('STAGE_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n47: KRS low-discrimination ledger (SSR-W top gap, neutral input share; evidence only)
+                        from runtime.local_autopilot import krs_discrimination
+                        krs_discrimination.write_daily(out)
+                    except Exception as e:
+                        log('KRS_DISCRIMINATION_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
