@@ -609,5 +609,5 @@
 | 2026-12-02 | KSM_12 | `9d89a52f0233bfb4` | 済 | 6000 | 4580 | True | CAPITAL_EFFICIENCY |
 | 2026-12-02 | SON_12 | `9cc6e9e3c9ce20f1` | 済 | 6000 | 2190 | True | CAPITAL_EFFICIENCY |
 | 2026-12-02 | OHI_05 | `9122fd60ce53cc8a` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
-| 2026-12-02 | OHI_06 | `09a820b5d34187c1` | 待 | – | – | – | – |
+| 2026-12-02 | OHI_06 | `dd9de41904041aa3` | 待 | – | – | – | – |
 | 2026-12-02 | OHI_07 | `886cbcd84969fca2` | 待 | – | – | – | – |
