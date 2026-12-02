@@ -1,0 +1,46 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-DRIVE12",
+ "registered_at": "2026-12-03T00:50:00+09:00",
+ "registered_by": "Claude (地方/ばんえい Drive 精読タスク, J3 bundle 中京; Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央接続)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE11.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {"venue_id": "CHK", "venue": "中京", "other_venues": "never fires"},
+ "first_eligible_card": "2026-12-05",
+ "next_venue_date_source": "JRA 2026年 中京開催（12月 チャンピオンズカップ週、jra.go.jp 番組 chukyo4.pdf を検索で確認）。12/05 に CHK の凍結 FINAL が無ければ次の中京開催日から",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "n291": "YouTube「(1) 【保存版】中京競馬場・全コース完全攻略｜距離別の狙い方を徹底解説」（Owner 追加 2026-11-23、精読 q-1056 付近）: 中京ダートは内枠有利（タイトな3-4角の遠心力、砂被り容認）、ただしダ1400は芝スタートで外枠の差し追込が有利。UNVERIFIED claim (動画内の主張、表は画面のみ、集計なし)."
+ },
+ "definitions": {
+  "gate_band": "official pre-cutoff card (request source_snapshot.jra_official_race_card_detail, source_freeze_at <= prediction_cutoff): surface ダ and field >= 8. distance 1200/1800/1900 -> the inner ceil(n/4) runners by horse_no; distance 1400 -> the outer ceil(n/4). Other distances and turf never fire.",
+  "candidate": "up to 2 band runners with no live P3 role, best Static rank first, added to P3 as PROTECTED thirds under every existing pair",
+  "control": "the same count of runners outside the band with no live P3 role, by official pre-cutoff market order (separates the gate signal from simply widening P3)"
+ },
+ "inputs_rule": "frozen FINAL (role_registry, pair_dispositions, static_prediction.ranking, prediction_cutoff), the pre-cutoff official card, the pre-cutoff JRA official market observation. No field read after prediction_cutoff.",
+ "fire_rule": "both arms fire on the same races: CHK, dirt, a band runner without P3, a pre-cutoff market, and enough out-of-band runners for the control",
+ "evidence_rule": "same as DRIVE01. The forward count decides.",
+ "known_result_context": "なし（runtime/final_artifacts に CHK の凍結 FINAL は 0件、2026-12-03 時点）",
+ "budget_note": "P3 widening goes through the same MEC rebuild as P3_MARKET_TOP5; the control adds the same count in the same races so the spend difference is from the selection, not the width.",
+ "arms": [
+  {
+   "id": "CHK_DIRT_GATE_P3",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "中京ダート 1200/1800/1900 は内 1/4、1400 は外 1/4 の P3 外の馬（Static 上位から最大2頭）を P3 に残す",
+   "metric": "added runner top-3 rate, TRIO/TRIFECTA hit, net profit and PFS excl. max payout vs CHK_DIRT_GATE_MARKET_CONTROL and Production",
+   "promote_if": "at 30 firing CHK races the added runner top-3 rate is above the control and net profit beats both Production and the control -> Owner decision (中京だけに新しい版名で採用)",
+   "reject_if": "at 60 firing CHK races not better than the control"
+  },
+  {
+   "id": "CHK_DIRT_GATE_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "same count of P3-less runners outside the band by market order",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
