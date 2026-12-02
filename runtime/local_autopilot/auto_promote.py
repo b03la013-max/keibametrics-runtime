@@ -218,6 +218,7 @@ def decide(root, today, rows_fn=None):
             try:   # B5 n254/n255: evidence only (bootstrap p, power at 100R); never read by the rules below
                 from runtime.local_autopilot import multiplicity
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)
+                rec['evaluated'][cid]['stats']['sign'] = multiplicity.sign_consistency(rows, variant, champ_variant)
             except Exception as exc:
                 rec['evaluated'][cid]['stats'] = {'error': f'{type(exc).__name__}:{str(exc)[:80]}'}
             if cmpd['passes'] and (best is None or cmpd['candidate']['pfs_ex_top1'] > best[2]['candidate']['pfs_ex_top1']):

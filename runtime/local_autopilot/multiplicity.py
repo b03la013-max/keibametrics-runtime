@@ -7,6 +7,8 @@ For every candidate the automatic promotion evaluates, record next to its checks
     (one-sided 5%, power 80% -> (1.645 + 0.842) x the bootstrap SE rescaled to 100 races);
   * multiplicity: k = number of candidates judged that day, Bonferroni threshold 0.05/k and Holm order,
     so a "best of k" winner is not read as if it were the only test.
+  * B5 n260 (Drive YouTube 東京コース攻略「5年とも同じ方向」): sign consistency of the difference by race day
+    and by venue (share of groups where the candidate is ahead), so a lead carried by one day/venue is visible.
 auto_promote's PROMOTE / DEMOTE / KEEP rules (Owner-fixed) do NOT read any of this.
 Rollback: delete this file and the two try-blocks in auto_promote.decide / md.
 """
@@ -50,6 +52,28 @@ def paired(rows, cand, champ, seed=''):
             'mde_100': round((Z_ALPHA + Z_POWER) * se * math.sqrt(n / 100.0), 2)}
 
 
+MIN_GROUP = 3
+
+
+def sign_consistency(rows, cand, champ, min_group=MIN_GROUP):
+    """Per race day and per venue (key prefix): PFS difference sign. Groups with fewer than min_group races
+    are not judged. Evidence only."""
+    def _by(fn):
+        g = {}
+        for r in rows:
+            if cand in r and champ in r:
+                x = g.setdefault(fn(r), [0, 0, 0, 0, 0])
+                x[0] += r[cand][0]; x[1] += r[cand][1]; x[2] += r[champ][0]; x[3] += r[champ][1]; x[4] += 1
+        det = {k: round(_pfs(v[0], v[1]) - _pfs(v[2], v[3]), 2) for k, v in g.items() if v[4] >= min_group}
+        pos = sum(1 for d in det.values() if d > 0)
+        neg = sum(1 for d in det.values() if d < 0)
+        return {'groups': len(det), 'ahead': pos, 'behind': neg, 'tied': len(det) - pos - neg,
+                'share_ahead': round(pos / len(det), 3) if det else None,
+                'small_groups': len(g) - len(det), 'by': det}
+    return {'min_group': min_group, 'day': _by(lambda r: r.get('day')),
+            'venue': _by(lambda r: str(r.get('key') or '').split('_')[0] or None)}
+
+
 def summarize(stats):
     """stats: {cid: paired(...)} -> k, Bonferroni and Holm flags per candidate (evidence)."""
     k = len(stats)
@@ -70,6 +94,17 @@ def summarize(stats):
             'note': '証拠のみ。自動昇格の判定（Owner 固定の条件）はこの値を使わない'}
 
 
+def _sign_md(sg):
+    if not sg:
+        return ''
+    out = []
+    for k, nm in (('day', '開催日'), ('venue', '場')):
+        x = sg.get(k) or {}
+        if x.get('groups'):
+            out.append(f"{nm} {x['ahead']}/{x['groups']} で上")
+    return ('／符号一致 ' + '・'.join(out)) if out else ''
+
+
 def md(rec):
     m = rec.get('multiplicity')
     if not m:
@@ -81,5 +116,6 @@ def md(rec):
             continue
         f = m['per_candidate'].get(cid, {})
         L.append(f"- {cid}：差 {s['diff']:+}pt（90% {s['ci90'][0]}〜{s['ci90'][1]}）／片側p {s['p_one_sided']}"
-                 f"／k補正 {'有意' if f.get('bonferroni') else '有意でない'}／100Rで検出できる最小差 {s['mde_100']}pt")
+                 f"／k補正 {'有意' if f.get('bonferroni') else '有意でない'}／100Rで検出できる最小差 {s['mde_100']}pt"
+                 + _sign_md(s.get('sign')))
     return '\n'.join(L) + '\n'
