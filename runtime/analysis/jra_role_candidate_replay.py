@@ -79,6 +79,9 @@ Candidates
   TSL ◎/○ (external_index_support VERY_STRONG/STRONG; legacy expert_support if the pack still has it) but which hold no
   live W/P2/P3 role are kept as P3 (PROTECTED thirds under every pair); the same-count control keeps as many role-less
   runners by official pre-cutoff market order. Pack sources must be available before prediction_cutoff.
+- DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
+  the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
+  P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
 """
 import argparse, copy, glob, json, sys
 from pathlib import Path
@@ -1277,6 +1280,83 @@ def xdi_market_same_count_control(f):
 CANDIDATES.update({
     'XDI_TSL_ALLDROP_P3': xdi_tsl_alldrop_p3,
     'XDI_MARKET_SAME_COUNT_CONTROL': xdi_market_same_count_control,
+})
+
+
+# DRIVE12 (地方/ばんえい Drive 精読 J3 中京, 2026-12-03; profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE12.json).
+# Source: YouTube「【保存版】中京競馬場・全コース完全攻略」(gap n291): 中京ダートは内枠有利（タイトな3-4角・砂被り容認）、
+# ただしダ1400は芝スタートで外枠の差し追込. UNVERIFIED claim (no tally in the source). 中京 (CHK) only; no other venue fires.
+# Candidate: role-less runners (no live P3) in the claimed gate band, best Static first, up to 2, kept as P3.
+# Control: the same count of role-less runners OUTSIDE the band by official pre-cutoff market order.
+VENUE_CHK_ID = 'CHK'
+CHK_DIRT_INNER_M = (1200, 1800, 1900)
+CHK_DIRT_OUTER_M = (1400,)
+CHK_GATE_MAX = 2
+
+
+def _venue(f):
+    rid = str(f.get('race_id') or '')
+    return str(f.get('venue_id') or (rid.split('-')[2] if rid.count('-') >= 3 else ''))
+
+
+def chk_gate_band(ctx, runners):
+    """Runner ids in the claimed 中京ダート gate band (inner quarter / outer quarter for ダ1400), else None."""
+    if ctx.get('surface') != 'ダ':
+        return None
+    try:
+        dist = int(ctx.get('distance_m') or 0)
+    except (TypeError, ValueError):
+        return None
+    nos = sorted(int(r['horse_no']) for r in runners.values() if r.get('horse_no') is not None)
+    if len(nos) < 8:
+        return None
+    q = -(-len(nos) // 4)
+    if dist in CHK_DIRT_INNER_M:
+        band = nos[:q]
+    elif dist in CHK_DIRT_OUTER_M:
+        band = nos[-q:]
+    else:
+        return None
+    return {str(x) for x in band}
+
+
+def _chk_gate_picks(f, control):
+    if _venue(f) != VENUE_CHK_ID:
+        return None
+    rc_ = race_card(f)
+    if rc_ is None:
+        return None
+    band = chk_gate_band(*rc_)
+    if not band:
+        return None
+    taken = set(_live(f, 'P3'))
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:CHK_GATE_MAX]
+    if not hit:
+        return None
+    if not control:
+        return hit
+    mk = market_ranking(f)
+    if mk is None:
+        return None
+    ctl = [r for r in mk if r not in band and r not in taken][:len(hit)]
+    return ctl if len(ctl) == len(hit) else None
+
+
+def chk_dirt_gate_p3(f):
+    if market_ranking(f) is None:  # both arms need the pre-cutoff market so they fire on the same races
+        return False
+    picks = _chk_gate_picks(f, False)
+    return bool(picks) and _chk_gate_picks(f, True) is not None and _add_thirds(f, picks, 'CHK_DIRT_GATE_P3')
+
+
+def chk_dirt_gate_market_control(f):
+    picks = _chk_gate_picks(f, True)
+    return bool(picks) and _add_thirds(f, picks, 'CHK_DIRT_GATE_MARKET_CONTROL')
+
+
+CANDIDATES.update({
+    'CHK_DIRT_GATE_P3': chk_dirt_gate_p3,
+    'CHK_DIRT_GATE_MARKET_CONTROL': chk_dirt_gate_market_control,
 })
 
 
