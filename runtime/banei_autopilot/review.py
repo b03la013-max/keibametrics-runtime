@@ -178,6 +178,39 @@ def drop_path_summary(revs):
     return {'trio': dict(out['trio']), 'exact': dict(out['exact']), 'hit_outside_role': out['hit_outside_role']}
 
 
+def role_receipt_audit(rows, tk):
+    """役割集合と券面の構造監査（12/02 ばんえい司令部3 BAN-ROLE-RECEIPT-AUDIT-r1、結果を使わない。証拠のみ）。
+
+    凍結時点の role_w/role_p2/role_p3 から U＝W×P2×P3（同じ馬の重複を除く）と UT＝順序なしの集合を作り、
+    券面の三連単・三連複のうち集合外の組（ROLE_EXCEPTION_REVIEW：承認済みの例外を排除しない）と、
+    U にあるのに三連単で買わず tickets.removed にも記録が無い組の数（UNRESOLVED_SELECTION：全件購入は要求しない）を数える。
+    三連複での出現を1着の代替とは見なさない。券面・係数は変えない。
+    """
+    W = [int(x['no']) for x in rows if x.get('role_w')]
+    P2 = [int(x['no']) for x in rows if x.get('role_p2')]
+    P3 = [int(x['no']) for x in rows if x.get('role_p3')]
+    U = {(a, b, c) for a in W for b in P2 for c in P3 if len({a, b, c}) == 3}
+    UT = {tuple(sorted(x)) for x in U}
+    E = {tuple(int(v) for v in x) for x in tk.get('exact') or []}
+    T = {tuple(sorted(int(v) for v in x)) for x in tk.get('trio') or []}
+    RE = {tuple(int(v) for v in r[1]) for r in tk.get('removed') or [] if len(r) >= 2 and r[0] == '三連単'}
+    oE = sorted(E - U)
+    oT = sorted(T - UT)
+    unlogged = len([x for x in U if x not in E and x not in RE])
+    status = 'REVIEW' if (not P3 or oE or oT or unlogged) else 'NO_SET_MISMATCH'
+    return {'U': len(U), 'UT': len(UT), 'outside_exact': [list(x) for x in oE], 'outside_trio': [list(x) for x in oT],
+            'unlogged': unlogged, 'no_p3': not P3, 'points': len(E) + len(T), 'status': status}
+
+
+def role_receipt_summary(revs):
+    """role_receipt_audit の累計（集合外の券の点数・レース数、未記録の未採択セル）。"""
+    a = [x['role_receipt'] for x in revs if x.get('role_receipt')]
+    return {'races': len(a), 'review': sum(1 for x in a if x['status'] == 'REVIEW'),
+            'outside_exact': sum(len(x['outside_exact']) for x in a), 'outside_trio': sum(len(x['outside_trio']) for x in a),
+            'races_outside': sum(1 for x in a if x['outside_exact'] or x['outside_trio']),
+            'unlogged': sum(x['unlogged'] for x in a)}
+
+
 def winner_off_ticket(tk, winner, stake=None):
     """勝ち馬が券面のどの組にも入らないまま点数を使ったか（中央 11/23 反省 P0-05「W 被覆なしの点数拡張」の読み替え。証拠のみ）。"""
     if winner is None or not tk.get('points'):
@@ -540,6 +573,7 @@ def _race_review_core(out, key, r):
             'market_drift': market_drift((r.get('check10') or {}).get('changes'), res['order'], ev.get('honmei')),
             'components': {'trio': [trio_st, trio_ret], 'exact': [ex_st, ex_ret]}, 'proposals': P,
             'condition': race_condition(rec.get('header'), ev.get('moisture_band'), len(ev['rows'])),
+            'role_receipt': role_receipt_audit(ev['rows'], tk),
             'primary': primary_issue(P, res['pfs'])}
 
 
@@ -1062,7 +1096,8 @@ def summarize(revs, missed):
             'by_w_count': by_w_count(revs), 'by_gap_wcount': by_gap_wcount(revs), 'rank_discrimination': rank_discrimination(revs),
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
             'axis_dependency': axis_dependency_summary(revs), 'market_drift': market_drift_summary(revs),
-            'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs)}
+            'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs),
+            'role_receipt': role_receipt_summary(revs)}
 
 
 def _md(title, s, revs=None):
@@ -1082,6 +1117,9 @@ def _md(title, s, revs=None):
          f"- 着順の組の経路（SELECTED 買った／REMOVED 圧縮で削除／NOT_FORMED 組み立てで作られず／OUT_OF_ROLE 役割外）: "
          f"三連複 {(s.get('drop_path') or {}).get('trio', {})}・三連単 {(s.get('drop_path') or {}).get('exact', {})}"
          f"／役割外の馬で拾った当たり {(s.get('drop_path') or {}).get('hit_outside_role', 0)}R",
+         f"- 役割集合と券面の構造監査（結果を使わない）: 集合外の券 三連単 {(s.get('role_receipt') or {}).get('outside_exact', 0)}点・"
+         f"三連複 {(s.get('role_receipt') or {}).get('outside_trio', 0)}点（{(s.get('role_receipt') or {}).get('races_outside', 0)}R）"
+         f"／役割の組で買わず削除記録も無い三連単 {(s.get('role_receipt') or {}).get('unlogged', 0)}組",
          f"- P0/P1: {s['p0p1'] or 'なし'}"]
     ca = s.get('component_auc') or {}
     if ca:
