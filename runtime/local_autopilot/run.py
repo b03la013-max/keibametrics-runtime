@@ -1442,6 +1442,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         input_skew.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('INPUT_SKEW_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n262: frozen odds vs closing popularity / dividend for today and yesterday (evidence only)
+                        from runtime.local_autopilot import odds_drift
+                        odds_drift.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('ODDS_DRIFT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n56: stage timing ledger daily summary (evidence only)
                         from runtime.local_autopilot import stage_timing
                         stage_timing.write_daily(out)
