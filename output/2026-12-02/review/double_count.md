@@ -11,7 +11,7 @@
 | レース | 版 | 該当 |
 |---|---|---|
 | OHI_02 | 直前版 | HIGH_OVERLAP_VMI_TMI |
-| OHI_07 | 朝版 | HIGH_OVERLAP_VMI_TMI |
+| OHI_07 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | SON_01 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | SON_02 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | SON_07 | 直前版 | HIGH_OVERLAP_VMI_TMI |
