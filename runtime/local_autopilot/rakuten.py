@@ -304,7 +304,7 @@ def parse_card(card_html):
         frame = _int(text(cell.get('position'))) or frame
         row = {'horse_no': horse_no, 'frame_no': frame, 'scratch_marker': number if cancelled else None,
                'name': name, 'sire': sire, 'damsire': damsire[1] if damsire else None,
-               'win_odds': float(win[1]) if win and not cancelled and '.' in win[1] else None,
+               'win_odds': (float(win[1]) or None) if win and not cancelled and '.' in win[1] else None,   # '0.0' = not yet published
                'popularity': int(pop[1]) if pop else None,
                'sex_age': sexage, 'age': int(age[1]) if age else None, 'current_load': load,
                'current_jockey': nfkc(jm[1]) if jm else None, 'trainer': trainer,

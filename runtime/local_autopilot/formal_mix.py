@@ -95,6 +95,12 @@ def gen_variant(summary, name, base=None):
         if not ssr:
             return base
         top = sorted(ssr, key=lambda h: -(ssr[h][0] or 0))[:k['n']]
+        if 'm' in k:   # KRSW2 (ChatGPT 12/02 P1-1): keep the m market heads of G008 and ADD the KRS top-n horse only
+            # when its SSR-W share >= p % (KRS is confident) — C31 replaced the market heads and lost hit races
+            mk = [h for h in summary.get('_market_order') or [] if h not in w][:k['m']]
+            extra = [h for h in top if h not in w and h not in mk and 100 * (ssr[h][0] or 0) >= k.get('p', 0)]
+            order = mk + extra
+            return w_plus_market(dict(summary, _market_order=order), base, rank, w, p2, add=len(order))
         return w_plus_market(dict(summary, _market_order=top), base, rank, w, p2, add=k['n'])
     if fam == 'TRIOPROT':       # SCTP (Owner 2026-11-28 「実装してください」): C24 with k 三連複 protection tickets
         return trio_protect(w_plus_market(summary, base, rank, w, p2), rank, w, p2, k['k'])

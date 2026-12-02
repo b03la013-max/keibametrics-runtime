@@ -35,9 +35,11 @@ def _odds(receipt):
     for x in rs:
         no = x.get('horse_no') or x.get('no')
         try:
-            out[int(no)] = float(x.get('win_odds'))
+            v = float(x.get('win_odds'))
         except (TypeError, ValueError):
             continue
+        if v > 0:   # 0.0 = odds not yet published (ChatGPT 12/02 P0-01): missing, not an odds change
+            out[int(no)] = v
     return out
 
 

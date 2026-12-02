@@ -1,0 +1,39 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261203-R17",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-03T01:45:00+09:00",
+ "first_eligible_post": "2026-12-03T00:00:00+09:00",
+ "origin": "ChatGPT 12/02 P1-1「KRS から W への Role 接続」。C31（KRS 1位を市場の頭の代わりに入れる）は 107R で PFS 53.49% 対 G008 55.48%、的中 54 対 70 で劣後",
+ "candidates": {
+  "C35-G008-PLUS-KRS1-P20-60": {
+   "variant": "GEN:KRSW:m=3:n=1:p=20"
+  },
+  "C36-G008-PLUS-KRS1-P30-60": {
+   "variant": "GEN:KRSW:m=3:n=1:p=30"
+  }
+ },
+ "rule": "G008 と同じく W に市場の上位3頭（W 外）を頭として足し、さらに KRS の SSR-W 1位が W と市場3頭の外にいて、その SSR-W が p% 以上のときだけ頭に加える。60点上限は同じ（同予算）。p=20/30 は結果を見る前に決めた値",
+ "kind": "AUTO_PROMOTION（auto_promote：100R・PFS・最大払戻除くPFS・的中R・2場以上・場の大幅悪化なし、多重比較の記録つき）。場別（venue_improve：60R）でも比較される",
+ "note": "KRS の値は未較正の出現率。券の並びと頭の追加にだけ使い、確率・期待値・Kelly には使わない",
+ "in_sample_reference": {
+  "note": "結果を知った上の再計算（11/30〜12/02 の107R）。判断には使わない",
+  "G008_WPLUS_add3": {
+   "pfs": 55.48,
+   "hit_races": 70
+  },
+  "C35_p20": {
+   "pfs": 66.06,
+   "hit_races": 73,
+   "races_differing": 17
+  },
+  "C36_p30": {
+   "pfs": 66.06,
+   "hit_races": 73,
+   "races_differing": 17
+  },
+  "C31": {
+   "pfs": 53.49,
+   "hit_races": 54
+  }
+ }
+}

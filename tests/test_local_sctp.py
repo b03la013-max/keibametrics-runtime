@@ -31,3 +31,15 @@ def test_compare_rescue_and_opp_cost():
     assert c['rescue'] == 1 and c['rescue_pay'] == 900 and c['opp_cost'] == 1 and c['opp_cost_pay'] == 4000
     assert c['net'] == -3100 and c['by_venue']['URA']['races'] == 2
     assert 'SCTP' in sctp.md({'prereg': 'p', 'first_eligible_day': 'x', 'forward': {'a': c}, 'reference': {}})
+
+
+def test_krsw_conditional_adds_only_confident_krs_top():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 11))
+    base = [('TRIFECTA', [a, b, c]) for a in (1, 2, 3) for b in range(1, 7) for c in range(1, 8) if len({a, b, c}) == 3][:60]
+    s = {'ranking': [str(x) for x in rank], '_market_order': [1, 5, 6, 7, 2], 'tickets': [], 'signed_final_tickets': [],
+         '_krs': {'ssr': {9: (0.35, 0.1, 0.1), 1: (0.2, 0.2, 0.2)}, 'tri': {}, 'ex': {}}}
+    w, p2 = [1, 2, 3], [1, 2, 3, 4, 5, 6]
+    with_k = fm.gen_variant.__globals__['w_plus_market'](dict(s, _market_order=[5, 6, 7, 9]), base, rank, w, p2, add=4)
+    s30 = dict(s, _krs={'ssr': {9: (0.25, 0.1, 0.1)}, 'tri': {}, 'ex': {}})
+    assert fm.parse_gen('GEN:KRSW:m=3:n=1:p=20')[1] == {'m': 3, 'n': 1, 'p': 20}
