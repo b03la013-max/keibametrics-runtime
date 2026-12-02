@@ -1437,6 +1437,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         model_eligibility.write_daily(out)
                     except Exception as e:
                         log('MODEL_ELIGIBILITY_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n265: frozen card vs result page (train-serving skew) for today and yesterday (evidence only)
+                        from runtime.local_autopilot import input_skew
+                        input_skew.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('INPUT_SKEW_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n56: stage timing ledger daily summary (evidence only)
                         from runtime.local_autopilot import stage_timing
                         stage_timing.write_daily(out)
