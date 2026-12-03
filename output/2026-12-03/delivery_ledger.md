@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-03（13:47時点）
+# 地方版 配送台帳 2026-12-03（13:50時点）
 
 - 管理Race 36／発走済み 14
-- PAPER：凍結 36・Push検証 36・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 35・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 17・Signed FINAL 17（NO-BET 0）・発走前送信 17・読み戻し一致 17
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -19,7 +19,7 @@
 | KSM_06 | 13:00 | POSTRESULT_DIAGNOSTIC | 12:15 | ○ | SIGNED_FINAL | 12:50 | ○ |  |
 | KSM_07 | 13:33 | PRESTART_PUSH_VERIFIED | 12:45 | ○ | SIGNED_FINAL | 12:46 | ○ |  |
 | KSM_08 | 14:03 | PRESTART_PUSH_VERIFIED | 13:15 | ○ | SIGNED_FINAL | 13:17 | ○ |  |
-| KSM_09 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_09 | 14:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_10 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_11 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_12 | 16:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
