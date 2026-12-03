@@ -44,7 +44,6 @@ CANDIDATES = {   # id -> (formal_mix variant, prereg file)
     'C33-SCTP-TRIO20-60': ('GEN:TRIOPROT:k=12', 'KM_LOCAL_FORWARD_OOS_PREREG_20261129_R16.json'),
     'C34-SCTP-TRIO30-60': ('GEN:TRIOPROT:k=18', 'KM_LOCAL_FORWARD_OOS_PREREG_20261129_R16.json'),
     'C35-G008-PLUS-KRS1-P20-60': ('GEN:KRSW:m=3:n=1:p=20', 'KM_LOCAL_FORWARD_OOS_PREREG_20261203_R17.json'),
-    'C36-G008-PLUS-KRS1-P30-60': ('GEN:KRSW:m=3:n=1:p=30', 'KM_LOCAL_FORWARD_OOS_PREREG_20261203_R17.json'),
 }
 # Owner-decided promotions (not automatic). Applied once into the state: the variant becomes the delivered one from
 # effective_from, replacing whatever is active. Probation uses the pre-registered revert rule of the candidate.
