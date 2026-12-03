@@ -1,0 +1,24 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261205-R18",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-04T01:30:00+09:00",
+ "first_eligible_post": "2026-12-05T00:00:00+09:00",
+ "origin": "ChatGPT 12/03 学術研究の取り込み（Learning to Rank・Benter 統合・正則化）。Owner 2026-11-28「改善は承認無しで」",
+ "model": "stat_rank.py：Plackett-Luce 順位モデル（上位3着までの条件付きロジット）＋L2 正則化。入力は発走前に凍結した正式 Full29 の29指数（レース内で標準化）と署名済み SOURCE の単勝オッズ。毎晩、その日までの全確定レースで翌日用に学習（walk-forward）",
+ "candidates": {
+  "C37-STATRANK-OWN-60": {"variant": "GEN:STATRANK:v=0", "ranking": "29指数のみの統計モデル"},
+  "C38-STATRANK-BENTER-60": {"variant": "GEN:STATRANK:v=1", "ranking": "29指数＋市場の統計モデル（Benter）"}
+ },
+ "rule": "署名済み MEC を統計モデルの順位で60点に絞り、W＝上位3頭・P2＝上位6頭として G008 と同じ市場3頭の頭を足す（同予算）",
+ "kind": "AUTO_PROMOTION（auto_promote 100R・場別 venue_improve 60R）",
+ "walk_forward_reference": {
+  "note": "11/22〜12/03 の434R。各日の順位はその日より前のレースだけで学習したモデル（未知のレースでの比較）",
+  "winner_rank_1st": {"formal": 35.5, "own": 41.5, "market": 48.6, "both": 47.9},
+  "winner_in_top3": {"formal": 63.1, "own": 78.8, "market": 79.3, "both": 79.5},
+  "winner_logloss": {"own": 1.6882, "market": 1.5547, "both": 1.5658},
+  "tickets_434R": {"G008": {"pfs": 52.31, "pfs_ex_top1": 47.73, "hit_races": 269},
+                   "C37": {"pfs": 52.82, "pfs_ex_top1": 48.23, "hit_races": 220},
+                   "C38": {"pfs": 53.38, "pfs_ex_top1": 48.79, "hit_races": 212}}
+ },
+ "note": "統計モデルの値は未較正の選好。確率・期待値・Kelly には使わない"
+}

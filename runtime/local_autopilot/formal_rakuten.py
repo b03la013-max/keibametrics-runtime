@@ -499,6 +499,13 @@ def run_formal(r, out_dir, deadline):
                 promo = auto_promote.active_variant(Path(out_dir).parent, r['race_date'], venue=str(key).split('_')[0])
                 if promo:
                     abl = {'full29': arts.get('full29'), 'ext': (arts.get('ext_connection') or {}).get('runners') or {}}
+                    if str(promo.get('variant')).startswith('GEN:STATRANK'):   # statistical challenger, once promoted
+                        from runtime.local_autopilot import stat_rank
+                        mdl = stat_rank.model_for(Path(out_dir).parent, r['race_date'])
+                        if mdl:
+                            od = stat_rank._odds(src)
+                            abl['stat'] = {'own': stat_rank.rank(mdl, arts.get('full29'), od, 'OWN')[0],
+                                           'both': stat_rank.rank(mdl, arts.get('full29'), od, 'BOTH')[0]}
                     if str(promo.get('variant')).startswith('GEN:JRACLS'):   # P0-03 candidate, only once promoted
                         from runtime.local_autopilot import jra_transfer
                         abl['jracls'] = {promo['variant']: jra_transfer.build(

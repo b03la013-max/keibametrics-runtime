@@ -1,0 +1,238 @@
+"""Independent statistical challenger to the formal ranking (ChatGPT 12/03 「独立した予測モデルによる競争研究」:
+Learning to Rank, Benter-style combination with the market, regularisation; Owner 2026-11-28 「改善は承認無しで」).
+
+Same information as the formal prediction, frozen before the start: the 29 indices of the formal Full29 (z-scored
+within the race, missing = race mean) and the win odds in the signed SOURCE (log implied probability, z-scored).
+Model: a Plackett-Luce ranking model (conditional logit, McFadden / Benter 1994) fitted on the first three places of
+every settled race, with an L2 penalty (ridge) that keeps correlated indices stable. Three arms:
+    OWN  — 29 indices only (is the formal *integration* the weak part?)
+    MKT  — market only (the baseline every model must beat)
+    BOTH — 29 indices + market (Benter's combination)
+WALK-FORWARD only: the model used for day D is fitted on races before D (models/<D>.json, written each night for
+the next day), so every evaluated race is out of sample. Nothing here changes the delivered tickets; the ticket
+candidates GEN:STATRANK:v=0/1 (OWN / BOTH ranking through the same MEC, 60-point cap and G008 head rule) are judged
+by auto_promote / venue_improve like any other candidate. The scores are uncalibrated preferences: never EV / Kelly.
+"""
+from __future__ import annotations
+
+import json
+import math
+from datetime import date, timedelta
+from pathlib import Path
+
+import numpy as np
+
+PROFILE = 'KM-LOCAL-STAT-RANK-v1.0-20261204'
+L2 = 1.0
+MIN_TRAIN_RACES = 150
+ARMS = {'OWN': 'own', 'MKT': 'mkt', 'BOTH': 'both'}
+
+
+def _load(p):
+    try:
+        return json.loads(Path(p).read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def _odds(receipt):
+    out = {}
+    try:   # the runner list sits in artifact.declared_runner_universe (frozen before the start)
+        ev = receipt['artifact']
+    except (KeyError, TypeError):
+        return out
+
+    def walk(o):
+        if isinstance(o, dict):
+            if 'win_odds' in o and ('horse_no' in o or 'runner_id' in o):
+                try:
+                    v = float(o['win_odds'])
+                    if v > 0:
+                        out[int(o.get('horse_no') or o.get('runner_id'))] = v
+                except (TypeError, ValueError):
+                    pass
+                return
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(ev)
+    return out
+
+
+def features(full29, odds):
+    """-> (horses, X_idx [n x 29], x_mkt [n]) z-scored within the race."""
+    from runtime.local_autopilot.kiep import INDEX_IDS
+    hs = [int(r.get('no') or r.get('horse_no') or r.get('runner_id')) for r in full29['runners']]
+    X = np.zeros((len(hs), len(INDEX_IDS)))
+    for j, idx in enumerate(INDEX_IDS):
+        col = [r.get('indices', {}).get(idx) for r in full29['runners']]
+        v = np.array([c if isinstance(c, (int, float)) else np.nan for c in col], float)
+        if np.all(np.isnan(v)):
+            continue
+        m, s = np.nanmean(v), np.nanstd(v)
+        v = np.where(np.isnan(v), m, v)
+        X[:, j] = (v - m) / s if s > 1e-9 else 0.0
+    mk = np.array([math.log(1.0 / odds[h]) if h in odds else np.nan for h in hs])
+    if np.all(np.isnan(mk)):
+        mk = np.zeros(len(hs))
+    else:
+        m, s = np.nanmean(mk), np.nanstd(mk)
+        mk = np.where(np.isnan(mk), m, mk)
+        mk = (mk - m) / s if s > 1e-9 else np.zeros(len(hs))
+    return hs, X, mk
+
+
+def design(X, mk, arm):
+    return X if arm == 'OWN' else mk[:, None] if arm == 'MKT' else np.hstack([X, mk[:, None]])
+
+
+def race_src(day_dir, key):
+    """The frozen inputs of the delivered revision (Rev2 where it took effect)."""
+    dd = Path(day_dir)
+    for fd in (dd / 'formal' / 'rev2', dd / 'formal'):
+        f = _load(fd / f'{key}.full29.json')
+        r = _load(fd / f'{key}.source_receipt.json')
+        if f and r and (fd.name != 'rev2' or (fd / f'{key}.result.json').exists() or (fd / f'{key}.summary.json').exists()):
+            return f, _odds(r)
+    return None, {}
+
+
+def dataset(root, before=None, since=None):
+    """-> list of (day, key, horses, X, mk, finish_order_top3)"""
+    out = []
+    for dd in sorted(Path(root).glob('20??-??-??')):
+        if (before and dd.name >= before) or (since and dd.name < since):
+            continue
+        for sp in sorted((dd / 'formal').glob('*.summary.json')):
+            key = sp.name.split('.')[0]
+            res = _load(dd / f'{key}.result.json') or {}
+            if not res.get('order'):
+                continue
+            f, odds = race_src(dd, key)
+            if not f:
+                continue
+            hs, X, mk = features(f, odds)
+            gone = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
+            top = [int(h) for h in res['order'] if int(h) not in gone and int(h) in hs][:3]
+            if len(top) < 2 or len(hs) < 4:
+                continue
+            out.append((dd.name, key, hs, X, mk, top))
+    return out
+
+
+def _nll_grad(w, races, arm):
+    nll, g = 0.0, np.zeros_like(w)
+    for _, _, hs, X, mk, top in races:
+        Z = design(X, mk, arm)
+        s = Z @ w
+        alive = np.ones(len(hs), bool)
+        for h in top:
+            i = hs.index(h)
+            sa = s[alive]
+            mx = sa.max()
+            p = np.exp(sa - mx)
+            p /= p.sum()
+            nll -= s[i] - mx - math.log(np.exp(sa - mx).sum())
+            g -= Z[i] - p @ Z[alive]
+            alive[i] = False
+    return nll + 0.5 * L2 * w @ w, g + L2 * w
+
+
+def fit(races, arm):
+    d = design(races[0][3], races[0][4], arm).shape[1]
+    w = np.zeros(d)
+    lr, prev = 0.5 / max(1, len(races)), None
+    for it in range(400):   # plain gradient descent with backtracking: small, dependency-free, deterministic
+        f, g = _nll_grad(w, races, arm)
+        step = lr
+        while True:
+            w2 = w - step * g
+            f2, _ = _nll_grad(w2, races, arm)
+            if f2 <= f or step < 1e-8:
+                break
+            step /= 2
+        w, lr = w2, step * 1.5
+        if prev is not None and abs(prev - f2) < 1e-6 * max(1.0, abs(f2)):
+            break
+        prev = f2
+    return w
+
+
+def train(root, day):
+    """Fit the three arms on every settled race before `day`; write models/<day>.json."""
+    from runtime.local_autopilot.kiep import INDEX_IDS
+    races = dataset(root, before=day)
+    out = {'profile': PROFILE, 'for_day': day, 'trained_races': len(races), 'l2': L2, 'index_ids': list(INDEX_IDS)}
+    if len(races) < MIN_TRAIN_RACES:
+        out['status'] = 'TOO_FEW_RACES'
+    else:
+        for arm in ARMS:
+            out[arm] = [round(float(x), 6) for x in fit(races, arm)]
+        out['status'] = 'OK'
+    p = Path(root) / 'stat_rank' / 'models' / f'{day}.json'
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
+    return out
+
+
+def model_for(root, day):
+    m = _load(Path(root) / 'stat_rank' / 'models' / f'{day}.json')
+    return m if m and m.get('status') == 'OK' else None
+
+
+def rank(model, full29, odds, arm):
+    hs, X, mk = features(full29, odds)
+    s = design(X, mk, arm) @ np.array(model[arm])
+    return [h for _, h in sorted(zip(-s, hs))], dict(zip(hs, s))
+
+
+def evaluate(root, since=None):
+    """Walk-forward comparison on settled races that have a model for their day: formal ranking vs OWN / MKT / BOTH."""
+    rows = []
+    for day, key, hs, X, mk, top in dataset(root, since=since):
+        m = model_for(root, day)
+        if not m:
+            continue
+        sm = _load(Path(root) / day / 'formal' / f'{key}.summary.json') or {}
+        formal = [int(x) for x in sm.get('ranking') or []]
+        r = {'day': day, 'key': key, 'winner': top[0], 'top3': top}
+        for arm in ARMS:
+            s = design(X, mk, arm) @ np.array(m[arm])
+            order = [h for _, h in sorted(zip(-s, hs))]
+            p = np.exp(s - s.max())
+            p /= p.sum()
+            r[arm] = {'win_rank': order.index(top[0]) + 1, 'top3_hits': len(set(order[:3]) & set(top)),
+                      'win_logloss': -math.log(max(1e-9, p[hs.index(top[0])]))}
+        if top[0] in formal:
+            r['FORMAL'] = {'win_rank': formal.index(top[0]) + 1, 'top3_hits': len(set(formal[:3]) & set(top))}
+        rows.append(r)
+    agg = {}
+    for arm in ('FORMAL',) + tuple(ARMS):
+        v = [r[arm] for r in rows if arm in r]
+        if not v:
+            continue
+        agg[arm] = {'races': len(v), 'winner_top1': round(100 * sum(x['win_rank'] == 1 for x in v) / len(v), 1),
+                    'winner_top3': round(100 * sum(x['win_rank'] <= 3 for x in v) / len(v), 1),
+                    'mean_winner_rank': round(sum(x['win_rank'] for x in v) / len(v), 2),
+                    'top3_overlap': round(sum(x['top3_hits'] for x in v) / len(v), 2)}
+        if 'win_logloss' in v[0]:
+            agg[arm]['win_logloss'] = round(sum(x['win_logloss'] for x in v) / len(v), 4)
+    return {'profile': PROFILE, 'races': len(rows), 'aggregate': agg}
+
+
+def nightly(root, today):
+    """Train the model for tomorrow (races up to and including today). Returns the training record."""
+    nxt = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+    return train(root, nxt)
+
+
+def md(ev):
+    J = {'FORMAL': '正式ランキング', 'OWN': '統計モデル（29指数のみ）', 'MKT': '市場のみ', 'BOTH': '統計モデル（29指数＋市場）'}
+    L = ['## 独立統計モデルとの競争（walk-forward・その日より前のレースだけで学習）', '',
+         '| 方式 | R | 勝ち馬1位 | 勝ち馬3位内 | 勝ち馬平均順位 | 上位3頭の重なり | 勝ち馬の対数損失 |', '|---|---|---|---|---|---|---|']
+    for arm, a in (ev.get('aggregate') or {}).items():
+        L.append(f"| {J[arm]} | {a['races']} | {a['winner_top1']}% | {a['winner_top3']}% | {a['mean_winner_rank']} | "
+                 f"{a['top3_overlap']} | {a.get('win_logloss', '—')} |")
+    return '\n'.join(L) + '\n'

@@ -195,6 +195,16 @@ def gen_variant(summary, name, base=None):
         p2b, wb = _p2(s2)
         base2 = [(t[0], [int(x) for x in t[1]]) for t in jc['r54']]
         return w_plus_market(s2, base2, [int(x) for x in jc['ranking']], wb, p2b, add=jt.CHAMPION_ADD)
+    if fam == 'STATRANK':       # independent statistical ranking (stat_rank, ChatGPT 12/03): v=0 29 indices only, v=1 with
+        # the market; the signed MEC capped to 60 in that order, W/P2 from it, and G008's 3 market heads (same budget)
+        rk = ((summary.get('_stat') or {}).get('both' if k.get('v') else 'own')) or []
+        mec = summary.get('signed_final_tickets') or []
+        if not rk or not mec:
+            return base
+        from runtime.local_autopilot.formal_rakuten import cap_tickets
+        capped = cap_tickets(mec, [str(h) for h in rk], CAP)
+        base2 = [(t['bet_type'], [int(x) for x in t['selection']]) for t in capped['tickets']]
+        return w_plus_market(dict(summary, ranking=[str(h) for h in rk]), base2, rk, rk[:3], rk[:6], add=3)
     if fam == 'CORE':           # CORE_LAYER_60 with the core pair set = top-n P2
         return core_layer(summary, base, w, p2, core_n=k['n'])
     raise ValueError(f'unknown family {fam}')
@@ -372,6 +382,15 @@ def races(root, since=None):
                 ec = json.loads((fd / f'{key}.ext_connection.json').read_text()) if (fd / f'{key}.ext_connection.json').exists() else {}
                 summ['_abl_src'] = {'full29': json.loads((fd / f'{key}.full29.json').read_text()), 'ext': ec.get('runners') or {}}
             except (OSError, ValueError):
+                pass
+        if any(str(g).startswith('GEN:STATRANK') for g in gen):   # walk-forward model of the race day (trained before it)
+            try:
+                from runtime.local_autopilot import stat_rank
+                mdl = stat_rank.model_for(root, row_day)
+                f29, odds = stat_rank.race_src(Path(root) / row_day, key)
+                if mdl and f29:
+                    summ['_stat'] = {'own': stat_rank.rank(mdl, f29, odds, 'OWN')[0], 'both': stat_rank.rank(mdl, f29, odds, 'BOTH')[0]}
+            except Exception:
                 pass
         jr = [g for g in gen if str(g).startswith('GEN:JRACLS')]
         if jr:   # P0-03 candidate: corrected ranking from the frozen pre-race artifacts of the effective revision

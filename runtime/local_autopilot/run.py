@@ -667,6 +667,15 @@ def auto_promotion_daily(q, out):
             _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': venue_improve.md(sw, [])})
     except Exception as exc:
         log('VENUE_IMPROVE_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # independent statistical challenger: model for tomorrow + walk-forward comparison (ChatGPT 12/03)
+        from runtime.local_autopilot import stat_rank
+        m = stat_rank.nightly(ROOT, out.name)
+        ev = stat_rank.evaluate(ROOT)
+        (ROOT / 'stat_rank' / 'evaluation.json').write_text(json.dumps(ev, ensure_ascii=False, indent=1) + '\n')
+        text += stat_rank.md(ev)
+        log('STAT_RANK', m.get('status'), m.get('trained_races'), ev.get('races'))
+    except Exception as exc:
+        log('STAT_RANK_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # weekly 29-index health check (diagnosis only; Owner 2026-11-25 21:54)
         from runtime.local_autopilot import index_health
         ih = index_health.weekly(ROOT, out.name)

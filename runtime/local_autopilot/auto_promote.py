@@ -44,6 +44,8 @@ CANDIDATES = {   # id -> (formal_mix variant, prereg file)
     'C33-SCTP-TRIO20-60': ('GEN:TRIOPROT:k=12', 'KM_LOCAL_FORWARD_OOS_PREREG_20261129_R16.json'),
     'C34-SCTP-TRIO30-60': ('GEN:TRIOPROT:k=18', 'KM_LOCAL_FORWARD_OOS_PREREG_20261129_R16.json'),
     'C35-G008-PLUS-KRS1-P20-60': ('GEN:KRSW:m=3:n=1:p=20', 'KM_LOCAL_FORWARD_OOS_PREREG_20261203_R17.json'),
+    'C37-STATRANK-OWN-60': ('GEN:STATRANK:v=0', 'KM_LOCAL_FORWARD_OOS_PREREG_20261205_R18.json'),
+    'C38-STATRANK-BENTER-60': ('GEN:STATRANK:v=1', 'KM_LOCAL_FORWARD_OOS_PREREG_20261205_R18.json'),
 }
 # Owner-decided promotions (not automatic). Applied once into the state: the variant becomes the delivered one from
 # effective_from, replacing whatever is active. Probation uses the pre-registered revert rule of the candidate.
@@ -260,7 +262,7 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
     summ = {'ranking': [str(x) for x in ranking], 'roles': {str(k): v for k, v in roles.items()},
             'tickets': capped['tickets'], 'signed_final_tickets': signed_tickets, '_market_order': market_order,
             '_krs': formal_mix.krs_view(krs), '_abl_src': abl_src,
-            '_jracls': (abl_src or {}).get('jracls')}
+            '_jracls': (abl_src or {}).get('jracls'), '_stat': (abl_src or {}).get('stat')}
     vt = formal_mix.variant_of(summ, promo['variant'])
     by_key = {(str(t.get('bet_type')), tuple(str(x) for x in t['selection'])): t for t in signed_tickets}
     out = []
