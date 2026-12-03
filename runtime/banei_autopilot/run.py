@@ -247,11 +247,12 @@ def fetch_odds(reader, q, key, out):
     if r.get('odds_at'):
         return
     try:
-        res = {}
+        res, audit = {}, {}
         for kind, ordered in (('sanrenfuku', False), ('sanrentan', True)):
             html = reader.client.get(f"/odds/{kind}/RACEID/{r['rid']}")
             res[kind] = {'-'.join(map(str, c)): o for c, o in source.parse_odds_rank(html, ordered).items()}
-        dump(out / f'R{key}.odds.json', {'fetched_at': now_jst().isoformat(), 'post': r['post'], **res})
+            audit[kind] = source.odds_rank_audit(html)       # B5 n264: 件数照合・途中切れ検出の材料（証拠のみ）
+        dump(out / f'R{key}.odds.json', {'fetched_at': now_jst().isoformat(), 'post': r['post'], **res, 'audit': audit})
         r['odds_at'] = now_jst().isoformat()
         log(out, 'ODDS', key, len(res['sanrenfuku']), len(res['sanrentan']))
     except RK.SourceStop:

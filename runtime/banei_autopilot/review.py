@@ -266,6 +266,48 @@ def failure_chain(rows, marks, tk, order):
     return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE'}
 
 
+def odds_completeness(od, field):
+    """組合せオッズの取得完全性（B5 n264）。三連複 C(n,3)・三連単 P(n,3) と保存件数を照合する。
+    status: COMPLETE（全組あり）／NO_VOTE（一覧の行数は揃い、欠けは票数なし・発売前の行）／
+    INCOMPLETE（行数不足・tbody 未閉・HTML 途中切れ、または欠けが組数の 5% 超）／UNVERIFIED（欠けはあるが
+    取得時の行数記録が無い＝旧形式）。INCOMPLETE は投資割れ分析（LOW_PAYOUT_STRUCTURE）から外す。証拠のみ。"""
+    import math
+    if not od or not field or field < 3:
+        return None
+    out = {}
+    for kind, exp in (('sanrenfuku', math.comb(field, 3)), ('sanrentan', math.perm(field, 3))):
+        got = len(od.get(kind) or {})
+        a = (od.get('audit') or {}).get(kind)
+        miss = max(exp - got, 0)
+        if a and (not a.get('tbody_found') or not a.get('tbody_closed') or a.get('html_closed') is False
+                  or (a.get('rows') or 0) < exp):
+            st = 'INCOMPLETE'
+        elif miss == 0:
+            st = 'COMPLETE'
+        elif miss > 0.05 * exp:
+            st = 'INCOMPLETE'
+        elif a:
+            st = 'NO_VOTE'
+        else:
+            st = 'UNVERIFIED'
+        out[kind] = {'expected': exp, 'got': got, 'missing': miss, 'status': st,
+                     **({'rows': a.get('rows'), 'bytes': a.get('bytes'), 'sha256': (a.get('sha256') or '')[:16]} if a else {})}
+    out['status'] = ('INCOMPLETE' if any(v['status'] == 'INCOMPLETE' for v in out.values())
+                     else 'COMPLETE' if all(v['status'] == 'COMPLETE' for v in out.values()) else 'PARTIAL_OK')
+    out['field'] = field
+    return out
+
+
+def odds_completeness_summary(revs):
+    """odds_completeness の累計：保存があったR数、状態別のR数、券種別の欠け組数。"""
+    xs = [x['odds_completeness'] for x in revs if x.get('odds_completeness')]
+    if not xs:
+        return None
+    return {'races': len(xs), 'status': dict(Counter(x['status'] for x in xs)),
+            'missing': {k: sum(x[k]['missing'] for x in xs) for k in ('sanrenfuku', 'sanrentan')},
+            'kind_status': {k: dict(Counter(x[k]['status'] for x in xs)) for k in ('sanrenfuku', 'sanrentan')}}
+
+
 def market_drift(changes, order, honmei=None):
     """直前見直しの2時点オッズ（check10 の変更台帳 changes の odds の before/after）から、オッズが下がった馬（売れた）・
     上がった馬（売れなかった）と3着内の対応を残す（中央 next_execution_prompt §P1-02「同一レース内2時点の市場」の読み替え。
@@ -538,7 +580,10 @@ def _race_review_core(out, key, r):
     # 安すぎる買い目（FNB 第219条 Low-Payout Structure）: 発走前オッズで、当たっても投資額に届かない券の割合
     od = _j(out / f'R{key}.odds.json')
     low = None
-    if od:
+    oc = odds_completeness(od, len(ev['rows']))
+    if od and oc and oc['status'] == 'INCOMPLETE':       # B5 n264: 取得が欠けたオッズは投資割れ分析に使わない
+        low = {'excluded': 'ODDS_INCOMPLETE', 'odds_at': od.get('fetched_at')}
+    elif od:
         stake_all = tk['points'] * 100
         tri = [od.get('sanrenfuku', {}).get('-'.join(map(str, sorted(x)))) for x in tk['trio']]
         exa = [od.get('sanrentan', {}).get('-'.join(map(str, x))) for x in tk['exact']]
@@ -572,7 +617,7 @@ def _race_review_core(out, key, r):
         P.append({'id': 'P0:DEAD_HEAT', 'level': 'P0', 'what': '3着以内に同着：成立着順ごとに断線を記録', 'evidence': dead_heat})
     return {'key': key, 'order': res['order'][:3], 'shadow': shadow, 'chain': chain, 'dead_heat': dead_heat, 'funnel': funnel, 'exposure': exposure,
             'compression': tk.get('compression'),
-            'low_payout': low,
+            'low_payout': low, 'odds_completeness': oc,
             'refund': res.get('refund'),
             'moisture_band': ev.get('moisture_band'), 'field': len(ev['rows']), 'pfs': res['pfs'], 'stake': res['stake'], 'return': res['return'],
             'ffl': ffl, 'cause': cause, 'formality': tk['formality'], 'revision': res.get('effective_revision'),
@@ -1117,7 +1162,7 @@ def summarize(revs, missed):
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
             'axis_dependency': axis_dependency_summary(revs), 'market_drift': market_drift_summary(revs),
             'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs),
-            'role_receipt': role_receipt_summary(revs)}
+            'role_receipt': role_receipt_summary(revs), 'odds_completeness': odds_completeness_summary(revs)}
 
 
 def _md(title, s, revs=None):
@@ -1199,6 +1244,10 @@ def _md(title, s, revs=None):
     if s.get('flat_components'):
         L.append('- レース内で全頭同値だった成分（成分：同値R/判定R・未判定R）: ' + '／'.join(
             f"{k} {d['flat']}/{d['judged']}・{d['unjudged']}" for k, d in s['flat_components'].items()))
+    if s.get('odds_completeness'):
+        o = s['odds_completeness']
+        L.append(f"- 組合せオッズの取得完全性（C(n,3)/P(n,3) と件数照合、INCOMPLETE は投資割れ分析から除外）: {o['races']}R・{o['status']}"
+                 f"／欠け 三連複 {o['missing']['sanrenfuku']}組・三連単 {o['missing']['sanrentan']}組")
     if s.get('axis_dependency'):
         L.append('- 軸への依存（軸の頭数：R・軸を含む券の平均割合・全軸3着内・軸依存の券が全損・その点数・二頭とも3着外）: ' + '／'.join(
             f"{k}頭軸 {d['races']}R・{d['axis_share_mean']:.0%}・{d['all_axis_top3']}・{d['wipeout']}R・{d['wipeout_points']}点・{d['co_failure']}R"
