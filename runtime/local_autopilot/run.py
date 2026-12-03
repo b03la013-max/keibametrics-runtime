@@ -332,6 +332,8 @@ def predict(reader, r, today, edition, out, cards):
     slim['ranking'] = [{k: x.get(k) for k in ('mark', 'no', 'name', 'jockey', 'win', 'TPIF', 'SRI', 'EVI', 'NCI',
                                              'T3I', 'F3S', 'OPI', 'VMI', 'CCI', 'TRI', 'TMI', 'KBA', 'PACE',
                                              'p_win', 'role',
+                                             # B7 n270 evidence only: the two parts of the p_win mix (calibration review)
+                                             'p_model', 'p_market',
                                              # evidence only (shadow measurement: body weight / market); not consumed
                                              'frame', 'bw', 'bw_change', 'place_low', 'BWI')} for x in res['order']]
     slim['sbo'] = sbo_meta
@@ -1490,6 +1492,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         condition_receipt.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('CONDITION_RECEIPT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B7 n270: p_model / p_market / p_win reliability (evidence only)
+                        from runtime.local_autopilot import calibration
+                        calibration.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('CALIBRATION_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
