@@ -342,6 +342,12 @@ def predict(reader, r, today, edition, out, cards):
     except Exception as exc:
         slim['danger_fav'] = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
     slim['race_cond'] = {'distance': race.get('distance'), 'going': race.get('going'), 'surface': race.get('surface')}
+    try:  # B5 n17 第320条 Condition Satisfaction Receipt (厩舎の話の条件コード×当日条件): evidence only, roles unchanged
+        from runtime.local_autopilot import condition_receipt
+        slim['condition_receipt'] = condition_receipt.race_receipt(race, runners, kb_evidence,
+                                                                   [x['no'] for x in res['order'][:3]])
+    except Exception as exc:
+        slim['condition_receipt'] = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
     try:  # 亀谷 sire-rule matches (author claims, unvalidated on NAR): evidence only, no numeric consumer
         from runtime.local_autopilot import bloodline_kametani
         slim['kametani'] = bloodline_kametani.race_evidence(race, runners)
@@ -1479,6 +1485,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         position_band.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('POSITION_BAND_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n17: 厩舎の話の条件の当日成立（第320条 receipt; evidence only)
+                        from runtime.local_autopilot import condition_receipt
+                        condition_receipt.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('CONDITION_RECEIPT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
