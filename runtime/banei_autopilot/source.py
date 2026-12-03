@@ -303,6 +303,20 @@ def parse_odds_rank(html, ordered):
     return out
 
 
+def odds_rank_audit(html):
+    """組合せオッズ HTML の取得完全性の材料（B5 n264, 競馬AI開発 #29 25:26：件数照合・途中切れ検出）。
+    バイト長・sha256・人気順一覧 tbody の有無と閉じタグ・行数（票数なし・発売前の行も数える）。本文は保存しない。"""
+    import hashlib
+    html = html or ''
+    raw = html.encode('utf-8', 'replace')
+    i = html.find('<tbody class="rank">')
+    j = html.find('</tbody>', i) if i >= 0 else -1
+    body = html[i:j] if i >= 0 and j >= 0 else (html[i:] if i >= 0 else '')
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'tbody_found': i >= 0,
+            'tbody_closed': i >= 0 and j >= 0, 'html_closed': '</html>' in html[-2000:].lower(),
+            'rows': len(re.findall(r'<tr[\s>]', body))}
+
+
 def official_comment_band(feed, race_no, no):
     """ばんえい十勝の公式発表（重賞の全調教師・騎手コメント）: 馬番ごとの文面を CCI-B の材料として返す。"""
     r = (feed or {}).get(str(race_no)) or {}
