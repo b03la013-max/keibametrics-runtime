@@ -652,4 +652,4 @@
 | 2026-12-03 | OHI_09 | `6812b87a1afb6ba4` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
 | 2026-12-03 | OHI_10 | `1152376d49607798` | 済 | 6000 | 890 | True | PREDICTION_ROLE_W |
 | 2026-12-03 | OHI_11 | `89bc45af636e597a` | 済 | 6000 | 1030 | True | CAPITAL_EFFICIENCY |
-| 2026-12-03 | OHI_12 | `e821c25b7a4e752d` | 待 | – | – | – | – |
+| 2026-12-03 | OHI_12 | `6d1d534a565e5a2d` | 待 | – | – | – | – |
