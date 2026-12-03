@@ -241,7 +241,7 @@
    "params": {
     "n": 5
    },
-   "status": "EVALUATING",
+   "status": "RETIRED",
    "registered_at": "2026-12-01T21:24:41.978156+09:00",
    "first_eligible_post": "2026-12-02T00:00:00+09:00",
    "origin": {
@@ -249,7 +249,10 @@
     "priority": "P1:HIT_BUT_LOSS",
     "count": 22,
     "impact_yen": 94520
-   }
+   },
+   "retired_on": "2026-12-04",
+   "retired_by": "OWNER_INSTRUCTION_20261204_STATMODEL",
+   "reason": "独立統計モデル（stat_model・G019-STATPL-B）の枠を空けるための打ち切り（Owner 2026-12-04「中央・地方とも今から（推奨）」・常設方針 11/28）。72R：PFS 33.63% 対 配信 45.74%、最大払戻除く 30.91% 対 34.84%、的中 40R 対 49R。比較中6案のうち PFS 最下位で3指標とも配信を下回り、同系統の G017-WAXTRIO-n4 が評価中のため採用見込みが最も低い。"
   },
   "G015-KRSCAP-mode1-t175": {
    "variant": "GEN:KRSCAP:mode=1:t=175",
@@ -331,6 +334,24 @@
      0.0119,
      0.0098
     ]
+   }
+  },
+  "G019-STATPL-B": {
+   "variant": "GEN:STATPL:arm=1",
+   "family": "STATPL",
+   "params": {
+    "arm": 1
+   },
+   "status": "EVALUATING",
+   "registered_at": "2026-12-03T15:51:55.752337+00:00",
+   "first_eligible_post": "2026-12-05T00:00:00+09:00",
+   "origin": {
+    "day": "2026-12-04",
+    "priority": "STATMODEL:INDEPENDENT_AB",
+    "count": null,
+    "impact_yen": 0,
+    "prereg": "profiles/KM_LOCAL_FORWARD_OOS_PREREG_20261205_R19_STATMODEL.json",
+    "note": "正式29指数の独立モデルB（PL＋Elastic Net と市場の Benter 結合）の馬単18＋三連単42＝60点。参考 walk-forward 398R：PFS 59.53% 対 配信 54.59%、最大払戻除く 58.65% 対 49.71%（結果既知・前向きに数えない）"
    }
   }
  },
@@ -470,6 +491,17 @@
     "G018-IDXABL-ASI"
    ],
    "at": "2026-12-03T21:25:13.780139+09:00"
+  },
+  {
+   "day": "2026-12-04",
+   "retired": [
+    "G014-WAXTRIO-n5"
+   ],
+   "new": [
+    "G019-STATPL-B"
+   ],
+   "at": "2026-12-03T15:51:55.752337+00:00",
+   "by": "OWNER_INSTRUCTION_20261204_STATMODEL"
   }
  ]
 }
