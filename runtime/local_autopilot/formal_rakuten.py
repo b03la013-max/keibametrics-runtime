@@ -506,6 +506,13 @@ def run_formal(r, out_dir, deadline):
                             od = stat_rank._odds(src)
                             abl['stat'] = {'own': stat_rank.rank(mdl, arts.get('full29'), od, 'OWN')[0],
                                            'both': stat_rank.rank(mdl, arts.get('full29'), od, 'BOTH')[0]}
+                    if str(promo.get('variant')).startswith('GEN:STATPL'):   # stat_model A/B tickets, once promoted
+                        from runtime.local_autopilot import stat_model, stat_rank as _sr
+                        mdl = stat_model.ensure_model(Path(out_dir).parent, r['race_date'])
+                        if mdl:
+                            rr = stat_model.build(r['race_date'], key, arts.get('full29'), _sr._odds(src),
+                                                  stat_model._load(Path(out_dir) / f'{key}.json'))
+                            abl['statpl'] = stat_model.predict(mdl, rr)['tickets']
                     if str(promo.get('variant')).startswith('GEN:JRACLS'):   # P0-03 candidate, only once promoted
                         from runtime.local_autopilot import jra_transfer
                         abl['jracls'] = {promo['variant']: jra_transfer.build(

@@ -694,6 +694,13 @@ def auto_promotion_daily(q, out):
         log('STAT_RANK', m.get('status'), m.get('trained_races'), ev.get('races'))
     except Exception as exc:
         log('STAT_RANK_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # independent models A/B (stat_model): weekly version for tomorrow + forward evaluation of frozen records
+        from runtime.local_autopilot import stat_model
+        m, ev = stat_model.nightly(ROOT, out.name)
+        text += stat_model.md(ev)
+        log('STAT_MODEL', (m or {}).get('version'), ev.get('races'))
+    except Exception as exc:
+        log('STAT_MODEL_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # weekly 29-index health check (diagnosis only; Owner 2026-11-25 21:54)
         from runtime.local_autopilot import index_health
         ih = index_health.weekly(ROOT, out.name)
@@ -916,6 +923,11 @@ def check10(reader, r, key, out):
             sm['previous_revision_final_receipt_sha256'] = r['formal'].get('final_receipt_sha256')
             sm['revision_reasons'] = cmp['reasons']
             dump(d2 / f'{key}.summary.json', sm)
+            try:   # independent statistical models A/B for Revision 2 (record only, never blocks)
+                from runtime.local_autopilot import stat_model
+                stat_model.freeze(ROOT, d2, key, out.name, r.get('post_current'), revision=2)
+            except Exception as exc:
+                log('STAT_MODEL_FREEZE_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
             keep1 = False
             try:   # automatic Rev1/Rev2 rule (auto_policy.decide_revision, Owner 2026-11-28 「改善は承認無しで」)
                 from runtime.local_autopilot import auto_policy
@@ -1312,6 +1324,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     for name, obj in arts.items():
                         dump(out / 'formal' / f'{key}.{name}.json', obj)
                     dump(out / 'formal' / f'{key}.summary.json', sm)
+                    try:   # independent statistical models A/B: frozen once before the start, record only
+                        from runtime.local_autopilot import stat_model
+                        stat_model.freeze(ROOT, out / 'formal', key, out.name, r.get('post_current'), revision=1)
+                    except Exception as exc:
+                        log('STAT_MODEL_FREEZE_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
                     if sm['status'] == 'SIGNED_FINAL' or r['formal_attempts'] >= 2:
                         r['formal'] = {k: sm.get(k) for k in ('status', 'first_failed_stage', 'error', 'race_id',
                                                                'final_receipt_sha256', 'final_verified_remote',
