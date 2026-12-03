@@ -17,6 +17,7 @@ policy (recommendation only) are untouched.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -70,6 +71,25 @@ def load(root):
         return {'profile': PROFILE, 'candidates': {}, 'log': []}
 
 
+def summary_source(day_dir):
+    """Which reflection the day's candidates were drawn from (12/03 反省 G017: generated from 19 / 82,680 yen while the
+    final summary says 20 / 86,950 yen — the summary on disk was the previous run's, 35 of 36 races). Evidence only."""
+    out = {}
+    for name in ('daily_summary.json', 'formal_eval.json'):
+        f = Path(day_dir) / 'review' / name
+        try:
+            raw = f.read_bytes()
+            d = json.loads(raw)
+        except (OSError, ValueError):
+            out[name] = None
+            continue
+        races = d.get('races')
+        out[name] = {'sha256': hashlib.sha256(raw).hexdigest(),
+                     'races': races if isinstance(races, int) else (len(races) if isinstance(races, list) else None),
+                     'complete_day': d.get('complete_day')}
+    return out
+
+
 def _priorities(day_dir):
     try:
         s = json.loads((Path(day_dir) / 'review' / 'daily_summary.json').read_text())
@@ -120,6 +140,7 @@ def generate(st, root, today):
     used = {c['variant'] for c in st['candidates'].values()} | {v for v, _ in auto_promote.CANDIDATES.values()}
     nxt = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
     new = []
+    src = summary_source(Path(root) / today)
     for p in _priorities(Path(root) / today):
         for fam in PRIORITY_FAMILIES[p['id']]:
             for params in FAMILY_GRID[fam]:
@@ -131,7 +152,8 @@ def generate(st, root, today):
                     'variant': name, 'family': fam, 'params': params, 'status': 'EVALUATING',
                     'registered_at': datetime.now().astimezone().isoformat(),
                     'first_eligible_post': nxt + 'T00:00:00+09:00',
-                    'origin': {'day': today, 'priority': p['id'], 'count': p.get('count'), 'impact_yen': p.get('impact_yen')}}
+                    'origin': {'day': today, 'priority': p['id'], 'count': p.get('count'), 'impact_yen': p.get('impact_yen'),
+                               'source': src}}
                 used.add(name)
                 new.append(cid)
                 break

@@ -617,6 +617,23 @@ FORMAL_KIND = {'WIN': '単勝', 'PLACE': '複勝', 'WIDE': 'ワイド', 'QUINELL
                'TRIO': '三連複', 'TRIFECTA': '三連単'}
 
 
+def refresh_day_inputs(out, q):
+    """The candidate generators read review/daily_summary.json and review/formal_eval.json, which are otherwise
+    rewritten only after this step in the same run, i.e. they still held the previous run's day without the last
+    race (12/03: 35 of 36 races, complete_day false; G017 origin 19 / 82,680 yen vs the final 20 / 86,950 yen).
+    Rewrite both from the now-complete reviews first. Derived files only; tickets are unchanged."""
+    try:
+        from runtime.local_autopilot import review as rv
+        rv.write_daily(out, q)
+    except Exception as exc:
+        log('REFRESH_SUMMARY_FAIL', f'{type(exc).__name__}:{str(exc)[:120]}')
+    try:
+        from runtime.local_autopilot import formal_eval
+        formal_eval.write_daily(out)
+    except Exception as exc:
+        log('REFRESH_FORMAL_EVAL_FAIL', f'{type(exc).__name__}:{str(exc)[:120]}')
+
+
 def auto_promotion_daily(q, out):
     from runtime.local_autopilot import auto_promote
     races = (q or {}).get('races') or {}
@@ -629,6 +646,7 @@ def auto_promotion_daily(q, out):
     st = auto_promote.load_state(ROOT)
     if (st.get('last_decision') or {}).get('day') == out.name:
         return None
+    refresh_day_inputs(out, q)
     rec = auto_promote.decide(ROOT, out.name)
     rv = out / 'review'
     rv.mkdir(exist_ok=True)
