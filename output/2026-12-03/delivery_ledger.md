@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-03（20:10時点）
+# 地方版 配送台帳 2026-12-03（20:30時点）
 
 - 管理Race 36／発走済み 35
 - PAPER：凍結 36・Push検証 36・送信 36（発走前 36）・読み戻し一致 36（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -33,7 +33,7 @@
 | OHI_08 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:39 | ○ | SIGNED_FINAL | 18:12 | ○ |  |
 | OHI_09 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:14 | ○ | SIGNED_FINAL | 18:47 | ○ |  |
 | OHI_10 | 19:30 | POSTRESULT_DIAGNOSTIC | 18:49 | ○ | SIGNED_FINAL | 19:21 | ○ |  |
-| OHI_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:27 | ○ | SIGNED_FINAL | 20:01 | ○ |  |
+| OHI_11 | 20:10 | POSTRESULT_DIAGNOSTIC | 19:27 | ○ | SIGNED_FINAL | 20:01 | ○ |  |
 | OHI_12 | 20:50 | PRESTART_PUSH_VERIFIED | 20:07 | ○ | SIGNED_FINAL | 20:08 | ○ |  |
 | SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:57 | ○ | SIGNED_FINAL | 10:30 | ○ |  |
 | SON_02 | 11:10 | POSTRESULT_DIAGNOSTIC | 10:25 | ○ | SIGNED_FINAL | 11:00 | ○ |  |
