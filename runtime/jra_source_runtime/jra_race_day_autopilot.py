@@ -1540,6 +1540,14 @@ def _multi_primary_freeze(root: Path, race_date: str, now=None) -> list:
     return MP.freeze(race_date, now)
 
 
+def _stat_model_freeze(root: Path, race_date: str, now=None) -> list:
+    """Independent statistical model shadow (Owner 2026-12-04 00:0x「中央・地方とも今から」), before post, record only."""
+    import sys as _sys
+    _sys.path.insert(0, str(root / 'runtime/analysis'))
+    import jra_stat_model_shadow as SM
+    return SM.freeze(race_date, now, root)
+
+
 _RESEARCH_DISPATCHED = {"at": None, "races": frozenset()}
 
 
@@ -1639,6 +1647,8 @@ def _commit(root: Path, race_date: str) -> None:
         paths.append(f"runtime/jra_rev2_shadow/{race_date}")
     if (root/'runtime/jra_multi_primary'/race_date).is_dir():
         paths.append(f"runtime/jra_multi_primary/{race_date}")
+    if (root/'runtime/jra_stat_model_shadow'/race_date).is_dir():
+        paths.append(f"runtime/jra_stat_model_shadow/{race_date}")
     plan_path=root/'runtime/jra_race_day_plan'/f'{race_date}.json'
     if plan_path.exists():
         plan=json.loads(plan_path.read_text())
@@ -1854,6 +1864,10 @@ def main(argv=None):
                 _multi_primary_freeze(root,a.date)
             except Exception as exc:  # noqa: BLE001
                 print(json.dumps({"stage":"MULTI_PRIMARY_FREEZE","error":str(exc)[:300]}),flush=True)
+            try:  # independent statistical model shadow, frozen before post (Owner 2026-12-04); never affects dispatch
+                _stat_model_freeze(root,a.date)
+            except Exception as exc:  # noqa: BLE001
+                print(json.dumps({"stage":"STAT_MODEL_FREEZE","error":str(exc)[:300]}),flush=True)
             try:  # research Challenger freeze before post (2026-11-28 P0); never affects dispatch
                 _research_freeze_dispatch(root,a.date)
             except Exception as exc:  # noqa: BLE001
