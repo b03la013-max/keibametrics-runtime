@@ -426,6 +426,8 @@ def ensure_model(root, day):
     m = _load(p)
     if m is None:
         m = train(root, cut)
+        if m.get('status') != 'OK':   # only a usable version is persisted (and then never rewritten)
+            return None
         p.parent.mkdir(parents=True, exist_ok=True)
         try:
             with open(p, 'x') as fh:
