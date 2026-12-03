@@ -202,6 +202,13 @@ def page_bands(race):
                 b = _band(_re.sub(r'^.?【[^】]*】', '', txt))
                 b = _shift(b, 1) if mk == '◎' else _shift(b, -1) if mk == '△' else b
                 out.setdefault(cur, {})['cci'] = b
+                try:   # B5 n17 (第320条): condition-phrase CODES only (never the text) for the evidence-only receipt
+                    from runtime.local_autopilot.condition_receipt import codes as _cond_codes
+                    cc = _cond_codes(txt)
+                    if cc:
+                        out[cur]['cond'] = cc
+                except Exception:
+                    pass
                 cur = None
     return out
 
