@@ -12,4 +12,4 @@
 |---|---|---|
 | OHI_11 | 朝版 | HIGH_OVERLAP_VMI_TMI |
 | SON_02 | 直前版 | HIGH_OVERLAP_VMI_TMI |
-| SON_07 | 朝版 | HIGH_OVERLAP_VMI_TMI |
+| SON_07 | 直前版 | HIGH_OVERLAP_VMI_TMI |
