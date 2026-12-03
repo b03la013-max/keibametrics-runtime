@@ -104,6 +104,7 @@
 
 検証の進み具合（2026-11-23 夜）：本番 KM-BAN-v4.0-static-r1（BASE）のまま。影の候補は最長 R24（昇格条件 100R に未達）で、昇格・戻す・引退なし。BTA-B の減点（攻略条項 BTA-B）は 33R の段階別3着内率が単調で、方向は結果と整合（根拠区分は「初期設計」のまま、R100 で再確認）。
 
+- 組合せオッズの取得完全性（2026-12-03、B5 n264・Drive 精読「競馬AI開発 #29」）：`run.fetch_odds` が三連複・三連単 HTML のバイト長・sha256・tbody の閉じ・行数を `R<key>.odds.json` の `audit` に保存し、`review.odds_completeness` が C(n,3)/P(n,3) と件数照合（COMPLETE／NO_VOTE／UNVERIFIED／INCOMPLETE）。INCOMPLETE は投資割れ分析（LOW_PAYOUT_STRUCTURE）から外す（PR #591）。根拠区分：監査記録（証拠のみ・本番の点数と券面に影響しない）。
 検証の進み具合（2026-11-29 夜）：本番 KM-BAN-v4.0-static-r1（BASE）のまま、formula_sha 3579c269394f。影の候補は最長 48R（昇格条件 100R に未達）で、昇格・戻す・引退なし。勝ち馬の評価順位で本番より良い方向は MKT50（48R で −0.542）・MKT30_PICKS（36R で −0.361）・MKT30／TRACKFIT（−0.271）。`EXACT_UNIV` は合計 20〜30点（同じ30点の比較でない）として KAG-BAN Purple が REJECTED（記録は残す）、狙いどおりの版 `EXACT_UNIV_FILL`（EXACT_PICK=UNIVERSE＋TRIO_FILL）を登録。根拠区分はすべて「仮置き／影で検証中」のまま。
 
 新しい候補は `challengers.PREREG` に新しい登録日で追加し、既存の候補は書き換えない。落とした候補は `REJECTED` として残す。
