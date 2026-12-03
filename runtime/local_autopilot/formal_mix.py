@@ -205,6 +205,9 @@ def gen_variant(summary, name, base=None):
         capped = cap_tickets(mec, [str(h) for h in rk], CAP)
         base2 = [(t['bet_type'], [int(x) for x in t['selection']]) for t in capped['tickets']]
         return w_plus_market(dict(summary, ranking=[str(h) for h in rk]), base2, rk, rk[:3], rk[:6], add=3)
+    if fam == 'STATPL':         # independent model A (arm=0) / B (arm=1) of stat_model: its own 18 exacta + 42 trifecta
+        t = (summary.get('_statpl') or {}).get('B' if k.get('arm') else 'A')
+        return [(bt, [int(x) for x in sel]) for bt, sel in t][:CAP] if t else base
     if fam == 'CORE':           # CORE_LAYER_60 with the core pair set = top-n P2
         return core_layer(summary, base, w, p2, core_n=k['n'])
     raise ValueError(f'unknown family {fam}')
@@ -390,6 +393,12 @@ def races(root, since=None):
                 f29, odds = stat_rank.race_src(Path(root) / row_day, key)
                 if mdl and f29:
                     summ['_stat'] = {'own': stat_rank.rank(mdl, f29, odds, 'OWN')[0], 'both': stat_rank.rank(mdl, f29, odds, 'BOTH')[0]}
+            except Exception:
+                pass
+        if any(str(g).startswith('GEN:STATPL') for g in gen):   # frozen pre-race tickets of stat_model A/B
+            try:
+                from runtime.local_autopilot import stat_model
+                summ['_statpl'] = {a: stat_model.frozen_tickets(root, row_day, key, a)[0] for a in ('A', 'B')}
             except Exception:
                 pass
         jr = [g for g in gen if str(g).startswith('GEN:JRACLS')]

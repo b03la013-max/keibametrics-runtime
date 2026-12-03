@@ -1,0 +1,321 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261205-R19-STATMODEL",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-04T02:00:00+09:00",
+ "first_eligible_post": "2026-12-05T00:00:00+09:00",
+ "records_from": "2026-12-04（取り込まれた最初の開催から凍結記録。比較・採用判定は 12/05 から）",
+ "origin": "ChatGPT 外部研究レビュー 12/03（直近9日331R 正式推薦 PFS 56.34%、12/1〜3 108R の的中74R のうち63R が赤字。順位学習・Benter 市場統合・正則化・Harville 条件付き着順を独立モデルで競争させ「統合算式の問題か、情報不足か」を切り分ける）。Owner 上濵さん 2026-12-04 00:0x「中央・地方とも今から（推奨）」、常設方針 2026-11-28「改善は承認無しで」・2026-11-21 自動採用／自動降格",
+ "module": "runtime/local_autopilot/stat_model.py（KM-LOCAL-STAT-MODEL-AB-v1.0-20261204）",
+ "not_duplicate_of": {
+  "stat_rank.py / C37・C38": "PL＋L2 の順位で署名済み MEC を並べ替えるだけ。本件は29指数を入力にした確率モデル自身の馬単・三連単を作る",
+  "forward_oos C9・C10 / shadow_measure.benter": "PAPER モデルと市場の結合。本件は正式29指数の独立モデル"
+ },
+ "inputs_pre_race_only": [
+  "署名済み Full29 の29指数（レース内で標準化・欠損はレース平均）",
+  "署名済み SOURCE の単勝オッズ（対数確率）",
+  "PAPER 予測に保存済みの class_move 区分（JRA 転入初戦など10区分）",
+  "場・距離帯（≤1200／≥1700）・馬場（良以外）・頭数（10頭以上）"
+ ],
+ "model_A": "条件付きロジット（Plackett-Luce、1〜3着）＋ Elastic Net（FISTA）。場ダミー×主要6指数・距離帯／馬場／頭数×主要6指数の交互作用（主要指数は学習データだけの基礎当てはめで選ぶ）。正則化（λ∈{0.002,0.006,0.02,0.06}×L1比∈{0.3,0.8}）は学習期間内の日単位 rolling-origin（直近6開催日）だけで決定",
+ "model_B": "Benter：p ∝ exp(α·s_A + β·log p_市場)。α・β は rolling-origin の未学習スコアで推定",
+ "market_only": "p ∝ p_市場^β（β は学習期間で推定）と 1/オッズ の正規化（MKT_RAW）",
+ "order": "Harville 割引（残り馬の p^λ）。A は λ=1、B は λ2・λ3∈{0.6〜1.0} を rolling-origin で推定",
+ "tickets": "各モデルの確率上位 馬単18点＋三連単42点＝60点・6,000円（配信の券種構成 馬単:三連単≒0.3:0.7 に合わせた固定比。頭数が少なく組合せが足りない時は全通り）。トリプル馬単は対象外",
+ "retrain": "週1回。D 日に使う版は D の週の月曜より前に確定したレースだけで学習（版名 KM-LOCAL-STATMODEL-v1@<月曜>、係数の sha256 を記録）。学習済みの版は書き換えない（排他作成）",
+ "freeze": "正式予測の作成直後（発走前）に <場>_<R>.statmodel.json を1回だけ排他作成（版・SHA・学習最終日・入力 SHA・確率・券面・時刻）。発走後は書かない。失敗しても本番に影響しない",
+ "candidates": {
+  "G019-STATPL-B": {
+   "variant": "GEN:STATPL:arm=1",
+   "tickets": "モデルB の馬単18＋三連単42（60点）",
+   "registered_in": "auto_candidates.json（自動候補の枠）"
+  }
+ },
+ "candidate_choice_rule": "参考 walk-forward で PFS と最大払戻除く PFS がともに高い方の券面（B）を1枠で登録。A の券面と全モデルの確率指標は記録のみで毎晩比較",
+ "kind": "AUTO_PROMOTION（auto_promote の既定規則：100R 以上・同じレース・同じ点数・PFS と最大払戻除く PFS と的中で配信を上回り・2場以上で上回り・大きく悪い場なし。採用後は次の 100R で下回れば自動で戻す）",
+ "slot_freed": {
+  "retired": "G014-WAXTRIO-n5",
+  "reason": "72R：PFS 33.63% 対 配信 45.74%、最大払戻除く 30.91% 対 34.84%、的中 40R 対 49R。比較中6案のうち PFS 最下位で3指標とも配信を下回り、同系統の G017-WAXTRIO-n4 が評価中のため採用見込みが最も低い"
+ },
+ "walk_forward_reference": {
+  "note": "結果既知の参考値（前向き成績に数えない）。11/13 以降の全データを使用。正式 Full29 は 11/16 からのため、週次の版は 11/23 版（11/16〜11/22 の199R で学習）と 11/30 版（〜11/29 の456R）。評価は 11/23〜12/03 の同じ398R",
+  "races": 398,
+  "winner_logloss": {
+   "STATIC": 2.2152,
+   "PAPER": 1.6207,
+   "MKT_RAW": 1.4888,
+   "MKT": 1.4774,
+   "A": 1.69,
+   "B": 1.4727
+  },
+  "brier": {
+   "STATIC": 0.8579,
+   "PAPER": 0.7197,
+   "MKT_RAW": 0.659,
+   "MKT": 0.6574,
+   "A": 0.7453,
+   "B": 0.6583
+  },
+  "tickets_same_points": {
+   "DELIVERED": {
+    "pfs": 54.59,
+    "pfs_ex_top1": 49.71,
+    "hit_races": 239,
+    "hit_but_loss": 192,
+    "points_per_race": 60.0
+   },
+   "TICKET_A": {
+    "pfs": 52.56,
+    "pfs_ex_top1": 50.3,
+    "hit_races": 298,
+    "hit_but_loss": 240,
+    "points_per_race": 60.0
+   },
+   "TICKET_B": {
+    "pfs": 59.53,
+    "pfs_ex_top1": 58.65,
+    "hit_races": 312,
+    "hit_but_loss": 236,
+    "points_per_race": 60.0
+   }
+  },
+  "by_venue": {
+   "KNZ": {
+    "races": 54,
+    "win_logloss": {
+     "STATIC": 1.983,
+     "PAPER": 1.2744,
+     "MKT": 1.1858,
+     "A": 1.4279,
+     "B": 1.1625
+    },
+    "pfs": {
+     "DELIVERED": 51.25,
+     "TICKET_A": 53.06,
+     "TICKET_B": 68.36
+    }
+   },
+   "KOC": {
+    "races": 24,
+    "win_logloss": {
+     "STATIC": 2.1551,
+     "PAPER": 1.5765,
+     "MKT": 1.4847,
+     "A": 1.6992,
+     "B": 1.4899
+    },
+    "pfs": {
+     "DELIVERED": 174.5,
+     "TICKET_A": 35.86,
+     "TICKET_B": 43.43
+    }
+   },
+   "KSM": {
+    "races": 23,
+    "win_logloss": {
+     "STATIC": 1.9209,
+     "PAPER": 1.5631,
+     "MKT": 1.1612,
+     "A": 1.4571,
+     "B": 1.124
+    },
+    "pfs": {
+     "DELIVERED": 41.38,
+     "TICKET_A": 106.14,
+     "TICKET_B": 74.29
+    }
+   },
+   "MIZ": {
+    "races": 60,
+    "win_logloss": {
+     "STATIC": 2.2054,
+     "PAPER": 1.6064,
+     "MKT": 1.5173,
+     "A": 1.7079,
+     "B": 1.5091
+    },
+    "pfs": {
+     "DELIVERED": 72.43,
+     "TICKET_A": 40.25,
+     "TICKET_B": 50.92
+    }
+   },
+   "NGY": {
+    "races": 48,
+    "win_logloss": {
+     "STATIC": 2.3954,
+     "PAPER": 1.6734,
+     "MKT": 1.494,
+     "A": 1.7002,
+     "B": 1.4811
+    },
+    "pfs": {
+     "DELIVERED": 46.3,
+     "TICKET_A": 78.89,
+     "TICKET_B": 69.57
+    }
+   },
+   "OHI": {
+    "races": 48,
+    "win_logloss": {
+     "STATIC": 2.4175,
+     "PAPER": 1.7354,
+     "MKT": 1.5614,
+     "A": 1.864,
+     "B": 1.5923
+    },
+    "pfs": {
+     "DELIVERED": 57.32,
+     "TICKET_A": 38.9,
+     "TICKET_B": 56.77
+    }
+   },
+   "SAG": {
+    "races": 34,
+    "win_logloss": {
+     "STATIC": 2.2675,
+     "PAPER": 1.6167,
+     "MKT": 1.4273,
+     "A": 1.5611,
+     "B": 1.3986
+    },
+    "pfs": {
+     "DELIVERED": 25.26,
+     "TICKET_A": 46.3,
+     "TICKET_B": 59.07
+    }
+   },
+   "SON": {
+    "races": 59,
+    "win_logloss": {
+     "STATIC": 2.2703,
+     "PAPER": 1.7347,
+     "MKT": 1.616,
+     "A": 1.8232,
+     "B": 1.6274
+    },
+    "pfs": {
+     "DELIVERED": 32.88,
+     "TICKET_A": 48.51,
+     "TICKET_B": 54.76
+    }
+   },
+   "URW": {
+    "races": 48,
+    "win_logloss": {
+     "STATIC": 2.1724,
+     "PAPER": 1.7733,
+     "MKT": 1.6684,
+     "A": 1.8131,
+     "B": 1.6688
+    },
+    "pfs": {
+     "DELIVERED": 35.45,
+     "TICKET_A": 46.77,
+     "TICKET_B": 60.26
+    }
+   }
+  },
+  "versions": {
+   "2026-11-16": {
+    "status": "TOO_FEW_RACES",
+    "trained_races": 0,
+    "penalty": null,
+    "nonzero": null,
+    "benter": null,
+    "market_beta": null,
+    "harville_lambda": null,
+    "static_temperature": null,
+    "sha256": null
+   },
+   "2026-11-23": {
+    "status": "OK",
+    "trained_races": 199,
+    "penalty": {
+     "lambda": 0.02,
+     "l1_ratio": 0.8,
+     "cv_days": [
+      "2026-11-21",
+      "2026-11-22"
+     ],
+     "cv_win_logloss": {
+      "0.002/0.3": 1.8492,
+      "0.006/0.3": 1.8159,
+      "0.02/0.3": 1.765,
+      "0.06/0.3": 1.7519,
+      "0.002/0.8": 1.8312,
+      "0.006/0.8": 1.7833,
+      "0.02/0.8": 1.7513,
+      "0.06/0.8": 1.7642
+     }
+    },
+    "nonzero": 43,
+    "benter": {
+     "alpha": 0.3209,
+     "beta": 0.9686,
+     "fitted_on": "rolling-origin OOS A scores"
+    },
+    "market_beta": 1.14,
+    "harville_lambda": {
+     "A": [
+      1.0,
+      1.0
+     ],
+     "B": [
+      0.9,
+      0.6
+     ]
+    },
+    "static_temperature": 6,
+    "sha256": "d37ce8acdf80c62f150912aeef0c529ccc7b2f7582b64661d6bd20e726845c89"
+   },
+   "2026-11-30": {
+    "status": "OK",
+    "trained_races": 456,
+    "penalty": {
+     "lambda": 0.02,
+     "l1_ratio": 0.8,
+     "cv_days": [
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29"
+     ],
+     "cv_win_logloss": {
+      "0.002/0.3": 1.72,
+      "0.006/0.3": 1.7131,
+      "0.02/0.3": 1.7037,
+      "0.06/0.3": 1.7049,
+      "0.002/0.8": 1.718,
+      "0.006/0.8": 1.7108,
+      "0.02/0.8": 1.6993,
+      "0.06/0.8": 1.7153
+     }
+    },
+    "nonzero": 44,
+    "benter": {
+     "alpha": 0.3143,
+     "beta": 0.939,
+     "fitted_on": "rolling-origin OOS A scores"
+    },
+    "market_beta": 1.16,
+    "harville_lambda": {
+     "A": [
+      1.0,
+      1.0
+     ],
+     "B": [
+      0.7,
+      0.6
+     ]
+    },
+    "static_temperature": 6,
+    "sha256": "f8bffd940d6d7f093020d3345015ed824e997cafe17643d19caa6a107d4e04af"
+   }
+  }
+ },
+ "evaluation_forward": "stat_model.nightly：凍結記録だけ（発走前に書かれ、馬番が同じもの）で 正式 Static（w_score を学習期間で温度較正）・PAPER・市場・A・B の勝ち馬対数損失・Brier・勝ち馬順位・3着内捕捉、配信60点・A・B 券面の PFS・的中・最大払戻除く PFS・的中でも赤字、場別",
+ "prohibited": "資金方針・購入・60点上限の変更なし。結果を見た後の係数・条件の変更なし（版は週1回の機械的な再学習のみ）。確率は未較正のため EV・Kelly に使わない",
+ "rollback": "auto_candidates.json の G019 を RETIRED にし、run.py の stat_model 呼び出しを外す（git revert）"
+}
