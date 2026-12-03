@@ -22,7 +22,7 @@ def _j(p):
 
 
 def _ret(tk, pay, kind):
-    k, src = ('TRIO', tk['trio']) if kind == 'trio' else ('TRIFECTA', tk['exact'])
+    k, src = {'trio': ('TRIO', tk['trio']), 'exacta': ('EXACTA', tk.get('exacta') or [])}.get(kind, ('TRIFECTA', tk['exact']))
     P = pay.get(k, {})
     return sum(P.get('-'.join(map(str, x)), 0) for x in src)
 
@@ -275,7 +275,10 @@ def odds_completeness(od, field):
     if not od or not field or field < 3:
         return None
     out = {}
-    for kind, exp in (('sanrenfuku', math.comb(field, 3)), ('sanrentan', math.perm(field, 3))):
+    kinds = (('sanrenfuku', math.comb(field, 3)), ('sanrentan', math.perm(field, 3)))
+    if 'umatan' in od:                                        # 馬単を買った券面のときだけ取得している
+        kinds += (('umatan', math.perm(field, 2)),)
+    for kind, exp in kinds:
         got = len(od.get(kind) or {})
         a = (od.get('audit') or {}).get(kind)
         miss = max(exp - got, 0)
@@ -587,7 +590,8 @@ def _race_review_core(out, key, r):
         stake_all = tk['points'] * 100
         tri = [od.get('sanrenfuku', {}).get('-'.join(map(str, sorted(x)))) for x in tk['trio']]
         exa = [od.get('sanrentan', {}).get('-'.join(map(str, x))) for x in tk['exact']]
-        known = [o for o in tri + exa if o]
+        uma = [od.get('umatan', {}).get('-'.join(map(str, x))) for x in tk.get('exacta') or []]
+        known = [o for o in tri + exa + uma if o]
         low = {'tickets_with_odds': len(known), 'below_stake': sum(1 for o in known if o * 100 < stake_all),
                'trio_min': min([o for o in tri if o], default=None), 'exact_min': min([o for o in exa if o], default=None),
                'odds_at': od.get('fetched_at')}
@@ -636,7 +640,10 @@ def _race_review_core(out, key, r):
             'info_coverage': info_coverage(ev['rows']), 'role_counts': role_counts(ev['rows']),
             'flat_components': flat_components_full(out, key, eff, ev['rows']),
             'market_drift': market_drift((r.get('check10') or {}).get('changes'), res['order'], ev.get('honmei')),
-            'components': {'trio': [trio_st, trio_ret], 'exact': [ex_st, ex_ret]}, 'proposals': P,
+            'components': {'trio': [trio_st, trio_ret], 'exact': [ex_st, ex_ret],
+                           **({'exacta': [len(tk['exacta']) * 100, _ret(tk, res['payouts'], 'exacta')]} if tk.get('exacta') else {})},
+            **({'exacta_hit': _ret(tk, res['payouts'], 'exacta') > 0} if tk.get('exacta') else {}),
+            'proposals': P,
             'condition': race_condition(rec.get('header'), ev.get('moisture_band'), len(ev['rows'])),
             'role_receipt': role_receipt_audit(ev['rows'], tk),
             'primary': primary_issue(P, res['pfs'])}

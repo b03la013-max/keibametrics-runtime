@@ -136,7 +136,7 @@ def predict(reader, q, key, out, hist, rev=1):
     label = f"帯広{r['no']}R {r['post'][11:16]}発走"
     text, total = render.render(label, ev, tk, paper=False)
     frozen = now_jst().isoformat()
-    sha = hashlib.sha256(json.dumps([tk['trio'], tk['exact']]).encode()).hexdigest()
+    sha = ticket_sha(tk)
     rec = {'race': r, 'header': hdr, 'moisture': moisture, 'pace': race['pace'], 'derive_cuts': derive.CUTS, 'sbo': sbo_meta, 'feeds_present': feeds_present, 'frozen_at': frozen,
            'ticket_sha256': sha, 'evaluation': ev, 'tickets': tk, 'text': text}
     # full ledger (SBO / キンタロー derived numbers) stays private on the Mac; the public file keeps composites only
@@ -160,6 +160,20 @@ def predict(reader, q, key, out, hist, rev=1):
     r.update(state='PREDICTION_COMPLETE', frozen_at=frozen, ticket_sha256=sha, points=total,
              formality=tk['formality'], moisture=moisture)
     log(out, 'PREDICTED', key, total, 'pts', tk['formality'], 'feeds', feeds_present)
+
+
+def ticket_sha(tk):
+    """券面の指紋。馬単が無い券面（本番の三連複・三連単）は従来と同じ値（[trio, exact]）。"""
+    body = [tk['trio'], tk['exact']] + ([[list(e) for e in tk['exacta']]] if tk.get('exacta') else [])
+    return hashlib.sha256(json.dumps(body).encode()).hexdigest()
+
+
+def _has_exacta(out, key, r):
+    try:
+        eff = '.rev2' if r.get('effective') == 'rev2' else ''
+        return bool(json.loads((out / f'R{key}{eff}.json').read_text())['tickets'].get('exacta'))
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 def _scratched(rec):
@@ -208,8 +222,10 @@ def check10(reader, q, key, out, hist):
             reasons.append(f'馬場水分の区分変化 {m1}%→{m2}%')
         if r1['evaluation']['marks'] != r2['evaluation']['marks']:
             reasons.append('印の変化（馬体重・オッズ反映）')
-        t1 = (sorted(map(tuple, r1['tickets']['trio'])), sorted(map(tuple, r1['tickets']['exact'])))
-        t2 = (sorted(map(tuple, r2['tickets']['trio'])), sorted(map(tuple, r2['tickets']['exact'])))
+        t1 = (sorted(map(tuple, r1['tickets']['trio'])), sorted(map(tuple, r1['tickets']['exact'])),
+              sorted(map(tuple, r1['tickets'].get('exacta') or [])))
+        t2 = (sorted(map(tuple, r2['tickets']['trio'])), sorted(map(tuple, r2['tickets']['exact'])),
+              sorted(map(tuple, r2['tickets'].get('exacta') or [])))
         if t1 != t2:
             reasons.append('券面の変化')
         if r1['tickets']['formality'] != r2['tickets']['formality']:
@@ -248,9 +264,12 @@ def fetch_odds(reader, q, key, out):
         return
     try:
         res, audit = {}, {}
-        for kind, ordered in (('sanrenfuku', False), ('sanrentan', True)):
+        kinds = (('sanrenfuku', False, 3), ('sanrentan', True, 3))
+        if _has_exacta(out, key, r):                              # 馬単を買う券面のときだけ（本番の三連複・三連単だけなら取得しない）
+            kinds += (('umatan', True, 2),)
+        for kind, ordered, size in kinds:
             html = reader.client.get(f"/odds/{kind}/RACEID/{r['rid']}")
-            res[kind] = {'-'.join(map(str, c)): o for c, o in source.parse_odds_rank(html, ordered).items()}
+            res[kind] = {'-'.join(map(str, c)): o for c, o in source.parse_odds_rank(html, ordered, size).items()}
             audit[kind] = source.odds_rank_audit(html)       # B5 n264: 件数照合・途中切れ検出の材料（証拠のみ）
         dump(out / f'R{key}.odds.json', {'fetched_at': now_jst().isoformat(), 'post': r['post'], **res, 'audit': audit})
         r['odds_at'] = now_jst().isoformat()
@@ -278,6 +297,11 @@ def deliver(q, key, out, rev=1, reasons=None):
                                   f"output_ban/{out.name}/cards/R{key}{sfx}.png", REPO)
     except Exception:
         img = ''
+    try:   # 画像カード（地方版 mail_card）は三連複・三連単しか載せないので、馬単のある券面は文字だけで配信する
+        if json.loads((out / f'R{key}{sfx}.json').read_text())['tickets'].get('exacta'):
+            img = ''
+    except (OSError, ValueError, KeyError):
+        pass
     body = (f"### 🐴 帯広{r['no']}R {r['post'][11:16]}発走｜{r['formality']}{'｜修正版' if rev == 2 else ''}\n\n{img}{head}```\n{text}```\n"
             f"<sub>ケイバメトリクスばんえい v4.0-BAN 自動予想。凍結 {(r.get('frozen_at_rev2') if rev == 2 else r['frozen_at'])[11:19]}／券面SHA `{r['ticket_sha256'][:12]}`"
             f"／未較正（確率・EVではありません）</sub>")
@@ -320,14 +344,16 @@ def settle_race(reader, q, key, out):
     tk = rec['tickets']
     trio_pay = res['payouts'].get('TRIO', {})
     ex_pay = res['payouts'].get('TRIFECTA', {})
+    ea_pay = res['payouts'].get('EXACTA', {})                    # 馬単（同着は払戻表の全組を見る）
 
     gone = set(res.get('non_starters') or [])               # 取消・除外 after the freeze: those tickets are refunded
 
     def ret(t):
-        return sum(trio_pay.get(tuple(x), 0) for x in t['trio']) + sum(ex_pay.get(tuple(e), 0) for e in t['exact'])
+        return (sum(trio_pay.get(tuple(x), 0) for x in t['trio']) + sum(ex_pay.get(tuple(e), 0) for e in t['exact'])
+                + sum(ea_pay.get(tuple(e), 0) for e in t.get('exacta') or []))
 
     def eff_stake(t):                                            # 返還控除後の有効投資（FNB 第178条と同じ定義）
-        return 100 * sum(1 for c in list(t['trio']) + list(t['exact']) if not (gone & set(c)))
+        return 100 * sum(1 for c in list(t['trio']) + list(t['exact']) + list(t.get('exacta') or []) if not (gone & set(c)))
     back = ret(tk)
     stake = eff_stake(tk)
     refund = tk['points'] * 100 - stake

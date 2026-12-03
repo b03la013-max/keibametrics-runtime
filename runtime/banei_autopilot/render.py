@@ -17,7 +17,7 @@ def render(race_label, ev, tk, paper=False):
     if ev['s3h']:
         L += ['S3H', '└─ ' + '-'.join(str(x) for x in ev['s3h'])]
     L += ['AKI', f"└─ {ev['aki']}", '券面の型', f"└─ {tk['shape']}", '']
-    tickets = [('三連複', tk['trio'], None)]
+    tickets = ([('馬単', tk['exacta'], None)] if tk.get('exacta') else []) + [('三連複', tk['trio'], None)]
     if tk['exact']:
         tickets.append(('三連単', tk['exact'], None))
     body, total = ticket_tree.block(tickets, unit=100, paper=paper)

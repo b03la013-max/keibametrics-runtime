@@ -10,7 +10,8 @@ from itertools import combinations, permutations
 
 CAP_TOTAL = 30
 EXACT_RULE = None               # production None（1着固定）; shadow: 'BY_W'（正本 BAN-TAG: W1頭→1-3-5、2頭→2-3-4、3頭以上→三連単なし）/'2HEAD'（常に上位W2頭を頭に 2-3-4）
-EXACTA_PRODUCTION_READY = False  # 馬単の本番対応（発走前オッズ・券面ツリー・精算・FORMAL）が入ったら True。registry はそれまで SINGLE_MODE を昇格させない
+EXACTA_PRODUCTION_READY = True   # 馬単の本番対応（発走前オッズ run.fetch_odds umatan・券面ツリー render 馬単・精算 run.settle_race EXACTA・FORMAL exacta_gates）が
+                                 # 2026-12-03 開催の無い日の作業 (b) でそろった。昇格そのものは registry が統計の条件（PROMOTE）で行う
 SINGLE_MODE = None              # production None（三連複・三連単のまま）。shadow 'A'/'B'/'C'：馬単・三連単主戦／三連複保険（Owner 2026-11-28 21:46、同じ30点）
 # 同じ30点の配分（2026-11-28 事前固定の研究用。本番の購入方針ではない）: (馬単, 三連単, 三連複) の上限
 SINGLE_BUDGET = {'A': (12, 8, 10), 'B': (6, 16, 8), 'PROTECT': (8, 8, 14)}
@@ -169,13 +170,14 @@ def compile_race(ev):
     compression = compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio_l, exact)
     if SINGLE_MODE:                                                    # shadow only
         trio_l, exact, exacta, single = _single_alloc(ev, rows, trio_l, exact)
+        gates = dict(gates, **exacta_gates(trio_l, exact, exacta, rows))
         out = {'shape': label, 'trio_shape': tshape, 'exact_shape': eshape, 'axis': axis, 'second': second, 'third': third,
                'trio': trio_l, 'exact': exact, 'exacta': exacta, 'single': single, 'removed': removed,
                'pess_u': sorted(pess_u), 'terminal': terminal, 'hole_link': hole_link, 'gates': gates,
                'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
                'exposure': _exposure(trio_l, exact),
                'points': len(trio_l) + len(exact) + len(exacta), 'stake': (len(trio_l) + len(exact) + len(exacta)) * UNIT,
-               'formality': 'REFERENCE-RENDERED'}
+               'formality': formality(gates)}
         return out
     return {'shape': label, 'trio_shape': tshape, 'exact_shape': eshape,
             'axis': axis, 'second': second, 'third': third,
@@ -184,8 +186,25 @@ def compile_race(ev):
             'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
             'exposure': _exposure(trio_l, exact),
             'points': len(trio_l) + len(exact), 'stake': (len(trio_l) + len(exact)) * UNIT,
-            'formality': 'FORMAL' if all(v in ('PASS', 'GUARDED', 'NOT-APPLICABLE') for v in gates.values())
-            else 'REFERENCE-RENDERED'}
+            'formality': formality(gates)}
+
+
+def formality(gates):
+    return 'FORMAL' if all(v in ('PASS', 'GUARDED', 'NOT-APPLICABLE') for v in gates.values()) else 'REFERENCE-RENDERED'
+
+
+def exacta_gates(trio, exact, exacta, rows):
+    """馬単を含む券面の自動検査（2026-12-03 (b)。本番の三連複・三連単だけの券面では呼ばない）。
+    - G-CAPITAL: 馬単・三連単・三連複の合計が30点以内
+    - G-CONNECT: 三連単の3頭の組が三連複にある（本番と同じ閉包）
+    - G-EXACTA: 馬単は2頭・別の馬・重複なし、1着は W（role_w）、2着は P2 か W（役割の無い馬を馬単に置かない）"""
+    tset = {tuple(sorted(t)) for t in trio}
+    ok = all(len(e) == 2 and e[0] != e[1] and e[0] in rows and e[1] in rows and rows[e[0]].get('role_w')
+             and (rows[e[1]].get('role_p2') or rows[e[1]].get('role_w')) for e in exacta) \
+        and len({tuple(e) for e in exacta}) == len(exacta)
+    return {'G-CAPITAL': 'PASS' if len(trio) + len(exact) + len(exacta) <= CAP_TOTAL else 'FAIL',
+            'G-CONNECT': 'PASS' if all(tuple(sorted(e)) in tset for e in exact) else 'FAIL',
+            'G-EXACTA': ('PASS' if ok else 'FAIL') if exacta else 'NOT-APPLICABLE'}
 
 
 def compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio, exact):
