@@ -1,0 +1,88 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261205-STATMODEL",
+ "registered_at": "2026-12-04T01:10:00+09:00",
+ "registered_by": "Claude (scheduled task; Owner 上濵さん 2026-12-04 00:0x「中央・地方とも今から（推奨）」)",
+ "task": "ChatGPT 外部研究レビュー: 順位学習・Benter の市場統合・正則化・Harville の条件付き着順で、現行の指数体系と独立モデルを競争させ「統合算式の問題か、情報不足か」を切り分ける",
+ "record_only": true,
+ "production_effect": "NONE",
+ "tracker": "runtime/analysis/jra_stat_model_shadow.py (freeze: race-day loop runtime/jra_source_runtime/jra_race_day_autopilot.py only, so no second writer can conflict with its publish; refit and summary: .github/workflows/km-jra-stat-model-shadow.yml)",
+ "first_eligible_race_date": "2026-12-05",
+ "eligibility": [
+  "runtime/jra_stat_model_shadow/<date>/<race_id>.json が発走1分前より前に1回だけ書かれ、git の初回追加時刻も発走前（jra_multi_primary_shadow.forward_eligibility と同じ。欠測は除外）",
+  "このファイルが main に入った後に凍結されたレースだけ",
+  "券面の比較は本番が購入あり（予算 > 0）で、公式払戻が本番 RESULT と一致したレース。確率の比較は STATIC・MARKET・A・B が全てそろったレース（同じレース集合）"
+ ],
+ "inputs_rule": "署名済み FINAL（署名時刻 < 発走）の12基礎指数（VMI 以外）と ZAI_WIN、FORMAL request の公式オッズ観測（status PASS かつ captured_at <= prediction_cutoff）、芝ダ・距離・頭数・場。結果・払戻・発走後の観測は入力にしない",
+ "models": {
+  "STATIC": "本番 ZAI_WIN をレース内中心化して softmax(gamma*ZAI_WIN/10)。gamma だけ学習",
+  "MARKET": "公式単勝オッズの 1/odds をレース内で正規化（控除率を除いた値）",
+  "A": "独自のみ。Plackett-Luce（上位3着）＋Elastic Net。入力は VMI 以外の12基礎指数（レース内中心化）、HPI/SSI/CFI/PRI/JTI/BVI × ダート・1400m以下・頭数、HPI × 場（学習30R以上の場）。VMI・DCR（直前オッズ変化を含む）・ZAI/TPI/SRI/F3S/T3I（VMI を含み、11/30 に版が変わった）は入れない。正則化の強さ alpha∈{0.0001,0.0003,0.001,0.003,0.01,0.03,0.1}・L1 比∈{0.2,0.5,0.8} は学習日の後ろ30%（最低2日）を検証日とする日単位の分割だけで選ぶ",
+  "B": "Benter: (A の対数強さ, 市場の対数確率) の2変数の条件付きロジット。検証日で、内側の日だけで学習した A の点数（標本外）を使って推定",
+  "finishing_order": "Harville（lambda=1）と Benter 割引（2着 p^lambda2・3着 p^lambda3、検証日の最尤で 0.50〜1.50 の 0.05 刻みから選ぶ）"
+ },
+ "registered_models": {
+  "SM-JRA-20261130": {
+   "path": "runtime/jra_stat_model_shadow/models/SM-JRA-20261130.json",
+   "sha256": "6a6ad4cfec5c4a7eaf95f6144fa96aa1d87337cb156ea3dc2e5a1cdeb97207e8",
+   "train_last_date": "2026-11-30",
+   "training_races": 408,
+   "A": {"alpha": 0.0003, "l1_ratio": 0.2, "nonzero": 34},
+   "B": {"beta_A": 0.01639367, "beta_M": 1.05130146},
+   "STATIC_gamma": 1.52310775,
+   "discount": {"A": {"lambda2": 0.9, "lambda3": 0.95}, "B": {"lambda2": 1.05, "lambda3": 0.95}},
+   "note": "登録時に固定。主系列はこの版だけで評価する。B の beta_A がほぼ 0 で、登録版の B はほぼ市場のみと同じ"
+  }
+ },
+ "weekly_refit": "毎週月曜（JST）にだけ、その日までに精算済みのレースで同じ手順で学習し直し、新しい版名 SM-JRA-<月曜の日付> を作る。版は学習最終日の翌日以降のレースにだけ使う。週次版は副系列（WEEKLY）として並べて記録し、採用判定には使わない",
+ "roles_and_tickets": "本番 FINAL と同じ W/P2/P3 の頭数を P(1着)・P(2着内)・P(3着内) の上位で選ぶ。組は W×P2、3着は組×P3。本番 FINAL の PURCHASE の組・3着の数だけモデルの確率上位を PURCHASE、残りを PROTECT にして本番 MEC（build_mec_plan）で券面を作り、本番と同じ予算（100円単位）に、CORE 層→モデルの券の確率の順で切る／配る。馬券種は MEC の EXACTA/TRIO/TRIFECTA だけ",
+ "arms": {
+  "primary": "B_L（B ＋ Benter 割引）。walk-forward を計算する前に指定",
+  "secondary": ["A_H", "A_L", "B_H"],
+  "controls": ["本番 FINAL の券面（同予算）", "MKT_H（市場のみ＋Harville、同じ MEC・同予算）"]
+ },
+ "metrics": {
+  "probability": "勝ち馬の対数損失・Brier・勝ち馬の順位（1位率）・3着内の馬が上位5頭に入った数・本番 P3 と同じ頭数での3着内捕捉。STATIC・MARKET・A・B を同じレース集合で",
+  "tickets": "同予算の回収率・的中レース率・最高配当1本を除いた回収率・最大ドローダウン・1レースあたりの損益差（本番との対応のある差の平均と95%区間）"
+ },
+ "stages": [30, 100, 300],
+ "adoption_criteria_all_required": {
+  "forward_races_min": 30,
+  "same_budget": true,
+  "primary_pfs_gt_production_pfs": true,
+  "primary_hit_rate_gt_production_hit_rate": true,
+  "primary_pfs_excl_top1_gt_production_pfs_excl_top1": true,
+  "paired_profit_diff_ci95_lower_gt": "-(本番の平均投資額の5%)",
+  "primary_pfs_excl_top1_not_lower_than_MKT_H": "市場のみ（MKT_H）でも同じだけ取れるなら、それは統計モデルの効果ではなく市場追随の効果として Owner に報告し、この登録では採用しない",
+  "worse_strata": "なし（芝ダ・場で本番より最高配当除外の回収率が10ポイント以上低い区分が無い。KM_JRA_AUTO_ADOPTION_LEDGER の共通手順）"
+ },
+ "adoption_procedure": "開催日の反省タスクの自動採用手順（profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json）。採用時は新しい版名。過去の予測・結果は書き換えない",
+ "rollback": "採用後 30R 以上で、採用前の本番券面の影に対して損益差の95%区間が全て負、または最高配当除外の回収率が10ポイント以上低ければ戻す。戻した形はそのまま再採用しない",
+ "if_not_met": "記録を継続し、次の段階（100R・300R）で同じ基準で再判定。300R で満たさなければ不採用として記録を止める",
+ "known_result_reference_not_forward": {
+  "file": "runtime/jra_stat_model_shadow/walkforward_202611.json",
+  "rule": "11月の開催（11/01〜11/30）。各開催日 D は、D より前の直近の月曜までに精算済みのレースで学習した版で予測（週次再学習の再現）。結果既知なので前向き成績に数えない",
+  "probability_same_races": {
+   "races": 247,
+   "winner_logloss": {"STATIC": 2.3436, "MARKET": 2.0162, "A": 2.2558, "B": 2.0335},
+   "brier": {"STATIC": 0.8788, "MARKET": 0.8062, "A": 0.8597, "B": 0.8079},
+   "winner_rank1_rate": {"STATIC": 0.2227, "MARKET": 0.3198, "A": 0.2713, "B": 0.3401},
+   "top3_in_top5": {"STATIC": 1.858, "MARKET": 2.138, "A": 1.875, "B": 2.134},
+   "top3_capture_same_P3_count": {"PRODUCTION": 1.870, "A_L": 1.968, "B_L": 2.227}
+  },
+  "tickets_same_budget": {
+   "races": 213,
+   "pfs": {"PRODUCTION": 42.1, "A_H": 56.8, "A_L": 61.3, "B_H": 81.5, "B_L": 104.7, "MKT_H": 81.9},
+   "pfs_excl_top1": {"PRODUCTION": 37.9, "A_H": 52.1, "A_L": 49.0, "B_H": 74.6, "B_L": 74.0, "MKT_H": 75.0},
+   "hit_rate": {"PRODUCTION": 0.192, "A_H": 0.202, "A_L": 0.197, "B_H": 0.300, "B_L": 0.296, "MKT_H": 0.300},
+   "paired_profit_diff_vs_production_yen": {"A_L": {"mean": 392.4, "ci95": [-218.3, 1003.2]}, "B_L": {"mean": 1288.8, "ci95": [-52.3, 2629.9]}, "MKT_H": {"mean": 817.0, "ci95": [209.9, 1424.1]}}
+  },
+  "reading": "同じ指数を当てはめ直した A は本番 Static より良い（対数損失 2.256 < 2.344）＝統合算式に改善の余地。A に市場を足した B は市場のみとほぼ同じ（2.034 vs 2.016）＝指数は市場に無い情報をまだ足せていない（情報不足）。B_L の回収率 104.7 は最高配当1本を除くと 74.0 で、市場のみ MKT_H の 75.0 と同程度"
+ },
+ "never": [
+  "本番の式・重み・券面規則・資金方針・三布告・60点上限を変えない（採用は上の基準を満たしたときだけ共通手順で）",
+  "未較正の確率で EV・Kelly・購入判断をしない",
+  "結果を見た後に係数・条件を変えない（登録版の係数は固定）",
+  "署名済み FINAL・配信・精算を書き換えない",
+  "購入しない"
+ ]
+}

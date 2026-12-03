@@ -1,0 +1,58 @@
+name: JRA Statistical Model Shadow
+run-name: JRA independent statistical model shadow (weekly refit + summary, record only)
+
+# Owner 2026-12-04 00:0x「中央・地方とも今から（推奨）」. Record only: refits the independent model on Mondays (JST)
+# under a NEW version name, and summarises the frozen forward records against the Production RESULT and the
+# official payouts already kept by the 複系主戦 shadow. Writes only runtime/jra_stat_model_shadow/models and
+# summary.json; the per-race freezes are written by the race-day loop alone. Never touches Production.
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      asof:
+        description: "Refit as-of date (JST, Monday). Empty = today in JST"
+        required: false
+        default: ""
+  schedule:
+    # 22:20 JST every day: settle/summary is idempotent; the refit only acts on Mondays (JST).
+    - cron: "20 13 * * *"
+
+concurrency:
+  group: jra-stat-model-shadow
+  cancel-in-progress: false
+
+jobs:
+  refit-and-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Tests
+        run: |
+          python -m pip install --disable-pip-version-check -q -r runtime/jra_source_runtime/requirements.txt numpy scipy pytest
+          python -m pytest -q tests/test_jra_stat_model_shadow.py
+      - name: Weekly refit (Monday JST only) and summary
+        env:
+          ASOF: ${{ inputs.asof }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ASOF:-}" ]; then python runtime/analysis/jra_stat_model_shadow.py refit --asof "$ASOF" | tee refit.txt
+          else python runtime/analysis/jra_stat_model_shadow.py refit | tee refit.txt; fi
+          python runtime/analysis/jra_stat_model_shadow.py summary > summary.txt
+          { echo "## 統計モデル shadow"; cat refit.txt; head -c 3000 summary.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Persist model versions and summary only
+        run: |
+          set -euo pipefail
+          git config user.name "keibametrics-runtime"
+          git config user.email "actions@users.noreply.github.com"
+          git add runtime/jra_stat_model_shadow/models runtime/jra_stat_model_shadow/summary.json
+          if git diff --cached --quiet; then echo "NO_CHANGE"; exit 0; fi
+          git commit -m "research: JRA statistical model shadow refit/summary [skip ci]"
+          bash runtime/ops/git_persist_keep_upstream.sh runtime/jra_stat_model_shadow/
