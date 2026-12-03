@@ -286,9 +286,9 @@ def load_feed(feed_dir, day, kind):
     return json.loads(p.read_text()) if p.exists() else {}
 
 
-def parse_odds_rank(html, ordered):
-    """楽天 /odds/sanrenfuku|sanrentan/ の人気順一覧（tbody.rank: 順位・組番・オッズ）→ {(a,b,c): odds}.
-    三連複は昇順タプル、三連単は着順どおり。発売前（0.0・空）は除く。"""
+def parse_odds_rank(html, ordered, size=3):
+    """楽天 /odds/sanrenfuku|sanrentan|umatan/ の人気順一覧（tbody.rank: 順位・組番・オッズ）→ {(a,b,c): odds}.
+    三連複は昇順タプル、三連単・馬単（size=2）は着順どおり。発売前（0.0・空）は除く。"""
     out = {}
     i = html.find('<tbody class="rank">')
     body = html[i:html.find('</tbody>', i)] if i >= 0 else ''
@@ -298,7 +298,7 @@ def parse_odds_rank(html, ordered):
             o = float(odds.replace(',', ''))
         except ValueError:
             continue
-        if len(nums) == 3 and o > 0:
+        if len(nums) == size and o > 0:
             out[nums if ordered else tuple(sorted(nums))] = o
     return out
 

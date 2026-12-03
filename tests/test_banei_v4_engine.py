@@ -132,10 +132,11 @@ def test_single_mode_shadow_keeps_cap_and_production_identity():
 
 def test_single_mode_waits_for_production_support_not_owner():
     import tickets, registry
-    assert registry.needs_support({'tpatch': {'SINGLE_MODE': 'A'}}) == 'EXACTA_PRODUCTION_READY'
-    assert registry.needs_support({'tpatch': {'EXACT_PICK': 'UNIVERSE'}}) is None
     old = tickets.EXACTA_PRODUCTION_READY
     try:
+        tickets.EXACTA_PRODUCTION_READY = False                  # 馬単の本番対応がそろうまでは昇格させない
+        assert registry.needs_support({'tpatch': {'SINGLE_MODE': 'A'}}) == 'EXACTA_PRODUCTION_READY'
+        assert registry.needs_support({'tpatch': {'EXACT_PICK': 'UNIVERSE'}}) is None
         tickets.EXACTA_PRODUCTION_READY = True
         assert registry.needs_support({'tpatch': {'SINGLE_MODE': 'A'}}) is None
     finally:
