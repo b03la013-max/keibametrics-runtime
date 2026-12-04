@@ -128,6 +128,9 @@ def _retire(st, root, today, rows_fn, decision):
         if cid == active and c.get('status') == 'EVALUATING':
             c['status'] = 'PROMOTED'
             c['promoted_on'] = today
+        elif c.get('status') == 'PROMOTED' and cid != active:   # demoted by auto_promote (ChatGPT 12/04 P0-03: the
+            c['status'] = 'DEMOTED'                              # register still said PROMOTED after the DEMOTE)
+            c['demoted_on'] = today
     return out
 
 

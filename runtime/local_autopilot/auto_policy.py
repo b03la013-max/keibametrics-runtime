@@ -267,7 +267,8 @@ def decide_revision(root, today, rows=None):
 
 
 def deliver_rev2(root, race_date, scratched):
-    """Live: False when the adopted rule says to keep Rev1 (a scratch-caused Rev2 is always delivered)."""
+    """Live: False when the adopted rule says to keep Rev1. A Rev2 caused by an official change (scratch, jockey
+    change, change of going; run.py passes them as `scratched`) is always delivered."""
     if not _enabled() or scratched:
         return True
     a = active(load(root), 'revision', race_date)
