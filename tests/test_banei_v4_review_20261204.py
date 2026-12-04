@@ -35,40 +35,41 @@ def _by_win(ev):
     return [r['no'] for r in sorted(ev['rows'], key=lambda r: r['win_rank'])]
 
 
-def test_production_default_off_and_formula_unchanged():
-    assert engine.NO_HONMEI_MAJORITY_IGNORE is False
-    assert 'engine.NO_HONMEI_MAJORITY_IGNORE' not in formula_ledger.constants()   # 本番の算式の版は変わらない
+def test_production_on_since_p0_and_in_formula_ledger():
+    assert engine.NO_HONMEI_MAJORITY_IGNORE is True                 # 2026-12-05 P0 で本番に取り込み
+    assert formula_ledger.constants()['engine.NO_HONMEI_MAJORITY_IGNORE'] is True   # 算式の版に記録される
 
 
 def test_majority_ban_production_vs_candidate():
     race = _heavy_race()
-    ev0, tk0 = _ev(race)
+    ev0, tk0 = _ev(race, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': False}})
     banned = [r['no'] for r in ev0['rows'] if r['no_honmei']]
     assert len(banned) * 2 >= len(ev0['rows']) and 7 not in banned
-    assert ev0['honmei'] == 7                                       # 本番: 禁止を免れた1頭が◎（勝ち順位に関係なく）
-    ev1, tk1 = _ev(race, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': True}})
-    assert ev1['honmei'] == _by_win(ev1)[0]                         # 候補: 勝ち順位1位
+    assert ev0['honmei'] == 7                                       # 旧本番: 禁止を免れた1頭が◎（勝ち順位に関係なく）
+    ev1, tk1 = _ev(race)
+    assert ev1['honmei'] == _by_win(ev1)[0]                         # 本番（P0 後）: 勝ち順位1位
     assert 0 < tk1['points'] <= tickets.CAP_TOTAL and not tk1.get('exacta')   # 同じ30点上限・毎レース・券種は本番のまま
 
 
 def test_minority_ban_unchanged():
     race = _race()                                                  # 禁止が少数のレースは本番と同じ
-    ev0, tk0 = _ev(race)
-    ev1, tk1 = _ev(race, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': True}})
+    ev0, tk0 = _ev(race, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': False}})
+    ev1, tk1 = _ev(race)
     assert sum(r['no_honmei'] for r in ev0['rows']) * 2 < len(ev0['rows'])
     assert ev1['honmei'] == ev0['honmei'] and tk1['trio'] == tk0['trio'] and tk1['exact'] == tk0['exact']
 
 
 def test_replay_keeps_frozen_bans():
     race = _heavy_race()
-    ev, tk = _ev(race)
+    old = {'patch': {'NO_HONMEI_MAJORITY_IGNORE': False}}          # P0 より前の本番で凍結したレース
+    ev, tk = _ev(race, old)
     rec = json.loads(json.dumps({'race': {}, 'moisture': race['moisture'], 'pace': 'H', 'evaluation': ev, 'tickets': tk},
                                 ensure_ascii=False, default=list))
-    ev2, tk2 = challengers.replay(rec, {})
+    ev2, tk2 = challengers.replay(rec, old)
     assert ev2['honmei'] == ev['honmei'] == 7                       # 凍結時の 5-2 の本命禁止を落とさない
     assert sorted(map(tuple, tk2['trio'])) == sorted(map(tuple, tk['trio']))
     assert [tuple(e) for e in tk2['exact']] == [tuple(e) for e in tk['exact']]
-    ev3, _ = challengers.replay(rec, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': True}})
+    ev3, _ = challengers.replay(rec, {})                            # 今の本番（P0 後）
     assert ev3['honmei'] == _by_win(ev3)[0]
 
 

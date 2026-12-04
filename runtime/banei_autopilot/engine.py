@@ -32,8 +32,9 @@ MARKET_W = 0.0                                                # production 0 (ma
 MARKET_W_PLACE = 0.0     # production 0; shadow MKT_PLACE50: 人気を複勝順位（2・3着の列）だけに混ぜる。勝ちの順位（◎・1着候補）は変えない（2026-12-02 開催の無い日の作業、ROLE_P2_MISS）
 MARKET_W_CLOSE = 0.0     # production 0; shadow MKT50_CLOSE: レースの型（intel.race_structure、人気を混ぜる前の win_score）が MARKET_CLOSE_STRUCTS のときだけ人気を混ぜる
 MARKET_CLOSE_STRUCTS = ('MIXED', 'THREE')   # 混戦・三強（上位の差が小さく、本番の順位が決めきれていない型）
-NO_HONMEI_MAJORITY_IGNORE = False   # production False; shadow FD_MAJORITY: 本命禁止（5-2 強制降格・MOP・POF・ADF）が出走の半数以上に付いたら、
-                                    # 見分けに使えていないとみなし◎は勝ち順位1位（全頭禁止のときの本番の扱いと同じ）。2026-12-04 11R 反省
+NO_HONMEI_MAJORITY_IGNORE = True    # 本番 True（2026-12-05 P0）。本命禁止（5-2 強制降格・MOP・POF・ADF）が出走の半数以上に付いたら、
+                                    # 見分けに使えていないとみなし◎は勝ち順位1位（全頭禁止のときの従来の扱いと同じ）。
+                                    # 12/04 11R：10頭中9頭が禁止→免れた勝ち順位10位の馬が◎になった（全頭なら1位、9頭なら10位という不連続）
 
 RULESET = 'KM-BAN-v4.0-static-r1'
 
@@ -354,7 +355,7 @@ def _race_level(rows, race):
     by_win = sorted(rows, key=lambda r: r['win_rank'])
     by_place = sorted(rows, key=lambda r: r['place_rank'])
     banned = sum(1 for r in rows if r['no_honmei'])
-    if NO_HONMEI_MAJORITY_IGNORE and banned * 2 >= len(rows):     # shadow only (production False)
+    if NO_HONMEI_MAJORITY_IGNORE and banned * 2 >= len(rows):     # 過半数が禁止なら禁止で◎を選ばない（P0 2026-12-05）
         honmei = by_win[0]
     else:
         honmei = next((r for r in by_win if not r['no_honmei']), by_win[0])
