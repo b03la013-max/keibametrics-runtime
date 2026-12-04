@@ -132,6 +132,10 @@ def prereg_times(revs, reg):
 
 # Owner の採否（registry の自動規則の外で Owner が決めたもの）。記録は消さず status だけを変える（試して落とした候補も残す）。
 OWNER_DECISIONS = {
+    'FD_MAJORITY': {'status': 'REJECTED', 'at': '2026-12-05T00:30+09:00',
+                    'reason': 'KAG-BAN Purple 自動裁定（2026-12-05、P0）。12/04 11R の◎選びの不連続（全頭禁止なら勝ち順位1位、9頭なら'
+                              '残った勝ち順位10位）は結果を使わない構造の欠陥なので、影の比較を待たず本番の P0 修正として取り込んだ'
+                              '（engine.NO_HONMEI_MAJORITY_IGNORE=True、算式の版が変わる）。本番と同じ券になったので候補は閉じる'},
     'EXACT_BY_W': {'status': 'REJECTED', 'at': '2026-11-28T23:10+09:00',
                    'reason': 'Owner 2026-11-28「不採用とします」。W3頭以上で三連単を外したあと三連複を足さず 2〜7点しか買わない'
                              '（24R中22R）ため同じ30点の比較になっていない（KAG-BAN Purple REJECT-WITH-REASON）。狙いどおりの版は EXACT_BY_W_FILL'},
