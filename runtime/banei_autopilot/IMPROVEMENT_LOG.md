@@ -91,19 +91,20 @@
 
 | 直した日 | PR | 何を直したか | 確かめ方 | その後の開催日での結果 | 状態 |
 |---|---|---|---|---|---|
-| 2026-11-23 | #470 | 出走取消を non_starters に、騎手変更を jockey_changed_from に | 全馬の jockey が空欄でない（発走前 Red の E3_JOCKEY_MISSING が出ない）、騎手変更の馬に jockey_changed_from、取消馬が non_starters | 11/28：114頭すべて jockey あり・E3/E4 0件・競走中止3頭は did_not_finish＝再発なし。11/29：115頭すべて jockey あり・E3/E4 0件、取消・騎手変更なし、競走中止3頭（5R 4番・6R 6番・8R 1番）は did_not_finish で返還なし（正しい）＝再発なし。11/30：220頭すべて jockey あり・E3/E4 0件、10R の出走取消2頭（3番・10番）は予想の時点で除かれ non_starters に入り返還 0（券面に無いので正しい）、1R の競走中止1頭は did_not_finish、騎手変更なし＝再発なし | 確認済み（3/3） |
-| 2026-11-24 | #481 | レース別の未完了監視と警告（alerts） | 警告が実際の異常のときだけ出る | 11/28：alerts 0・異常 0。11/29：alerts 0、締切超過・配信遅れ・GOV_FAIL・ERROR・ban tick exit も 0＝再発なし。11/30：alerts 0、締切超過・配信遅れ・GOV_FAIL・ERROR・REVIEW_FAIL・IMPROVE_FAIL・ban tick exit も 0＝再発なし | 確認済み（3/3） |
-| 2026-11-26 | #501・#507 | KCP-BAN（成分の識別力・外す候補の自動登録） | review の component_auc に bsi がある、improvement_status.md に KCP-BAN の表 | 11/28・11/29：12R すべて component_auc に bsi、表あり（11/29 は 57R）＝再発なし。11/30：12R すべて component_auc に bsi、表あり（69R）＝再発なし | 確認済み（3/3） |
-| 2026-11-26 | #509 | KIEP-BAN（Formula Ledger・健康診断） | formula_ledger.json が毎晩更新、KIEP-BAN の表、component_health に bsi | 11/29：formula_ledger.json 20:27 更新（formula_sha 3579c269394f、変化なし）、表あり、12R すべて bsi の欠損 0＝再発なし。11/30：formula_ledger.json 20:28 に書き直し（内容は同じ、formula_sha 3579c269394f）、表あり（69R）、12R すべて component_health の bsi 欠損 0＝再発なし（11/28 の記録と合わせ3開催日） | 確認済み（3/3） |
-| 2026-11-26 | #511 | KDP・KSP・KAP | review に structure、表あり | 11/29：12R すべて structure、表あり＝再発なし。11/30：12R すべて structure、表あり（69R）＝再発なし（11/28 と合わせ3開催日） | 確認済み（3/3） |
-| 2026-11-27 | #514 | KAG-BAN（発走前の機械反証） | 全予想レースに R*.gov.json、review に governance、KAG-BAN の表、締切・配信に遅れなし | 11/29：R*.gov.json 12/12・.rev2.gov.json 12/12、governance 12/12、表あり、凍結は発走の約31〜34分前（Rev2 は約9〜10分前）・配信は凍結の3秒以内、締切超過 0＝再発なし。11/30：R*.gov.json 12/12・.rev2.gov.json 12/12、governance 12/12、表あり、凍結は発走の 31.8〜34.7分前（Rev2 は約9分前）・配信は凍結の数秒以内、締切超過 0＝再発なし（11/28 と合わせ3開催日） | 確認済み（3/3） |
-| 2026-11-28 | 11/28 反省会PR（main では dcfcfdd に含まれる） | 影の候補 EXACT_BY_W が同じ30点で測れていない（TRIO_FILL を追加し EXACT_BY_W_FILL を登録） | R*.shadow.json で EXACT_BY_W_FILL の点数が 20〜30点（役割馬の組が尽きたらそこまで）、本番の券面 SHA・formula_sha が不変 | 11/29：24券面で 21〜30点（役割馬が6〜7頭で組が尽きたため）、本番 SHA・formula_sha 不変＝狙いどおり。11/30：12券面で 21〜30点（平均 26.1点、役割馬の組が尽きたため）、本番 SHA・formula_sha 不変＝狙いどおり | 確認待ち（2/3） |
-| 2026-11-28 | #529 | 承認なしの改善（OWNER_GATED → PRODUCTION_SUPPORT、Purple の不採用を自分で実行） | registry に OWNER_REVIEW が出ない、条件を満たした候補が自動で昇格・引退 | 11/29：history に OWNER_REVIEW なし。100R に達した候補がまだ無く昇格・引退は該当なし（最長 48R）。11/30：history に OWNER_REVIEW なし。最長 60R で 100R の候補なく昇格・引退は該当なし | 確認待ち（2/3） |
-| 2026-11-29 | #535 | 全レース1つずつの反省（primary・condition・card.md・個別条件の成績） | 全レースに card.md・analysis.md、review に primary と condition、review_period_summary.md に「個別条件の成績」 | 11/29：**未適用**。#535 のマージ（19:01）より前にランナーのジョブが main を取り出しており、20:27 の反省は旧コードで動いた（card.md 0/12、primary・condition なし、個別条件の成績なし）。反省会が新しいコードで手元に作り直し（card.md 12/12・analysis.md 12/12 をデータへ）。新しいコードの tick で自分でやり直す review_stale を本PRで追加。11/30：**適用**。ランナーが 20:28 に card.md 12/12、review に primary・condition 12/12、review_period_summary.md に「個別条件の成績」。ただし 11/29 の review.json は旧コードのまま（反省会が card.md だけ作ったため review_stale が働かず）、個別条件の成績から 11/29 の 12R が抜けて 57R になっていた→本日の PR で再修正 | 再修正（1/3） |
-| 2026-11-29 | #537 | レースの条件の読み取り（2歳の A-1〜D-8・産地限定・名前の中の「23歳」） | review の condition が正しい | 11/29：手元の作り直しで 12R すべて正しく読めた（R11 の重賞だけ誤り→本PRで修正）。ランナーは旧コード。11/30：ランナーの反省で 12R とも正しい（2歳 D-7→D、A1-1→A、レース名が「B2-4」だけでも B） | 確認待ち（1/3） |
-| 2026-11-29 | #541 | 影の候補の厳格な前向き比較（発走前凍結と設定の指紋） | R*.shadow.json の各候補に config_sha、review の shadow に frozen_at・differs | 11/29：マージ（21:47）が全レース後のため該当なし（ランナーの影の記録に config_sha なし）。次の開催日から。11/30：R*.shadow.json の 26候補すべてに config_sha（候補ごとに1種）、review の shadow に frozen_at・differs＝狙いどおり | 確認待ち（1/3） |
-| 2026-11-29 | 11/29 反省会PR | ランナーが旧コードのまま反省した日を自分で直す（run.review_stale）・重賞の名前に「オープン」が付くとオープンと数えた | 次の開催日以降：精算済みの全レースに card.md、11/29 も次のジョブで card.md・primary・condition が付く。重賞（BG1〜3）は class GRADED | 該当なし（次の開催日から）。11/30：重賞なし（GRADED は該当なし）。review_stale は今日のレースでは不要だった（新しいコードで反省）。11/29 は card.md があったため働かず、review.json の primary・condition が無い場合もやり直す・累計で補う修正を 11/30 の PR で追加 | 再修正（0/3） |
-| 2026-11-30 | 本PR | 11/29 のように反省会が card.md だけ作り直した日は review_stale が働かず、review.json に primary・condition が無いまま累計（condition_ledger）から抜けた | review_stale が review.json の primary・condition も見る／累計の集計（review.period）で旧い反省の条件を R*.json の見出しから補う（データは書き換えない）。次の開催日の review_period_summary.md の個別条件の成績が全R数（69R＋その日）になる | 該当なし（次の開催日から） | 確認待ち（0/3） |
+| 2026-11-23 | #470 | 出走取消を non_starters に、騎手変更を jockey_changed_from に | 全馬の jockey が空欄でない（発走前 Red の E3_JOCKEY_MISSING が出ない）、騎手変更の馬に jockey_changed_from、取消馬が non_starters | 11/28：114頭すべて jockey あり・E3/E4 0件・競走中止3頭は did_not_finish＝再発なし。11/29：115頭すべて jockey あり・E3/E4 0件、取消・騎手変更なし、競走中止3頭（5R 4番・6R 6番・8R 1番）は did_not_finish で返還なし（正しい）＝再発なし。11/30：220頭すべて jockey あり・E3/E4 0件、10R の出走取消2頭（3番・10番）は予想の時点で除かれ non_starters に入り返還 0（券面に無いので正しい）、1R の競走中止1頭は did_not_finish、騎手変更なし＝再発なし。12/04：234頭すべて jockey あり・E3/E4 0件、8R の出走取消（2番）は凍結前に除かれ non_starters・返還 0（正しい）、1R・5R の競走中止は did_not_finish、騎手変更なし＝再発なし | 確認済み（4/3） |
+| 2026-11-24 | #481 | レース別の未完了監視と警告（alerts） | 警告が実際の異常のときだけ出る | 11/28：alerts 0・異常 0。11/29：alerts 0、締切超過・配信遅れ・GOV_FAIL・ERROR・ban tick exit も 0＝再発なし。11/30：alerts 0、締切超過・配信遅れ・GOV_FAIL・ERROR・REVIEW_FAIL・IMPROVE_FAIL・ban tick exit も 0＝再発なし。12/04：alerts 0、締切超過・配信遅れ・GOV_FAIL・ERROR・REVIEW_FAIL・IMPROVE_FAIL・ban tick exit も 0＝再発なし | 確認済み（4/3） |
+| 2026-11-26 | #501・#507 | KCP-BAN（成分の識別力・外す候補の自動登録） | review の component_auc に bsi がある、improvement_status.md に KCP-BAN の表 | 11/28・11/29：12R すべて component_auc に bsi、表あり（11/29 は 57R）＝再発なし。11/30：12R すべて component_auc に bsi、表あり（69R）＝再発なし。12/04：12R すべて component_auc に bsi、表あり（81R）＝再発なし | 確認済み（4/3） |
+| 2026-11-26 | #509 | KIEP-BAN（Formula Ledger・健康診断） | formula_ledger.json が毎晩更新、KIEP-BAN の表、component_health に bsi | 11/29：formula_ledger.json 20:27 更新（formula_sha 3579c269394f、変化なし）、表あり、12R すべて bsi の欠損 0＝再発なし。11/30：formula_ledger.json 20:28 に書き直し（内容は同じ、formula_sha 3579c269394f）、表あり（69R）、12R すべて component_health の bsi 欠損 0＝再発なし（11/28 の記録と合わせ3開催日）。12/04：formula_sha 3579c269394f（変化なし）、表あり（81R）、12R すべて component_health の bsi 欠損 0＝再発なし | 確認済み（4/3） |
+| 2026-11-26 | #511 | KDP・KSP・KAP | review に structure、表あり | 11/29：12R すべて structure、表あり＝再発なし。11/30：12R すべて structure、表あり（69R）＝再発なし（11/28 と合わせ3開催日）。12/04：12R すべて structure、表あり（81R）＝再発なし | 確認済み（4/3） |
+| 2026-11-27 | #514 | KAG-BAN（発走前の機械反証） | 全予想レースに R*.gov.json、review に governance、KAG-BAN の表、締切・配信に遅れなし | 11/29：R*.gov.json 12/12・.rev2.gov.json 12/12、governance 12/12、表あり、凍結は発走の約31〜34分前（Rev2 は約9〜10分前）・配信は凍結の3秒以内、締切超過 0＝再発なし。11/30：R*.gov.json 12/12・.rev2.gov.json 12/12、governance 12/12、表あり、凍結は発走の 31.8〜34.7分前（Rev2 は約9分前）・配信は凍結の数秒以内、締切超過 0＝再発なし（11/28 と合わせ3開催日）。12/04：R*.gov.json 12/12・.rev2.gov.json 12/12、governance 12/12、表あり、凍結は発走の 31.7〜34.9分前（Rev2 は 8.2〜9.9分前）・配信は凍結の約3秒後、締切超過 0＝再発なし | 確認済み（4/3） |
+| 2026-11-28 | 11/28 反省会PR（main では dcfcfdd に含まれる） | 影の候補 EXACT_BY_W が同じ30点で測れていない（TRIO_FILL を追加し EXACT_BY_W_FILL を登録） | R*.shadow.json で EXACT_BY_W_FILL の点数が 20〜30点（役割馬の組が尽きたらそこまで）、本番の券面 SHA・formula_sha が不変 | 11/29：24券面で 21〜30点（役割馬が6〜7頭で組が尽きたため）、本番 SHA・formula_sha 不変＝狙いどおり。11/30：12券面で 21〜30点（平均 26.1点、役割馬の組が尽きたため）、本番 SHA・formula_sha 不変＝狙いどおり。12/02 に EXACT_BY_W_FILL を Purple 自動裁定で不採用（#582）、以後の比較なし | 終了（不採用） |
+| 2026-11-28 | #529 | 承認なしの改善（OWNER_GATED → PRODUCTION_SUPPORT、Purple の不採用を自分で実行） | registry に OWNER_REVIEW が出ない、条件を満たした候補が自動で昇格・引退 | 11/29：history に OWNER_REVIEW なし。100R に達した候補がまだ無く昇格・引退は該当なし（最長 48R）。11/30：history に OWNER_REVIEW なし。最長 60R で 100R の候補なく昇格・引退は該当なし。12/04：history に OWNER_REVIEW なし。最長 72R で 100R の候補なく昇格・引退は該当なし＝再発なし（3開催日） | 確認済み（3/3、昇格・引退の実例は未発生） |
+| 2026-11-29 | #535 | 全レース1つずつの反省（primary・condition・card.md・個別条件の成績） | 全レースに card.md・analysis.md、review に primary と condition、review_period_summary.md に「個別条件の成績」 | 11/29：**未適用**。#535 のマージ（19:01）より前にランナーのジョブが main を取り出しており、20:27 の反省は旧コードで動いた（card.md 0/12、primary・condition なし、個別条件の成績なし）。反省会が新しいコードで手元に作り直し（card.md 12/12・analysis.md 12/12 をデータへ）。新しいコードの tick で自分でやり直す review_stale を本PRで追加。11/30：**適用**。ランナーが 20:28 に card.md 12/12、review に primary・condition 12/12、review_period_summary.md に「個別条件の成績」。ただし 11/29 の review.json は旧コードのまま（反省会が card.md だけ作ったため review_stale が働かず）、個別条件の成績から 11/29 の 12R が抜けて 57R になっていた→本日の PR で再修正。12/04：ランナーが card.md 12/12、review に primary・condition 12/12、review_period_summary.md の個別条件の成績が 81R（69R＋12R）、反省会が analysis.md 12/12＝再発なし | 再修正後 2/3 |
+| 2026-11-29 | #537 | レースの条件の読み取り（2歳の A-1〜D-8・産地限定・名前の中の「23歳」） | review の condition が正しい | 11/29：手元の作り直しで 12R すべて正しく読めた（R11 の重賞だけ誤り→本PRで修正）。ランナーは旧コード。11/30：ランナーの反省で 12R とも正しい（2歳 D-7→D、A1-1→A、レース名が「B2-4」だけでも B）。12/04：2歳 D-4→D・C-6→C・B-5→B、C1-10混合→C、「4歳以上牝馬選抜別定」はクラス表記が無く OTHER（誤読ではない） | 確認待ち（2/3） |
+| 2026-11-29 | #541 | 影の候補の厳格な前向き比較（発走前凍結と設定の指紋） | R*.shadow.json の各候補に config_sha、review の shadow に frozen_at・differs | 11/29：マージ（21:47）が全レース後のため該当なし（ランナーの影の記録に config_sha なし）。次の開催日から。11/30：R*.shadow.json の 26候補すべてに config_sha（候補ごとに1種）、review の shadow に frozen_at・differs＝狙いどおり。12/04：R*.shadow.json の 26候補すべてに config_sha、review の shadow に frozen_at・differs＝狙いどおり | 確認待ち（2/3） |
+| 2026-11-29 | 11/29 反省会PR | ランナーが旧コードのまま反省した日を自分で直す（run.review_stale）・重賞の名前に「オープン」が付くとオープンと数えた | 次の開催日以降：精算済みの全レースに card.md、11/29 も次のジョブで card.md・primary・condition が付く。重賞（BG1〜3）は class GRADED | 該当なし（次の開催日から）。11/30：重賞なし（GRADED は該当なし）。review_stale は今日のレースでは不要だった（新しいコードで反省）。11/29 は card.md があったため働かず、review.json の primary・condition が無い場合もやり直す・累計で補う修正を 11/30 の PR で追加。12/04：重賞なし、review_stale は不要（新しいコードで反省）＝該当なし | 確認待ち（0/3、該当なし） |
+| 2026-11-30 | 本PR | 11/29 のように反省会が card.md だけ作り直した日は review_stale が働かず、review.json に primary・condition が無いまま累計（condition_ledger）から抜けた | review_stale が review.json の primary・condition も見る／累計の集計（review.period）で旧い反省の条件を R*.json の見出しから補う（データは書き換えない）。次の開催日の review_period_summary.md の個別条件の成績が全R数（69R＋その日）になる | 該当なし（次の開催日から）。12/04：review_period_summary.md の個別条件の成績が 81R（11/29 の 12R を含む）＝狙いどおり | 確認待ち（1/3） |
+| 2026-12-04 | 12/04 反省会PR | 結果既知の参考値の再計算（challengers.replay）が凍結時の本命禁止（5-2・MOP・POF）を落とし、81R 中 9R で本番の券面を再現できなかった | 開催の無い日の参考値で、BASE の再計算が凍結券面と全レースで一致する（12/04 時点 160券面で一致を確認） | 該当なし（次の開催日・開催の無い日の作業から） | 確認待ち（0/3） |
 
 ## KAG-BAN 裁定台帳
 
@@ -148,6 +149,15 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-11-30 | 全体 | RED-5 Meta：影の候補 25本、30R 以上本番と同じ券面のまま なし、同じ設定の重複 なし。EXACT_BY_W_FILL は 21〜30点（平均 26.1点） | RED-5 | PARTIAL（11/28 に決めた設計どおりの不足。ほかの候補は 27〜30点で本番と同じ幅） | SHADOW | 30R で点数と回収率を再点検（今 12R） | なし |
 | 2026-12-02 | 全体（開催の無い日） | 影の候補の欠陥：EXACT_BY_W_FILL は三連複の足し込みが役割馬3頭の組で尽き、11/29・30 の24R中16R が27点未満・平均24.5点（本番 28.4点） | RED-5 | ACCEPT | REJECT-WITH-REASON（Purple 自動裁定、registry.OWNER_DECISIONS） | 同じ30点の比較になっていない（KSP-03）。三連単の頭の狙いは EXACT_2HEAD・EXACT_UNIV_FILL・SINGLE_A/B/C が30点で比較中 | 不採用（本PR） |
 | 2026-12-02 | 全体（開催の無い日） | 研究の重複：MKT50_CLOSE は MKT50 と同じ狙いか | RED-3 | PARTIAL（同じ人気の混ぜ方だが、混戦・三強のときだけ。参考値では MKT50 は一強で回収を落とす 153,360→121,340円、条件つきは 165,130円） | SHADOW | 条件つきで別の問い（一強では本番の順位を信じる）。同じ30点 | 登録（本PR） |
+| 2026-12-04 | 全体 | 後知恵：11R の FD_MAJORITY は1レースだけを根拠にした候補ではないか | RED-3 | PARTIAL（結果を使わない構造の欠陥＝禁止を免れた1頭が勝ち順位に関係なく◎。結果では払戻は変わらない。ただし効くレースは少ない） | SHADOW | 影の候補として登録、30R 以上本番と同じ券面なら RED-5 で REJECT-WITH-REASON | FD_MAJORITY |
+| 2026-12-04 | 全体 | 精算の誤り：取消（8R）・競走中止（1・5R）・2着同着（12R）の精算 | RED-1 | ACCEPT（12R すべて券面から投資・払戻を再計算して一致、返還 0 は券面に無いため正しい） | NO-CHANGE | 再精算なし | なし |
+| 2026-12-04 | 2,4,8R | 因果の取り違え：的中赤字・三連単の取り逃しを予想の失敗と数えていないか | RED-2 | ACCEPT（2・8R は 1〜3着とも役割内で券面の断線。4R は3着の役割外が重なる） | EXISTING-RULE-ABSORBED | SINGLE_*・EXACT_UNIV_FILL の比較に吸収 | なし |
+| 2026-12-04 | 全体 | 研究の重複：FD_MAJORITY は NOMKT（POF・MOP を外す）と同じ狙いか | RED-3 | REBUT（NOMKT は市場の判定を外す、FD_MAJORITY は禁止の数が半数以上のときだけ働く。11R の 5-2 は人気を使わない禁止で NOMKT では変わらない） | SHADOW | 両方を比較 | FD_MAJORITY |
+| 2026-12-04 | 全体 | 都合の悪い結果の省略：日の PFS 84.7% は 9R（12,290円、払戻の 42%）頼み | RED-3 | ACCEPT（最高1本除き 53.4%・2本除き 30.6%、的中赤字 2R、日の損益 −5,250円。累計 81R は 81.7%・最高1本除き 65.9%） | NO-CHANGE | 報告に両方の数字を書く | なし |
+| 2026-12-04 | 全体 | 参考値の再計算の欠陥：challengers.replay が凍結時の本命禁止（5-2・MOP・POF）を落とし、BASE が 160券面中 18 で本番を再現しない | RED-1 | ACCEPT（docstring と実装の不一致。12/02 の参考値は BASE と候補に同じ誤差で結論は不変） | REGRESSION-ONLY | 修正とテスト（12/04 反省会PR） | 12/04 反省会PR |
+| 2026-12-04 | 11R | 発走前 Red が 0件：◎が勝ち順位10位でも指摘する規則が無い | RED-2 | ACCEPT | SHADOW | governance.RULES_AT を 2026-12-04T23:30 の新版にし P3_HONMEI_LOW_RANK を追加（証拠のみ、本番は変えない。過去の記録は書き換えない） | 12/04 反省会PR |
+| 2026-12-04 | 全体 | 発走前 Red の規則の見分ける力（11/30→12/04）：C1 36R 1.0→47R 1.02、C3 33R 1.04→44R 1.02、R2 15R 0.83→20R 0.88、P2 3R 1.09→5R 0.96、P1 6R 1.5→8R 1.5、C2 4R 1.8→1.71 | RED-5 | EXISTING | SHADOW | 100R 未満。C1・C3 は 100R で倍率が1前後なら REJECT-WITH-REASON（RULES_AT の新版） | なし |
+| 2026-12-04 | 全体 | RED-5 Meta：影の候補 26本（＋FD_MAJORITY で 27本）、30R 以上本番と同じ券面のまま なし、同じ設定の重複 なし、今日の 24券面で全候補 27〜30点 | RED-5 | EXISTING | NO-CHANGE | なし | なし |
 
 ## 2026-11-28 23:33 Owner「改善は承認無しで進めて欲しい」
 - 承認待ちの止め（registry.OWNER_GATED）をやめ、本番の対応待ち（registry.PRODUCTION_SUPPORT）に置き換えた。SINGLE_A/B/C は昇格条件（100R・片側ボンフェローニ）を満たし、かつ tickets.EXACTA_PRODUCTION_READY が True なら自動で昇格する。対応が無いうちに条件を満たしたら NEEDS_PRODUCTION_SUPPORT を記録し、毎晩の反省会が馬単の本番対応（発走前オッズ・券面ツリー・精算・FORMAL）を実装する。
@@ -184,6 +194,23 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-11-30 | 全体 | KIEP | 69R で単調でない成分は brs・cpu・front_bonus・isv・lis・mpa・wda（isv が × に戻った：上位 0.344＜中位 0.37、36R）。wda~front_bonus の順位相関 0.612→0.632 で重複が続く。mpa は 3着内 AUC 0.474 | 100R で 3着内 AUC 0.55 未満なら registry が KCP_ABLATE_* を自動登録（同時3本）。NOPOS・POS_NOBACK が mpa・brs を比較中。同じ狙いの候補は作らない | KCP の自動登録待ち |
 | 2026-11-30 | 全体 | KCP | 合成（win_score 0.650・place_score 0.652）が人気（pop 0.682）を下回るまま（69R、差 −0.03）。今日は bsi 0.736・place_score 0.683 が pop 0.649 を上回った（1日） | 毎晩の差を追う。人気を混ぜる MKT30・MKT50 が比較中 | 監視 |
 
+## 2026-12-04 反省会（Blue・Red・Purple、Claude による LEVEL-1〜2、ChatGPT の独立反証 LEVEL-3 待ち）
+- 実績: 12R すべて FORMAL・締切超過 0・警告 0・情報源3種（キンタロー・競馬ブック・水分ボンバー）12/12。直前見直しで Rev2 が効いたのは 7R（3・4・5・7・8・11・12R、ほかは券面不変）。投資 34,300円・払戻 29,050円・PFS 84.7%（最高1本＝9R を除き 53.4%、2本除き 30.6%）。三連複 5的中（2・4・5・8・9R、うち 2・8R は投資割れ）・三連単 1（9R）。◎ 1着 2・3着内 5。精算 12R を券面から再計算して全一致（8R の出走取消、1・5R の競走中止、12R の2着同着とも正しい、再精算なし）
+- 一番の問題の内訳（機械）: P1:ROLE_W_MISS 4（1・6・7・10R）、P2:HIT_BUT_LOSS 2（2・8R）、P1:ROLE_P3_MISS 2（4・11R）、P1:ROLE_P2_MISS 1（5R）、P1:COMPRESSION_LOSS 1（3R）、P0:DEAD_HEAT 1（12R、記録の旗で欠陥ではない）、OK 1（9R）。反省会の見直し: 3・12R は「勝ち順位1位の馬が POF で本命禁止→◎のずれ＋◎1頭軸」、11R は「本命禁止の多数化で◎が勝ち順位10位」、2・4・8R は三連単の頭が◎1頭（券面）
+- 個別レースの行動: 既存候補に紐付け 6R（1・7R MKT50_CLOSE、2・8R SINGLE_*、3・12R NOMKT）、新候補 1（11R FD_MAJORITY）、修正（P0）1（challengers.replay、11R で発見）、NO-CHANGE 5R（4・5・6・9・10R）
+- P0: 結果既知の参考値の再計算 challengers.replay が、凍結時の本命禁止（5-2 強制降格・MOP・POF）を engine._rank の作り直しで落としていた（docstring は「凍結時の値をそのまま使う」）。81R 中 9R（Rev2 を含め 160券面中 18）で BASE の再計算が本番の券面と違った。修正後 160/160 で一致。12/02 の参考値（MKT50_CLOSE・MKT_PLACE50 の登録根拠）は BASE と候補に同じ誤差が入っていたため結論は変わらない（69R で再計算：BASE 153,360→158,370円、MKT50_CLOSE 165,130→171,790円、MKT_PLACE50 158,690→193,480円、どちらも BASE 以上のまま）
+- 発走前 Red の規則を新版に（RULES_AT 2026-12-04T23:30）: P3_HONMEI_LOW_RANK（◎の勝ち順位が4位以下）を追加。11R は発走前の指摘が 0件だった。過去 160券面に当てると 12/04 11R の2券面だけで出る。過去の R*.gov.json は書き換えない
+
+| 日付 | レース | 区分 | 仮説 | 検証方法 | 状態 |
+|---|---|---|---|---|---|
+| 2026-12-04 | 1,7,10R | P1 | 人気上位（1〜2番人気）の勝ち馬を勝ち順位5〜8位に置く型が今日 3R（11/30 の 5・12R と合わせ 5R）。1・7R は三強型で、人気を混ぜると 5→1・5→3位 | 既存の MKT50_CLOSE（三強・混戦だけ、24R に）・MKT50（84R）で比較。新しい候補は作らない | 影で計測中（既存） |
+| 2026-12-04 | 2,4,8R | P1 | 三連複は当たり三連単を外した 3R はすべて頭が◎1頭（発走前 Red の C1 が 3R とも当たり）。2・8R は勝ち馬が W 内 | 既存の SINGLE_A/B/C（36R に）・EXACT_UNIV_FILL（36R に）。今日は SINGLE_C が本番 84.7%→163.2%、EXACT_UNIV_FILL 138.2%（1日、目安にもならない） | 影で計測中（既存） |
+| 2026-12-04 | 3,12R | P1 | 勝ち順位1位の1番人気が POF で本命禁止になり、繰り上がった◎が着外（累計 81R で勝ち順位1位の本命禁止は 9回、その馬の3着内 3・1着 2） | 既存の NOMKT（POF・MOP を外す、48R に）。標本が少なく判断できない | 影で計測中（既存） |
+| 2026-12-04 | 11R | P1（構造） | 重い別定で 5-2 の「690kg以上」が全頭に当たり、免れた1頭（勝ち順位10位）が◎に。全頭禁止なら勝ち順位1位が◎になるので、規則の効き方が不連続 | 新しい影の候補 FD_MAJORITY（半数以上が本命禁止なら◎は勝ち順位1位）。参考値 81R で券面が変わるのは 1R だけ。30R 以上本番と同じ券面なら RED-5 で不採用 | 影の候補に登録 |
+| 2026-12-04 | 全体 | KCP | 81R で合成（tpi 0.664・win_score 0.659・place_score 0.662）は人気（pop 0.684）を下回るまま（差 −0.02、11/30 は −0.03）。今日の 12R は tpi 0.741 が pop 0.692 を上回ったが、1着 AUC は pop 0.806 が上（1日） | 毎晩の差を追う。人気を混ぜる MKT30・MKT50・MKT50_CLOSE・MKT_PLACE50 が比較中 | 監視 |
+| 2026-12-04 | 全体 | KIEP | 単調でない成分は brs・cpu・front_bonus・lis・mpa・wda（isv は ○ に戻った）。wda~front_bonus の順位相関 0.636（0.632 から上昇）で重複が続く。mpa の 3着内 AUC 0.472・wda 0.497 は識別なし | 100R で 3着内 AUC 0.55 未満なら registry が KCP_ABLATE_* を自動登録（最も早い成分で残り約 20R）。同じ狙いの候補は作らない | KCP の自動登録待ち |
+| 2026-12-04 | 全体 | KAP | FLAGGED（直近36R 対 それ以前45R）。CONCEPT:dcr 0.53→0.333 は dcr が全頭同値でない 3R だけの数字、SOURCE:official 0→0.333 は公式コメント（重賞・特別だけ）の取得の増加で、予想の環境変化ではない | 検知だけで本番は変えない。dcr・official は標本が増えるまで監視 | 監視 |
+
 ## 個別レース反省台帳
 
 全レースを1つずつ（Owner 2026-11-29 18:54）。行動＝既存候補に紐付け／新候補（ID）／修正（PR）／NO-CHANGE（理由）。詳しくはデータの output_ban/<日付>/review/R*.analysis.md。
@@ -214,6 +241,18 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-11-30 | 10 | B・WET・8-9頭・LATE・一強 | OK | 紐付け NOPOS・POS_NOBACK（三連単 4-6-8、+29,780円）・SINGLE_A/B/C（+32,400円） |
 | 2026-11-30 | 11 | A・WET・10頭・LATE・混戦 | P2:HIT_BUT_LOSS | 紐付け SINGLE_A/B/C（馬単 4-9、+780円）・MKT50（勝ち馬 3→2位）。A は 5R で判断できない |
 | 2026-11-30 | 12 | B・WET・8-9頭・LATE・一強 | P1:ROLE_W_MISS | 紐付け MKT50・NOPOS（勝ち馬 7→3位） |
+| 2026-12-04 | 1 | C・WET・10頭・EARLY・三強 | P1:ROLE_W_MISS | 紐付け MKT50_CLOSE・MKT50（勝ち馬 5→1位、三連複 2-7-10、+1,840円） |
+| 2026-12-04 | 2 | D・2歳・WET・8-9頭・EARLY・二強 | P2:HIT_BUT_LOSS | 紐付け SINGLE_A/B/C（馬単 3-9、+17,170円）・EXACT_UNIV_FILL（+13,120円） |
+| 2026-12-04 | 3 | C・2歳・WET・8-9頭・EARLY・混戦 | P1:COMPRESSION_LOSS（見直し：POF で◎のずれ） | 紐付け NOMKT（◎5番、三連複 4-5-9、+1,140円） |
+| 2026-12-04 | 4 | C・2歳・WET・10頭・EARLY・混戦 | P1:ROLE_P3_MISS | NO-CHANGE（三連複的中、本番より払戻が多い候補なし。3着は勝ち・連 6〜7位でどの候補でも役割外） |
+| 2026-12-04 | 5 | C・WET・10頭・MID・二強 | P1:ROLE_P2_MISS | NO-CHANGE（強制昇格 ▲ の2着。強制昇格 49頭の3着内率 31% は平均並みで根拠なし） |
+| 2026-12-04 | 6 | B・2歳・WET・10頭・MID・混戦 | P1:ROLE_W_MISS | NO-CHANGE（穴印3頭の決着は1例、本番より払戻が多い候補なし） |
+| 2026-12-04 | 7 | C・WET・10頭・MID・三強 | P1:ROLE_W_MISS | 紐付け MKT50_CLOSE・MKT50・MKT30（勝ち馬 5→3位、三連複 3-4-6、+810円） |
+| 2026-12-04 | 8 | B・WET・8-9頭・MID・一強 | P2:HIT_BUT_LOSS | 紐付け SINGLE_A/B/C（馬単 4-3・三連単 4-3-7、+15,680円）・EXACT_UNIV_FILL（+14,140円） |
+| 2026-12-04 | 9 | B・WET・10頭・MID・三強 | OK | NO-CHANGE（三連複・三連単とも的中） |
+| 2026-12-04 | 10 | B・WET・10頭・LATE・一強 | P1:ROLE_W_MISS | NO-CHANGE（1〜3着とも役割外、どの候補も勝ち馬 4位以下で券面に届かない） |
+| 2026-12-04 | 11 | OTHER（牝馬選抜別定）・WET・10頭・LATE・一強 | P1:ROLE_P3_MISS（見直し：本命禁止の多数化で◎が勝ち順位10位） | 新候補 FD_MAJORITY・修正（challengers.replay の本命禁止、P0）・Red 新規則 P3_HONMEI_LOW_RANK（12/04 反省会PR） |
+| 2026-12-04 | 12 | B・WET・10頭・LATE・一強 | P0:DEAD_HEAT（精算は正しい。見直し：POF で◎のずれ） | 紐付け NOMKT（◎2番、+5,930円） |
 
 ## 開催の無い日の作業台帳
 

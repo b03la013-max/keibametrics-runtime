@@ -118,7 +118,8 @@ def run_all(race, rebuild, candidates=None, production=None):
 # 「順位づけの段階（engine._rank 以降）と券面（tickets）」だけを候補の設定で計算し直し、BASE と同じ物差しで比べる。
 # 生の入力（会員向けの新聞・指数の値）を使わないので、TPI より前の段階を変える候補（SBO_SHARE・BSI_W・CUTS・nopos 等）は
 # 計算できない（REPLAYABLE に無い設定は None を返す）。結果を見たあとの値なので、前向きの比較・昇格には数えない。
-REPLAYABLE = {'patch': {'MARKET_W', 'MARKET_W_PLACE', 'MARKET_W_CLOSE', 'MARKET_CLOSE_STRUCTS', 'PICKS_W', 'TRACKFIT_W', 'SCORE'},
+REPLAYABLE = {'patch': {'MARKET_W', 'MARKET_W_PLACE', 'MARKET_W_CLOSE', 'MARKET_CLOSE_STRUCTS', 'PICKS_W', 'TRACKFIT_W', 'SCORE',
+                       'NO_HONMEI_MAJORITY_IGNORE'},
               'tpatch': None}                                   # tpatch（券面の規則）はすべて再計算できる
 
 
@@ -138,6 +139,9 @@ def replay(rec, cfg):
             'young': bool(rows) and all((r.get('age') or 0) == 2 for r in rows)}
     with applied(cfg), _patched(engine, {'_rules': lambda rows, race: None}):
         engine._rank(rows, race)
+        for r in rows:                     # _rank は本命禁止を ADF・障害未確認から作り直すので、凍結時の 5-2・MOP・POF を戻す
+            if r.get('force_down') or r.get('mop') or r.get('pof'):
+                r['no_honmei'] = True
         ev = dict(ev0, rows=rows, **engine._race_level(rows, race))
         tk = tickets.compile_race(ev)
     return ev, tk

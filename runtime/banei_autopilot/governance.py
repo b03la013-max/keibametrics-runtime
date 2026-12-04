@@ -12,7 +12,10 @@
 本番の予想・券面・購入方針は変えない。
 """
 
-RULES_AT = '2026-11-27T23:00:00+09:00'
+RULES_AT = '2026-12-04T23:30:00+09:00'
+# 規則の版（過去の記録は書き換えない。各 R*.gov.json の rules_at がその記録を作った版）
+RULES_HISTORY = (('2026-11-27T23:00:00+09:00', '初版 13規則'),
+                 ('2026-12-04T23:30:00+09:00', 'P3_HONMEI_LOW_RANK を追加（2026-12-04 11R：本命禁止の多数化で◎が勝ち順位10位に）'))
 
 # id: (層, 重大度, 内容, 結果後に「当たり」とみなす FFL / 原因, Blue の応答, Purple の裁定)
 RED = {
@@ -24,6 +27,7 @@ RED = {
     'E6_HISTORY_THIN': ('RED-1', 'P2', '過去走の無い馬が3割以上（情報不足）', ('ROLE', 'C0-INFO'), 'UNKNOWN', 'SHADOW'),
     'P1_FAVORITE_OUT_OF_W': ('RED-2', 'P1', '1番人気が1着候補（W）に入っていない（独立した勝ち馬の見落としの疑い）', ('ROLE',), 'REBUT', 'SHADOW'),
     'P2_LOW_DISCRIMINATION': ('RED-2', 'P2', '1着の点の1位と2位の差が1未満（区別がついていないのに◎を1頭に決めている）', ('ROLE', 'EXACT'), 'PARTIAL', 'SHADOW'),
+    'P3_HONMEI_LOW_RANK': ('RED-2', 'P1', '◎の勝ち順位が4位以下（本命禁止の繰り上がりで評価の低い馬が◎になっている）', ('ROLE', 'HEAD-P2-TERMINAL', 'PAIR-P3-TERMINAL'), 'PARTIAL', 'SHADOW'),
     'R1_SINGLE_W': ('RED-3', 'P2', '1着候補が1頭だけ（頭の依存）', ('ROLE', 'EXACT'), 'EXISTING', 'SHADOW'),
     'R2_MARKET_TOP3_NO_ROLE': ('RED-3', 'P1', '人気上位3頭のうち、どの役割にも入っていない馬がいる', ('ROLE', 'HEAD-P2-TERMINAL', 'PAIR-P3-TERMINAL'), 'REBUT', 'SHADOW'),
     'C1_MULTI_W_SINGLE_HEAD': ('RED-4', 'P1', '1着候補が2頭以上なのに三連単の頭が1頭だけ（判断の複数を資金で1頭にまとめている）', ('EXACT',), 'EXISTING', 'SHADOW'),
@@ -73,6 +77,11 @@ def pre_race(rec):
     ws = sorted((x['win_score'] for x in rows if _num(x.get('win_score'))), reverse=True)
     if len(ws) >= 2 and ws[0] - ws[1] < 1.0:
         hit('P2_LOW_DISCRIMINATION', {'gap': round(ws[0] - ws[1], 2)})
+    hon0 = (ev.get('honmei') or {}).get('no') if isinstance(ev.get('honmei'), dict) else ev.get('honmei')
+    hrow = next((x for x in rows if x.get('no') == hon0), None)
+    if hrow and _num(hrow.get('win_rank')) and hrow['win_rank'] >= 4:
+        hit('P3_HONMEI_LOW_RANK', {'honmei': hon0, 'win_rank': hrow['win_rank'],
+                                   'no_honmei': sum(1 for x in rows if x.get('no_honmei')), 'field': len(rows)})
     if len(W) == 1:
         hit('R1_SINGLE_W', {'w': W})
     top3 = [x['no'] for x in rows if _num(x.get('pop')) and x['pop'] <= 3]
