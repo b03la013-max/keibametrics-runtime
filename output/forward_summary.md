@@ -689,4 +689,4 @@
 | 2026-12-04 | OHI_09 | `0a48e7d775a1cf44` | 済 | 6000 | 540 | True | CAPITAL_EFFICIENCY |
 | 2026-12-04 | OHI_10 | `6c0d6f19e1b8c16d` | 済 | 6000 | 1720 | True | CAPITAL_EFFICIENCY |
 | 2026-12-04 | OHI_11 | `e1c0959332a48705` | 済 | 6000 | 1890 | True | CAPITAL_EFFICIENCY |
-| 2026-12-04 | OHI_12 | `9056a7162cc93bf6` | 待 | – | – | – | – |
+| 2026-12-04 | OHI_12 | `dec5bd0091bcee56` | 待 | – | – | – | – |
