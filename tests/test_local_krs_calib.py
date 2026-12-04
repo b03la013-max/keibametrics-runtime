@@ -1,3 +1,4 @@
+import pytest
 import json
 
 from runtime.local_autopilot import krs_calib as kc, settle
@@ -63,3 +64,34 @@ def test_research_rerun_variant_and_compare(tmp_path):
     assert kr.nightly(tmp_path, '2026-11-27', runner=fake) == 0           # not run twice
     cv = kc.compare_variants(tmp_path)
     assert cv['HOLD15']['HOLD15']['front3_stays_front3']['predicted'] == 1.0 and cv['HOLD15']['formal']['races'] == 1
+
+
+def test_research_rerun_survives_timeout_and_catches_up(tmp_path):
+    from runtime.local_autopilot import krs_research as kr
+    ssr = {1: 0.5, 2: 0.3, 3: 0.2}
+    for day in ('2026-12-02', '2026-12-03'):
+        for key in ('OHI_01', 'OHI_02'):
+            _race(tmp_path, day, key, [1, 2, 3], ssr, {h: 2 + h for h in ssr},
+                  [['1コーナー', '1,2,3'], ['4コーナー', '1,2,3']])
+            kin = {'race': {'race_id': f'{day}-{key}'}, 'simulation': {'master_seed': 3},
+                   'horses': [{'horse_no': h, 'hsv': {'early_position_hold': 50.0}} for h in ssr]}
+            (tmp_path / day / 'formal' / f'{key}.krs_input.json').write_text(json.dumps(kin))
+    calls = []
+
+    def flaky(inp, rid, n, seed):
+        calls.append(rid)
+        if rid.startswith('2026-12-03-OHI_01'):
+            raise TimeoutError('The read operation timed out')
+        return {'http_status': 200}, {'artifact': {'raw_output': {'summary': []}}}
+    assert kr.nightly(tmp_path, '2026-12-03', runner=flaky) == 1          # one timeout does not lose the other race
+
+    def down(inp, rid, n, seed):
+        raise TimeoutError('The read operation timed out')
+    with pytest.raises(TimeoutError):
+        kr.nightly(tmp_path, '2026-12-02', runner=down)                    # all failed -> visible as FAIL
+    assert not list((tmp_path / '2026-12-02' / 'formal').glob('*.krs_research_*'))
+
+    def ok(inp, rid, n, seed):
+        return {'http_status': 200}, {'artifact': {'raw_output': {'summary': []}}}
+    assert kr.catch_up(tmp_path, '2026-12-04', runner=ok) == {'2026-12-03': 1, '2026-12-02': 2}
+    assert kr.catch_up(tmp_path, '2026-12-04', runner=ok) == {}

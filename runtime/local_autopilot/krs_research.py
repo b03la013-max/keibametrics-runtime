@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import date, timedelta
 from pathlib import Path
 
 PROFILE = 'KM-LOCAL-KRS-RESEARCH-RERUN-v1.0-20261126'
@@ -19,6 +20,8 @@ VARIANTS = {   # pre-registered 2026-11-26 21:40 JST; a new variant = a new name
     'HOLD15': {'early_position_hold': 15, 'midrace_hold': 15, 'front_friction_tolerance': 15},
 }
 MAX_PER_NIGHT = 40
+MAX_FAILURES = 3      # stop the night after 3 failed calls; the next night's catch_up re-runs what is missing
+CATCH_UP_DAYS = 3
 
 
 def variant_input(kin, name):
@@ -40,6 +43,7 @@ def nightly(root, day, runner=None, limit=MAX_PER_NIGHT):
         from runtime.local_autopilot.shadow29 import research_krs as runner
     dd = Path(root) / day
     done = 0
+    failures = []
     names = list(VARIANTS)
     try:
         from runtime.local_autopilot import auto_policy
@@ -58,7 +62,13 @@ def nightly(root, day, runner=None, limit=MAX_PER_NIGHT):
             outp = dd / 'formal' / f'{key}.krs_research_{name}.json'
             if outp.exists() or done >= limit:
                 continue
-            meta, res = runner(variant_input(kin, name), f'{rid}-RESEARCH-{name}', 5000, seed)
+            try:   # one timed-out call must not lose the whole night (2026-12-03 21:30 TimeoutError lost 36R)
+                meta, res = runner(variant_input(kin, name), f'{rid}-RESEARCH-{name}', 5000, seed)
+            except Exception as exc:
+                failures.append(exc)
+                if len(failures) >= MAX_FAILURES:
+                    break
+                continue
             raw = ((res or {}).get('artifact') or {}).get('raw_output') or {}
             outp.write_text(json.dumps({'profile': PROFILE, 'variant': name, 'add': VARIANTS.get(name, {}),
                                         'classification': 'NON_PRODUCTION_RESEARCH_RERUN_AFTER_RESULT',
@@ -66,4 +76,22 @@ def nightly(root, day, runner=None, limit=MAX_PER_NIGHT):
                                                                          'input_sha256', 'output_sha256', 'elapsed_s')},
                                         'summary': raw.get('summary') or []}, ensure_ascii=False) + '\n')
             done += 1
+        if len(failures) >= MAX_FAILURES:
+            break
+    if failures and not done:
+        raise failures[-1]
     return done
+
+
+def catch_up(root, day, days=CATCH_UP_DAYS, runner=None, limit=MAX_PER_NIGHT):
+    """Re-run the settled races of the previous `days` days that a failed night left without research files."""
+    out = {}
+    for i in range(1, days + 1):
+        d = (date.fromisoformat(day) - timedelta(days=i)).isoformat()
+        if limit <= 0 or not (Path(root) / d / 'formal').is_dir():
+            continue
+        n = nightly(root, d, runner=runner, limit=limit)
+        if n:
+            out[d] = n
+            limit -= n
+    return out

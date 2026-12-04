@@ -737,6 +737,14 @@ def auto_promotion_daily(q, out):
             log('KRS_RESEARCH', out.name, krs_research.nightly(ROOT, out.name))
     except Exception as exc:
         log('KRS_RESEARCH_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # catch up earlier nights that failed (e.g. 2026-12-03 TimeoutError left 36R without research files)
+        from runtime.local_autopilot import krs_research
+        if os.environ.get('KM_LOCAL_KRS_RESEARCH', '1') != '0':
+            cu = krs_research.catch_up(ROOT, out.name)
+            if cu:
+                log('KRS_RESEARCH_CATCHUP', cu)
+    except Exception as exc:
+        log('KRS_RESEARCH_CATCHUP_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # weekly KRS calibration baseline (measurement only; Owner 2026-11-26 19:53)
         from runtime.local_autopilot import krs_calib
         kc = krs_calib.weekly(ROOT, out.name)
