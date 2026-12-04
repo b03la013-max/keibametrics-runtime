@@ -104,7 +104,7 @@
 | 2026-11-29 | #541 | 影の候補の厳格な前向き比較（発走前凍結と設定の指紋） | R*.shadow.json の各候補に config_sha、review の shadow に frozen_at・differs | 11/29：マージ（21:47）が全レース後のため該当なし（ランナーの影の記録に config_sha なし）。次の開催日から。11/30：R*.shadow.json の 26候補すべてに config_sha（候補ごとに1種）、review の shadow に frozen_at・differs＝狙いどおり。12/04：R*.shadow.json の 26候補すべてに config_sha、review の shadow に frozen_at・differs＝狙いどおり | 確認待ち（2/3） |
 | 2026-11-29 | 11/29 反省会PR | ランナーが旧コードのまま反省した日を自分で直す（run.review_stale）・重賞の名前に「オープン」が付くとオープンと数えた | 次の開催日以降：精算済みの全レースに card.md、11/29 も次のジョブで card.md・primary・condition が付く。重賞（BG1〜3）は class GRADED | 該当なし（次の開催日から）。11/30：重賞なし（GRADED は該当なし）。review_stale は今日のレースでは不要だった（新しいコードで反省）。11/29 は card.md があったため働かず、review.json の primary・condition が無い場合もやり直す・累計で補う修正を 11/30 の PR で追加。12/04：重賞なし、review_stale は不要（新しいコードで反省）＝該当なし | 確認待ち（0/3、該当なし） |
 | 2026-11-30 | 本PR | 11/29 のように反省会が card.md だけ作り直した日は review_stale が働かず、review.json に primary・condition が無いまま累計（condition_ledger）から抜けた | review_stale が review.json の primary・condition も見る／累計の集計（review.period）で旧い反省の条件を R*.json の見出しから補う（データは書き換えない）。次の開催日の review_period_summary.md の個別条件の成績が全R数（69R＋その日）になる | 該当なし（次の開催日から）。12/04：review_period_summary.md の個別条件の成績が 81R（11/29 の 12R を含む）＝狙いどおり | 確認待ち（1/3） |
-| 2026-12-04 | 12/04 反省会PR | 結果既知の参考値の再計算（challengers.replay）が凍結時の本命禁止（5-2・MOP・POF）を落とし、81R 中 9R で本番の券面を再現できなかった | 開催の無い日の参考値で、BASE の再計算が凍結券面と全レースで一致する（12/04 時点 160券面で一致を確認） | 該当なし（次の開催日・開催の無い日の作業から） | 確認待ち（0/3） |
+| 2026-12-04 | #605 | 結果既知の参考値の再計算（challengers.replay）が凍結時の本命禁止（5-2・MOP・POF）を落とし、81R 中 9R で本番の券面を再現できなかった | 開催の無い日の参考値で、BASE の再計算が凍結券面と全レースで一致する（12/04 時点 160券面で一致を確認） | 該当なし（次の開催日・開催の無い日の作業から） | 確認待ち（0/3） |
 
 ## KAG-BAN 裁定台帳
 
@@ -154,8 +154,8 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-12-04 | 2,4,8R | 因果の取り違え：的中赤字・三連単の取り逃しを予想の失敗と数えていないか | RED-2 | ACCEPT（2・8R は 1〜3着とも役割内で券面の断線。4R は3着の役割外が重なる） | EXISTING-RULE-ABSORBED | SINGLE_*・EXACT_UNIV_FILL の比較に吸収 | なし |
 | 2026-12-04 | 全体 | 研究の重複：FD_MAJORITY は NOMKT（POF・MOP を外す）と同じ狙いか | RED-3 | REBUT（NOMKT は市場の判定を外す、FD_MAJORITY は禁止の数が半数以上のときだけ働く。11R の 5-2 は人気を使わない禁止で NOMKT では変わらない） | SHADOW | 両方を比較 | FD_MAJORITY |
 | 2026-12-04 | 全体 | 都合の悪い結果の省略：日の PFS 84.7% は 9R（12,290円、払戻の 42%）頼み | RED-3 | ACCEPT（最高1本除き 53.4%・2本除き 30.6%、的中赤字 2R、日の損益 −5,250円。累計 81R は 81.7%・最高1本除き 65.9%） | NO-CHANGE | 報告に両方の数字を書く | なし |
-| 2026-12-04 | 全体 | 参考値の再計算の欠陥：challengers.replay が凍結時の本命禁止（5-2・MOP・POF）を落とし、BASE が 160券面中 18 で本番を再現しない | RED-1 | ACCEPT（docstring と実装の不一致。12/02 の参考値は BASE と候補に同じ誤差で結論は不変） | REGRESSION-ONLY | 修正とテスト（12/04 反省会PR） | 12/04 反省会PR |
-| 2026-12-04 | 11R | 発走前 Red が 0件：◎が勝ち順位10位でも指摘する規則が無い | RED-2 | ACCEPT | SHADOW | governance.RULES_AT を 2026-12-04T23:30 の新版にし P3_HONMEI_LOW_RANK を追加（証拠のみ、本番は変えない。過去の記録は書き換えない） | 12/04 反省会PR |
+| 2026-12-04 | 全体 | 参考値の再計算の欠陥：challengers.replay が凍結時の本命禁止（5-2・MOP・POF）を落とし、BASE が 160券面中 18 で本番を再現しない | RED-1 | ACCEPT（docstring と実装の不一致。12/02 の参考値は BASE と候補に同じ誤差で結論は不変） | REGRESSION-ONLY | 修正とテスト（#605） | #605 |
+| 2026-12-04 | 11R | 発走前 Red が 0件：◎が勝ち順位10位でも指摘する規則が無い | RED-2 | ACCEPT | SHADOW | governance.RULES_AT を 2026-12-04T23:30 の新版にし P3_HONMEI_LOW_RANK を追加（証拠のみ、本番は変えない。過去の記録は書き換えない） | #605 |
 | 2026-12-04 | 全体 | 発走前 Red の規則の見分ける力（11/30→12/04）：C1 36R 1.0→47R 1.02、C3 33R 1.04→44R 1.02、R2 15R 0.83→20R 0.88、P2 3R 1.09→5R 0.96、P1 6R 1.5→8R 1.5、C2 4R 1.8→1.71 | RED-5 | EXISTING | SHADOW | 100R 未満。C1・C3 は 100R で倍率が1前後なら REJECT-WITH-REASON（RULES_AT の新版） | なし |
 | 2026-12-04 | 全体 | RED-5 Meta：影の候補 26本（＋FD_MAJORITY で 27本）、30R 以上本番と同じ券面のまま なし、同じ設定の重複 なし、今日の 24券面で全候補 27〜30点 | RED-5 | EXISTING | NO-CHANGE | なし | なし |
 
@@ -251,7 +251,7 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-12-04 | 8 | B・WET・8-9頭・MID・一強 | P2:HIT_BUT_LOSS | 紐付け SINGLE_A/B/C（馬単 4-3・三連単 4-3-7、+15,680円）・EXACT_UNIV_FILL（+14,140円） |
 | 2026-12-04 | 9 | B・WET・10頭・MID・三強 | OK | NO-CHANGE（三連複・三連単とも的中） |
 | 2026-12-04 | 10 | B・WET・10頭・LATE・一強 | P1:ROLE_W_MISS | NO-CHANGE（1〜3着とも役割外、どの候補も勝ち馬 4位以下で券面に届かない） |
-| 2026-12-04 | 11 | OTHER（牝馬選抜別定）・WET・10頭・LATE・一強 | P1:ROLE_P3_MISS（見直し：本命禁止の多数化で◎が勝ち順位10位） | 新候補 FD_MAJORITY・修正（challengers.replay の本命禁止、P0）・Red 新規則 P3_HONMEI_LOW_RANK（12/04 反省会PR） |
+| 2026-12-04 | 11 | OTHER（牝馬選抜別定）・WET・10頭・LATE・一強 | P1:ROLE_P3_MISS（見直し：本命禁止の多数化で◎が勝ち順位10位） | 新候補 FD_MAJORITY・修正（challengers.replay の本命禁止、P0）・Red 新規則 P3_HONMEI_LOW_RANK（#605） |
 | 2026-12-04 | 12 | B・WET・10頭・LATE・一強 | P0:DEAD_HEAT（精算は正しい。見直し：POF で◎のずれ） | 紐付け NOMKT（◎2番、+5,930円） |
 
 ## 開催の無い日の作業台帳
