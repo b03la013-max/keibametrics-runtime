@@ -17,15 +17,15 @@
 | 最初の失敗 | なし |
 | 初回起動 / Plan完成 / 初予想 / 全Race初版完成 | 21:00:27 / 21:03:32 / 21:03:33 / 21:46:14 |
 | 最早発走 | 10:30 |
-| Provider要求 | 114回・待機3333秒 |
+| Provider要求 | 116回・待機3392秒 |
 
 ## 公式29指数シャドー（候補算術 materialize_candidate・正式Consumerではない）
 
-予想36Rのうち実行36R／375頭×29＝10875セル（期待値 10875）：CALCULATED 9221・RULED-NEUTRAL 1654・RULED-HOLD 0・NOT-APPLICABLE 0・UNRESOLVED 0。正式経路と同じセル検査：通過 10875／。KRS実試行 0（外部Engine未呼出）。
+予想36Rのうち実行36R／375頭×29＝10875セル（期待値 10875）：CALCULATED 9245・RULED-NEUTRAL 1630・RULED-HOLD 0・NOT-APPLICABLE 0・UNRESOLVED 0。正式経路と同じセル検査：通過 10875／。KRS実試行 0（外部Engine未呼出）。
 
 ## PAPERエンジン vs 公式29指数シャドー（同一出馬表）
 
-比較36R：◎一致 13/36・順位相関（Spearman平均）0.57。シャドーは消費権限なし（Prediction/KRS/Ticket/Capital=false）。
+比較36R：◎一致 14/36・順位相関（Spearman平均）0.58。シャドーは消費権限なし（Prediction/KRS/Ticket/Capital=false）。
 
 ## 結果照合（PAPER・1点100円・発走前に凍結した最終Revisionのみ）
 
@@ -82,5 +82,5 @@
 | [9R](SON_09.md) | 14:45 | POSTRESULT_DIAGNOSTIC | 直前版 | 14:00 | 14:00 | ◎9 エイシンキーンラン | 単勝 9<br>馬単 9→5,2 | 2-9-4 払戻940円 |
 | [10R](SON_10.md) | 15:20 | POSTRESULT_DIAGNOSTIC | 直前版 | 14:35 | 14:35 | ◎5 アティラン | ワイド 5-2 / 5-3<br>三連複 2-5-8 / 2-5-9 / 1-2-5 / 2-5-6 / 2-3-5 | 2-8-3 払戻0円 |
 | [11R](SON_11.md) | 15:55 | PRESTART_PUSH_VERIFIED | 直前版 | 15:10 | 15:10 | ◎11 エイシンリガーズ | ワイド 11-7 / 11-5<br>三連複 3-7-11 / 2-7-11 / 5-7-11 / 2-3-11 / 3-5-11 |  |
-| [12R](SON_12.md) | 16:30 | PRESTART_PUSH_VERIFIED | 朝版 | 21:38 | 21:38 | ◎2 パズー | ワイド 2-1 / 2-9<br>三連複 1-2-5 / 1-2-11 / 1-2-12 / 1-2-10 / 1-2-9 |  |
+| [12R](SON_12.md) | 16:30 | PREDICTION_COMPLETE | 直前版 | 15:45 | 15:45 | ◎2 パズー | ワイド 2-1 / 2-9<br>三連複 1-5-11 / 1-2-5 / 1-2-11 / 1-2-12 / 1-2-10 / 1-2-8 / 1-2-9 |  |
 
