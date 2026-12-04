@@ -1,13 +1,13 @@
-# 地方版 配送台帳 2026-12-04（11:26時点）
+# 地方版 配送台帳 2026-12-04（11:27時点）
 
 - 管理Race 36／発走済み 4
-- PAPER：凍結 36・Push検証 36・送信 7（発走前 7）・読み戻し一致 7（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 36・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 8・Signed FINAL 8（NO-BET 0）・発走前送信 8・読み戻し一致 8
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
 - 10分前チェック：確認 5／重要変更 5／Revision 2署名 5
-- 停止工程：なし／配送再試行：なし
+- 停止工程：なし／配送再試行：['SON_04']
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
@@ -38,7 +38,7 @@
 | SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:57 | ○ | SIGNED_FINAL | 10:30 | ○ |  |
 | SON_02 | 11:10 | PRESTART_PUSH_VERIFIED | 10:25 | ○ | SIGNED_FINAL | 11:00 | ○ |  |
 | SON_03 | 11:40 | PRESTART_PUSH_VERIFIED | 10:55 | ○ | SIGNED_FINAL | 10:56 | ○ |  |
-| SON_04 | 12:10 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 11:26 | ○ |  |
+| SON_04 | 12:10 | PRESTART_PUSH_VERIFIED | 11:27 | ○ | SIGNED_FINAL | 11:26 | ○ |  |
 | SON_05 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_06 | 13:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_07 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
