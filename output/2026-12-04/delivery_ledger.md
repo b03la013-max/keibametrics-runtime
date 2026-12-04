@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-04（14:51時点）
+# 地方版 配送台帳 2026-12-04（14:52時点）
 
 - 管理Race 36／発走済み 19
-- PAPER：凍結 36・Push検証 35・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 22・Signed FINAL 22（NO-BET 0）・発走前送信 22・読み戻し一致 22
+- PAPER：凍結 36・Push検証 36・送信 23（発走前 23）・読み戻し一致 23（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 23・Signed FINAL 23（NO-BET 0）・発走前送信 23・読み戻し一致 23
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
@@ -25,7 +25,7 @@
 | KSM_12 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_01 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:48 | ○ | SIGNED_FINAL | 14:20 | ○ |  |
 | OHI_02 | 15:02 | PRESTART_PUSH_VERIFIED | 14:18 | ○ | SIGNED_FINAL | 14:19 | ○ |  |
-| OHI_03 | 15:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_03 | 15:35 | PRESTART_PUSH_VERIFIED | 14:51 | ○ | SIGNED_FINAL | 14:52 | ○ |  |
 | OHI_04 | 16:07 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_05 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_06 | 17:12 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
