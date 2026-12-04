@@ -19,6 +19,7 @@
   新候補の自動登録（本番の数値設定の近傍）を行う。状況は `output_ban/improvement_status.md`。
 - P1仮説からの候補は、毎晩の作業が `candidates_queue.json` に追加する（PRでmainへ）。
 - 事前登録の時刻（2026-12-01、B5・ChatGPT 11/29 帯広反省）：`candidates_queue.json` の各候補に main へ入った commit 時刻 `queued_at`・`queued_commit` を持たせ、registry の取り込み時刻 `registered`（夜の反省会の後になることがある）とは別に記録する。`registry.prereg_times` が最初の影の凍結時刻と前向きの起点を `challenger_registry.json` の `prereg_times` と improvement_status.md に書く。queue の commit より前に凍結された影は前向き比較に数えない（既存データでは各候補の比較レース数は不変）。根拠区分：監査記録（証拠のみ・本番の点数と券面に影響しない）。
+- 結果既知の参考値（`challengers.reference`／`replay`）：公開の凍結済み合成値から候補の設定で計算し直す。凍結時の本命禁止（5-2・MOP・POF）は記録の値を戻して使う（2026-12-04 修正、それまでは 81R 中 9R で BASE が本番を再現しなかった）。前向きの比較・昇格には数えない。
 - 昇格した設定は版名（例 `KM-BAN-v4.0-static-r1+MKT30@20261205`）として予想記録に残り、過去の予想は書き換えない。
 
 ## 反省会の物差し（証拠のみ・本番の点数に影響しない）
@@ -83,6 +84,7 @@
 | 1着・3着内・穴の3順位 | win/place/hole score の式 | 初期設計（係数 0.5・+2・+3 は実装時の仮置き） |
 | W/P2/P3 | 順位の段で付与 | 初期設計 |
 | 5-1/5-2/POF/MOP/PHV/PCH | 本命禁止・最低▲・2列目 | 初期設計（効果は条項どおり、区切りの一部は仮の基準） |
+| 本命禁止が出走の半数以上のときの◎（影の候補 FD_MAJORITY：`engine.NO_HONMEI_MAJORITY_IGNORE`、本番 False） | 本番は禁止を免れた馬のうち勝ち順位最上位、全頭禁止なら勝ち順位1位 | 2026-12-04 11R 反省（結果を使わない構造の点検）。比較中・未検証 |
 
 ## 4. 買い目
 
