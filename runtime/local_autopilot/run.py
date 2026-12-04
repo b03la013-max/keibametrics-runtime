@@ -1556,6 +1556,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         label_split.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('LABEL_SPLIT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B7 n325: KCP/KIEP calibration-eligibility ledger by venue x distance band (evidence only)
+                        from runtime.local_autopilot import calib_eligibility
+                        calib_eligibility.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('CALIB_ELIGIBILITY_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
