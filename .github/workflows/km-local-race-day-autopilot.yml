@@ -127,6 +127,8 @@ jobs:
           python -m pip install -q cryptography || echo "cryptography install failed (formal signature checks will HOLD)"
           python -m pip install -q pillow || echo "pillow install failed (mail card image skipped, text mail unchanged)"
           python -m pip install -q pdfplumber || echo "pdfplumber install failed (ばんえい キンタロー feed -> REFERENCE)"
+          # stat_model / stat_rank (independent model A/B, record only; R19 STATMODEL) import numpy
+          python -m pip install -q numpy || echo "numpy install failed (STAT_MODEL_FREEZE_FAIL: record-only, tickets unchanged)"
           export KM_LOCAL_AUTOPILOT_OUT="$GITHUB_WORKSPACE/data/output"
           # NAR official CSVs (Owner-downloaded ZIPs, extracted on the Mac; not in Git) and the private cache for
           # the formal EXT connection (Owner 2026-11-21 13:09「接続しなさい」)
