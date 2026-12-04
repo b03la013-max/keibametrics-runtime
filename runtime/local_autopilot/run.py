@@ -1551,6 +1551,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         role_ae.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('ROLE_AE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B7 n275: condition labels, 1着率 vs 3着内率 A/E split (head vs partner; evidence only)
+                        from runtime.local_autopilot import label_split
+                        label_split.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('LABEL_SPLIT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
