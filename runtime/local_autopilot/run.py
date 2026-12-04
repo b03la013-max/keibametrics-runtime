@@ -1546,6 +1546,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         value_ae.write_daily(out, ROOT / 'backfill' / 'results')
                     except Exception as e:
                         log('VALUE_AE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B7 n269: bought-region metrics (W/P2/P3 A/E, ticket hits vs Harville, boundary; evidence only)
+                        from runtime.local_autopilot import role_ae
+                        role_ae.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('ROLE_AE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n60: VMI/KBA/TMI overlap (double-count check; evidence only)
                         from runtime.local_autopilot import double_count
                         double_count.write_daily(out)
