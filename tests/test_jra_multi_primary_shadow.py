@@ -137,3 +137,15 @@ def test_forward_needs_known_git_time_before_post():
     assert M.forward_eligibility(stem, fz, post, post) == (False, "GIT_ADDED_AT_NOT_BEFORE_POST")
     assert M.forward_eligibility(stem, "2026-12-05T10:05:00+09:00", post, None) == (False, "FROZEN_AT_NOT_BEFORE_POST")
     assert M.forward_eligibility("KM-JRA-TKY-20261128-R01", fz, post, None) == (False, None)
+
+
+def test_floor10_keeps_production_and_tops_up_only_narrow_races():
+    import jra_multi_primary_shadow as M
+    prod = [{"bet_type": "EXACTA", "selection": [3, 1], "stake": 100}, {"bet_type": "TRIO", "selection": [1, 2, 3], "stake": 100}]
+    r = M.build_floor(prod, ["3", "1", "2", "5", "4", "6"])
+    assert r["tickets"][:2] == prod and r["investment"] == 1000 and r["floor_applied"]
+    assert all(t["bet_type"] in ("TRIO", "WIDE") for t in r["added"])
+    assert ["TRIO", [1, 2, 3]] not in [[t["bet_type"], sorted(t["selection"])] for t in r["added"]]
+    wide = [{"bet_type": "EXACTA", "selection": [1, 2], "stake": 100}] * 12
+    w = M.build_floor(wide, ["1", "2", "3", "4", "5"])
+    assert not w["floor_applied"] and w["investment"] == 1200

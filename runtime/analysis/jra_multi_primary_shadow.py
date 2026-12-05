@@ -48,10 +48,15 @@ PREREG = "profiles/KM_JRA_FORWARD_OOS_PREREG_20261129_MULTI_PRIMARY.json"
 FIRST_ELIGIBLE = "20261129"
 # Each arm counts as forward evidence only from its own pre-registration date (ChatGPT 11/30 audit:
 # MP-C was registered for 2026-12-05 but its 11/30 races were counted).
-ARM_FIRST_ELIGIBLE = {"MP-A": "20261129", "MP-B": "20261129", "MP-C": "20261205"}
+ARM_FIRST_ELIGIBLE = {"MP-A": "20261129", "MP-B": "20261129", "MP-C": "20261205", "FLOOR10": "20261206"}
 JST = dt.timezone(dt.timedelta(hours=9))
 ALLOC = (("TRIO", 50), ("QUINELLA", 25), ("WIDE", 15), ("PLACE", 10))   # v1.1 §68
-ARMS = ("MP-A", "MP-B", "MP-C")
+ARMS = ("MP-A", "MP-B", "MP-C", "FLOOR10")
+# FLOOR10 (Owner 2026-12-05 21:1x「買い目が少なすぎる気がする」→「下限つきの案を並走（推奨）」): the production
+# tickets are kept unchanged; when production has fewer than FLOOR_POINTS points, 3連複 on the Static top-5
+# (best rank sum first), then ワイド on the top-4, are added until FLOOR_POINTS. NOT same budget: it spends
+# more, so it is judged on its own investment and net result, only on races where production < 10 points.
+FLOOR_POINTS = 10
 FREEZE_MARGIN = dt.timedelta(minutes=1)
 LABELS = {"WIN": ("単勝", 1), "PLACE": ("複勝", 1), "QUINELLA": ("馬連", 2), "WIDE": ("ワイド", 2),
           "EXACTA": ("馬単", 2), "TRIO": ("3連複", 3), "TRIFECTA": ("3連単", 3)}
@@ -159,6 +164,29 @@ def build_arm(arm: str, ranking: list, asi: float, paki: float, wak: float, budg
             "investment": sum(t["stake"] for t in tickets)}
 
 
+def build_floor(production: list, ranking: list) -> dict:
+    h = [str(x) for x in ranking]
+    rank = {x: i for i, x in enumerate(h)}
+    tickets = [{"bet_type": t["bet_type"], "selection": [int(x) for x in t["selection"]], "stake": int(t["stake"])}
+               for t in production]
+    points = sum(t["stake"] for t in tickets) // 100
+    have = {(t["bet_type"], _key(t["bet_type"], t["selection"])) for t in tickets}
+    added = []
+    if points < FLOOR_POINTS:
+        trio = sorted(itertools.combinations(h[:5], 3), key=lambda c: sorted(rank[x] for x in c))
+        wide = sorted(itertools.combinations(h[:4], 2), key=lambda c: sorted(rank[x] for x in c))
+        for bt, combos in (("TRIO", trio), ("WIDE", wide)):
+            for c in combos:
+                if points >= FLOOR_POINTS:
+                    break
+                if (bt, _key(bt, list(c))) in have:
+                    continue
+                t = {"bet_type": bt, "selection": [int(x) for x in c], "stake": 100}
+                tickets.append(t); added.append(t); have.add((bt, _key(bt, list(c)))); points += 1
+    return {"arm": "FLOOR10", "trio_type": "FLOOR", "floor_applied": bool(added), "added": added,
+            "tickets": tickets, "investment": sum(t["stake"] for t in tickets)}
+
+
 def _allocate(units: int, weights: list) -> dict:
     if not weights or units <= 0:
         return {}
@@ -212,7 +240,8 @@ def build(final: dict, now: dt.datetime) -> dict:
         rec["status"] = "AKI_OR_RANKING_MISSING"
     else:
         rec["status"] = "FROZEN"
-        rec["arms"] = {a: build_arm(a, ranking, float(aki["ASI"]), float(aki["P-AKI"]), float(aki["W-AKI"]), budget)
+        rec["arms"] = {a: (build_floor(rec["production"]["tickets"], ranking) if a == "FLOOR10" else
+                           build_arm(a, ranking, float(aki["ASI"]), float(aki["P-AKI"]), float(aki["W-AKI"]), budget))
                        for a in ARMS}
     rec["sha256"] = _sha(rec)
     return rec
