@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | 14:00 | SETTLED | 28 | FORMAL | 済 | 修正版 | 0.0 | ROLE |
 | 2 | 14:35 | SETTLED | 28 | FORMAL | 済 | 修正版 | 164.6 | ROLE |
-| 3 | 15:10 | PREDICTION_COMPLETE | 28 | FORMAL | 済 |  |  |  |
+| 3 | 15:10 | PREDICTION_COMPLETE | 28 | FORMAL | 済 | 修正版 |  |  |
 | 4 | 15:40 | DISCOVERED |  |  |  |  |  |  |
 | 5 | 16:15 | DISCOVERED |  |  |  |  |  |  |
 | 6 | 16:50 | DISCOVERED |  |  |  |  |  |  |
