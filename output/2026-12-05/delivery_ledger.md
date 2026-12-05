@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-05（19:37時点）
+# 地方版 配送台帳 2026-12-05（19:41時点）
 
 - 管理Race 24／発走済み 19
 - PAPER：凍結 24・Push検証 24・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -6,7 +6,7 @@
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 19／重要変更 14／Revision 2署名 1
+- 10分前チェック：確認 20／重要変更 15／Revision 2署名 1
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -19,7 +19,7 @@
 | KOC_06 | 17:45 | POSTRESULT_DIAGNOSTIC | 17:01 | ○ | SIGNED_FINAL | 17:02 | ○ |  |
 | KOC_07 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:38 | ○ | SIGNED_FINAL | 17:38 | ○ |  |
 | KOC_08 | 18:50 | POSTRESULT_DIAGNOSTIC | 18:06 | ○ | SIGNED_FINAL | 18:07 | ○ |  |
-| KOC_09 | 19:20 | PRESTART_PUSH_VERIFIED | 18:35 | ○ | SIGNED_FINAL | 18:36 | ○ |  |
+| KOC_09 | 19:20 | POSTRESULT_DIAGNOSTIC | 18:35 | ○ | SIGNED_FINAL | 18:36 | ○ |  |
 | KOC_10 | 19:50 | PRESTART_PUSH_VERIFIED | 19:05 | ○ | SIGNED_FINAL | 19:06 | ○ |  |
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED | 19:35 | ○ | SIGNED_FINAL | 19:36 | ○ |  |
 | KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
