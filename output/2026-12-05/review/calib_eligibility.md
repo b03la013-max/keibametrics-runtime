@@ -1,7 +1,7 @@
 # 2026-12-05 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 24R：PAPER で使える 18R（184頭・勝ちイベント 18・3着内イベント 54）、KRS で使える 18R。
-- 使えない理由（PAPER）：NO_RESULT 6、MARKET_MISSING 2／（KRS）：KRS_NO_OUTPUT 2、NO_RESULT 6
+- 凍結 24R：PAPER で使える 19R（195頭・勝ちイベント 19・3着内イベント 57）、KRS で使える 19R。
+- 使えない理由（PAPER）：NO_RESULT 5、MARKET_MISSING 1／（KRS）：KRS_NO_OUTPUT 1、NO_RESULT 5
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -9,14 +9,14 @@
 | KOC/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
 | KOC/M | 11 | 8 | 79 | 8 | 8 | NO_RESULT 3、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 3 | UNCALIBRATED |
 | SAG/L | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
-| SAG/M | 11 | 8 | 84 | 8 | 8 | NO_RESULT 3、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 3 | UNCALIBRATED |
+| SAG/M | 11 | 9 | 95 | 9 | 9 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-05 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 777R：PAPER で使える 738R（7911頭・勝ちイベント 738・3着内イベント 2214）、KRS で使える 649R。
-- 使えない理由（PAPER）：NO_RESULT 6、MARKET_MISSING 35／（KRS）：KRS_NO_OUTPUT 124、NO_RESULT 6
+- 凍結 777R：PAPER で使える 739R（7922頭・勝ちイベント 739・3着内イベント 2217）、KRS で使える 650R。
+- 使えない理由（PAPER）：NO_RESULT 5、MARKET_MISSING 34／（KRS）：KRS_NO_OUTPUT 123、NO_RESULT 5
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：11/29（KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -42,7 +42,7 @@
 | OHI/M | 61 | 61 | 705 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 46 | 46 | 573 | 46 | 41 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 7 | 7 | 71 | 7 | 6 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 79 | 74 | 777 | 74 | 53 | NO_RESULT 3、MARKET_MISSING 3 | KRS_NO_OUTPUT 24、NO_RESULT 3 | ELIGIBLE |
+| SAG/M | 79 | 75 | 788 | 75 | 54 | NO_RESULT 2、MARKET_MISSING 2 | KRS_NO_OUTPUT 23、NO_RESULT 2 | ELIGIBLE |
 | SAG/S | 4 | 4 | 46 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | SON/L | 8 | 8 | 76 | 8 | 8 | — | — | UNCALIBRATED |
 | SON/M | 89 | 75 | 789 | 75 | 89 | MARKET_MISSING 14 | — | ELIGIBLE |
