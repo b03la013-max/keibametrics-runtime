@@ -64,6 +64,8 @@ def _replay_r54(summary, res):
 
 def race(day_dir, key):
     d1, d2 = Path(day_dir) / 'formal', Path(day_dir) / 'formal' / 'rev2'
+    if not (d2 / f'{key}.summary.json').exists():   # an undelivered Rev2 (keep-Rev1 rule) is still audited
+        d2 = Path(day_dir) / 'formal' / 'rev2_shadow'
     s1, s2 = _j(d1 / f'{key}.summary.json'), _j(d2 / f'{key}.summary.json')
     res = _j(d2 / f'{key}.result.json') or _j(d1 / f'{key}.result.json')
     if not s1 or not res or len(res.get('order') or []) < 3:

@@ -66,3 +66,20 @@ def test_as_of_history_after_auto_promote(tmp_path):
 def test_ledger_flags_incomplete():
     m = vi.ledger_md({'day': 'd', 'races': [], 'complete': False, 'reviews': 43, 'formal_races': 44, 'replay_mismatches': ['KOC_12']})
     assert '未完' in m and 'KOC_12' in m
+
+
+def test_undelivered_rev2_is_shadowed(tmp_path):
+    from runtime.local_autopilot import checkpoint10 as c10
+    d = tmp_path / '2026-12-05'
+    (d / 'formal' / 'rev2').mkdir(parents=True)
+    for k, eff in (('KOC_01', None), ('KOC_02', 'rev2')):
+        (d / 'formal' / f'{k}.summary.json').write_text(json.dumps({'status': 'SIGNED_FINAL', 'revision': 1}))
+        (d / 'formal' / 'rev2' / f'{k}.summary.json').write_text(json.dumps({'status': 'SIGNED_FINAL', 'revision': 2}))
+    q = {'races': {'KOC_01': {'formal': {'status': 'SIGNED_FINAL'}}, 'KOC_02': {'formal': {}, 'formal_effective': 'rev2'}}}
+    (d / 'queue.json').write_text(json.dumps(q))
+    assert c10.effective_dir(d, 'KOC_01').name == 'formal'      # queue says Rev1 delivered
+    assert c10.effective_dir(d, 'KOC_02').name == 'rev2'
+    moved = c10.repair_day(d)
+    assert list(moved) == ['KOC_01'] and (d / 'formal' / 'rev2_shadow' / 'KOC_01.summary.json').exists()
+    assert not (d / 'formal' / 'rev2' / 'KOC_01.summary.json').exists()
+    assert (d / 'formal' / 'rev2' / 'KOC_02.summary.json').exists()

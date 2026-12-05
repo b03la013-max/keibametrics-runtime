@@ -224,7 +224,7 @@ def settle_delivered(summary, res):
 
 def rev_rows(root, since=REV_FIRST):
     rows = []
-    for d2 in sorted(Path(root).glob('20??-??-??/formal/rev2')):
+    for d2 in sorted(list(Path(root).glob('20??-??-??/formal/rev2')) + list(Path(root).glob('20??-??-??/formal/rev2_shadow'))):
         day = d2.parent.parent.name
         if day < since:
             continue

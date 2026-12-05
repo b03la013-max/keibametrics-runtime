@@ -146,14 +146,17 @@ def evaluate_day(day_dir):
             continue
         ld = lambda n: json.loads((fdir / f'{key}.{n}.json').read_text()) if (fdir / f'{key}.{n}.json').exists() else None
         rev1 = None
-        if sm.get('revision') == 2:   # T-10 effect: the superseded Revision 1 tickets on the same result
+        shadow = base / 'rev2_shadow' / f'{key}.summary.json'   # Rev2 signed but not delivered (keep-Rev1 rule)
+        if sm.get('revision') == 2 or shadow.exists():   # T-10 effect: Revision 1 vs Revision 2 tickets on the same result
             sm1 = json.loads((base / f'{key}.summary.json').read_text())
-            s1, s2 = settle(sm1.get('tickets') or [], res), settle(sm.get('tickets') or [], res)
+            sm2 = sm if sm.get('revision') == 2 else json.loads(shadow.read_text())
+            s1, s2 = settle(sm1.get('tickets') or [], res), settle(sm2.get('tickets') or [], res)
             rev1 = {'rev1': {k: s1[k] for k in ('invest', 'payout', 'pfs')}, 'rev2': {k: s2[k] for k in ('invest', 'payout', 'pfs')},
                     'winner_rank_rev1': ([str(x) for x in sm1.get('ranking') or []].index(str(res['order'][0])) + 1
                                          if str(res['order'][0]) in [str(x) for x in sm1.get('ranking') or []] else None),
-                    'winner_rank_rev2': ([str(x) for x in sm.get('ranking') or []].index(str(res['order'][0])) + 1
-                                         if str(res['order'][0]) in [str(x) for x in sm.get('ranking') or []] else None)}
+                    'winner_rank_rev2': ([str(x) for x in sm2.get('ranking') or []].index(str(res['order'][0])) + 1
+                                         if str(res['order'][0]) in [str(x) for x in sm2.get('ranking') or []] else None),
+                    'delivered': sm.get('revision', 1)}
         rows.append({'race': key, 'revision': sm.get('revision', 1), 'check10_vs_rev1': rev1,
                      'krs': krs_eval(sm, ld('krs_prediction_utility'), res),
                      'cap': cap_eval(sm, res, ld('full29')), 'small': small_eval(sm, res),

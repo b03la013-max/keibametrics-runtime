@@ -947,6 +947,11 @@ def check10(reader, r, key, out):
                 log('AUTO_POLICY_REV_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
             if keep1 and sm['status'] == 'SIGNED_FINAL':
                 rec['decision'] = 'KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)'
+                try:   # the undelivered Rev2 must not look effective to anything that tests formal/rev2 for
+                    from runtime.local_autopilot import checkpoint10 as _c10   # existence (ChatGPT 12/05 P0-01:
+                    _c10.shadow_rev2(out, key)                                 # 17 reviews read the undelivered Rev2)
+                except Exception as exc:
+                    log('REV2_SHADOW_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
             elif sm['status'] == 'SIGNED_FINAL' and sm.get('before_cutoff'):
                 r['formal_r1'] = r['formal']
                 r['formal'] = {k: sm.get(k) for k in ('status', 'first_failed_stage', 'error', 'race_id',

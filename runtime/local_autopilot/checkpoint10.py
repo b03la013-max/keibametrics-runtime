@@ -87,8 +87,45 @@ def ticket_diff(old, new):
             'removed_count': len(a - b)}
 
 
+SHADOW = 'rev2_shadow'
+
+
+def shadow_rev2(day_dir, key):
+    """Move a signed-but-undelivered Revision 2 (automatic keep-Rev1 rule) from formal/rev2/ to formal/rev2_shadow/,
+    so only the delivered revision is visible as effective. Returns the moved file names."""
+    d2 = Path(day_dir) / 'formal' / 'rev2'
+    ds = Path(day_dir) / 'formal' / SHADOW
+    moved = []
+    for f in sorted(d2.glob(f'{key}.*')):
+        ds.mkdir(parents=True, exist_ok=True)
+        f.replace(ds / f.name)
+        moved.append(f.name)
+    return moved
+
+
+def delivered_revision(day_dir, key):
+    """2 / 1 from the race-day queue (formal_effective), None when the queue does not say."""
+    try:
+        r = json.loads((Path(day_dir) / 'queue.json').read_text())['races'][key]
+    except (OSError, ValueError, KeyError):
+        return None
+    return 2 if r.get('formal_effective') == 'rev2' else 1 if r.get('formal') else None
+
+
 def effective_dir(day_dir, key):
-    """Formal files of the latest effective revision (Revision 2 lives in formal/rev2/, Revision 1 stays)."""
+    """Formal files of the DELIVERED revision (Revision 2 lives in formal/rev2/ only when it was delivered)."""
     d = Path(day_dir) / 'formal'
+    if delivered_revision(day_dir, key) == 1:
+        return d
     return d / 'rev2' if (d / 'rev2' / f'{key}.summary.json').exists() and \
         json.loads((d / 'rev2' / f'{key}.summary.json').read_text()).get('status') == 'SIGNED_FINAL' else d
+
+
+def repair_day(day_dir):
+    """Move every undelivered Revision 2 of a past day to the shadow folder (queue says Rev1 was delivered)."""
+    out = {}
+    for sp in sorted((Path(day_dir) / 'formal' / 'rev2').glob('*.summary.json')):
+        key = sp.name.split('.')[0]
+        if delivered_revision(day_dir, key) == 1:
+            out[key] = shadow_rev2(day_dir, key)
+    return out
