@@ -940,8 +940,9 @@ def check10(reader, r, key, out):
             try:   # automatic Rev1/Rev2 rule (auto_policy.decide_revision, Owner 2026-11-28 「改善は承認無しで」)
                 from runtime.local_autopilot import auto_policy
                 idn_ = cmp.get('identity') or {}
-                official = (cmp.get('scratched_now') or idn_.get('active_removed') or idn_.get('jockey_changed')
-                            or idn_.get('going'))   # official changes are always delivered (ChatGPT 12/04 P0-04)
+                # official changes SINCE Rev1 are always delivered (ChatGPT 12/04 P0-04). Not 'scratched_now': it lists
+                # every scratched horse, including ones Rev1 already knew (12/05 P0-08: 高知2R・11R delivered Rev2)
+                official = idn_.get('active_removed') or idn_.get('jockey_changed') or idn_.get('going')
                 keep1 = not auto_policy.deliver_rev2(ROOT, out.name, official)
             except Exception as exc:
                 log('AUTO_POLICY_REV_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
