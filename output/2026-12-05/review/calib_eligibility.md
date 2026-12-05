@@ -1,13 +1,13 @@
 # 2026-12-05 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 24R：PAPER で使える 21R（213頭・勝ちイベント 21・3着内イベント 63）、KRS で使える 21R。
-- 使えない理由（PAPER）：NO_RESULT 3／（KRS）：NO_RESULT 3
+- 凍結 24R：PAPER で使える 22R（221頭・勝ちイベント 22・3着内イベント 66）、KRS で使える 22R。
+- 使えない理由（PAPER）：NO_RESULT 2／（KRS）：NO_RESULT 2
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | KOC/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
-| KOC/M | 11 | 9 | 89 | 9 | 9 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
+| KOC/M | 11 | 10 | 97 | 10 | 10 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | SAG/L | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
 | SAG/M | 11 | 10 | 103 | 10 | 10 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 
@@ -15,8 +15,8 @@
 
 # 〜2026-12-05 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 777R：PAPER で使える 741R（7940頭・勝ちイベント 741・3着内イベント 2223）、KRS で使える 652R。
-- 使えない理由（PAPER）：NO_RESULT 3、MARKET_MISSING 33／（KRS）：KRS_NO_OUTPUT 122、NO_RESULT 3
+- 凍結 777R：PAPER で使える 742R（7948頭・勝ちイベント 742・3着内イベント 2226）、KRS で使える 653R。
+- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 33／（KRS）：KRS_NO_OUTPUT 122、NO_RESULT 2
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：11/29（KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -28,7 +28,7 @@
 | KNZ/M | 86 | 86 | 795 | 86 | 62 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 3 | 3 | 27 | 3 | 2 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
-| KOC/M | 80 | 74 | 753 | 74 | 51 | NO_RESULT 2、MARKET_MISSING 4 | KRS_NO_OUTPUT 27、NO_RESULT 2 | ELIGIBLE |
+| KOC/M | 80 | 75 | 761 | 75 | 52 | NO_RESULT 1、MARKET_MISSING 4 | KRS_NO_OUTPUT 27、NO_RESULT 1 | ELIGIBLE |
 | KSM/L | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 | KSM/M | 68 | 58 | 592 | 58 | 68 | MARKET_MISSING 10 | — | ELIGIBLE |
 | KSM/S | 2 | 0 | 0 | 0 | 2 | MARKET_MISSING 2 | — | UNCALIBRATED |
