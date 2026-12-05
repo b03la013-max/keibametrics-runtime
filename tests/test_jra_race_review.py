@@ -86,3 +86,9 @@ def test_refresh_keeps_session_notes_and_waits_for_results(tmp_path, monkeypatch
     rec = json.loads((od / f'{rid}.json').read_text(encoding='utf-8'))
     assert rec['session_note'] == {'lines': ['x']} and rec['refreshed_after_results'] is True
     assert R.refresh('2026-12-06')['reason'] == 'ALREADY_COMPLETE'
+
+
+def test_chukyo_and_kokura_race_id_codes_map_to_venue_names():
+    # race_ids use CHK (中京) and KKR (小倉); the venue summary must not leak raw codes.
+    assert R.VENUE_JA['CHK'] == '中京'
+    assert R.VENUE_JA['KKR'] == '小倉'
