@@ -5,12 +5,276 @@
  "independence": "LEVEL-1",
  "inherits": "Adversarial Governance BLUE / RED / PURPLE v1.0-CANDIDATE (2026-09, Candidate)",
  "summary": {
-  "races": 0,
-  "challenges": 0,
-  "by_code": {},
-  "by_layer": {},
-  "p0": 0,
+  "races": 3,
+  "challenges": 9,
+  "by_code": {
+   "TOP3_WINNER_NOT_W": 2,
+   "THIRD_NOT_P3": 2,
+   "TSL_NOT_YET_CAPTURED_AT_FREEZE": 1,
+   "KRS_SIGNAL_NOT_IN_ROLE": 1,
+   "PAID_SOURCE_MISSING_IN_PACK": 1,
+   "SECOND_NOT_P2": 1,
+   "W_CORRECT_NO_WINNING_TICKET": 1
+  },
+  "by_layer": {
+   "RED-3": 6,
+   "RED-1": 2,
+   "RED-4": 1
+  },
+  "p0": 1,
   "shadow_proposals": []
  },
- "races": []
+ "races": [
+  {
+   "race_id": "KM-JRA-CHK-20261205-R02",
+   "final_sha256": "236fb872ed59516c9693b454bd0d5651985945ee71fa7a02a5bdf4d0835b9205",
+   "top3": [
+    "2",
+    "13",
+    "6"
+   ],
+   "challenges": [
+    {
+     "code": "TOP3_WINNER_NOT_W",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "winner": "2",
+      "static_rank": 2,
+      "roles": [
+       "P2",
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 2,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "THIRD_NOT_P3",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "third": "6",
+      "roles": []
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 2,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
+  },
+  {
+   "race_id": "KM-JRA-HSN-20261205-R01",
+   "final_sha256": "fc18f378dcc3e066340044bf03116b441121cc184f46ea5b717683931180dea6",
+   "top3": [
+    "4",
+    "10",
+    "5"
+   ],
+   "challenges": [
+    {
+     "code": "TSL_NOT_YET_CAPTURED_AT_FREEZE",
+     "layer": "RED-1",
+     "severity": "P2",
+     "evidence": {
+      "pack_read_at": "2026-12-04T23:58:17.102994+00:00",
+      "day_first_tsl": "2026-12-05T09:02:36+09:00"
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "UNKNOWN",
+      "basis": "no registered candidate for this layer",
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 1,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "TOP3_WINNER_NOT_W",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "winner": "4",
+      "static_rank": 3,
+      "roles": [
+       "P2",
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 2,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "KRS_SIGNAL_NOT_IN_ROLE",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "winner": "4",
+      "krs_ssr_w_rank": 2,
+      "static_rank": 3,
+      "roles": [
+       "P2",
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 1,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
+  },
+  {
+   "race_id": "KM-JRA-NKY-20261205-R01",
+   "final_sha256": "e6aabbcb137867aa78662604caf014c1dc59e908ef743df128ce7aa111b6084c",
+   "top3": [
+    "7",
+    "6",
+    "5"
+   ],
+   "challenges": [
+    {
+     "code": "PAID_SOURCE_MISSING_IN_PACK",
+     "layer": "RED-1",
+     "severity": "P0",
+     "evidence": {
+      "missing": [
+       "TSL"
+      ],
+      "pack_present": true,
+      "freeze": "2026-12-05T00:24:12.384708+00:00",
+      "tsl_timing": "TSL_CAPTURED_BEFORE_FREEZE_NOT_IN_PACK"
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "UNKNOWN",
+      "basis": "no registered candidate for this layer",
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "REGRESSION-ONLY",
+      "card_count": 1,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "SECOND_NOT_P2",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "second": "6",
+      "roles": [
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 1,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "THIRD_NOT_P3",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "third": "5",
+      "roles": []
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 2,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "W_CORRECT_NO_WINNING_TICKET",
+     "layer": "RED-4",
+     "severity": "P1",
+     "evidence": {
+      "winner": "7",
+      "tickets": 3,
+      "bet_types": [
+       "EXACTA",
+       "TRIFECTA",
+       "TRIO"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S5_TICKET"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 1,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
+  }
+ ]
 }
