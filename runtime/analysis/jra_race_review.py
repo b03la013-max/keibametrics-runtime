@@ -34,7 +34,7 @@ OUT = RT / 'jra_race_reviews'
 LEDGER = OUT / 'ledger.json'
 PROFILE = 'KM-JRA-PER-RACE-REVIEW-v1'
 VENUE_JA = {'SAP': '札幌', 'HKD': '函館', 'FKS': '福島', 'NGT': '新潟', 'TKY': '東京', 'NKY': '中山',
-            'CKO': '中京', 'KYO': '京都', 'HSN': '阪神', 'KOK': '小倉'}
+            'CKO': '中京', 'CHK': '中京', 'KYO': '京都', 'HSN': '阪神', 'KOK': '小倉', 'KKR': '小倉'}
 # Grade labels are not in the race-day plan titles; a small fixed map of names (Owner-facing label only).
 GRADE = {'ジャパンカップ': 'G1', '天皇賞': 'G1', '菊花賞': 'G1', '秋華賞': 'G1', 'エリザベス女王杯': 'G1',
          'マイルチャンピオンシップ': 'G1', 'マイルCS': 'G1', '京阪杯': 'G3', '京都2歳': 'G3',
