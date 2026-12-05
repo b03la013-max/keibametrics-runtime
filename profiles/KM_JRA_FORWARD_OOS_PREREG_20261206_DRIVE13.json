@@ -1,0 +1,45 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261206-DRIVE13",
+ "registered_at": "2026-12-05T21:58:00+09:00",
+ "registered_by": "Claude (中央版 Drive 精読タスク; Owner 2026-11-21 23:30 指示・23:40 承認、2026-11-28 「改善は承認無しで進めて」)",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_DRIVE12.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {"venue_id": "ALL", "note": "全場共通（場別攻略条項ではない）。平地の凍結 FINAL で券面があるレースのみ"},
+ "first_eligible_card": "2026-12-06",
+ "eligibility_note": "Counted only for races frozen by jra_role_candidate_replay.py freeze_forward after this file is on main. Races before the merge are not Forward OOS.",
+ "sources": {
+  "q-1110": "Drive「KeibaMetrics_JRA_20261205_中山中京阪神全36R_個別反省_P0P1P2_PFS_KAG_司令部12_v1」（ChatGPT 司令部12、04_結果・検証・PFS、2026-12-05 10:51Z）: 中京10R・阪神4R は勝ち馬が KRS 1位、阪神1R・9R・中山9R は KRS 2位で正式 W 外。P0「KRS最上位から正式Wへの非接続を監査」P1-01「Static上位3頭に勝ち馬がいた7RのRole変換を重点化」。文書の自己集計（UNVERIFIED、各 Race の KRS 数式の独立再計算は未実施と文書自身が明記）"
+ },
+ "definitions": {
+  "krs_top": "frozen FINAL krs_prediction_utility.summary の SSR-W 最大の馬（同値は馬番の小さい方）。発走前に凍結された値だけを使う",
+  "candidate": "krs_top が正式 W（live）に無いとき、W 頭として追加（PROTECTED、pair/third は正式構造を写す）。MEC を作り直して精算",
+  "control": "同じレースで、W に無く krs_top でもない Static 最上位の馬を1頭 W 頭として追加（同数＝1頭）。幅の効果と KRS 信号の効果を分ける"
+ },
+ "inputs_rule": "frozen FINAL (role_registry, pair_dispositions, third_dispositions, static_prediction.ranking, krs_prediction_utility.summary). No field read after prediction_cutoff.",
+ "fire_rule": "both arms fire on the same races: tickets present, KRS summary present, krs_top not in W, and a Static control runner exists",
+ "evidence_rule": "same as DRIVE01. The forward count decides.",
+ "known_result_context": "参考値（結果を知った上の再計算、Forward OOS ではない）: 2026-10-24〜12-05 の精算済み券面あり FINAL のうち発火 36R。krs_top の1着 8/36・3着内 15/36、対照（Static 最上位の W 外馬）の1着 5/36・3着内 14/36。差は小さく有意ではない",
+ "budget_note": "W 頭を1頭足すので点数は増える（W_PLUS_MARKET1 と同じ）。対照も同じレースで同数を足すため、差は選んだ馬の違いによる。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "W_PLUS_KRS_SSRW_TOP",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "KRS の SSR-W 最上位が正式 W 外なら W 頭に加える",
+   "metric": "added runner win rate, EXACTA/TRIFECTA hit, net profit and PFS excl. max payout vs W_PLUS_KRS_STATIC_SAME_COUNT_CONTROL and Production",
+   "promote_if": "発火30R以上で追加馬の1着率が対照を上回り、かつ純損益が本番と対照の両方を上回る（最大払戻1R除外でも上回る）→ 開催日の反省タスクが新しい版名で本番の W 選定に採用",
+   "reject_if": "発火60Rで追加馬の1着率または純損益が対照以下 → 不採用で記録を閉じる。採用後は採用後監視30Rで本番より純損益が下回れば元に戻す"
+  },
+  {
+   "id": "W_PLUS_KRS_STATIC_SAME_COUNT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "W に無い Static 最上位の馬（krs_top 以外）を1頭 W 頭に加える",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は採用条件を満たすまで変えない"
+}

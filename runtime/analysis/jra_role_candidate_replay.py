@@ -58,6 +58,8 @@ Candidates
   today matches that last run (same surface, <= 200m) and who showed aptitude there (top-3 or <= 0.5s);
   P2_CONDITION_RETURN adds to P2 runners whose last run was off-condition (other surface or >= 400m) and
   beaten (6th+ or >= 1.0s) but who have a top-3 under today's condition. Same-count Static controls.
+- DRIVE13 (中央版 Drive 精読 2026-12-05, 12/05 全36R 個別反省): W_PLUS_KRS_SSRW_TOP adds the frozen KRS SSR-W top
+  runner missing from W as a W head; W_PLUS_KRS_STATIC_SAME_COUNT_CONTROL adds the best-Static runner missing from W.
 - DRIVE07 (Drive 精読 J1 2026-11-30, 札幌条項 v2.2 Core Pair Lock Guard, 全場共通): when every Production ticket
   contains the same two runners, CORE_PAIR_LOCK_RELIEF replaces the k = ceil(n/5) lowest-priority tickets
   (non-CORE first, last first) with 100-yen TRIO tickets of the best-Static runners outside the locked pair
@@ -1359,6 +1361,58 @@ CANDIDATES.update({
     'CHK_DIRT_GATE_MARKET_CONTROL': chk_dirt_gate_market_control,
 })
 
+
+# DRIVE13 (中央版 Drive 精読, 2026-12-05 21時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261206_DRIVE13.json).
+# Source: KeibaMetrics_JRA_20261205_中山中京阪神全36R_個別反省 (司令部12, q-1110) P0/P1: 勝ち馬が KRS の W 評価
+# 1〜2位なのに正式 W 外（中京10R・阪神4R は KRS 1位、阪神1R・9R・中山9R は 2位）。「KRS 最上位から正式 W への非接続」.
+# KAG RED-3 KRS_SSRW_TOP_NOT_W は信号の当否だけを数える（12/05 2/5）。ここでは同じ信号を券面に通し、同数対照と比べる.
+# Candidate: the frozen KRS SSR-W top runner missing from W is added as a W head (mirrored pairs, MEC rebuild).
+# Control: in the same races, the best-Static runner missing from W other than that runner (same count, 1).
+
+
+def krs_ssrw_top(f):
+    """Runner id with the highest SSR-W in the frozen KRS summary (ties: lower horse_no), else None."""
+    summ = (f.get('krs_prediction_utility') or {}).get('summary') or []
+    best = None
+    for x in summ:
+        if not isinstance(x, dict) or x.get('SSR-W') is None or x.get('horse_no') is None:
+            continue
+        try:
+            key = (float(x['SSR-W']), -int(x['horse_no']))
+        except (TypeError, ValueError):
+            continue
+        if best is None or key > best[0]:
+            best = (key, str(x['horse_no']))
+    return best[1] if best else None
+
+
+def _krs_w_picks(f, control):
+    top = krs_ssrw_top(f)
+    if top is None:
+        return None
+    W = set(_live(f, 'W'))
+    if top in W:
+        return None
+    ctl = next((r for r in _static_order(f) if r not in W and r != top), None)
+    if ctl is None:
+        return None
+    return [ctl] if control else [top]
+
+
+def w_plus_krs_ssrw_top(f):
+    picks = _krs_w_picks(f, False)
+    return bool(picks) and _add_heads(f, picks, 'W_PLUS_KRS_SSRW_TOP')
+
+
+def w_plus_krs_static_same_count_control(f):
+    picks = _krs_w_picks(f, True)
+    return bool(picks) and _add_heads(f, picks, 'W_PLUS_KRS_STATIC_SAME_COUNT_CONTROL')
+
+
+CANDIDATES.update({
+    'W_PLUS_KRS_SSRW_TOP': w_plus_krs_ssrw_top,
+    'W_PLUS_KRS_STATIC_SAME_COUNT_CONTROL': w_plus_krs_static_same_count_control,
+})
 
 def _settle(f, official):
     s = settle_final(f, official)
