@@ -201,6 +201,19 @@ def _index_evidence(full29, order):
             'indices_ranking_winner_best': [k for _, k in best]}
 
 
+def result_ref_gaps(refs):
+    """Fields that must exist when the formal settlement claims a verified RESULT (ChatGPT 12/05 24R RED-1, P0-2).
+
+    12/05: 17 reviews read an undelivered Rev2 folder (fixed 7655c077) and kept result_receipt_verified=true from the
+    delivered side while the RESULT receipt SHA / settlement of the folder they read were null. A verified flag
+    without the referenced RESULT is a broken join, not a verified race. Evidence only: the review raises a P0
+    proposal; settlement, tickets and KRS are unchanged."""
+    refs = refs or {}
+    if not refs.get('result_receipt_verified'):
+        return []
+    return [k for k in ('result_receipt_sha256', 'signed_final_settlement', 'final_receipt_sha256') if refs.get(k) is None]
+
+
 def _proposal(pid, tier, layer, title, evidence, scope, falsify, oos, metric):
     return {'id': pid, 'tier': tier, 'layer': layer, 'title': title, 'evidence': evidence, 'scope': scope,
             'falsification': falsify, 'next_forward_oos': oos, 'expected_metric': metric, 'status': ADOPTION}
@@ -389,6 +402,12 @@ def build(day_dir, key, r):
                            'formal settlement exists without a verified RESULT receipt', scope,
                            'next 20 formal races all carry verified RESULT receipts', 'monitor FORMAL_RESULT log + receipts',
                            'RESULT receipt verification rate = 100%'))
+    if sm and result_ref_gaps(formal['refs']):
+        P.append(_proposal('P0:RESULT_REF_INCONSISTENT', 'P0', 'EXECUTION', 'Verified RESULT flag without the RESULT it refers to',
+                           f"result_receipt_verified=true but missing {result_ref_gaps(formal['refs'])} "
+                           f"(effective {formal['refs'].get('effective_revision')})", scope,
+                           'next 20 formal races: verified flag and RESULT references always come from the same revision',
+                           'review refs join check', 'inconsistent races = 0'))
     if f and f.get('status') != 'SIGNED_FINAL':
         P.append(_proposal(f"P0:FORMAL_HOLD:{f.get('first_failed_stage')}", 'P0', 'EXECUTION',
                            'Formal path held before Signed FINAL', f"{f.get('first_failed_stage')}: {str(f.get('error'))[:160]}",
