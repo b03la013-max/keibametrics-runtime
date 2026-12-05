@@ -407,8 +407,8 @@
    5,
    6,
    1,
-   3,
    4,
+   3,
    10
   ],
   "horses": [
@@ -494,22 +494,22 @@
     "finish": 11
    },
    {
-    "no": 3,
+    "no": 4,
     "pre_rank": 9,
     "mark": "△",
     "roles": [
      "P3"
     ],
-    "finish": 4
+    "finish": 9
    },
    {
-    "no": 4,
+    "no": 3,
     "pre_rank": 10,
     "mark": "△",
     "roles": [
      "P3"
     ],
-    "finish": 9
+    "finish": 4
    },
    {
     "no": 10,
@@ -551,12 +551,12 @@
    }
   },
   "settlement": {
-   "invest": null,
-   "refund": null,
-   "effective_invest": null,
-   "payout": null,
-   "profit_loss": null,
-   "pfs": null,
+   "invest": 6000,
+   "refund": 0,
+   "effective_invest": 6000,
+   "payout": 8010,
+   "profit_loss": 2010,
+   "pfs": 133.5,
    "no_bet": false,
    "no_bet_reason": null
   },
@@ -566,27 +566,33 @@
    "ordered_exact_ticket_coverage": true,
    "hit_but_loss": false
   },
-  "first_failure": null,
+  "first_failure": "NONE",
   "refs": {
-   "final_receipt_sha256": "aaa9f8578f833b4336c743e3ff30e2d6e1e84e15b4f26c4ba546237177dc8214",
-   "result_receipt_sha256": null,
+   "final_receipt_sha256": "2a9ba223982035c561f7719ddfa659ce468a6eade8bc04b5a86c140cda997a64",
+   "result_receipt_sha256": "91380aaf5d7994c264eae9ddfedece9e2b236549853def3ec124d0931c1293a4",
    "result_receipt_verified": true,
    "krs_input_mode": "FORMAL_NUMERICAL",
    "authority": "KM-FAMILY-CURRENT-AUTHORITY-20261124-R55",
    "prediction_consumer": "KM-LOCAL-NUMERICAL-PREDICTION-CONSUMER-v1.0-20261116",
-   "local_ticket_cap_sha256": "242b9dd64e050f561067a03f2d5bddd28bb35b24fd4908254880726c657946fd",
+   "local_ticket_cap_sha256": "922d3be24cbf6ca9f9169d6156d55c5d24f71fc610fc9d9ad36180a0fcab7372",
    "signed_final_ticket_count": 144,
    "signed_final_total_investment": 14400,
-   "signed_final_settlement": null,
-   "effective_revision": "REVISION_2",
-   "source_at": "2026-12-05T09:40:11.318056+00:00",
-   "source_receipt_sha256": "59d6e3d1763cd02224e083b8947a9bc260003f0795a3d1d566a8469c099f3463",
-   "signed_final_at": "2026-12-05T09:40:23.253064+00:00",
+   "signed_final_settlement": {
+    "invest": 14400,
+    "refund": 0,
+    "effective_invest": 14400,
+    "payout": 8010,
+    "pfs": 55.6
+   },
+   "effective_revision": "REVISION_1",
+   "source_at": "2026-12-05T09:07:35.658906+00:00",
+   "source_receipt_sha256": "afeb846c5e919355ac8c4fc08a10c501d7f90ffe2b93c6a1118a8b65d86596f6",
+   "signed_final_at": "2026-12-05T09:07:48.545663+00:00",
    "delivered_ticket_sha256": "da8270c061a6a973ad489643071663a25b121f6eb99f53ca1d9a48b00f10fded",
-   "settled_ticket_sha256": null
+   "settled_ticket_sha256": "2a9ba223982035c561f7719ddfa659ce468a6eade8bc04b5a86c140cda997a64"
   },
-  "first_material_failure_runtime_full_mec": null,
-  "first_material_failure": "TICKET_SELECTION",
+  "first_material_failure_runtime_full_mec": "CAPITAL_EFFICIENCY",
+  "first_material_failure": "NONE",
   "robustness": {
    "points": 60,
    "stake": 6000,
@@ -684,7 +690,7 @@
      ],
      "finish": 4,
      "terminal": "BUDGET_COMPRESSED",
-     "tickets_full": 15,
+     "tickets_full": 12,
      "tickets_kept": 0,
      "stake_kept": 0
     },
@@ -694,7 +700,7 @@
      ],
      "finish": 9,
      "terminal": "BUDGET_COMPRESSED",
-     "tickets_full": 12,
+     "tickets_full": 15,
      "tickets_kept": 0,
      "stake_kept": 0
     },
@@ -939,8 +945,15 @@
   }
  },
  "actual_purchase": "NONE (no real purchase)",
- "automatic_post_result_review_sha256": null,
- "learning_state": null,
+ "automatic_post_result_review_sha256": "4e0c5c951054324103bcaea255fc87d972eaeb1001e1dd74ac1f226cc4dd93d7",
+ "learning_state": {
+  "state_id": "KM-LOCAL-KCH-20261205-R08-RKT-LEARNING-NEXT",
+  "sha256": "e3ee793cae847e7dd0cf0d11b80a46c9ef529cd81fbd584db02cd38481d83389",
+  "shadow_candidates": [
+   "CAPITAL_ALLOCATION_EFFICIENCY"
+  ],
+  "production_change_authorized": false
+ },
  "index_evidence": {
   "status": "OBSERVED",
   "per_index": {
@@ -1013,15 +1026,34 @@
    }
   },
   "KRS": {
-   "status": "UNKNOWN",
+   "status": "OBSERVED",
    "evidence": {
-    "research_krs": [
-     "KOC_08.r2"
-    ]
+    "pre_result_utility_class": "MATERIAL-ACTIONABLE-SHADOW-DELTA",
+    "post_result_evaluation": {
+     "actual_top3": [
+      8,
+      9,
+      5
+     ],
+     "rescues": [],
+     "supports": [
+      "WINNER_ROLE_CONFIRMED",
+      "P2_ROLE_CONFIRMED",
+      "P3_ROLE_CONFIRMED",
+      "ORDERED_PAIR_CONFIRMED"
+     ],
+     "misses": [
+      "ORDERED_EXACT_NOT_KRS_SUPPORTED"
+     ],
+     "rescue_count": 0,
+     "support_count": 4,
+     "classification": "SUPPORTIVE",
+     "note": "Post-result evaluation only; never feeds back into the pre-race artifact."
+    }
    }
   },
   "TICKET": {
-   "status": "ISSUE",
+   "status": "OK",
    "evidence": {
     "head_local_p2": true,
     "pair_conditioned_third": true,
@@ -1030,19 +1062,19 @@
     "top3_set_ticket_coverage": false,
     "ordered_exact_ticket_coverage": true,
     "runtime_full_mec": {
-     "ordered_pair_ticket_coverage": null,
-     "top3_set_ticket_coverage": null,
-     "ordered_exact_ticket_coverage": null
+     "ordered_pair_ticket_coverage": true,
+     "top3_set_ticket_coverage": true,
+     "ordered_exact_ticket_coverage": true
     }
    }
   },
   "CAPITAL": {
-   "status": "UNKNOWN",
+   "status": "OK",
    "evidence": {
-    "pfs": null,
-    "profit_loss": null,
+    "pfs": 133.5,
+    "profit_loss": 2010,
     "hit_but_loss": false,
-    "hit_but_loss_runtime_full_mec": null,
+    "hit_but_loss_runtime_full_mec": true,
     "tickets": 60
    }
   }
@@ -1054,27 +1086,12 @@
   "winner_is_ticket_head",
   "head_local_p2",
   "pair_conditioned_third",
-  "trio_set_covered"
+  "trio_set_covered",
+  "payout_positive",
+  "pfs_at_least_100"
  ],
- "first_material_failure": "TICKET_SELECTION",
+ "first_material_failure": "NONE",
  "proposals": [
-  {
-   "id": "P0:KRS_UTILITY_NOT_AVAILABLE",
-   "tier": "P0",
-   "layer": "KRS",
-   "title": "KRS post-result evaluation not available",
-   "evidence": "automatic review krs.post_result_evaluation = NOT_AVAILABLE (utility not frozen in FINAL)",
-   "scope": {
-    "venue": "KOC",
-    "distance": 1300,
-    "distance_band": "SPRINT(<=1300)",
-    "surface": "DIRT"
-   },
-   "falsification": "next formal races carry krs_prediction_utility in the FINAL package",
-   "next_forward_oos": "check FINAL package krs_prediction_utility_shadow presence",
-   "expected_metric": "KRS evaluation availability rate",
-   "status": "PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)"
-  },
   {
    "id": "P2:CALIBRATION_BACKLOG",
    "tier": "P2",
@@ -1099,10 +1116,9 @@
    "review/period_summary.json"
   ],
   "proposal_ids": [
-   "P0:KRS_UTILITY_NOT_AVAILABLE",
    "P2:CALIBRATION_BACKLOG"
   ]
  },
  "adoption_rule": "PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)",
- "sha256": "2dfea3ab3cbd44505eb2cb7f1576b809ce81a32c4c9ba7685a3571079087a304"
+ "sha256": "dd3b2f494c8eb0bcc3128b2740fa730d481fc9948dfc2b9e273e92c9d55eb3fa"
 }

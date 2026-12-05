@@ -1,8 +1,8 @@
 # 2026-12-05 KOC_09 詳細反省（自動・実購入なし）
 
 - 公式着順：7-9-8-4-5（上位3頭 [7, 9, 8]）
-- 距離帯：MILE(1301-1700)／第一実質失敗：**TICKET_SELECTION**
-- 正しく判断できた項目：winner_in_W, second_in_P2, third_in_P3, winner_is_ticket_head, head_local_p2, pair_conditioned_third, trio_set_covered
+- 距離帯：MILE(1301-1700)／第一実質失敗：**CAPITAL_EFFICIENCY**
+- 正しく判断できた項目：winner_in_W, second_in_P2, third_in_P3, winner_is_ticket_head, head_local_p2, pair_conditioned_third, trio_set_covered, payout_positive
 
 ## PAPER
 
@@ -13,10 +13,10 @@
 
 ## FORMAL_RECOMMENDATION
 
-- 1着の事前順位 1／2着 2／3着 6；W True・P2 True・P3 True
+- 1着の事前順位 1／2着 2／3着 5；W True・P2 True・P3 True
 - Top3捕捉 2／Top4捕捉 2；Head-local P2 True；Pair条件付き3着 True
-- 投資 None／返還 None／払戻 None／損益 None／PFS None%
-- 参照：{"final_receipt_sha256": "e5e23883b78f5166fd1baf24da445ff5be430787cd0758e7a596812ba49b2b79", "result_receipt_sha256": null, "result_receipt_verified": true, "krs_input_mode": "FORMAL_NUMERICAL", "authority": "KM-FAMILY-CURRENT-AUTHORITY-20261124-R55", "prediction_consumer": "KM-LOCAL-NUMERICAL-PREDICTION-CONSUMER-v1.0-20261116", "local_ticket_cap_sha256": "6fd66a7d79cc1732b745a7f5672dc7caf9c6ee6744b50c42dcf364f82703adc9", "signed_final_ticket_count": 132, "signed_final_total_investment": 13200, "signed_final_settlement": null, "effective_revision": "REVISION_2", "source_at": "2026-12-05T10:10:14.230293+00:00", "source_receipt_sha256": "1ccafde9639a8c0a386118e482dfb896179451687500d0ea8b96db4f1cfed2b8", "signed_final_at": "2026-12-05T10:10:26.249103+00:00", "delivered_ticket_sha256": "beda89782b4682a5d8714a7f4c4b046ad6ada8ec2f077b5e16b264ebf765f39b", "settled_ticket_sha256": null}
+- 投資 6000／返還 0／払戻 3380／損益 -2620／PFS 56.3%
+- 参照：{"final_receipt_sha256": "e49bf7ac543082102e1aa6211e5190dbcca74fbd5e74a59b4ef1e69fc7d512ff", "result_receipt_sha256": "5a7abdcff601759f54e7444aefe1dc1f8ead8c043a1c4c8a632229b66c464a3f", "result_receipt_verified": true, "krs_input_mode": "FORMAL_NUMERICAL", "authority": "KM-FAMILY-CURRENT-AUTHORITY-20261124-R55", "prediction_consumer": "KM-LOCAL-NUMERICAL-PREDICTION-CONSUMER-v1.0-20261116", "local_ticket_cap_sha256": "e20e5068fc24b5264b2997b3ff0ff73ec595e024d899a8ce7eccaab427960ffd", "signed_final_ticket_count": 132, "signed_final_total_investment": 13200, "signed_final_settlement": {"invest": 13200, "refund": 0, "effective_invest": 13200, "payout": 3380, "pfs": 25.6}, "effective_revision": "REVISION_1", "source_at": "2026-12-05T09:36:40.139284+00:00", "source_receipt_sha256": "7f6959f60fef9ca46f270168cfd8c4a1b893835047374bad246f2c618e08109e", "signed_final_at": "2026-12-05T09:36:51.990244+00:00", "delivered_ticket_sha256": "7968baa0886ffcd2b61c993359bd421f201da44995dd501165069c16992639c2", "settled_ticket_sha256": "e49bf7ac543082102e1aa6211e5190dbcca74fbd5e74a59b4ef1e69fc7d512ff"}
 
 ## 工程別
 
@@ -26,16 +26,16 @@
 | INDEX | OBSERVED | {"winner_rank_by_index": {"F3S-L": 1, "TPI-L": 1, "SRI-L": 1, "T3I-L": 1, "HPI-L": 1}, "ruled_neutral_share": 0.069} |
 | DAY_STATE | UNKNOWN | "body weight / paddock / track-bias effect not measured in the frozen artifacts" |
 | PACE | UNKNOWN | {"paper_pace_view": "ハイペース想定（逃げ候補3頭）", "note": "actual running positions not in the stored result; cannot confirm"} |
-| ROLE | OK | {"winner_pre_rank": 1, "second_pre_rank": 2, "third_pre_rank": 6, "winner_in_W": true, "second_in_P2": true, "third_in_P3": true} |
-| KRS | UNKNOWN | {"research_krs": ["KOC_09.r2"]} |
-| TICKET | ISSUE | {"head_local_p2": true, "pair_conditioned_third": true, "trio_set_covered": true, "ordered_pair_ticket_coverage": true, "top3_set_ticket_coverage": false, "ordered_exact_ticket_cov |
-| CAPITAL | UNKNOWN | {"pfs": null, "profit_loss": null, "hit_but_loss": false, "hit_but_loss_runtime_full_mec": null, "tickets": 60} |
+| ROLE | OK | {"winner_pre_rank": 1, "second_pre_rank": 2, "third_pre_rank": 5, "winner_in_W": true, "second_in_P2": true, "third_in_P3": true} |
+| KRS | OBSERVED | {"pre_result_utility_class": "MATERIAL-AUDIT-DELTA", "post_result_evaluation": {"actual_top3": [7, 9, 8], "rescues": [], "supports": ["WINNER_ROLE_CONFIRMED", "P2_ROLE_CONFIRMED",  |
+| TICKET | OK | {"head_local_p2": true, "pair_conditioned_third": true, "trio_set_covered": true, "ordered_pair_ticket_coverage": true, "top3_set_ticket_coverage": false, "ordered_exact_ticket_cov |
+| CAPITAL | ISSUE | {"pfs": 56.3, "profit_loss": -2620, "hit_but_loss": true, "hit_but_loss_runtime_full_mec": true, "tickets": 60} |
 
 ## 改善提案（PROPOSED・自動採用なし）
 
 | ID | 区分 | 根拠 | 反証条件 | 次のForward OOS | 指標 |
 |---|---|---|---|---|---|
-| P0:KRS_UTILITY_NOT_AVAILABLE | P0 | "automatic review krs.post_result_evaluation = NOT_AVAILABLE (utility not frozen in FINAL)" | next formal races carry krs_prediction_utility in the FINAL package | check FINAL package krs_prediction_utility_shadow presence | KRS evaluation availability rate |
+| P1:HIT_BUT_LOSS | P1 | {"pfs": 56.3, "tickets": 60, "payout": 3380} | >=30 hit races: ticket-count reduction would also remove the hit | counterfactual MEC compression on frozen settled arms (no reselection) | PFS on hit races |
 | P2:CALIBRATION_BACKLOG | P2 | "calibration status UNCALIBRATED" | n/a until >=100 runners and >=20 target events per stratum (較正・検証運用条項 第12条) | accumulate frozen predictions + results per venue/distance band; Brier/ECE once  | Brier score, ECE, capture |
 
-<sub>review sha256 `8bfdc44d6ac5a6e1`／Learning State ``</sub>
+<sub>review sha256 `bbe5d3eacf31b219`／Learning State `4afdc2acd2dd`</sub>

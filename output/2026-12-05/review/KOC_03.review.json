@@ -392,8 +392,8 @@
    2,
    6,
    4,
-   1,
    7,
+   1,
    5,
    8
   ],
@@ -452,23 +452,23 @@
     "finish": 6
    },
    {
-    "no": 1,
+    "no": 7,
     "pre_rank": 6,
     "mark": "△",
     "roles": [
      "P2",
      "P3"
     ],
-    "finish": 9
+    "finish": 2
    },
    {
-    "no": 7,
+    "no": 1,
     "pre_rank": 7,
     "mark": "△",
     "roles": [
      "P3"
     ],
-    "finish": 2
+    "finish": 9
    },
    {
     "no": 5,
@@ -491,17 +491,17 @@
   ],
   "evaluation": {
    "winner_pre_rank": 1,
-   "second_pre_rank": 7,
+   "second_pre_rank": 6,
    "third_pre_rank": 2,
    "winner_in_W": true,
-   "second_in_P2": false,
+   "second_in_P2": true,
    "third_in_P3": true,
    "top3_capture": 2,
    "top4_capture": 2,
    "winner_is_ticket_head": true,
-   "head_local_p2": false,
-   "pair_conditioned_third": null,
-   "trio_set_covered": false,
+   "head_local_p2": true,
+   "pair_conditioned_third": true,
+   "trio_set_covered": true,
    "role_set_size": {
     "W": 3,
     "P2": 6,
@@ -509,8 +509,8 @@
    },
    "field_size": 9,
    "kms_static_parts": {
-    "role_40": 14.25,
-    "rank_20": 14.88,
+    "role_40": 19.12,
+    "rank_20": 15.62,
     "sel": {
      "W": 0.75,
      "P2": 0.375,
@@ -519,42 +519,48 @@
    }
   },
   "settlement": {
-   "invest": null,
-   "refund": null,
-   "effective_invest": null,
-   "payout": null,
-   "profit_loss": null,
-   "pfs": null,
+   "invest": 6000,
+   "refund": 0,
+   "effective_invest": 6000,
+   "payout": 2550,
+   "profit_loss": -3450,
+   "pfs": 42.5,
    "no_bet": false,
    "no_bet_reason": null
   },
   "ticket_coverage": {
-   "ordered_pair_ticket_coverage": false,
+   "ordered_pair_ticket_coverage": true,
    "top3_set_ticket_coverage": false,
-   "ordered_exact_ticket_coverage": false,
-   "hit_but_loss": false
+   "ordered_exact_ticket_coverage": true,
+   "hit_but_loss": true
   },
-  "first_failure": null,
+  "first_failure": "P2_MISS",
   "refs": {
-   "final_receipt_sha256": "c8d6d823701a7758b6f45a38057ccd16d30a47e116e2d0a858a24634c01ecac7",
-   "result_receipt_sha256": null,
+   "final_receipt_sha256": "525a18791e095e71399550071de3000a4bf82677b78d0ee9d42997ab00dc6c75",
+   "result_receipt_sha256": "1e13be9375a45e95111fd1e3b6d88cc348dc373488b1b41ce527424535d5d6ae",
    "result_receipt_verified": true,
    "krs_input_mode": "FORMAL_NUMERICAL",
    "authority": "KM-FAMILY-CURRENT-AUTHORITY-20261124-R55",
    "prediction_consumer": "KM-LOCAL-NUMERICAL-PREDICTION-CONSUMER-v1.0-20261116",
-   "local_ticket_cap_sha256": "e79eb7656449088b8f41c6d97045880a2ba8908a8e7b892b6fe5bc71296ed911",
+   "local_ticket_cap_sha256": "392e48d64cac1d63a8971e6f6a430cf805e18bf4d950b3aac3996366ef82c911",
    "signed_final_ticket_count": 120,
    "signed_final_total_investment": 12000,
-   "signed_final_settlement": null,
-   "effective_revision": "REVISION_2",
-   "source_at": "2026-12-05T06:57:09.726946+00:00",
-   "source_receipt_sha256": "6aab7ed58c46470148a35bfca5be39c267192e253f1f89fc1ea9f2a44d7a342d",
-   "signed_final_at": "2026-12-05T06:57:21.264874+00:00",
-   "delivered_ticket_sha256": "57bea8d878744d40caad492d6f89b15e0273ce6d6e97ea0092ed1a2d4e27862a",
-   "settled_ticket_sha256": null
+   "signed_final_settlement": {
+    "invest": 12000,
+    "refund": 0,
+    "effective_invest": 12000,
+    "payout": 2550,
+    "pfs": 21.2
+   },
+   "effective_revision": "REVISION_1",
+   "source_at": "2026-12-05T06:23:12.376654+00:00",
+   "source_receipt_sha256": "2a75470f9ad1d72c7012b41c4c11bc78b56c55bc336522048c5dc05ab7bd2a05",
+   "signed_final_at": "2026-12-05T06:23:23.151167+00:00",
+   "delivered_ticket_sha256": "b1a7a296915c0d9a0b2635e8d036b15a0922202349121dabaa9b1370ed855f4a",
+   "settled_ticket_sha256": "525a18791e095e71399550071de3000a4bf82677b78d0ee9d42997ab00dc6c75"
   },
-  "first_material_failure_runtime_full_mec": null,
-  "first_material_failure": "PREDICTION_ROLE_P2",
+  "first_material_failure_runtime_full_mec": "CAPITAL_EFFICIENCY",
+  "first_material_failure": "CAPITAL_EFFICIENCY",
   "robustness": {
    "points": 60,
    "stake": 6000,
@@ -567,26 +573,26 @@
    "stake_by_tier": {
     "CORE": 6000
    },
-   "set_order": "SET_ONLY",
+   "set_order": "BOTH",
    "by_bet_type": {
     "EXACTA": {
      "points": 15,
      "stake": 1500,
-     "payout": 0,
-     "pfs": 0.0
+     "payout": 720,
+     "pfs": 48.0
     },
     "TRIFECTA": {
      "points": 45,
      "stake": 4500,
-     "payout": 0,
-     "pfs": 0.0
+     "payout": 1830,
+     "pfs": 40.7
     }
    },
    "low_payout": {
     "break_even_multiple": 60.0,
-    "hit": false,
-    "hit_multiple": null,
-    "hit_but_loss": false
+    "hit": true,
+    "hit_multiple": 25.5,
+    "hit_but_loss": true
    },
    "random_same_points": {
     "expected_payout": 313,
@@ -598,11 +604,11 @@
     "result": "LOW",
     "trio_payout": 470,
     "effective_invest": 6000,
-    "payout": 0
+    "payout": 2550
    },
    "market_mirror": {
     "stake": 6000,
-    "payout": 0,
+    "payout": 2550,
     "mirror_payout": 2550,
     "same_as_market": false
    },
@@ -612,29 +618,28 @@
    "profile": "KM-LOCAL-B1-NONBUY-TRACE-v1 (evidence only; tickets unchanged)",
    "actual_combination": {
     "EXACTA": {
-     "terminal": "SEMANTIC_EXCLUDED_ROLE_P2",
-     "axis": "SEMANTIC"
+     "terminal": "PURCHASED",
+     "axis": "PURCHASED"
     },
     "TRIO": {
      "terminal": "BET_TYPE_ABSENT",
      "axis": "STRUCTURE"
     },
     "TRIFECTA": {
-     "terminal": "SEMANTIC_EXCLUDED_ROLE_P2",
-     "axis": "SEMANTIC"
+     "terminal": "PURCHASED",
+     "axis": "PURCHASED"
     }
    },
    "role_horses": {
     "1": {
      "roles": [
-      "P2",
       "P3"
      ],
      "finish": 9,
      "terminal": "PURCHASED",
-     "tickets_full": 36,
-     "tickets_kept": 13,
-     "stake_kept": 1300
+     "tickets_full": 15,
+     "tickets_kept": 3,
+     "stake_kept": 300
     },
     "2": {
      "roles": [
@@ -694,13 +699,14 @@
     },
     "7": {
      "roles": [
+      "P2",
       "P3"
      ],
      "finish": 2,
      "terminal": "PURCHASED",
-     "tickets_full": 15,
-     "tickets_kept": 3,
-     "stake_kept": 300
+     "tickets_full": 36,
+     "tickets_kept": 13,
+     "stake_kept": 1300
     },
     "8": {
      "roles": [
@@ -731,16 +737,21 @@
    ],
    "order_uncertainty": {
     "EXACTA": {
-     "kept": "NONE",
-     "actual_in_full": false,
+     "kept": "ACTUAL_ONLY",
+     "actual_in_full": true,
      "other_orders_full": 0,
      "other_orders_kept": []
     },
     "TRIFECTA": {
-     "kept": "OTHER_ONLY",
-     "actual_in_full": false,
-     "other_orders_full": 2,
+     "kept": "ACTUAL_AND_OTHER",
+     "actual_in_full": true,
+     "other_orders_full": 3,
      "other_orders_kept": [
+      [
+       3,
+       7,
+       9
+      ],
       [
        3,
        9,
@@ -828,33 +839,33 @@
    "k": 6,
    "winner": 9,
    "second": 7,
-   "second_in_role_P2": false,
+   "second_in_role_P2": true,
    "head_style": "FRONT",
    "arms": {
     "STATIC": {
      "status": "TESTED",
-     "rank": 6,
+     "rank": 5,
      "in_k": true,
      "top_k": [
       3,
       2,
       6,
       4,
-      1,
-      7
+      7,
+      1
      ]
     },
     "STYLE_COND": {
      "status": "TESTED",
-     "rank": 6,
+     "rank": 5,
      "in_k": true,
      "top_k": [
       3,
       6,
       2,
       4,
-      1,
-      7
+      7,
+      1
      ]
     },
     "MARKET_COND": {
@@ -875,8 +886,15 @@
   }
  },
  "actual_purchase": "NONE (no real purchase)",
- "automatic_post_result_review_sha256": null,
- "learning_state": null,
+ "automatic_post_result_review_sha256": "e1ab9c4812bd08f4c0156ad79e433f7e5f5dab826344ade6be4777cecd91fcb2",
+ "learning_state": {
+  "state_id": "KM-LOCAL-KCH-20261205-R03-RKT-LEARNING-NEXT",
+  "sha256": "a281041ae9f2653248ad6d78a277ffbae4b4a9cdf1052d45b5a1d6c8af9baebd",
+  "shadow_candidates": [
+   "CAPITAL_ALLOCATION_EFFICIENCY"
+  ],
+  "production_change_authorized": false
+ },
  "index_evidence": {
   "status": "OBSERVED",
   "per_index": {
@@ -938,82 +956,90 @@
    }
   },
   "ROLE": {
-   "status": "ISSUE",
+   "status": "OK",
    "evidence": {
     "winner_pre_rank": 1,
-    "second_pre_rank": 7,
+    "second_pre_rank": 6,
     "third_pre_rank": 2,
     "winner_in_W": true,
-    "second_in_P2": false,
+    "second_in_P2": true,
     "third_in_P3": true
    }
   },
   "KRS": {
-   "status": "UNKNOWN",
+   "status": "OBSERVED",
    "evidence": {
-    "research_krs": [
-     "KOC_03.r2"
-    ]
+    "pre_result_utility_class": "MATERIAL-ACTIONABLE-SHADOW-DELTA",
+    "post_result_evaluation": {
+     "actual_top3": [
+      9,
+      7,
+      3
+     ],
+     "rescues": [],
+     "supports": [
+      "WINNER_ROLE_CONFIRMED",
+      "P2_ROLE_CONFIRMED",
+      "P3_ROLE_CONFIRMED",
+      "ORDERED_PAIR_CONFIRMED",
+      "ORDERED_EXACT_CONFIRMED"
+     ],
+     "misses": [],
+     "rescue_count": 0,
+     "support_count": 5,
+     "classification": "SUPPORTIVE",
+     "note": "Post-result evaluation only; never feeds back into the pre-race artifact."
+    }
    }
   },
   "TICKET": {
-   "status": "ISSUE",
+   "status": "OK",
    "evidence": {
-    "head_local_p2": false,
-    "pair_conditioned_third": null,
-    "trio_set_covered": false,
-    "ordered_pair_ticket_coverage": false,
+    "head_local_p2": true,
+    "pair_conditioned_third": true,
+    "trio_set_covered": true,
+    "ordered_pair_ticket_coverage": true,
     "top3_set_ticket_coverage": false,
-    "ordered_exact_ticket_coverage": false,
+    "ordered_exact_ticket_coverage": true,
     "runtime_full_mec": {
-     "ordered_pair_ticket_coverage": null,
-     "top3_set_ticket_coverage": null,
-     "ordered_exact_ticket_coverage": null
+     "ordered_pair_ticket_coverage": true,
+     "top3_set_ticket_coverage": true,
+     "ordered_exact_ticket_coverage": true
     }
    }
   },
   "CAPITAL": {
-   "status": "UNKNOWN",
+   "status": "ISSUE",
    "evidence": {
-    "pfs": null,
-    "profit_loss": null,
-    "hit_but_loss": false,
-    "hit_but_loss_runtime_full_mec": null,
+    "pfs": 42.5,
+    "profit_loss": -3450,
+    "hit_but_loss": true,
+    "hit_but_loss_runtime_full_mec": true,
     "tickets": 60
    }
   }
  },
  "correct_items": [
   "winner_in_W",
+  "second_in_P2",
   "third_in_P3",
-  "winner_is_ticket_head"
+  "winner_is_ticket_head",
+  "head_local_p2",
+  "pair_conditioned_third",
+  "trio_set_covered",
+  "payout_positive"
  ],
- "first_material_failure": "PREDICTION_ROLE_P2",
+ "first_material_failure": "CAPITAL_EFFICIENCY",
  "proposals": [
   {
-   "id": "P0:KRS_UTILITY_NOT_AVAILABLE",
-   "tier": "P0",
-   "layer": "KRS",
-   "title": "KRS post-result evaluation not available",
-   "evidence": "automatic review krs.post_result_evaluation = NOT_AVAILABLE (utility not frozen in FINAL)",
-   "scope": {
-    "venue": "KOC",
-    "distance": 1300,
-    "distance_band": "SPRINT(<=1300)",
-    "surface": "DIRT"
-   },
-   "falsification": "next formal races carry krs_prediction_utility in the FINAL package",
-   "next_forward_oos": "check FINAL package krs_prediction_utility_shadow presence",
-   "expected_metric": "KRS evaluation availability rate",
-   "status": "PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)"
-  },
-  {
-   "id": "P1:ROLE_P2_MISS",
+   "id": "P1:HIT_BUT_LOSS",
    "tier": "P1",
-   "layer": "ROLE",
-   "title": "Second outside P2",
+   "layer": "CAPITAL",
+   "title": "Hit but PFS < 100",
    "evidence": {
-    "second_pre_rank": 7
+    "pfs": 42.5,
+    "tickets": 60,
+    "payout": 2550
    },
    "scope": {
     "venue": "KOC",
@@ -1021,9 +1047,9 @@
     "distance_band": "SPRINT(<=1300)",
     "surface": "DIRT"
    },
-   "falsification": ">=30 forward races: widening P2 by the next-ranked runner adds < its ticket cost in payout",
-   "next_forward_oos": "counterfactual P2+1 on frozen forward races (no reselection)",
-   "expected_metric": "P2 capture, PFS",
+   "falsification": ">=30 hit races: ticket-count reduction would also remove the hit",
+   "next_forward_oos": "counterfactual MEC compression on frozen settled arms (no reselection)",
+   "expected_metric": "PFS on hit races",
    "status": "PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)"
   },
   {
@@ -1050,11 +1076,10 @@
    "review/period_summary.json"
   ],
   "proposal_ids": [
-   "P0:KRS_UTILITY_NOT_AVAILABLE",
-   "P1:ROLE_P2_MISS",
+   "P1:HIT_BUT_LOSS",
    "P2:CALIBRATION_BACKLOG"
   ]
  },
  "adoption_rule": "PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)",
- "sha256": "fa4ea41d8df1a98932a21cabee767ad0e295206f89fd01c26e0301316a68e0b9"
+ "sha256": "ff570b348655f12dbe4ff04e1bf166229bc52d851cb6c76082ba8c6f5ee34114"
 }
