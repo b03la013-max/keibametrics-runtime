@@ -48,3 +48,14 @@ def test_kiep_missing_rate_excludes_unmeasured_races():
     unmeasured = {'component_health': {'bsi': {'field': 10, 'missing': 10}}}
     c = R.kiep_summary([measured, unmeasured])['components']['bsi']
     assert c['missing_rate'] == 0.1 and c['unmeasured_races'] == 1
+
+
+def test_axis2_close_only_in_close_structures():
+    import tickets, intel
+    q = json.loads((Path(__file__).resolve().parents[1] / 'runtime/banei_autopilot/candidates_queue.json').read_text())['candidates']
+    cfg = q['AXIS2_CLOSE']['config']['tpatch']
+    assert cfg['FORCE_TRIO_AXIS'] == 2 and 'ONE' not in cfg['FORCE_TRIO_AXIS_STRUCTS']
+    assert tickets.FORCE_TRIO_AXIS is None and tickets.FORCE_TRIO_AXIS_STRUCTS is None      # 本番は不変
+    rows_one = [{'win_score': s} for s in (100, 80, 79, 78, 77)]
+    rows_mixed = [{'win_score': s} for s in (80, 79.5, 79, 78.5, 78)]
+    assert intel.race_structure(rows_one) == 'ONE' and intel.race_structure(rows_mixed) == 'MIXED'
