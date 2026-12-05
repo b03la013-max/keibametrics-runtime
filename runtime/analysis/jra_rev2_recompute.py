@@ -97,10 +97,17 @@ def patch_source(env, obs, snaps):
     (da, sa), (db, sb) = (snaps["first"]["detail"], snaps["first"]["snap"]), (snaps["second"]["detail"], snaps["second"]["snap"])
     if sa.get("snapshot_sha256") != obs.get("first_snapshot_sha256") or sb.get("snapshot_sha256") != obs.get("snapshot_sha256"):
         raise ValueError("REV2_SNAPSHOT_BINDING_MISMATCH")
-    t1, t2 = _t(sa["fetched_at"]), _t(sb["fetched_at"])
+    detail = art["jra_official_race_card_detail"]
+    # The T-12 page is a re-observation snapshot (source_id ...-REOBSERVATION), so it cannot stand as the
+    # signed primary-detail snapshot. The primary binding stays on Rev1's primary snapshot; only the facts
+    # (odds / popularity / body weight) are replaced by the T-12 values, and the T-12 SHA is recorded.
+    p1 = next((x for x in art.get("sources") or [] if x.get("source_id") == "JRA-OFFICIAL-RACE-CARD-DETAIL"
+               and x.get("snapshot_sha256") == detail.get("source_snapshot_sha256")), None)
+    if not p1:
+        raise ValueError("REV2_REV1_PRIMARY_SNAPSHOT_MISSING")
+    t1, t2 = _t(p1["fetched_at"]), _t(sb["fetched_at"])
     cutoff = max(t2 + dt.timedelta(seconds=1),
                  t1 + dt.timedelta(seconds=EXTERNAL_TARGET_INTERVAL_SECONDS + EXTERNAL_CUTOFF_MARGIN_SECONDS + 1)).isoformat()
-    detail = art["jra_official_race_card_detail"]
     new = {str(r.get("horse_no")): r for r in da.get("runners") or [] if r.get("horse_no") is not None}
     if {str(r.get("horse_no")) for r in detail.get("runners") or []} != set(new):
         raise ValueError("REV2_RUNNER_SET_CHANGED")
@@ -111,13 +118,10 @@ def patch_source(env, obs, snaps):
             if n.get(k) != r.get(k):
                 changes.setdefault(str(r["horse_no"]), {})[k] = {"rev1": r.get(k), "t10": n.get(k)}
             r[k] = n.get(k)
-    old_primary = detail.get("source_snapshot_sha256")
-    detail["source_snapshot_sha256"] = sa["snapshot_sha256"]
+    detail["rev2_t12_snapshot_sha256"] = sa.get("snapshot_sha256")
     detail["sha256"] = sha_obj({k: v for k, v in detail.items() if k != "sha256"})
     art["jra_official_race_card_detail_sha256"] = sha_obj(detail)
-    art["sources"] = [x for x in art.get("sources") or []
-                      if not (x.get("source_id") == "JRA-OFFICIAL-RACE-CARD-DETAIL" and x.get("snapshot_sha256") == old_primary)
-                      and x.get("source_id") != "JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION"] + [sa]
+    art["sources"] = [x for x in art.get("sources") or [] if x.get("source_id") != "JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION"]
     enrich_with_market_observation(art)
     attach_aki_external_observations(art, cutoff, refetch=lambda: (db, sb), sleep=lambda s: None,
                                      now=lambda: t1 + dt.timedelta(seconds=EXTERNAL_TARGET_INTERVAL_SECONDS))
@@ -220,6 +224,7 @@ def recompute(race_id, date, now=None, root=ROOT):
             fr = [str(x) for x in (final.get("final_prediction_package") or {}).get("ranking") or []]
             rec["parity"] = {"ranking_equal": base["ranking"] == fr,
                              "tickets_equal": _ticket_keys(base["tickets"]) == _ticket_keys((final.get("final_ticket") or {}).get("tickets")),
+                             "replay_ranking": base["ranking"], "final_ranking": fr,
                              "mec_replay_investment": base["investment"],
                              "rev1_investment": (final.get("final_ticket") or {}).get("total_investment")}
             if base["ranking"] != fr:
