@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-05（19:28時点）
+# 地方版 配送台帳 2026-12-05（19:30時点）
 
 - 管理Race 24／発走済み 18
-- PAPER：凍結 24・Push検証 23・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 20・Signed FINAL 20（NO-BET 0）・発走前送信 20・読み戻し一致 20
+- PAPER：凍結 24・Push検証 24・送信 21（発走前 21）・読み戻し一致 21（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 21・Signed FINAL 21（NO-BET 0）・発走前送信 21・読み戻し一致 21
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 正式の停止工程：なし
@@ -33,7 +33,7 @@
 | SAG_08 | 18:35 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
 | SAG_09 | 19:05 | POSTRESULT_DIAGNOSTIC | 18:21 | ○ | SIGNED_FINAL | 18:22 | ○ |  |
 | SAG_10 | 19:35 | PRESTART_PUSH_VERIFIED | 18:52 | ○ | SIGNED_FINAL | 18:53 | ○ |  |
-| SAG_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:30 | ○ | SIGNED_FINAL | 19:30 | ○ |  |
 | SAG_12 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
