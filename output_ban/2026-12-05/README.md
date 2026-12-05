@@ -10,7 +10,7 @@
 | 6 | 16:50 | SETTLED | 27 | FORMAL | 済 | 修正版 | 0.0 | HEAD-P2-TERMINAL |
 | 7 | 17:25 | SETTLED | 27 | FORMAL | 済 | 修正版 | 0.0 | ROLE |
 | 8 | 17:55 | PREDICTION_COMPLETE | 27 | FORMAL | 済 | 変更なし |  |  |
-| 9 | 18:25 | DISCOVERED |  |  |  |  |  |  |
+| 9 | 18:25 | PREDICTION_COMPLETE | 28 | FORMAL | 済 |  |  |  |
 | 10 | 18:55 | DISCOVERED |  |  |  |  |  |  |
 | 11 | 19:30 | DISCOVERED |  |  |  |  |  |  |
 | 12 | 20:00 | DISCOVERED |  |  |  |  |  |  |
