@@ -285,6 +285,9 @@ def _settle(final, tickets, official):
     from jra_production_postresult import settle_final
     f = copy.deepcopy(final)
     f["final_ticket"]["tickets"] = tickets
+    # Research settlement of a replayed / Rev2 ticket set: the frozen total is that set's own stake sum
+    # (Rev1's total only matches when the ticket set is unchanged → FROZEN_TOTAL_INVESTMENT_MISMATCH).
+    f["final_ticket"]["total_investment"] = sum(int(t.get("stake") or 0) for t in tickets)
     s = settle_final(f, official)
     return {k: s.get(k) for k in ("total_investment", "total_payout", "refund", "profit_loss", "pfs")}
 

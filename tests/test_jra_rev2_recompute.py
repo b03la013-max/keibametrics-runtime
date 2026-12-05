@@ -86,3 +86,22 @@ def test_post_observation_and_withdrawal_are_not_recomputed(tmp_path, monkeypatc
 def test_failed_observation_keeps_rev1(tmp_path, monkeypatch):
     rid, calls = _setup(tmp_path, monkeypatch, {"status": "FETCH_FAILED", "post": OBS["post"]})
     assert RC.run("2026-12-06", root=tmp_path)[0]["status"] == "NO_T10_OBSERVATION" and not calls
+
+
+def test_settle_uses_the_replayed_ticket_set_total(monkeypatch):
+    import jra_production_postresult as P
+    seen = {}
+
+    def fake_settle(f, official):
+        seen["total"] = f["final_ticket"]["total_investment"]
+        return {"total_investment": f["final_ticket"]["total_investment"], "total_payout": 0,
+                "refund": 0, "profit_loss": -seen["total"], "pfs": 0.0}
+
+    monkeypatch.setattr(P, "settle_final", fake_settle)
+    final = {"final_ticket": {"tickets": [{"bet_type": "TRIO", "selection": ["1", "2", "3"], "stake": 100}],
+                              "total_investment": 100}}
+    rev2 = [{"bet_type": "TRIO", "selection": ["1", "2", "3"], "stake": 100},
+            {"bet_type": "TRIO", "selection": ["1", "2", "4"], "stake": 200}]
+    out = RC._settle(final, rev2, {})
+    assert seen["total"] == 300 and out["total_investment"] == 300
+    assert final["final_ticket"]["total_investment"] == 100  # Rev1 FINAL is never touched
