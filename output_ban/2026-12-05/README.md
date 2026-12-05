@@ -13,6 +13,6 @@
 | 9 | 18:25 | SETTLED | 29 | FORMAL | 済 | 修正版 | 0.0 | ROLE |
 | 10 | 18:55 | SETTLED | 30 | FORMAL | 済 | 変更なし | 0.0 | PAIR-P3-TERMINAL |
 | 11 | 19:30 | PREDICTION_COMPLETE | 28 | FORMAL | 済 | 修正版 |  |  |
-| 12 | 20:00 | DISCOVERED |  |  |  |  |  |  |
+| 12 | 20:00 | PREDICTION_COMPLETE | 30 | FORMAL | 済 |  |  |  |
 
 投資 28,000円／払戻 6,240円／回収率 22.3%（100円均等・未較正）
