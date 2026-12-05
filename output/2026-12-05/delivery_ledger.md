@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-05（16:54時点）
+# 地方版 配送台帳 2026-12-05（17:01時点）
 
-- 管理Race 24／発走済み 8
-- PAPER：凍結 24・Push検証 24・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 24／発走済み 9
+- PAPER：凍結 24・Push検証 23・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 11・Signed FINAL 11（NO-BET 0）・発走前送信 11・読み戻し一致 11
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -14,9 +14,9 @@
 | KOC_01 | 14:50 | POSTRESULT_DIAGNOSTIC | 14:07 | ○ | SIGNED_FINAL | 14:08 | ○ |  |
 | KOC_02 | 15:25 | POSTRESULT_DIAGNOSTIC | 14:44 | ○ | SIGNED_FINAL | 15:16 | ○ |  |
 | KOC_03 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:22 | ○ | SIGNED_FINAL | 15:23 | ○ |  |
-| KOC_04 | 16:40 | PRESTART_PUSH_VERIFIED | 15:59 | ○ | SIGNED_FINAL | 15:59 | ○ |  |
+| KOC_04 | 16:40 | POSTRESULT_DIAGNOSTIC | 15:59 | ○ | SIGNED_FINAL | 15:59 | ○ |  |
 | KOC_05 | 17:15 | PRESTART_PUSH_VERIFIED | 16:33 | ○ | SIGNED_FINAL | 16:34 | ○ |  |
-| KOC_06 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_06 | 17:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_07 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_08 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_09 | 19:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
