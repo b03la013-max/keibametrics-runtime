@@ -17,6 +17,7 @@ SINGLE_MODE = None              # production None（三連複・三連単のま�
 SINGLE_BUDGET = {'A': (12, 8, 10), 'B': (6, 16, 8), 'PROTECT': (8, 8, 14)}
 EXACT_PICK = None               # production None; shadow 'UNIVERSE': 同じ点数のまま三連単を W×P2×P3 の全組合せから強い順に選ぶ（◎頭固定をやめる）
 TRIO_FILL = None                # production None; shadow True: 圧縮後に上限30点に満たなければ、役割の全組合せ（W×P2×P3）の三連複を強い順に足す（EXACT_BY_W の「三連単なし→30点は三連複へ」を同じ30点で測る、2026-11-28 反省会）
+FORCE_TRIO_AXIS_STRUCTS = None  # production None; shadow AXIS2_CLOSE: FORCE_TRIO_AXIS をレースの型（intel.race_structure）がこの中のときだけ使う
 FORCE_TRIO_AXIS = None          # production None; challengers AXIS2 sets 2 (◎○2頭軸＋◎抜き○ライン)                      # Owner 2026-11-18 (= v2.2-BAN 標準型 総実点数30)
 UNIT = 100
 
@@ -36,6 +37,11 @@ def _col(order, k, exclude=()):
     return [h for h in order if h not in exclude][:k]
 
 
+def _structure(rows):
+    import intel
+    return intel.race_structure(rows)
+
+
 def compile_race(ev):
     rows = {r['no']: r for r in ev['rows']}
     nos = list(rows)
@@ -50,7 +56,8 @@ def compile_race(ev):
             eshape = (1, 3, 5) if nw <= 1 else (2, 3, 4) if nw == 2 else None
         elif EXACT_RULE == '2HEAD':
             eshape = (2, 3, 4)
-    if FORCE_TRIO_AXIS and tshape and tshape[0] < FORCE_TRIO_AXIS:     # shadow only (production None)
+    if FORCE_TRIO_AXIS and tshape and tshape[0] < FORCE_TRIO_AXIS and (     # shadow only (production None)
+            not FORCE_TRIO_AXIS_STRUCTS or _structure(ev['rows']) in FORCE_TRIO_AXIS_STRUCTS):
         tshape = (FORCE_TRIO_AXIS,) + tuple(tshape[1:])
 
     # 1-5: role-valid universe (all legal cells) and its frozen terminal ledger
