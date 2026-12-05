@@ -291,6 +291,12 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-12-05 | 11 | A・WET・8-9頭・LATE・混戦 | P1:COMPRESSION_LOSS（見直し：◎1頭軸の組み立てで NOT_FORMED） | 紐付け AXIS2・EXACT_UNIV_FILL（三連複 1-3-8、+25,340円）・修正（review の説明文、12/05 反省会PR） |
 | 2026-12-05 | 12 | B・WET・10頭・LATE・一強 | OK | 紐付け MKT_PLACE50（三連単 6-1-4 も的中、+33,640円） |
 
+## KCP・KIEP・KDP・KSP・KAP・KAG 較正台帳
+
+月が変わった最初の反省会で前月を1段落にまとめる（12月の初回 12/04 で書き漏らしたため 12/05 に作成）。取得元の無い項目（発走後の位置・障害失敗・停止回数）は UNKNOWN。平地の係数・KRS は使わない。確率・EV は出さない。
+
+- 2026-11（11/21〜11/30、6開催日・69R、締切超過 3R）：精算 PFS 81.2%（最高1本除き 63.4%）、三連複 28R・三連単 6R 的中、◎1着 20・3着内 40、勝ち馬∈W 49/69。KCP（3着内 AUC）：pop 0.682 に対し place_score 0.652・tpi 0.651・win_score 0.650（人気との差 約 −0.03）、bta 0.605・cci 0.561・isv 0.556・jbr 0.544・brs 0.523・lis 0.502・front 0.497・cpu 0.493・wda 0.485・mpa 0.474（100R 未満で KCP_ABLATE の自動登録なし）。KIEP：単調でない成分 brs・cpu・front_bonus・isv・lis・mpa・wda、欠損率は bsi・isv 0.482（月の前半の取得不足）、重複 wda~front_bonus 0.632、取得率 kintaro・keibabook・sbo 1.0・official 0.174。算式の版 3579c269394f（11/28 から1版）。KDP：一強 31R 138.7%・二強 11R 56.8%・混戦 18R 38.0%・三強 9R 0.0%。個別条件（11/29 の 12R が抜けた 57R 表示、11/30 に修正）：B 124.0%・D 143.7%・C 26.5%・A 5.9%、2歳 64.7%。KSP：回収 81.2%（3本除き 47.6%）、純損益 −36,730円、最大ドローダウン 65,050円（61R）、連続不的中 最長 8R。KAP：WAITING（69/72R）。KAG（Red 規則の倍率）：C1 36R 1.0・C3 33R 1.04・R2 15R 0.83・C2 4R 1.8・P1 6R 1.5・P2 3R 1.09（100R 未満）。Purple 裁定 36件：NO-CHANGE 15・SHADOW 8・EXISTING-RULE-ABSORBED 6・REGRESSION-ONLY 3・REJECT-WITH-REASON 3（EXACT_BY_W・AXIS2_EXACT_BY_W〔Owner 11/28〕・EXACT_UNIV〔自動〕）。個別レース反省（11/29 から 24R）の一番の問題：ROLE_W_MISS 8・ROLE_P2_MISS 5・OK 5・ROLE_P3_MISS 3・HIT_BUT_LOSS 2・COMPRESSION_LOSS 1。候補：登録 AUTO_* 5本（11/22）・MKT30_PICKS・EXACT_2HEAD・POS_NOBACK・NOMKT・SINGLE_A/B/C・EXACT_BY_W_FILL・EXACT_UNIV_FILL、不採用 3本、昇格・戻す・引退 0（最長 60R）。
+
 ## 開催の無い日の作業台帳
 
 Owner 2026-12-01 23:03「ばんえいが無い平日は遊んでるの？開催に向けて改善作業しないの？」。開催の無い日に、弱点の洗い出し（取り逃した払戻＝その型のレースで影の候補の最高払戻と本番の差の合計）→ 新しい候補（1日最大2つ、結果既知の参考値で本番より明らかに悪いものは登録しない）→ 仕組みの改善1つ（(a)〜(e) を順に）→ 次の開催日の準備の確認、を行う。参考値は前向きの比較・昇格に数えない。
