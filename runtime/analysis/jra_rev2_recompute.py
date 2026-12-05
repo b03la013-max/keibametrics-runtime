@@ -281,10 +281,12 @@ def drift(rec):
             "body_weight_band": _band(mb, (1, 6), ("0kg", "1-5kg", "6kg+"))}
 
 
-def _settle(final, tickets, official):
+def _settle(final, tickets, official, investment=None):
     from jra_production_postresult import settle_final
     f = copy.deepcopy(final)
     f["final_ticket"]["tickets"] = tickets
+    if investment is not None:  # the arm's own MEC total, not Revision 1's
+        f["final_ticket"]["total_investment"] = investment
     s = settle_final(f, official)
     return {k: s.get(k) for k in ("total_investment", "total_payout", "refund", "profit_loss", "pfs")}
 
@@ -314,8 +316,8 @@ def audit(date, root=ROOT):
                            winner_rank_rev2=r2["ranking"].index(win) + 1 if win in r2["ranking"] else None,
                            winner_in_w_rev1=win in w1, winner_in_w_rev2=win in w2)
                 try:
-                    row["settle_rev1_mec_replay"] = _settle(final, r1["tickets"], off) if r1["tickets"] else None
-                    row["settle_rev2"] = _settle(final, r2["tickets"], off) if r2["tickets"] else None
+                    row["settle_rev1_mec_replay"] = _settle(final, r1["tickets"], off, r1.get("investment")) if r1["tickets"] else None
+                    row["settle_rev2"] = _settle(final, r2["tickets"], off, r2.get("investment")) if r2["tickets"] else None
                 except Exception as e:  # noqa: BLE001 - audit only
                     row["settle_error"] = str(e)[:200]
         rows.append(row)
