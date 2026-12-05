@@ -137,6 +137,27 @@ def compression_loss(fin, order3, tk):
             'compressed_out_exact': bool(in_univ and not any(tuple(x) == (w_, s_, t_) for x in tk.get('exact') or []))}
 
 
+def compression_loss_what(path_trio, path_exact):
+    """P1:COMPRESSION_LOSS の説明を、着順の組が実際に消えた段階（drop_path の経路）に合わせる（2026-12-05 反省会）。
+
+    12/05 11R は圧縮で外した券が 0 件で、着順の組は三連複・三連単とも NOT_FORMED（◎1頭軸の組み立てで作られず）
+    だったのに「30点への圧縮で券面から外れた」と表示され、原因（組み立てか圧縮か）を取り違えやすかった。
+    id と数え方は変えない（累計の P1 件数は従来どおり）。説明の文言だけを経路で分ける。
+    """
+    paths = [str(p or '') for p in (path_trio, path_exact)]
+    removed = any(p.startswith('REMOVED') for p in paths)
+    not_formed = any(p == 'NOT_FORMED' for p in paths)
+    if removed and not_formed:
+        stage = '30点への圧縮で消えた券と、1〜3列目の組み立てで作られなかった券がある'
+    elif removed:
+        stage = '30点への圧縮で券面から外れた'
+    elif not_formed:
+        stage = '1〜3列目の組み立て（◎軸・列の構成）で作られず券面に無かった（圧縮で外した券ではない）'
+    else:
+        stage = '30点に収める段階で券面から外れた'
+    return f'1〜3着は役割に入っていたのに、{stage}（三連複 {paths[0] or "-"}・三連単 {paths[1] or "-"}）'
+
+
 def drop_path(fin, order3, tk):
     """着順の組が券面に無かった経路（11/30 ChatGPT 反省 P0-2・P0-3 の読み替え、地方版の正解経路の内訳と同じ考え。証拠のみ）。
 
@@ -607,7 +628,8 @@ def _race_review_core(out, key, r):
                   'evidence': xdi_miss})
     if all(f['in_role'] for f in fin.values()) and (funnel.get('compressed_out_trio') or funnel.get('compressed_out_exact')) \
             and not (trio_ret or ex_ret):
-        P.append({'id': 'P1:COMPRESSION_LOSS', 'level': 'P1', 'what': '1〜3着は役割に入っていたのに、30点への圧縮で券面から外れた',
+        P.append({'id': 'P1:COMPRESSION_LOSS', 'level': 'P1',
+                  'what': compression_loss_what(funnel.get('path_trio'), funnel.get('path_exact')),
                   'evidence': {**{k: funnel.get(k) for k in ('compressed_out_trio', 'compressed_out_exact', 'path_trio', 'path_exact')},
                                'compression': tk.get('compression')}})   # どの規則で外したか（REMOVED:<規則>）と券面の圧縮の記録
     chain = failure_chain(ev['rows'], ev.get('marks'), tk, res['order'])
@@ -1185,7 +1207,7 @@ def _md(title, s, revs=None):
          f"／一極集中 {s['extreme_hub']}・最多出現馬が3着外 {s['hub_failed']}"
          f"／勝ち馬が券面に無いまま買った {s.get('winner_off_ticket', 0)}R（{s.get('winner_off_ticket_stake', 0):,}円）",
          f"- 圧縮で消えた勝ち筋: 着順の組が役割の全組合せにあった {s['funnel'].get('in_universe', 0)}R のうち、"
-         f"30点への圧縮で三連複から外れた {s['funnel'].get('compressed_out_trio', 0)}R・三連単から外れた {s['funnel'].get('compressed_out_exact', 0)}R",
+         f"30点に収める段階（組み立て・圧縮。内訳は次の行の NOT_FORMED／REMOVED）で三連複から外れた {s['funnel'].get('compressed_out_trio', 0)}R・三連単から外れた {s['funnel'].get('compressed_out_exact', 0)}R",
          f"- 着順の組の経路（SELECTED 買った／REMOVED 圧縮で削除／NOT_FORMED 組み立てで作られず／OUT_OF_ROLE 役割外）: "
          f"三連複 {(s.get('drop_path') or {}).get('trio', {})}・三連単 {(s.get('drop_path') or {}).get('exact', {})}"
          f"／役割外の馬で拾った当たり {(s.get('drop_path') or {}).get('hit_outside_role', 0)}R",
