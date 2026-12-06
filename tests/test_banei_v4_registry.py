@@ -146,3 +146,18 @@ def test_kcp_full_ablation_also_removes_direct_win_score_path():
     assert q['COMP_W']['brs'] == 0.0 and q['SCORE']['win_brs'] == 0.0
     assert all(q['COMP_W'][k] == v for k, v in engine.COMP_W.items() if k != 'brs')
     assert all(q['SCORE'][k] == v for k, v in engine.SCORE.items() if k != 'win_brs')
+
+
+def test_bta_full_ablation_candidate_20261206():
+    """12/06 反省会：12月の環境変化（KAP CONCEPT:bta）を確かめる BTA の完全除外。本番の値は不変、他の重みは本番と同じ。"""
+    import engine
+    import json
+    q = json.loads(registry.QUEUE.read_text())['candidates']['KCP_ABLATE_bta_FULL']['config']
+    assert set(q) == {'patch'}
+    p = q['patch']
+    assert p['COMP_W']['bta'] == 0.0 and p['SCORE']['win_bta'] == 0.0
+    assert all(p['COMP_W'][k] == v for k, v in engine.COMP_W.items() if k != 'bta')
+    assert all(p['SCORE'][k] == v for k, v in engine.SCORE.items() if k != 'win_bta')
+    assert engine.COMP_W['bta'] == 1.0 and engine.SCORE['win_bta'] == 0.5          # 本番は不変
+    # registry.KCP の自動登録と同じ名前・同じ設定（自動でも登録されたら重複にならない）
+    assert registry.KCP_DIRECT_SCORE['bta'] == 'win_bta'
