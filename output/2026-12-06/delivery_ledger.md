@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-06（15:27時点）
+# 地方版 配送台帳 2026-12-06（15:35時点）
 
-- 管理Race 23／発走済み 2
+- 管理Race 23／発走済み 3
 - PAPER：凍結 23・Push検証 23・送信 5（発走前 5）・読み戻し一致 5（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 5・Signed FINAL 5（NO-BET 0）・発走前送信 5・読み戻し一致 5
 - 発走前PAPER配送なしで発走：なし
@@ -23,7 +23,7 @@
 | KOC_10 | 19:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_01 | 15:15 | PRESTART_PUSH_VERIFIED | 14:33 | ○ | SIGNED_FINAL | 14:34 | ○ |  |
+| SAG_01 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:33 | ○ | SIGNED_FINAL | 14:34 | ○ |  |
 | SAG_02 | 15:50 | PRESTART_PUSH_VERIFIED | 15:08 | ○ | SIGNED_FINAL | 15:09 | ○ |  |
 | SAG_03 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_04 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
