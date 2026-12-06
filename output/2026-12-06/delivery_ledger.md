@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-06（18:36時点）
+# 地方版 配送台帳 2026-12-06（18:48時点）
 
-- 管理Race 23／発走済み 13
+- 管理Race 23／発走済み 15
 - PAPER：凍結 23・Push検証 23・送信 16（発走前 16）・読み戻し一致 16（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 15・Signed FINAL 15（NO-BET 0）・発走前送信 15・読み戻し一致 15
 - 発走前PAPER配送なしで発走：なし
@@ -26,7 +26,7 @@
 | SAG_01 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:33 | ○ | SIGNED_FINAL | 14:34 | ○ |  |
 | SAG_02 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:08 | ○ | SIGNED_FINAL | 15:09 | ○ |  |
 | SAG_03 | 16:25 | POSTRESULT_DIAGNOSTIC | 15:42 | ○ | SIGNED_FINAL | 15:43 | ○ |  |
-| SAG_04 | 16:55 | PRESTART_PUSH_VERIFIED | 16:12 | ○ | SIGNED_FINAL | 16:14 | ○ |  |
+| SAG_04 | 16:55 | ABANDONED | 16:12 | ○ | SIGNED_FINAL | 16:14 | ○ |  |
 | SAG_05 | 17:30 | ABANDONED | 16:53 | ○ | SIGNED_FINAL | 16:54 | ○ |  |
 | SAG_06 | 18:05 | ABANDONED | 17:23 | ○ | SIGNED_FINAL | 17:23 | ○ |  |
 | SAG_07 | 18:40 | ABANDONED | 17:58 | ○ | SIGNED_FINAL | 17:58 | ○ |  |
