@@ -221,3 +221,44 @@ def reference(root, cfg, base_cfg=None, where=None):
                 'max_points_cand': max(x['cand']['stake'] for x in sel) // 100}
     return {'note': '結果既知の参考値（公開の凍結済み合成値からの再計算）。前向きの比較・昇格には数えない',
             'all': agg(rows), 'target': agg([x for x in rows if x['target']]) if where else None}
+
+
+# ---- #606 の旧/新規則の差の一覧（B8 n336、2026-12-05 LEVEL-3 監査）----------------------------------------
+# 本命禁止（5-2・MOP・POF・ADF）が出走の半数以上に付いたら禁止で◎を選ばない規則（engine.NO_HONMEI_MAJORITY_IGNORE、
+# 12/05 に本番 True）について、過去の全開催日の凍結済み合成値を旧（False）・新（True）で計算し直し、◎・券面が変わる
+# レースと境界（禁止の頭数／出走頭数）を並べる。結果既知の参考値で、前向きの比較・昇格には数えない。本番は不変。
+def honmei_rule_diff(root):
+    rows = []
+    for day, k, rec, res in reference_races(root):
+        try:
+            evo, tko = replay(rec, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': False}})
+            evn, tkn = replay(rec, {'patch': {'NO_HONMEI_MAJORITY_IGNORE': True}})
+        except Exception:
+            continue
+        n = len(evn['rows'])
+        banned = sum(1 for r in evn['rows'] if r.get('no_honmei'))
+        mo, mn = _metrics(evo, tko, res), _metrics(evn, tkn, res)
+        rows.append({'day': day, 'key': k, 'field': n, 'banned': banned, 'majority': banned * 2 >= n,
+                     'honmei_old': evo.get('honmei'), 'honmei_new': evn.get('honmei'),
+                     'honmei_changed': evo.get('honmei') != evn.get('honmei'),
+                     'tickets_changed': mo['tickets'] != mn['tickets'],
+                     'winner': res['order'][0], 'return_old': mo['return'], 'return_new': mn['return'],
+                     'stake_old': mo['stake'], 'stake_new': mn['stake']})
+    ch = [r for r in rows if r['honmei_changed'] or r['tickets_changed']]
+    near = [r for r in rows if not r['majority'] and r['banned'] * 2 >= r['field'] - 2]   # 半数の1頭手前まで
+    return {'note': '結果既知の参考値（凍結済み合成値の再計算、#606 の旧 False／新 True）。前向きの比較・昇格には数えない',
+            'races': len(rows), 'majority_races': sum(r['majority'] for r in rows),
+            'changed': ch, 'near_boundary': near,
+            'unexpected': [r for r in ch if not r['majority']]}   # 半数未満で変わったら規則の外の差（0 が期待）
+
+
+def honmei_rule_diff_md(d):
+    L = [f"# #606 本命禁止の過半数規則：旧/新の差（{d['races']}R、過半数 {d['majority_races']}R）", '', d['note'], '',
+         '| 日 | R | 頭数 | 禁止 | ◎ 旧→新 | 券面の変化 | 勝ち馬 | 払戻 旧→新 |', '|---|---|---|---|---|---|---|---|']
+    for r in d['changed']:
+        L.append(f"| {r['day']} | {r['key']} | {r['field']} | {r['banned']} | {r['honmei_old']}→{r['honmei_new']} | "
+                 f"{'あり' if r['tickets_changed'] else 'なし'} | {r['winner']} | {r['return_old']}→{r['return_new']} |")
+    L += ['', f"境界の手前（禁止が半数の1頭手前まで、規則の外）：{len(d['near_boundary'])}R。"
+              f"半数未満で◎・券面が変わったレース（規則の外の差、0 が期待）：{len(d['unexpected'])}R。"]
+    return '\n'.join(L) + '\n'
+
