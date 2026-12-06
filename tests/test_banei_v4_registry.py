@@ -136,3 +136,13 @@ def test_strict_forward_counts_only_prerace_and_same_config():
     assert not registry.counts_forward(early, {'frozen_at': '2026-11-29T13:30:00+09:00', 'config_sha': 'x'}, sha, cand['registered'])
     # 発走後に凍結した券は数えない
     assert not registry.counts_forward(late, {'frozen_at': '2026-11-29T20:50:00+09:00', 'config_sha': sha}, sha, None)
+
+
+def test_kcp_full_ablation_also_removes_direct_win_score_path():
+    import engine
+    assert registry.KCP_DIRECT_SCORE['brs'] == 'win_brs' and 'win_brs' in engine.SCORE
+    import json
+    q = json.loads(registry.QUEUE.read_text())['candidates']['KCP_ABLATE_brs_FULL']['config']['patch']
+    assert q['COMP_W']['brs'] == 0.0 and q['SCORE']['win_brs'] == 0.0
+    assert all(q['COMP_W'][k] == v for k, v in engine.COMP_W.items() if k != 'brs')
+    assert all(q['SCORE'][k] == v for k, v in engine.SCORE.items() if k != 'win_brs')

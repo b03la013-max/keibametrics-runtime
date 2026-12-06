@@ -186,6 +186,43 @@
    "why": "2026-12-05 反省（ChatGPT LEVEL-3 と同じ所見）：本番の券は全レースで◎1頭に依存し、12/05 は全338点が◎依存。レースの型別の本番の回収（93R、影の BASE）は 一強 85%（34R）に対し 二強 61%・三強 46%・混戦 43%。上位の差が小さい型だけ1頭集中を外す仮説。結果既知の参考値（前向きには数えない）：既存の AXIS2（全レース2頭軸）は 混戦 60%（23R）・三強 43%・二強 62%、一強 75%（本番 85%）なので、2頭軸を一強以外に限る。型の定義 intel.STRUCTURE は変えない",
    "queued_at": "2026-12-05T23:26:19+09:00",
    "queued_commit": "0bca1f8"
+  },
+  "KCP_ABLATE_brs_FULL": {
+   "what": "BRS（障害後の再加速）を TPI と勝ち点数（win_brs）の両方から外す完全除外",
+   "config": {
+    "patch": {
+     "COMP_W": {
+      "bta": 1.0,
+      "mpa": 1.0,
+      "brs": 0.0,
+      "wda": 1.0,
+      "front": 1.0,
+      "jbr": 1.0,
+      "adf": 1.0,
+      "bwl": 1.0,
+      "cci": 1.0,
+      "cpu": 1.0
+     },
+     "SCORE": {
+      "win_brs": 0.0,
+      "win_bta": 0.5,
+      "unconfirmed_pen": 2.0,
+      "place_stable": 2.0,
+      "hole_longshot": 3.0,
+      "longshot_pop": 7,
+      "isv": {
+       "VERY_STABLE": 4,
+       "STABLE": 2,
+       "STANDARD": 0,
+       "UNSTABLE": -2,
+       "UNKNOWN": 0
+      }
+     }
+    }
+   },
+   "why": "2026-12-06 反省（ChatGPT LEVEL-3 の独立反証を確認）：registry が自動登録した KCP_ABLATE_brs は TPI への加算だけを外し、engine の win_score = TPI + brs×SCORE['win_brs'] の直接の加算が残るので完全除外の実験になっていない。累積105R の 3着内 AUC は brs 0.496（識別なし）。既存の AUTO_SCORE_win_brs0.0（直接の加算だけを外す）と KCP_ABLATE_brs（TPI だけを外す）との3通りで、どの経路が効いているかを切り分ける",
+   "queued_at": "2026-12-06T21:40:00+09:00",
+   "queued_commit": "pending-merge"
   }
  }
 }

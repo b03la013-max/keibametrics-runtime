@@ -263,6 +263,9 @@ KCP = {'registered_at': '2026-11-26T21:40:00+09:00', 'min_races': 100, 'auc_top3
                       'adf': 'adf', 'bwl': 'bwl', 'cci': 'cci', 'cpu': 'cpu'}}
 
 
+KCP_DIRECT_SCORE = {'brs': 'win_brs', 'bta': 'win_bta'}   # TPI とは別に win_score に直接足している成分
+
+
 def kcp_candidates(revs, prod_cfg):
     """条件を満たした成分 → 影の候補 {cid: (what, config)}。成分の AUC は全期間の発走前凍結の記録から。"""
     import review, engine
@@ -278,6 +281,12 @@ def kcp_candidates(revs, prod_cfg):
         cfg = copy.deepcopy(prod_cfg or {})
         cfg.setdefault('patch', {})['COMP_W'] = dict(base_w, **{knob: 0.0})
         out[f'KCP_ABLATE_{knob}'] = (f"KCP-BAN: 成分 {comp} の重みを0（{d['races']}R で 3着内 AUC {d['auc_top3']}）", cfg)
+        direct = KCP_DIRECT_SCORE.get(knob)          # TPI の外で勝ち点数に直接足している経路も外した「完全除外」も並べる
+        if direct:                                   # （ChatGPT 2026-12-06：KCP_ABLATE_brs は TPI の分だけで win_brs が残る）
+            full = copy.deepcopy(cfg)
+            base_score = dict(engine.SCORE, **(((prod_cfg or {}).get('patch') or {}).get('SCORE') or {}))
+            full['patch']['SCORE'] = dict(base_score, **{direct: 0.0})
+            out[f'KCP_ABLATE_{knob}_FULL'] = (f"KCP-BAN: 成分 {comp} を TPI と勝ち点数（{direct}）の両方から外す完全除外", full)
     return out
 
 
