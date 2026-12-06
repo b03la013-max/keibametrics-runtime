@@ -1,0 +1,712 @@
+{
+ "version": 1,
+ "bundle": "B5",
+ "gap": "n257",
+ "evidence_only": true,
+ "code_sha256": "c604cc86152c402e",
+ "timing_classes": [
+  "HISTORY",
+  "CARD",
+  "RACE_DAY",
+  "WEIGHT",
+  "MARKET",
+  "SAME_DAY"
+ ],
+ "timing": {
+  "date": "CARD",
+  "venue": "CARD",
+  "distance": "CARD",
+  "cls": "CARD",
+  "lvl": "CARD",
+  "special": "CARD",
+  "shinba": "CARD",
+  "age": "CARD",
+  "sex": "CARD",
+  "frame_no": "CARD",
+  "jockey": "CARD",
+  "sire": "CARD",
+  "damsire": "CARD",
+  "birth": "CARD",
+  "load": "CARD",
+  "field_hist_share": "CARD",
+  "field_has_debut": "CARD",
+  "field_front_n": "CARD",
+  "h2h": "CARD",
+  "jra_starts": "CARD",
+  "going": "RACE_DAY",
+  "weather": "RACE_DAY",
+  "bw": "WEIGHT",
+  "field_bws": "WEIGHT",
+  "pop": "MARKET",
+  "daybias": "SAME_DAY"
+ },
+ "labels": [
+  {
+   "label": "AGED",
+   "inputs": [
+    "date"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "BMONTH",
+   "inputs": [
+    "age",
+    "birth",
+    "pop"
+   ],
+   "timing": [
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "BWPCT",
+   "inputs": [
+    "HISTORY",
+    "bw"
+   ],
+   "timing": [
+    "HISTORY",
+    "WEIGHT"
+   ],
+   "latest": "WEIGHT",
+   "morning_ok": false,
+   "train_live_gap": [
+    "announced about 1 hour before post; the morning edition has none"
+   ]
+  },
+  {
+   "label": "BWSZ",
+   "inputs": [
+    "HISTORY",
+    "bw",
+    "sex"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "WEIGHT"
+   ],
+   "latest": "WEIGHT",
+   "morning_ok": false,
+   "train_live_gap": [
+    "announced about 1 hour before post; the morning edition has none"
+   ]
+  },
+  {
+   "label": "CLASS",
+   "inputs": [
+    "HISTORY",
+    "cls"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "CLSFIN",
+   "inputs": [
+    "HISTORY",
+    "lvl"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "DAYBIAS",
+   "inputs": [
+    "HISTORY",
+    "daybias"
+   ],
+   "timing": [
+    "HISTORY",
+    "SAME_DAY"
+   ],
+   "latest": "SAME_DAY",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses every earlier race of the day; live only those settled before freeze"
+   ]
+  },
+  {
+   "label": "DEBINF",
+   "inputs": [
+    "field_has_debut"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "DEBUT",
+   "inputs": [
+    "HISTORY"
+   ],
+   "timing": [
+    "HISTORY"
+   ],
+   "latest": "HISTORY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "DEBUTX",
+   "inputs": [
+    "HISTORY",
+    "pop",
+    "sex"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "DIRECT",
+   "inputs": [
+    "HISTORY",
+    "distance",
+    "venue"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "FAVAGE",
+   "inputs": [
+    "HISTORY",
+    "age",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVAWAY",
+   "inputs": [
+    "HISTORY",
+    "pop",
+    "venue"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVFRAME",
+   "inputs": [
+    "HISTORY",
+    "frame_no",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVGOING",
+   "inputs": [
+    "HISTORY",
+    "going",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "RACE_DAY",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVH2H",
+   "inputs": [
+    "h2h",
+    "pop"
+   ],
+   "timing": [
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVJRADIRT",
+   "inputs": [
+    "jra_starts"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "FAVLIGHT",
+   "inputs": [
+    "bw",
+    "field_bws",
+    "pop"
+   ],
+   "timing": [
+    "WEIGHT",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "announced about 1 hour before post; the morning edition has none",
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVLOAD",
+   "inputs": [
+    "HISTORY",
+    "load",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVRST",
+   "inputs": [
+    "HISTORY",
+    "date",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVSLOW",
+   "inputs": [
+    "HISTORY",
+    "distance",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAVWET",
+   "inputs": [
+    "HISTORY",
+    "going",
+    "pop"
+   ],
+   "timing": [
+    "HISTORY",
+    "RACE_DAY",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "FAV_DANGER",
+   "inputs": [
+    "HISTORY",
+    "date",
+    "distance",
+    "frame_no",
+    "jockey",
+    "pop",
+    "venue"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "MARKET"
+   ],
+   "latest": "MARKET",
+   "morning_ok": false,
+   "train_live_gap": [
+    "training uses the final popularity; live uses the popularity at freeze (morning: usually none)"
+   ]
+  },
+  {
+   "label": "GOODBW",
+   "inputs": [
+    "HISTORY",
+    "bw"
+   ],
+   "timing": [
+    "HISTORY",
+    "WEIGHT"
+   ],
+   "latest": "WEIGHT",
+   "morning_ok": false,
+   "train_live_gap": [
+    "announced about 1 hour before post; the morning edition has none"
+   ]
+  },
+  {
+   "label": "GOROT",
+   "inputs": [
+    "HISTORY",
+    "distance",
+    "going"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "RACE_DAY"
+   ],
+   "latest": "RACE_DAY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "INTV",
+   "inputs": [
+    "HISTORY",
+    "date"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "JCHG",
+   "inputs": [
+    "HISTORY",
+    "jockey"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "KAME",
+   "inputs": [
+    "sire"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "KAME3",
+   "inputs": [
+    "sire"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "LAYOFF",
+   "inputs": [
+    "date"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "LEAD",
+   "inputs": [
+    "HISTORY"
+   ],
+   "timing": [
+    "HISTORY"
+   ],
+   "latest": "HISTORY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "LEADCLASH",
+   "inputs": [
+    "HISTORY",
+    "field_front_n"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "LEADX",
+   "inputs": [
+    "HISTORY"
+   ],
+   "timing": [
+    "HISTORY"
+   ],
+   "latest": "HISTORY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "MOVE",
+   "inputs": [
+    "HISTORY",
+    "venue"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "MPA",
+   "inputs": [
+    "HISTORY"
+   ],
+   "timing": [
+    "HISTORY"
+   ],
+   "latest": "HISTORY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "NKSIRE",
+   "inputs": [
+    "sire",
+    "venue"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "PREV3F",
+   "inputs": [
+    "HISTORY"
+   ],
+   "timing": [
+    "HISTORY"
+   ],
+   "latest": "HISTORY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "PREVLC",
+   "inputs": [
+    "HISTORY"
+   ],
+   "timing": [
+    "HISTORY"
+   ],
+   "latest": "HISTORY",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "REST2",
+   "inputs": [
+    "HISTORY",
+    "bw",
+    "date"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD",
+    "WEIGHT"
+   ],
+   "latest": "WEIGHT",
+   "morning_ok": false,
+   "train_live_gap": [
+    "announced about 1 hour before post; the morning edition has none"
+   ]
+  },
+  {
+   "label": "ROUTE",
+   "inputs": [
+    "HISTORY",
+    "venue"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "SEASEX",
+   "inputs": [
+    "date",
+    "sex"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "SHFR",
+   "inputs": [
+    "HISTORY",
+    "distance"
+   ],
+   "timing": [
+    "HISTORY",
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "SPECIAL",
+   "inputs": [
+    "special"
+   ],
+   "timing": [
+    "CARD"
+   ],
+   "latest": "CARD",
+   "morning_ok": true,
+   "train_live_gap": []
+  },
+  {
+   "label": "WEATHER",
+   "inputs": [
+    "HISTORY",
+    "weather"
+   ],
+   "timing": [
+    "HISTORY",
+    "RACE_DAY"
+   ],
+   "latest": "RACE_DAY",
+   "morning_ok": true,
+   "train_live_gap": []
+  }
+ ],
+ "unobserved_labels": [],
+ "unclassified_inputs": [],
+ "counts": {
+  "labels": 44,
+  "morning_ok": 26,
+  "needs_market": 13,
+  "needs_weight": 5,
+  "needs_same_day": 1
+ }
+}
