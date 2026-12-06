@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-07（00:53時点）
+# 地方版 配送台帳 2026-12-07（01:00時点）
 
 - 管理Race 48／発走済み 0
-- PAPER：凍結 48・Push検証 44・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 48・Push検証 48・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -22,8 +22,8 @@
 | FNB_08 | 18:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_09 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_10 | 19:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| FNB_11 | 20:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| FNB_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| FNB_11 | 20:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| FNB_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 10:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 11:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 11:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -47,7 +47,7 @@
 | NGY_09 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_10 | 19:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_11 | 19:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_12 | 20:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_12 | 20:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_01 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_02 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_03 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -59,6 +59,6 @@
 | SAG_09 | 18:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_11 | 20:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_12 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_12 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
