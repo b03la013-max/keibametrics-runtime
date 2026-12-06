@@ -1363,10 +1363,25 @@ def period(root):
     sh = shadow_table(revs)
     if sh:
         import challengers
-        (Path(root) / 'forward_oos_ban.json').write_text(json.dumps({'prereg': challengers.PREREG, 'table': sh},
+        (Path(root) / 'forward_oos_ban.json').write_text(json.dumps({'prereg': challengers.PREREG, 'table': sh,
+                                                                    'days': [days[0], days[-1]], 'n': n},
                                                                    ensure_ascii=False, indent=1))
-        (Path(root) / 'forward_oos_ban.md').write_text(
-            f"# ばんえい 影の候補式の比較（未知のレース・発走前に固定）\n\n{days[0]}〜{days[-1]}・{n}R。"
-            f"登録 {challengers.PREREG['registered_at']}。{challengers.PREREG['decision']}\n\n"
-            + _shadow_md(sh, (_j(Path(root) / 'challenger_registry.json') or {}).get('candidates'))
-            + "\n勝ち馬の評価順位は小さいほど良い。PFSは高配当1本で大きく動くため、R100未満では順位の物差しを主に見る。\n")
+        forward_oos_md(root)
+
+
+def forward_oos_md(root):
+    """forward_oos_ban.json の表を、いまの challenger_registry.json の候補の内容・状態で forward_oos_ban.md に書く。
+    period() は registry.step より前に動くので、その夜に登録・昇格・引退した候補の内容・状態が空欄・旧いままになる
+    （12/04 反省会：候補の状態の時刻差、B8 n335）。run.py は registry.step の後にもう一度呼ぶ。表の数字は変えない。"""
+    import challengers
+    fo = _j(Path(root) / 'forward_oos_ban.json')
+    if not fo or not fo.get('table'):
+        return False
+    d0, d1 = (fo.get('days') or ['?', '?'])[:2]
+    n = fo.get('n', '?')
+    (Path(root) / 'forward_oos_ban.md').write_text(
+        f"# ばんえい 影の候補式の比較（未知のレース・発走前に固定）\n\n{d0}〜{d1}・{n}R。"
+        f"登録 {challengers.PREREG['registered_at']}。{challengers.PREREG['decision']}\n\n"
+        + _shadow_md(fo['table'], (_j(Path(root) / 'challenger_registry.json') or {}).get('candidates'))
+        + "\n勝ち馬の評価順位は小さいほど良い。PFSは高配当1本で大きく動くため、R100未満では順位の物差しを主に見る。\n")
+    return True

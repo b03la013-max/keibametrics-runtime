@@ -511,6 +511,7 @@ def tick(day, out, reader, hist):
                     import registry
                     ev_ = registry.step(out.parent, log=lambda *a: log(out, *a))
                     q['improve'] = [list(e[:2]) for e in ev_]
+                    review.forward_oos_md(out.parent)            # 候補の内容・状態を step の後の registry で書き直す（B8 n335）
                 except Exception as e:
                     q['improve_fail'] = f'{type(e).__name__}:{str(e)[:160]}'
                     log(out, 'IMPROVE_FAIL', q['improve_fail'])
