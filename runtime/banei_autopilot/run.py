@@ -256,6 +256,18 @@ def check10(reader, q, key, out, hist):
     fetch_odds(reader, q, key, out)
 
 
+def check10_missed(reader, q, key, out, now, post):
+    """P0 (12/06 R9 反省): 実行の空白で直前見直しの時間帯（発走10分前〜6分前）を丸ごと逃したとき、黙って飛ばさずに記録する。
+    Rev1 がそのまま有効（券面・印は変えない）。発走前なら組合せオッズ（証拠のみ）だけは取りに行き、反省会の投資割れ分析を欠かさない。"""
+    r = q['races'][key]
+    r['check10'] = {'decision': 'MISSED_WINDOW (直前見直しの時間帯に実行が無かった。Rev1 が有効)',
+                    'at': now.isoformat(), 'window': [(post - timedelta(minutes=CHECK10)).isoformat(),
+                                                      (post - timedelta(minutes=CUTOFF + 1)).isoformat()]}
+    log(out, 'CHECK10_MISSED', key)
+    if now < post:
+        fetch_odds(reader, q, key, out)
+
+
 def fetch_odds(reader, q, key, out):
     """発走10分前の見直しの後（配信の後）に、三連複・三連単の組合せ別オッズを取得して保存する（証拠：安すぎる買い目の検知、
     反省会の投資割れ分析）。本番の券面は変えない。"""
@@ -438,6 +450,8 @@ def watch(q, out, now):
             alert(q, out, 'REPEATED_ERROR', key, f"{r['no']}R で {r['err_n']} 回連続して失敗しています: {r.get('last_error')}")
         if r['state'] == 'PREDICTION_COMPLETE' and not r.get('delivered') and now >= post - timedelta(minutes=CUTOFF):
             alert(q, out, 'NOT_DELIVERED', key, f"{r['no']}R の予想は作成済みですが締切までに配信できませんでした: {r.get('delivery_error')}")
+        if str((r.get('check10') or {}).get('decision', '')).startswith('MISSED_WINDOW'):
+            alert(q, out, 'CHECK10_MISSED', key, f"{r['no']}R（{r['post'][11:16]}発走）の直前見直し（発走10分前）の時間帯に実行がありませんでした（ランナーの停止・遅れの疑い）。Rev1 が有効です。")
         if r['state'] == 'PREDICTION_COMPLETE' and now >= post + timedelta(minutes=ALERT_SETTLE_MIN):
             alert(q, out, 'SETTLE_LATE', key, f"{r['no']}R は発走{ALERT_SETTLE_MIN}分後でも精算できていません: {r.get('last_error') or '結果待ち'}")
     for k in ('REVIEW_FAIL', 'IMPROVE_FAIL'):
@@ -464,6 +478,9 @@ def tick(day, out, reader, hist):
                     if (r['state'] == 'PREDICTION_COMPLETE' and r.get('delivered') and not r.get('check10')
                             and post - timedelta(minutes=CHECK10) <= now < post - timedelta(minutes=CUTOFF + 1)):
                         check10(reader, q, key, out, hist)
+                    elif (r['state'] == 'PREDICTION_COMPLETE' and r.get('delivered') and not r.get('check10')
+                            and now >= post - timedelta(minutes=CUTOFF + 1)):
+                        check10_missed(reader, q, key, out, now, post)
                     if r['state'] == 'DISCOVERED' and now >= post - timedelta(minutes=CUTOFF + 1):
                         r['state'] = 'MISSED_DEADLINE'
                         log(out, 'MISSED_DEADLINE', key)
