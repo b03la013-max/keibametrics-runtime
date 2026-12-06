@@ -92,3 +92,23 @@ def test_chukyo_and_kokura_race_id_codes_map_to_venue_names():
     # race_ids use CHK (中京) and KKR (小倉); the venue summary must not leak raw codes.
     assert R.VENUE_JA['CHK'] == '中京'
     assert R.VENUE_JA['KKR'] == '小倉'
+
+
+def test_going_provenance_stale_friday_announcement_is_not_condition():
+    # Drive 精読 2026-12-06 司令部13 P0: 阪神・中京 reviews showed the 12/4-noon going as the race going.
+    obs = {"turf": "良", "dirt": "重", "condition_at": "12月4日（金曜）正午"}
+    g, pv = R.going_provenance(None, obs, "芝", "2026-12-06")
+    assert g is None and pv["going_source"] == "DAILY_OBSERVATION_STALE" and pv["going_observed_stale"] == "良"
+    assert R.condition_key("阪神", "芝", 1800, "3勝", g).endswith("馬場不明")
+    assert "馬場不明" in R.going_note({**pv, "going": g})
+
+
+def test_going_provenance_race_day_and_official_result():
+    obs = {"turf": "稍重", "dirt": "重", "condition_at": "12月6日（日曜）9時30分"}
+    g, pv = R.going_provenance(None, obs, "ダ", "2026-12-06")
+    assert g == "重" and pv["going_source"] == "DAILY_OBSERVATION_RACE_DAY" and pv["going_provisional"]
+    g, pv = R.going_provenance("稍重", obs, "芝", "2026-12-06")
+    assert g == "稍重" and pv == {"going_source": "OFFICIAL_RESULT", "going_provisional": False}
+    g, pv = R.going_provenance(None, {}, "障害", "2026-12-06")
+    assert g is None and pv["going_source"] == "NONE"
+    assert not R.condition_at_is_race_day(None, "2026-12-06")

@@ -118,7 +118,11 @@ def history_races(date):
 
 
 def official_going(date):
-    """venue name -> {'turf','dirt'} from the last same-day JRA official 馬場 observation."""
+    """venue name -> {'turf','dirt','condition_at'} from the last same-day JRA official 馬場 observation.
+
+    The JRA 馬場 page names the meeting day but its going can still be the previous Friday-noon announcement
+    (12/06: every observation carried condition_at「12月4日（金曜）正午」while 阪神 and 中京 turned 稍重〜重).
+    condition_at is kept so build() can tell a race-day announcement from a stale one."""
     d = jload(RT / 'jra_official_daily' / f'{date}.json', {}) or {}
     y, m, dd = date.split('-')
     tag = f'{int(m)}月{int(dd)}日'
@@ -128,8 +132,36 @@ def official_going(date):
             if tag in (b.get('meeting') or ''):
                 for ja in VENUE_JA.values():
                     if ja in b['meeting']:
-                        out[ja] = b.get('going') or {}
+                        out[ja] = dict(b.get('going') or {}, condition_at=b.get('condition_at'))
     return out
+
+
+def condition_at_is_race_day(condition_at, date):
+    """True only when the JRA 馬場 announcement time names the race day itself (e.g. 「12月6日（日曜）8時30分」)."""
+    m = re.search(r'(\d{1,2})月(\d{1,2})日', condition_at or '')
+    if not m:
+        return False
+    _, mm, dd = date.split('-')
+    return (int(m.group(1)), int(m.group(2))) == (int(mm), int(dd))
+
+
+def going_provenance(hist_going, obs, surface, date):
+    """(going used in condition_key, provenance dict).  Drive 精読 2026-12-06 司令部13 P0:
+    the review ledger showed 阪神12R・中京4〜12R with a stale 12/4-noon going. Post-race review uses the
+    official result going; a same-day announcement is labelled provisional; an announcement older than
+    the race day is kept only as a stale observation and never enters condition_key."""
+    if hist_going:
+        return hist_going, {'going_source': 'OFFICIAL_RESULT', 'going_provisional': False}
+    obs = obs or {}
+    g = obs.get('turf') if surface == '芝' else (obs.get('dirt') if surface == 'ダ' else None)
+    if not g:
+        return None, {'going_source': 'NONE', 'going_provisional': True}
+    ca = obs.get('condition_at')
+    if condition_at_is_race_day(ca, date):
+        return g, {'going_source': 'DAILY_OBSERVATION_RACE_DAY', 'going_provisional': True,
+                   'going_condition_at': ca}
+    return None, {'going_source': 'DAILY_OBSERVATION_STALE', 'going_provisional': True,
+                  'going_condition_at': ca, 'going_observed_stale': g}
 
 
 def condition_key(venue, surface, dist, cls, going):
@@ -263,10 +295,7 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
     dist = m.get('distance_m') or hr.get('distance_m')
     title = m.get('title') or hr.get('race_name')
     cls = class_of(title if title else hr.get('class_text'))
-    g = hr.get('going')
-    if not g:
-        gd = going.get(venue) or {}
-        g = gd.get('turf') if surface == '芝' else (gd.get('dirt') if surface == 'ダ' else None)
+    g, gprov = going_provenance(hr.get('going'), going.get(venue), surface, date)
     final = jload(RT / 'final_artifacts' / f'{rid}.json')
     res = jload(RT / 'results' / f'{rid}.json')
     auto = jload(RT / 'reviews_auto' / f'{rid}-AUTO.json') or {}
@@ -286,7 +315,7 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
            'surface': surface, 'distance_m': dist, 'class': cls, 'title': title, 'going': g,
            'field_size': m.get('field_size') or hr.get('field_size'),
            'condition_key': condition_key(venue, surface, dist, cls, g), 'band_key': band_key(venue, surface, dist),
-           'state': state, 'production_effect': 'NONE', 'record_only': True}
+           'state': state, 'production_effect': 'NONE', 'record_only': True, **gprov}
     ranks, vals = ({}, {})
     if final:
         rank = [str(x) for x in (final.get('static_prediction') or {}).get('ranking') or []]
@@ -433,6 +462,7 @@ def ledger_row(rec, backfill=False):
             'weakness_types': rec['weakness_types'], 'investment': rec['investment'], 'payout': rec['payout'],
             'pfs': rec['pfs'],
             'mp_pfs': {k: v.get('pfs') for k, v in (rec.get('multi_primary') or {}).items()},
+            'going_source': rec.get('going_source'),
             'hypothesis': rec.get('hypothesis'), 'backfill': backfill}
 
 
@@ -496,10 +526,23 @@ def public(rec):
     return {k: v for k, v in rec.items() if not k.startswith('_')}
 
 
+def going_note(rec):
+    src = rec.get('going_source')
+    if src == 'OFFICIAL_RESULT':
+        return f"JRA確定成績（{rec.get('going')}）"
+    if src == 'DAILY_OBSERVATION_RACE_DAY':
+        return f"当日のJRA馬場発表 {rec.get('going_condition_at')}（{rec.get('going')}、暫定・確定成績の取込後に更新）"
+    if src == 'DAILY_OBSERVATION_STALE':
+        return (f"JRA馬場発表が {rec.get('going_condition_at')} のまま（{rec.get('going_observed_stale')}）。"
+                "当日の確定馬場ではないため条件キーは馬場不明。確定成績の取込後に更新")
+    return '未取得（確定成績の取込後に更新）'
+
+
 def md(rec, hist):
     w, s, t = rec['winner'], rec['second'], rec['third']
     L = [f"# {rec['race_id']} {rec['venue']}{rec['race_id'][-2:]}R {rec.get('title') or ''}", '',
          f"- 条件キー：{rec['condition_key']}（帯：{rec['band_key']}）／頭数 {rec.get('field_size')}／状態 {rec.get('state')}",
+         f"- 馬場の出典：{going_note(rec)}",
          f"- 決着の型：{(rec.get('pace') or {}).get('type', '未取得')} {('1角 ' + str(rec['pace']['top3_first_corner'])) if rec.get('pace') else ''}",
          f"- 役割：W={rec.get('roles', {}).get('W')} P2={rec.get('roles', {}).get('P2')} P3={rec.get('roles', {}).get('P3')}",
          f"- Static 上位6：{rec.get('static_top6')}", '', '| 着 | 馬番 | 人気 | Static | 役割 | 分類 | 上がり3F | ZAI_WIN/TPI/BVI 順位 |',
