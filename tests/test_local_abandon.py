@@ -31,3 +31,14 @@ def test_abandoned_race_is_never_delivered(monkeypatch, tmp_path):
     q = {'races': {'SAG_08': r}}
     assert run.deliver(q, tmp_path, now) is False
     assert calls == [] and not r.get('delivered_rev')
+
+
+def test_delivery_ledger_excludes_called_off(tmp_path):
+    from runtime.local_autopilot import delivery_ledger as dl
+    q = {'race_date': '2026-12-06', 'races': {
+        'KOC_09': {'venue_name': '高知', 'race_no': 9, 'status': 'ABANDONED', 'post_current': '2026-12-06T18:30:00+09:00',
+                   'editions': [], 'abandoned': {'evidence': '以降中止'}}}}
+    b = dl.build(q, tmp_path)
+    assert b['summary']['called_off'] == ['KOC_09']
+    assert b['summary']['posted_without_prestart_formal'] == []
+    assert '取り止め' in dl.md(b)

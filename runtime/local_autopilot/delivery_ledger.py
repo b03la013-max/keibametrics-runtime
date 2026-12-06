@@ -12,7 +12,9 @@ from pathlib import Path
 
 PROFILE = 'KM-LOCAL-DELIVERY-LEDGER-v1.0-20261117'
 JST = timezone(timedelta(hours=9))
-TERMINAL = ('POSTRESULT_DIAGNOSTIC', 'SETTLED', 'MISSED_DEADLINE', 'SOURCE_HOLD', 'PREDICTION_FAILURE', 'CANCELLED')
+TERMINAL = ('POSTRESULT_DIAGNOSTIC', 'SETTLED', 'MISSED_DEADLINE', 'SOURCE_HOLD', 'PREDICTION_FAILURE', 'CANCELLED',
+            'ABANDONED', 'RESULT_UNAVAILABLE')
+CALLED_OFF = ('ABANDONED',)   # race called off (天候不良など, Owner 2026-12-06): not a delivery failure
 
 
 def _t(s):
@@ -129,9 +131,11 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
     rows = [race_entry(q, k, r, acks, now, cutoff_min, max_attempts) for k, r in sorted(q.get('races', {}).items())]
     def cnt(track, cond):
         return sum(1 for x in rows if x[track] and cond(x[track]))
-    past = [x for x in rows if x['official_post'] and _t(x['official_post']) <= now]
+    off = [x['race'] for x in rows if x['status'] in CALLED_OFF]
+    past = [x for x in rows if x['official_post'] and _t(x['official_post']) <= now and x['status'] not in CALLED_OFF]
     summary = {
         'races_managed': len(rows),
+        'called_off': off,   # 取り止め: excluded from every delivery failure list and from all scores
         'paper': {'frozen': cnt('paper', lambda t: t['states']['PREDICTION_FROZEN']['ok']),
                   'push_verified': cnt('paper', lambda t: t['states']['PUSH_VERIFIED']['ok']),
                   'submitted': cnt('paper', lambda t: t['states']['DELIVERY_SUBMITTED']['ok']),
@@ -149,7 +153,7 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
         'posted_without_prestart_formal': [x['race'] for x in past if not (x['formal'] and x['formal']['prestart_delivery'])],
         'formal_stops': {x['race']: (x['formal']['states']['SIGNED_FINAL_VERIFIED'].get('first_failed_stage')
                                      or x['formal']['first_failed_stage'])
-                         for x in rows if x['formal'] and not x['formal']['prestart_delivery']},
+                         for x in rows if x['formal'] and not x['formal']['prestart_delivery'] and x['status'] not in CALLED_OFF},
         'first_stops': {x['race']: x['first_stop'] for x in rows if x['first_stop']},
         'duplicate_attempts': [x['race'] for x in rows if x['delivery_attempts'] > 1],
         'check10': {'checked': sum(1 for x in rows if x['check10']),
@@ -181,6 +185,7 @@ def md(L):
            f"・読み戻し一致 {f['accepted']}",
            f"- 発走前PAPER配送なしで発走：{s['posted_without_prestart_paper_delivery'] or 'なし'}",
            f"- 発走前の正式配送なしで発走（未試行を含む）：{s['posted_without_prestart_formal'] or 'なし'}",
+           f"- 取り止め（配送の失敗に数えない・成績から除外）：{'・'.join(s.get('called_off') or []) or 'なし'}",
            f"- 正式の停止工程：{s['formal_stops'] or 'なし'}",
            f"- 10分前チェック：確認 {s['check10']['checked']}／重要変更 {s['check10']['material']}／Revision 2署名 {s['check10']['revision2_signed']}",
            f"- 停止工程：{s['first_stops'] or 'なし'}／配送再試行：{s['duplicate_attempts'] or 'なし'}", '',
