@@ -238,3 +238,11 @@ def test_failed_claim_publication_does_not_send(tmp_path):
         resolve=lambda *args:('0520260404',[{'race_no':8,'post_time':'13:55'}]),
         resolver_runs=[run()],retry_resolver=retry,publish=Mock(side_effect=OSError('push failed')),dispatch=Mock())
     retry.assert_not_called()
+
+
+def test_single_race_403_is_rerun_once_by_the_workflow_recovery():
+    import sys
+    sys.path.insert(0, 'runtime/jra_source_runtime')
+    import jra_race_day_resolver as R
+    assert R._single_race_403(urllib.error.HTTPError(h.BASE, 403, 'forbidden', {}, None))
+    assert not R._single_race_403(urllib.error.HTTPError(h.BASE, 404, 'missing', {}, None))

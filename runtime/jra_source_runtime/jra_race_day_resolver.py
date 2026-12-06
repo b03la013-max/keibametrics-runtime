@@ -122,6 +122,11 @@ def official_navigation_failure(exc, *, race_date=None, stage="OFFICIAL_CALENDAR
             "recovery_condition": "NEXT_EXISTING_SCHEDULE_AFTER_AUTHORIZED_ACCESS_RECOVERS"}
 
 
+def _single_race_403(exc) -> bool:
+    import urllib.error
+    return isinstance(exc, urllib.error.HTTPError) and exc.code == 403
+
+
 def venue_code(venue: str) -> str:
     v = str(venue or "").strip().replace("競馬場", "")
     code = NAME_TO_CODE.get(v) or ID_TO_CODE.get(v.upper())
@@ -401,7 +406,10 @@ if __name__ == "__main__":
             "exception_class": type(exc).__name__, "error": str(exc)[:2000],
             "official_request": getattr(exc, "official_request", None),
             "traceback": traceback.format_exc()[-12000:],
-            "retryable": False if scope_hold else retryable_official_error(exc),
+            # 2026-12-06: two isolated 403s from the JRA calendar (中京2R 09:38, 中山9R 13:21) cost two races while
+            # 35 other resolutions that day succeeded. A per-race 403 may be rerun ONCE (the autopilot's recovery
+            # is already bounded to attempt < 2 and to the post-15 deadline); a day-wide denial still stops.
+            "retryable": False if scope_hold else (retryable_official_error(exc) or _single_race_403(exc)),
             "retry_deadline": retry_deadline.isoformat() if retry_deadline else None,
             "temporal_eligibility": eligible,
             "last_attempt_at": observed.isoformat(), "status_updated_at": observed.isoformat(),
