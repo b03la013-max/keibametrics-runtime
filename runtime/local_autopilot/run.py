@@ -1283,6 +1283,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
         for key, r in q['races'].items():
             if only and r['race_no'] not in only:
                 continue
+            if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE'):
+                continue   # called off / never published: no prediction, delivery, result or review work
             mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
             have = [e['edition'] for e in r['editions']]
             if mins <= CUTOFF_MIN:
@@ -1411,6 +1413,18 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         continue
                     html = reader.result_page(r['rid'])
                     st = settle.settle(html, fp, now_jst().isoformat())
+                    ab = None if st else settle.abandoned(html)
+                    if ab:   # called off (天候不良など): all bets refunded — not a loss, not a result (Owner 2026-12-06)
+                        r['status'] = 'ABANDONED'
+                        r['abandoned'] = {'detected_at': now_jst().isoformat(), 'evidence': ab, 'refund': 'ALL'}
+                        log('RACE_ABANDONED', key, ab)
+                        changed = True
+                        continue
+                    if not st and r['result_attempts'] >= RESULT_MAX_ATTEMPTS:
+                        r['status'] = 'RESULT_UNAVAILABLE'   # never published: kept out of every score, the watchdog reports it
+                        log('RESULT_UNAVAILABLE', key, r['result_attempts'])
+                        changed = True
+                        continue
                     if st:
                         dump(out / f'{key}.result.json', st)
                         r['settlement'] = {k: st.get(k) for k in ('order', 'invest', 'refund', 'effective_invest', 'payout',

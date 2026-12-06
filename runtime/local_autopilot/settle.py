@@ -57,6 +57,25 @@ PAY_NAMES = {'単勝': 'WIN', '複勝': 'PLACE', 'ワイド': 'WIDE', '馬複': 
 UNORDERED = {'WIDE', 'QUINELLA', 'TRIO', 'BRACKET'}
 
 
+ABANDON_RE = re.compile(r'(開催中止|開催(?:を)?取り?(?:止め|やめ)|競走(?:を)?取り?(?:止め|やめ)|レース(?:を|は)?(?:中止|取り?(?:止め|やめ))'
+                        r'|以降(?:の(?:レース|競走))?(?:は|を)?(?:中止|取り?(?:止め|やめ))|取りやめ|取止め|天候不良(?:のため|により)[^。]{0,20}(?:中止|取り?(?:止め|やめ)))')
+
+
+def abandoned(html):
+    """A race (or the rest of the meeting) called off — e.g. 2026-12-06 佐賀・高知, 天候不良で4R以降取りやめ.
+    True only when the page carries a race-level cancellation notice AND has no finishing order, so a horse-level
+    「競走中止」 or a notice elsewhere on a normal result page never stops a race. Returns the matched words or None."""
+    if not html:
+        return None
+    i = html.find('<tbody class="record">')
+    body = html[i:html.find('</tbody>', i)] if i >= 0 else ''
+    if re.search(r'<td class="order">\s*\d{1,2}\s*</td>', body):
+        return None
+    t = text(re.sub(r'<script.*?</script>|<style.*?</style>', ' ', html, flags=re.S))
+    m = ABANDON_RE.search(t.replace('競走中止', ''))
+    return m.group(0) if m else None
+
+
 def parse_result(html):
     """Rakuten /race_performance/: order from <tbody class="record">, payouts
     from the 払戻金 table. Returns None until the result is published."""

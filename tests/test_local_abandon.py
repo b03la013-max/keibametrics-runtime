@@ -1,0 +1,17 @@
+from runtime.local_autopilot import settle
+
+
+def test_abandoned_notice_without_order():
+    html = '<html><body><div class="notice">本日の佐賀競馬は天候不良のため、第4レース以降を取りやめといたしました。</div></body></html>'
+    assert settle.abandoned(html)
+
+
+def test_normal_result_with_horse_level_stop_is_not_abandoned():
+    html = ('<p>開催中止のお知らせはありません</p><tbody class="record"><tr class="box1"><td class="order">1</td>'
+            '<td class="number">3</td></tr><tr class="box2"><td class="order">中止</td><td class="number">5</td></tr></tbody>')
+    assert settle.abandoned(html) is None
+
+
+def test_plain_page_not_abandoned():
+    assert settle.abandoned('<html><body>レース結果は確定前です</body></html>') is None
+    assert settle.abandoned('<td>競走中止</td>') is None

@@ -130,10 +130,16 @@ def race_ledger(root, day):
                      'delivered': (va or ga or {}).get('candidate') or 'R54_60', 'venue_specific': bool(va),
                      'no_bet': bool(sm.get('no_bet')), 'diag': (diag.get('races') or {}).get(key)})
     n_rev = len(rows)
-    n_sum = sum(1 for _ in (dd / 'formal').glob('*.summary.json')) if (dd / 'formal').exists() else 0
+    try:   # called-off races (ABANDONED / RESULT_UNAVAILABLE) have no review and do not make the day incomplete
+        qq = (_load(dd / 'queue.json') or {}).get('races') or {}
+    except AttributeError:
+        qq = {}
+    off = {k for k, x in qq.items() if x.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE')}
+    n_sum = sum(1 for p in (dd / 'formal').glob('*.summary.json') if p.name.split('.')[0] not in off) \
+        if (dd / 'formal').exists() else 0
     out = {'profile': PROFILE, 'day': day, 'races': rows, 'reviews': n_rev, 'formal_races': n_sum,
            'replay_mismatches': [r['race'] for r in rows if r.get('replay_mismatch')],
-           'complete': n_rev >= n_sum, 'not_reproduced': diag.get('not_reproduced') or []}
+           'complete': n_rev >= n_sum, 'not_reproduced': diag.get('not_reproduced') or [], 'called_off': sorted(off)}
     (dd / 'review').mkdir(exist_ok=True)
     (dd / 'review' / 'race_improvements.json').write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
     (dd / 'review' / 'race_improvements.md').write_text(ledger_md(out))
@@ -144,6 +150,8 @@ def ledger_md(led):
     warn = []
     if not led.get('complete', True):
         warn.append(f"- **注意：反省 {led.get('reviews')}R／正式 {led.get('formal_races')}R（未完。次の周回で作り直す）**")
+    if led.get('called_off'):
+        warn.append(f"- 中止・結果なし（成績から除外、券は全額返還）：{len(led['called_off'])}R（{'・'.join(led['called_off'])}）")
     if led.get('not_reproduced'):
         warn.append(f"- **P0：指数の再計算が配信順位を再現しないレース {len(led['not_reproduced'])}R（{'・'.join(led['not_reproduced'])}）**")
     if led.get('replay_mismatches'):
