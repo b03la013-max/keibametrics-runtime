@@ -422,3 +422,31 @@ def test_loop_waits_for_end_of_day_dispatch_when_all_terminal(tmp_path):
     A._EOD_DISPATCHED.add("2026-11-30")
     assert A._eod_wait_seconds(tmp_path, "2026-11-30", dt.datetime(2026, 11, 30, 17, 0, tzinfo=jst)) is None
     A._EOD_DISPATCHED.clear()
+
+
+def test_end_of_day_dispatch_counts_blocked_races_after_post(tmp_path):
+    """2026-12-06 P0: PRODUCTION_BLOCKED / RESOLVER_DEADLINE_EXCEEDED races kept the day non-terminal forever,
+    so the 複系主戦 settlement and the other end-of-day workflows were never dispatched."""
+    import datetime as dt
+    import json as _json
+    import jra_race_day_autopilot as A
+    A._EOD_DISPATCHED.clear()
+    d = tmp_path / "runtime/jra_race_day_status"; d.mkdir(parents=True)
+    rows = [{"race_id": "a", "post": "2026-12-06T16:25:00+09:00", "state": "SETTLED_SIGNED_RESULT_LEARNED"},
+            {"race_id": "b", "post": "2026-12-06T10:05:00+09:00", "state": "RESOLVER_DEADLINE_EXCEEDED"},
+            {"race_id": "c", "post": "2026-12-06T13:40:00+09:00", "state": "PRODUCTION_BLOCKED"}]
+    (d / "2026-12-06.json").write_text(_json.dumps({"races": rows}))
+    jst = dt.timezone(dt.timedelta(hours=9))
+    # before the blocked race's post it may still recover: not terminal
+    assert not A._race_terminal(rows[2], dt.datetime(2026, 12, 6, 13, 0, tzinfo=jst))
+    assert A._race_terminal(rows[2], dt.datetime(2026, 12, 6, 13, 41, tzinfo=jst))
+    assert not A._race_terminal({"state": "FINAL", "post": "2026-12-06T10:00:00+09:00"},
+                                dt.datetime(2026, 12, 6, 18, 0, tzinfo=jst))
+    calls = []
+    run = lambda cmd, **k: calls.append(cmd[3])
+    assert A._end_of_day_research_dispatch(tmp_path, "2026-12-06", dt.datetime(2026, 12, 6, 17, 6, tzinfo=jst), run) == [
+        "km-jra-index-research.yml", "km-jra-candidate-auto-postresult-closedloop.yml", "km-jra-multi-primary.yml", "km-jra-rev2-recompute.yml"]
+    A._EOD_DISPATCHED.clear()
+    w = A._eod_wait_seconds(tmp_path, "2026-12-06", dt.datetime(2026, 12, 6, 16, 30, tzinfo=jst))
+    assert w is not None and 35 * 60 <= w <= 37 * 60
+    A._EOD_DISPATCHED.clear()

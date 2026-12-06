@@ -393,6 +393,39 @@ def decide(c, res, rows):
     return ("PROMOTION_ELIGIBLE" if ok else "OOS_EVALUATING"), packet
 
 
+def production_champion_check(root, c, weights_for=None):
+    """2026-12-06 daily review (Purple): S1/S2 forward pre files compare against 'Production mapping + ZAI-WIN v1.1',
+    but Production has run ZAI-WIN v1.2 since 2026-11-30. Before an automatic adoption the same frozen bands are
+    re-ranked with the ZAI-WIN version Production actually used for each race, on the races of the current version
+    only. Nothing is re-fitted (the candidate and the bands were frozen before each race)."""
+    if c.get("stage") not in ("S1_CONVERSION", "S2_INDEX_FORMULA"):
+        return None
+    eff = getattr(B, "ZAI_V12_EFFECTIVE_DATE", None)
+    weights_for = weights_for or (lambda d8: B.ZAI_WIN_WEIGHTS["v1.2"] if eff and d8 >= eff else None)
+    mapping = _mapping(root)
+    cm = apply(mapping, c)
+    d = []
+    for pp in sorted(glob.glob(str(root / OUT / "forward" / c["candidate_id"] / "*.pre.json"))):
+        rid = Path(pp).name[:-len(".pre.json")]
+        w = weights_for(rid.split("-")[3])
+        if w is None:
+            continue
+        top3 = R.official_top3(root, rid)
+        side = features_sidecar(root, rid)
+        if not top3 or not side:
+            continue
+        d.append(_tmr(ranking(base_values(side, cm), w), top3) - _tmr(ranking(base_values(side, mapping), w), top3))
+    out = {"champion": "Production mapping + the ZAI-WIN version Production used (current version only)",
+           "races": len(d), "rule": "races >= decision and CI upper < 0"}
+    if d:
+        lo, hi = _boot(d, 11)
+        out.update(paired_diff_mean=round(sum(d) / len(d), 4), ci95=[round(lo, 4), round(hi, 4)])
+        out["ready"] = len(d) >= RULE["decision"] and hi < 0
+    else:
+        out["ready"] = False
+    return out
+
+
 # ------------------------------------------------------------------ ledger + unified view
 def update_formula_ledger(root, evo, s3):
     p = root / OUT / "formula_ledger.json"
@@ -445,6 +478,10 @@ def run(root, rows, date8=None):
         if c["status"] in ACTIVE + ("PROMOTION_ELIGIBLE",):
             c["status"], pk = decide(c, res, rws)
             if pk:
+                chk = production_champion_check(root, c)
+                if chk is not None:
+                    pk["production_champion_check"] = chk
+                    pk["auto_adoption_ready"] = bool(pk.get("eligible") and chk.get("ready"))
                 packets.append(pk)
     # S3 (existing ZAI-WIN candidates): same decision rule and packet, status kept in their own registry
     s3reg_p = R.registry_path(root)

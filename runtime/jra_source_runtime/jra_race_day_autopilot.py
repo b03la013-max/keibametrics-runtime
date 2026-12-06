@@ -1582,6 +1582,23 @@ def _research_freeze_dispatch(root: Path, race_date: str, now=None, run=None) ->
 
 _EOD_DISPATCHED: set = set()
 _TERMINAL = ('SETTLED', 'NO_BET', 'AKI_NO_BET', 'SCOPE_HOLD', 'SOURCE_FAILED', 'CUTOFF', 'NO_OFFICIAL', 'CANCEL')
+# 2026-12-06 P0: two PRODUCTION_BLOCKED and two RESOLVER_DEADLINE_EXCEEDED races were never counted as terminal,
+# so the end-of-day dispatch (複系主戦 settlement, Rev2, closed loop) did not fire. A race that never produced a
+# FINAL can no longer change once its post time has passed; only then is it treated as terminal.
+_DEAD_AFTER_POST = ('PRODUCTION_BLOCKED', 'RESOLVER_DEADLINE_EXCEEDED', 'RESOLVER_FAILED', 'RESOLVER_COMPLETED_WITHOUT_INTENT',
+                    'FORMAL_FAILED', 'MISSED_WINDOW')
+
+
+def _race_terminal(r: dict, now) -> bool:
+    state = str(r.get('state') or '')
+    if any(t in state for t in _TERMINAL):
+        return True
+    if any(state.startswith(t) for t in _DEAD_AFTER_POST) and r.get('post'):
+        try:
+            return now >= _dt.datetime.fromisoformat(r['post'])
+        except (TypeError, ValueError):
+            return False
+    return False
 
 
 def _end_of_day_research_dispatch(root: Path, race_date: str, now=None, run=None) -> list:
@@ -1597,7 +1614,7 @@ def _end_of_day_research_dispatch(root: Path, race_date: str, now=None, run=None
     st = json.loads(p.read_text())
     races = st.get('races') or []
     races = races if isinstance(races, list) else list(races.values())
-    if not races or any(not any(t in str(r.get('state') or '') for t in _TERMINAL) for r in races):
+    if not races or any(not _race_terminal(r, now) for r in races):
         return []
     posts = [_dt.datetime.fromisoformat(r['post']) for r in races if r.get('post')]
     if not posts or now < max(posts) + _dt.timedelta(minutes=40):
@@ -1629,7 +1646,7 @@ def _eod_wait_seconds(root: Path, race_date: str, now=None, max_wait=3000):
         return None
     races = json.loads(p.read_text()).get('races') or []
     races = races if isinstance(races, list) else list(races.values())
-    if not races or any(not any(t in str(r.get('state') or '') for t in _TERMINAL) for r in races):
+    if not races or any(not _race_terminal(r, now) for r in races):
         return None
     posts = [_dt.datetime.fromisoformat(r['post']) for r in races if r.get('post')]
     if not posts:

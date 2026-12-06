@@ -74,3 +74,16 @@ def test_register_respects_stage_cap_and_records_tried(tmp_path, monkeypatch):
     assert len(tried) == 5 and sum(e["outcome"].startswith("NOT_REGISTERED:STAGE_CAP") for e in tried) == 2
     reg2, out2 = E.register(tmp_path, rows, {})
     assert out2["registered"] == 0  # same training window: no new generation
+
+
+def test_production_champion_check_uses_current_production_version_only(monkeypatch):
+    """2026-12-06: S1/S2 packets compared against ZAI-WIN v1.1; auto adoption also needs the v1.2 champion."""
+    c = {"candidate_id": "CAND-EVO-6e6fd109ab", "stage": "S1_CONVERSION",
+         "category_scale": E._mapping(ROOT)["category_scale"]}
+    # identical scale -> identical rankings -> zero difference on every current-version race, never ready
+    chk = E.production_champion_check(ROOT, c)
+    assert chk["races"] >= 1 and chk["paired_diff_mean"] == 0 and chk["ready"] is False
+    # races before the current version are not counted
+    none = E.production_champion_check(ROOT, c, weights_for=lambda d8: None)
+    assert none["races"] == 0 and none["ready"] is False
+    assert E.production_champion_check(ROOT, {"candidate_id": "x", "stage": "S3_COMPOSITE"}) is None
