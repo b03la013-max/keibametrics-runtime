@@ -1,10 +1,10 @@
-# 地方版 配送台帳 2026-12-06（19:40時点）
+# 地方版 配送台帳 2026-12-06（20:00時点）
 
-- 管理Race 23／発走済み 18
-- PAPER：凍結 23・Push検証 23・送信 19（発走前 19）・読み戻し一致 19（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 23／発走済み 19
+- PAPER：凍結 23・Push検証 23・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 15・Signed FINAL 15（NO-BET 0）・発走前送信 15・読み戻し一致 15
 - 発走前PAPER配送なしで発走：なし
-- 発走前の正式配送なしで発走（未試行を含む）：['KOC_09', 'SAG_08', 'SAG_09']
+- 発走前の正式配送なしで発走（未試行を含む）：['KOC_09', 'KOC_10', 'SAG_08', 'SAG_09']
 - 正式の停止工程：なし
 - 10分前チェック：確認 13／重要変更 9／Revision 2署名 0
 - 停止工程：なし／配送再試行：なし
@@ -32,7 +32,7 @@
 | SAG_07 | 18:40 | ABANDONED | 17:58 | ○ | SIGNED_FINAL | 17:58 | ○ |  |
 | SAG_08 | 19:10 | ABANDONED | 18:27 | ○ | - | - | - |  |
 | SAG_09 | 19:40 | ABANDONED | 19:30 | ○ | - | - | - |  |
-| SAG_10 | 20:10 | ABANDONED |  | … | - | - | - |  |
+| SAG_10 | 20:10 | ABANDONED | 20:00 | ○ | - | - | - |  |
 | SAG_11 | 20:40 | ABANDONED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
