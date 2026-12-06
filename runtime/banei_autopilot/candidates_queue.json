@@ -223,6 +223,43 @@
    "why": "2026-12-06 反省（ChatGPT LEVEL-3 の独立反証を確認）：registry が自動登録した KCP_ABLATE_brs は TPI への加算だけを外し、engine の win_score = TPI + brs×SCORE['win_brs'] の直接の加算が残るので完全除外の実験になっていない。累積105R の 3着内 AUC は brs 0.496（識別なし）。既存の AUTO_SCORE_win_brs0.0（直接の加算だけを外す）と KCP_ABLATE_brs（TPI だけを外す）との3通りで、どの経路が効いているかを切り分ける",
    "queued_at": "2026-12-06T21:22:04+09:00",
    "queued_commit": "bf6e848"
+  },
+  "KCP_ABLATE_bta_FULL": {
+   "what": "BTA（第2障害の区間の評価）を TPI と勝ち点数（win_bta）の両方から外す完全除外（12月の環境変化の切り分け）",
+   "config": {
+    "patch": {
+     "COMP_W": {
+      "bta": 0.0,
+      "mpa": 1.0,
+      "brs": 1.0,
+      "wda": 1.0,
+      "front": 1.0,
+      "jbr": 1.0,
+      "adf": 1.0,
+      "bwl": 1.0,
+      "cci": 1.0,
+      "cpu": 1.0
+     },
+     "SCORE": {
+      "win_brs": 0.5,
+      "win_bta": 0.0,
+      "unconfirmed_pen": 2.0,
+      "place_stable": 2.0,
+      "hole_longshot": 3.0,
+      "longshot_pop": 7,
+      "isv": {
+       "VERY_STABLE": 4,
+       "STABLE": 2,
+       "STANDARD": 0,
+       "UNSTABLE": -2,
+       "UNKNOWN": 0
+      }
+     }
+    }
+   },
+   "why": "2026-12-06 反省会（全レース個別反省 R1・R3・R7・R11 と KAP）：KAP が直近36R（12/04〜06）で CONCEPT:bta 0.605→0.522 を検知。湿った馬場（WET）の全馬で、11月（69R）は bta 負 3着内率 0.20・正 0.38 と単調だったのに、12月（36R）は 負 0.34・正 0.35 と差が消えた。今日は1・2着の24頭のうち7頭が bta −6（R1 の1・2着、R3・R7 の1着など）で、勝ち馬W外 5R のうち3R が bta −6 の勝ち馬。累積105R の bta の 3着内 AUC は 0.577 で registry.KCP の自動登録（0.55 未満）には当たらないので、条件の変化を確かめる完全除外を queue で並べる。結果既知の参考値（公開の凍結済み win_score から bta×1.5 を引いた近似、前向きには数えない）：勝ち馬の評価順位 11月 3.58→3.65（悪化）・12月 4.14→3.78（改善）、3位内の勝ち馬 11月 42→39・12月 16→21。季節で向きが変わる仮説なので、前向き比較で 12月以降の成績を見る。本番の値・30点上限・券面の規則は不変",
+   "queued_at": "2026-12-06T23:30:00+09:00",
+   "queued_commit": "pending-merge"
   }
  }
 }
