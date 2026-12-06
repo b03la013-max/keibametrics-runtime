@@ -389,6 +389,53 @@
    "status": "OOS_EVALUATING",
    "registered_at": "2026-12-02T11:29:02.243742+00:00",
    "forward_from_race_date": "20261205"
+  },
+  {
+   "hypothesis": "BWI has the weakest standalone winner discrimination in training (winner_pct 0.478); removing it from ZAI-WIN reduces noise",
+   "change": {
+    "type": "ABLATE",
+    "removed": "BWI"
+   },
+   "weights": {
+    "HPI": 0.166667,
+    "SSI": 0.141667,
+    "CFI": 0.083333,
+    "RFI": 0.066667,
+    "JTI": 0.041667,
+    "CSI": 0.041667,
+    "TRI": 0.041667,
+    "GCI": 0.066667,
+    "PRI": 0.1,
+    "KGI": 0.041667,
+    "BVI": 0.15625,
+    "VMI": 0.052083
+   },
+   "parent_formula": "JRA-ZAI-WIN-v1.1",
+   "parent_formula_sha256": "245a29adc2dd87984130bfd9f5a2d90be412cec5113dbc6607fbaf3137c7b88c",
+   "train_window": [
+    "20261011",
+    "20261206"
+   ],
+   "train_races": 452,
+   "expected_effect": "lower paired top3_mean_rank vs Champion",
+   "rejection": "forward OOS >= 30 races with primary CI lower > 0 -> REJECTED",
+   "pre_registered": {
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better; 95% bootstrap CI upper bound < 0",
+    "secondary": [
+     "winner_pct (0=top, 0.5=random)",
+     "winner_in_top3",
+     "top3_in_top5",
+     "ordered_pair_top2",
+     "exact_triple_top3"
+    ],
+    "promotion_eligible": "forward OOS >= 100 eligible races AND primary CI upper < 0 AND winner_in_top3 not worse by more than 2 points AND no condition (surface) with >= 30 races worse by > 0.3 rank",
+    "degradation": "forward OOS >= 30 races with primary CI lower > 0 -> REJECTED",
+    "pfs": "Challengers have no frozen tickets; counterfactual PFS is NOT computed (Production PFS only)"
+   },
+   "candidate_id": "CAND-ZAIW-3035144664",
+   "status": "SHADOW",
+   "registered_at": "2026-12-06T04:21:38.898264+00:00",
+   "forward_from_race_date": "20261207"
   }
  ]
 }
