@@ -1,0 +1,91 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261212-DRIVE14",
+ "registered_at": "2026-12-07T03:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J2、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261206_DRIVE13.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。平地の凍結 FINAL で券面があり、発走前の公式出馬表（recent_runs・jockey）と公式市場がそろうレースのみ"
+ },
+ "first_eligible_card": "2026-12-12",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n112": "Drive「終盤3歳未勝利戦・大荒れ捕捉資料.txt」(1SY6Y40t…)：400m以上の距離短縮は位置取りが良くなる見込みとセットで穴の材料、前走先行か終いに止まった馬に限る（資料内の主張・未検証）",
+  "n116": "Drive「複勝軸選定と穴馬激走パターン.txt」(1EX3h6jB…)：ダートの距離ローテを馬場で分ける。良は短縮か同距離、重・不良は延長の先行馬（資料内の主張・未検証）",
+  "n99": "Drive「#27 武豊を科学する」YouTube 文字起こし (15gk6P0z…)：前走4角後方または10着以下の馬の今回乗り替わり（動画内の主張・未検証）"
+ },
+ "definitions": {
+  "first_pos": "前走 passing_positions の最初の値",
+  "last_pos": "前走 passing_positions の最後の値（最終コーナー）",
+  "field": "前走の頭数",
+  "going": "official_going()：prediction_cutoff 以前の JRA 公式馬場の最新",
+  "rider_change": "今回の騎手名と前走の騎手名（空白を除いて比較）が違う"
+ },
+ "inputs_rule": "凍結 FINAL と、prediction_cutoff 以前に凍結された request snapshot の jra_official_race_card_detail・jra_official_market_observation・aki_external_observations だけ。発走後の値は読まない",
+ "fire_rule": "各候補と対照は同じレースで発火する（出馬表・市場がそろい、規則該当の P3 外馬があり、対照に同数の馬がいる）",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する",
+ "known_result_context": "参考値（結果を知った上の再計算、Forward OOS ではない）：2026-11-21〜12-06 の精算済み券面あり FINAL 145R（本番 PFS 48.42%）。SHORTEN400 は発火29R で PFS 48.31%（対照 56.48%）、DIRT_GOING_ROTATION は39R で 53.04%（対照 45.08%）、RIDER_SWITCH_AFTER_BACK は133R で 51.76%（対照 61.38%）。乗り替わり条件は中央でほぼ毎レース発火し（133/145R）、選別力の検定は前向きの件数で行う。どれも有意差の主張なし",
+ "budget_note": "P3 を最大2頭足すので点数は増える（P3_MARKET_TOP5 と同じ）。対照も同じレースで同数を足すため、差は選んだ馬の違いによる。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "SHORTEN400_FRONT_P3",
+   "gap": "n112",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "今回が前走より 400m 以上の短縮で、前走が先行（最初の通過順が頭数の半分以内）または終いに止まった（最終コーナー半分以内から3つ以上着順を落とした）P3 外の馬を Static 上位から最大2頭 P3 に残す",
+   "metric": "追加馬の3着内率、TRIO/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で追加馬の3着内率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで追加馬の3着内率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "SHORTEN400_FRONT_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで、規則に該当しない P3 外の馬を発走前の公式市場順に同数 P3 に残す",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  },
+  {
+   "id": "DIRT_GOING_ROTATION_P3",
+   "gap": "n116",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "ダートで発走前の公式馬場が 良 なら前走から短縮か同距離、重・不良 なら前走より延長かつ前走先行の P3 外の馬を Static 上位から最大2頭 P3 に残す（稍重・不明は発火しない）",
+   "metric": "追加馬の3着内率、TRIO/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で追加馬の3着内率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで追加馬の3着内率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "DIRT_GOING_ROTATION_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで、規則に該当しない P3 外の馬を発走前の公式市場順に同数 P3 に残す",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  },
+  {
+   "id": "RIDER_SWITCH_AFTER_BACK_P3",
+   "gap": "n99",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "前走の最終コーナーが後ろ 1/3、または前走10着以下で、今回騎手が替わる P3 外の馬を Static 上位から最大2頭 P3 に残す",
+   "metric": "追加馬の3着内率、TRIO/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で追加馬の3着内率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで追加馬の3着内率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "RIDER_SWITCH_AFTER_BACK_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで、規則に該当しない P3 外の馬を発走前の公式市場順に同数 P3 に残す",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
