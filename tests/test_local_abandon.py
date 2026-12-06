@@ -42,3 +42,16 @@ def test_delivery_ledger_excludes_called_off(tmp_path):
     assert b['summary']['called_off'] == ['KOC_09']
     assert b['summary']['posted_without_prestart_formal'] == []
     assert '取り止め' in dl.md(b)
+
+
+def test_daily_step_not_blocked_by_called_off_races(tmp_path, monkeypatch):
+    from runtime.local_autopilot import run
+    q = {'races': {'KOC_01': {'status': 'POSTRESULT_DIAGNOSTIC', 'settlement': {}, 'review': {'sha256': 'x'}},
+                   'KOC_04': {'status': 'ABANDONED'}}}
+    q2 = {'races': {'KOC_04': {'status': 'ABANDONED'}}}
+    called = []
+    monkeypatch.setattr(run.auto_promote if hasattr(run, 'auto_promote') else __import__('runtime.local_autopilot.auto_promote', fromlist=['x']),
+                        'load_state', lambda root: called.append(1) or {'last_decision': {'day': tmp_path.name}})
+    assert run.auto_promotion_daily(q, tmp_path) is None and called      # got past the all-settled gate
+    called.clear()
+    assert run.auto_promotion_daily(q2, tmp_path) is None and not called  # a fully called-off day does nothing

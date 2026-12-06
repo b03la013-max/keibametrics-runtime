@@ -639,7 +639,9 @@ def refresh_day_inputs(out, q):
 def auto_promotion_daily(q, out):
     from runtime.local_autopilot import auto_promote
     races = (q or {}).get('races') or {}
-    if not races or not all(str(x.get('status', '')).startswith('POSTRESULT') for x in races.values()):
+    if not races or not all(str(x.get('status', '')).startswith('POSTRESULT') or x.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE')
+                            for x in races.values()) or not any(str(x.get('status', '')).startswith('POSTRESULT') for x in races.values()):
+        # a called-off race never settles (2026-12-06: 17 取り止め kept the day's improvement step from ever running)
         return None
     # every settled race's own review must exist first (or have exhausted its attempts), otherwise the day's
     # last race is left out of VENUE_IMPROVE (11/29 KOC_12, 11/30 OHI_12: "34 races" of 35)
