@@ -5,21 +5,23 @@
  "independence": "LEVEL-1",
  "inherits": "Adversarial Governance BLUE / RED / PURPLE v1.0-CANDIDATE (2026-09, Candidate)",
  "summary": {
-  "races": 12,
-  "challenges": 22,
+  "races": 16,
+  "challenges": 31,
   "by_code": {
-   "THIRD_NOT_P3": 6,
-   "INDEPENDENT_WINNER_MISSING": 4,
-   "TOP3_WINNER_NOT_W": 2,
-   "SECOND_NOT_P2": 7,
+   "THIRD_NOT_P3": 8,
+   "INDEPENDENT_WINNER_MISSING": 5,
+   "TOP3_WINNER_NOT_W": 3,
+   "KRS_SIGNAL_NOT_IN_ROLE": 2,
+   "SECOND_NOT_P2": 9,
    "NO_BET_WITH_WINNER_IN_W": 1,
+   "HIT_BUT_LOSS": 1,
    "TSL_NOT_YET_CAPTURED_AT_FREEZE": 1,
-   "KRS_SIGNAL_NOT_IN_ROLE": 1
+   "W_CORRECT_NO_WINNING_TICKET": 1
   },
   "by_layer": {
-   "RED-3": 16,
-   "RED-2": 4,
-   "RED-4": 1,
+   "RED-3": 22,
+   "RED-2": 5,
+   "RED-4": 3,
    "RED-1": 1
   },
   "p0": 0,
@@ -53,7 +55,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 6,
+      "card_count": 8,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -87,7 +89,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 4,
+      "card_count": 5,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -102,6 +104,146 @@
     "6"
    ],
    "challenges": []
+  },
+  {
+   "race_id": "KM-JRA-CHK-20261206-R06",
+   "final_sha256": "49c6f3d2ee2f538426adc531690c12579ecdd21124404d0c9a9bf3c8fb3353fc",
+   "top3": [
+    "7",
+    "11",
+    "1"
+   ],
+   "challenges": [
+    {
+     "code": "INDEPENDENT_WINNER_MISSING",
+     "layer": "RED-2",
+     "severity": "P1",
+     "evidence": {
+      "winner": "7",
+      "static_rank": 8
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S2_INDEX_FORMULA",
+       "S3_COMPOSITE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 5,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "THIRD_NOT_P3",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "third": "1",
+      "roles": []
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 8,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
+  },
+  {
+   "race_id": "KM-JRA-CHK-20261206-R07",
+   "final_sha256": "aaa29c3826984b0a542399f2f13f8da75894269d5c2401f41ef85feb1bddfc2e",
+   "top3": [
+    "16",
+    "4",
+    "15"
+   ],
+   "challenges": [
+    {
+     "code": "TOP3_WINNER_NOT_W",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "winner": "16",
+      "static_rank": 3,
+      "roles": [
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 3,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "KRS_SIGNAL_NOT_IN_ROLE",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "winner": "16",
+      "krs_ssr_w_rank": 2,
+      "static_rank": 3,
+      "roles": [
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 2,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "SECOND_NOT_P2",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "second": "4",
+      "roles": []
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 9,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
   },
   {
    "race_id": "KM-JRA-HSN-20261206-R02",
@@ -133,8 +275,8 @@
       "by": "machine default; the daily review session refines it with evidence"
      },
      "purple": {
-      "disposition": "NO-CHANGE",
-      "card_count": 2,
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 3,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -158,7 +300,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -192,7 +334,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 4,
+      "card_count": 5,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -225,7 +367,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 6,
+      "card_count": 8,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -258,7 +400,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -293,7 +435,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -315,7 +457,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 6,
+      "card_count": 8,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -325,6 +467,64 @@
      "severity": "P2",
      "evidence": {
       "winner": "10"
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S5_TICKET"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 1,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
+  },
+  {
+   "race_id": "KM-JRA-HSN-20261206-R07",
+   "final_sha256": "90fbe0d8115df3fef0df04b282916052d7235e60f6bbf9edcf6001351f0f366e",
+   "top3": [
+    "4",
+    "2",
+    "6"
+   ],
+   "challenges": [
+    {
+     "code": "THIRD_NOT_P3",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "third": "6",
+      "roles": []
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 8,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "HIT_BUT_LOSS",
+     "layer": "RED-4",
+     "severity": "P2",
+     "evidence": {
+      "investment": 1800,
+      "payout": 1080,
+      "winning_tickets": [
+       "4>2"
+      ]
      },
      "independence": "LEVEL-1",
      "blue_response": {
@@ -390,7 +590,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 4,
+      "card_count": 5,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -414,7 +614,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -436,7 +636,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 6,
+      "card_count": 8,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -470,7 +670,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 4,
+      "card_count": 5,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -494,7 +694,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -527,7 +727,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -549,7 +749,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 6,
+      "card_count": 8,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
@@ -582,8 +782,8 @@
       "by": "machine default; the daily review session refines it with evidence"
      },
      "purple": {
-      "disposition": "NO-CHANGE",
-      "card_count": 2,
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 3,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -607,7 +807,7 @@
      },
      "purple": {
       "disposition": "NO-CHANGE",
-      "card_count": 1,
+      "card_count": 2,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -629,7 +829,7 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 7,
+      "card_count": 9,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     },
@@ -651,7 +851,68 @@
      },
      "purple": {
       "disposition": "EXISTING-RULE-ABSORBED",
-      "card_count": 6,
+      "card_count": 8,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    }
+   ]
+  },
+  {
+   "race_id": "KM-JRA-NKY-20261206-R07",
+   "final_sha256": "74a5013bdb165d837ecdef8c1d70a4013b056f3671df04fe740f781cef2e2e6d",
+   "top3": [
+    "5",
+    "3",
+    "6"
+   ],
+   "challenges": [
+    {
+     "code": "SECOND_NOT_P2",
+     "layer": "RED-3",
+     "severity": "P1",
+     "evidence": {
+      "second": "3",
+      "roles": [
+       "P3"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S4_ROLE"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "EXISTING-RULE-ABSORBED",
+      "card_count": 9,
+      "authority": "research disposition only; any Production change needs the Owner"
+     }
+    },
+    {
+     "code": "W_CORRECT_NO_WINNING_TICKET",
+     "layer": "RED-4",
+     "severity": "P1",
+     "evidence": {
+      "winner": "5",
+      "tickets": 4,
+      "bet_types": [
+       "EXACTA",
+       "TRIFECTA"
+      ]
+     },
+     "independence": "LEVEL-1",
+     "blue_response": {
+      "response": "EXISTING",
+      "basis": [
+       "S5_TICKET"
+      ],
+      "by": "machine default; the daily review session refines it with evidence"
+     },
+     "purple": {
+      "disposition": "NO-CHANGE",
+      "card_count": 1,
       "authority": "research disposition only; any Production change needs the Owner"
      }
     }
