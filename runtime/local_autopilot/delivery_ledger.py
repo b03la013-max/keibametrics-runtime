@@ -122,7 +122,7 @@ def race_entry(q, key, r, acks, now, cutoff_min, max_attempts):
             'paper': paper, 'formal': formal, 'first_stop': stop, 'waiting_for': waiting, 'recovery': retry,
             'check10': {k: (r.get('check10') or {}).get(k) for k in ('checked_at', 'material', 'reasons', 'decision')}
             if r.get('check10') else None, 'formal_revision': (r.get('formal') or {}).get('revision', 1 if f else None),
-            'delivery_attempts': r.get('delivery_attempts', 0)}
+            'delivery_attempts': r.get('delivery_attempts', 0), 'abandoned': r.get('abandoned')}
 
 
 def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
@@ -136,6 +136,15 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
     summary = {
         'races_managed': len(rows),
         'called_off': off,   # 取り止め: excluded from every delivery failure list and from all scores
+        # ChatGPT 12/06 P0 (audit only): formal deliveries made to races that were later called off. The runner learns of
+        # a call-off only from the result page, so the official notice time is not known here; the list shows the send
+        # time next to the detection time so the audit can match them against the organiser's notice. Not a failure.
+        'formal_sent_to_called_off': [
+            {'race': x['race'], 'sent_at': x['formal']['states']['DELIVERY_SUBMITTED']['at'],
+             'abandon_detected_at': (x.get('abandoned') or {}).get('detected_at'),
+             'abandon_evidence': (x.get('abandoned') or {}).get('evidence'),
+             'inferred_from': (x.get('abandoned') or {}).get('inferred_from')}
+            for x in rows if x['status'] in CALLED_OFF and x['formal'] and x['formal']['states']['DELIVERY_SUBMITTED']['ok']],
         'paper': {'frozen': cnt('paper', lambda t: t['states']['PREDICTION_FROZEN']['ok']),
                   'push_verified': cnt('paper', lambda t: t['states']['PUSH_VERIFIED']['ok']),
                   'submitted': cnt('paper', lambda t: t['states']['DELIVERY_SUBMITTED']['ok']),
@@ -186,6 +195,9 @@ def md(L):
            f"- 発走前PAPER配送なしで発走：{s['posted_without_prestart_paper_delivery'] or 'なし'}",
            f"- 発走前の正式配送なしで発走（未試行を含む）：{s['posted_without_prestart_formal'] or 'なし'}",
            f"- 取り止め（配送の失敗に数えない・成績から除外）：{'・'.join(s.get('called_off') or []) or 'なし'}",
+           f"- 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：" + ('・'.join(
+               f"{y['race']} 送信 {(y['sent_at'] or '')[11:19]}／検知 {(y['abandon_detected_at'] or '')[11:19]}"
+               for y in s.get('formal_sent_to_called_off') or []) or 'なし'),
            f"- 正式の停止工程：{s['formal_stops'] or 'なし'}",
            f"- 10分前チェック：確認 {s['check10']['checked']}／重要変更 {s['check10']['material']}／Revision 2署名 {s['check10']['revision2_signed']}",
            f"- 停止工程：{s['first_stops'] or 'なし'}／配送再試行：{s['duplicate_attempts'] or 'なし'}", '',
