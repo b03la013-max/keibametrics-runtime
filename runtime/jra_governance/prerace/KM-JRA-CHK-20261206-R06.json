@@ -1,0 +1,288 @@
+{
+  "blue": {
+    "formal_prediction_sha256": "49c6f3d2ee2f538426adc531690c12579ecdd21124404d0c9a9bf3c8fb3353fc",
+    "production_final_frozen_at": "2026-12-06T03:19:31.856037+00:00",
+    "scheduled_post_at": "2026-12-06T12:50:00+09:00",
+    "source_artifact_sha256": "143f45dc1a70247821e488d972e5301cc08ec0a050410c4ce9b8d7e9cec5d263",
+    "source_signature_reverified": false
+  },
+  "checks": [
+    {
+      "blue_response": {
+        "basis": "frozen FINAL",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "EXISTING"
+      },
+      "code": "FROZEN_RANKING_UNIQUE",
+      "evidence": {
+        "runner_count": 13
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-1",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "PASS"
+    },
+    {
+      "blue_response": {
+        "basis": "frozen ticket vs ranking",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "EXISTING"
+      },
+      "code": "TICKET_RUNNER_UNIVERSE",
+      "evidence": {
+        "tickets_checked": 6
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-1",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "PASS"
+    },
+    {
+      "blue_response": {
+        "basis": "existing Production source gate is independent",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "UNKNOWN"
+      },
+      "code": "OFFICIAL_SOURCE_REVERIFY",
+      "evidence": {
+        "reason": "pre-start Shadow does not re-fetch JRA official SOURCE",
+        "source_signature_independently_verified": false
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-1",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "UNKNOWN"
+    },
+    {
+      "blue_response": {
+        "basis": "role-selection research is not Production authority",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "PARTIAL"
+      },
+      "code": "STATIC_TOP3_NOT_W",
+      "evidence": {
+        "static_top3_not_w": [
+          "2",
+          "5"
+        ],
+        "w_count": 1
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-2",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "SHADOW"
+      },
+      "severity": "P2",
+      "status": "CHALLENGE"
+    },
+    {
+      "blue_response": {
+        "basis": "requires independently bound head-local P2 evidence",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "UNKNOWN"
+      },
+      "code": "GLOBAL_P2_CANDIDATE_GAP",
+      "evidence": {
+        "note": "global P2 membership does not establish head-local Pair closure",
+        "uncovered_w": [],
+        "w_count": 1
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-3",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "P1",
+      "status": "UNKNOWN"
+    },
+    {
+      "blue_response": {
+        "basis": "uncalibrated SSR-W used only as a disagreement signal",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "PARTIAL"
+      },
+      "code": "KRS_SSRW_TOP_NOT_W",
+      "evidence": {
+        "krs_top": "2",
+        "predicts": {
+          "event": "WINNER_IS",
+          "horses": [
+            "2"
+          ]
+        },
+        "ssr_w_top": 0.2968,
+        "w": [
+          "11"
+        ]
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-3",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "SHADOW"
+      },
+      "severity": "P1",
+      "status": "CHALLENGE"
+    },
+    {
+      "blue_response": {
+        "basis": "require verified semantic graph readback",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "UNKNOWN"
+      },
+      "code": "PAIR_THIRD_SOURCE",
+      "evidence": {
+        "reason": "final headline roles alone cannot prove Pair-local Third closure"
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-3",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "UNKNOWN"
+    },
+    {
+      "blue_response": {
+        "basis": "no assertion of multi-primary sufficiency",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "EXISTING"
+      },
+      "code": "MULTI_PRIMARY_ABSENT",
+      "evidence": {
+        "multi_ticket_count": 2,
+        "no_bet": false,
+        "ordered_ticket_count": 4
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-4",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "PASS"
+    },
+    {
+      "blue_response": {
+        "basis": "every W runner should reach at least one ticket",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "EXISTING"
+      },
+      "code": "W_WITHOUT_ANY_TICKET",
+      "evidence": {
+        "predicts": null,
+        "w_without_ticket": []
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-4",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "PASS"
+    },
+    {
+      "blue_response": {
+        "basis": "same three-horse set bought as both TRIO and TRIFECTA concentrates risk",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "EXISTING"
+      },
+      "code": "CROSS_TYPE_DUPLICATE_EXPOSURE",
+      "evidence": {
+        "duplicate_stake": 0,
+        "structural": true,
+        "trifecta_on_trio_sets": 0
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-4",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "PASS"
+    },
+    {
+      "blue_response": {
+        "basis": "same-budget MP-A/MP-B comparison required",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "PARTIAL"
+      },
+      "code": "ORDERED_STAKE_EXCEEDS_MULTI",
+      "evidence": {
+        "multi_stake": 200,
+        "ordered_stake": 400
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-4",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "SHADOW"
+      },
+      "severity": "P1",
+      "status": "CHALLENGE"
+    },
+    {
+      "blue_response": {
+        "basis": "requires independent research registry audit",
+        "execution": "RULE_BOUND_MACHINE_REVIEW",
+        "response": "UNKNOWN"
+      },
+      "code": "RESEARCH_META_INDEPENDENCE",
+      "evidence": {
+        "reason": "candidate overlap, multiplicity and OOS lineage not audited by this pre-start reader"
+      },
+      "independence": "LEVEL-1",
+      "layer": "RED-5",
+      "purple": {
+        "authority": "RESEARCH_ONLY; OWNER_APPROVAL_REQUIRED_FOR_PRODUCTION",
+        "disposition": "NO-CHANGE"
+      },
+      "severity": "INFO",
+      "status": "UNKNOWN"
+    }
+  ],
+  "git_first_commit_prestart_verified": false,
+  "governance_authority": "CANDIDATE / SHADOW",
+  "independence": "LEVEL-1",
+  "prestart_time_check": "PASSED",
+  "production_effect": "NONE",
+  "profile": "KM-JRA-KAG-PRERACE-SHADOW-v1.0",
+  "race_id": "KM-JRA-CHK-20261206-R06",
+  "scope": "JRA",
+  "shadow_frozen_at": "2026-12-06T03:43:03.130726+00:00",
+  "summary": {
+    "by_layer": {
+      "RED-2": 1,
+      "RED-3": 1,
+      "RED-4": 1
+    },
+    "challenges": 3,
+    "layer_coverage": {
+      "RED-1": 3,
+      "RED-2": 1,
+      "RED-3": 3,
+      "RED-4": 4,
+      "RED-5": 1
+    },
+    "unknown_checks": 4
+  },
+  "true_forward_oos": "PENDING_INDEPENDENT_COMMIT_TIME_CHECK"
+}
