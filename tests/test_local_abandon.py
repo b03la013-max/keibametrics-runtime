@@ -55,3 +55,21 @@ def test_daily_step_not_blocked_by_called_off_races(tmp_path, monkeypatch):
     assert run.auto_promotion_daily(q, tmp_path) is None and called      # got past the all-settled gate
     called.clear()
     assert run.auto_promotion_daily(q2, tmp_path) is None and not called  # a fully called-off day does nothing
+
+
+def test_delivery_ledger_lists_formal_sends_to_called_off_races(tmp_path):
+    """ChatGPT 12/06 P0（監査のみ）：取り止めになったレースへの正式送信を、送信時刻と取り止めの検知時刻で並べる。失敗には数えない。"""
+    from runtime.local_autopilot import delivery_ledger as dl
+    ab = {'detected_at': '2026-12-06T19:10:00+09:00', 'evidence': '以降中止', 'refund': 'ALL'}
+    q = {'race_date': '2026-12-06', 'races': {
+        'KOC_04': {'venue_name': '高知', 'race_no': 4, 'status': 'ABANDONED', 'post_current': '2026-12-06T16:35:00+09:00',
+                   'editions': [], 'abandoned': ab,
+                   'formal': {'status': 'SIGNED_FINAL', 'delivery': {'USER_DELIVERY_SENT': '2026-12-06T15:53:09+09:00'}}},
+        'KOC_09': {'venue_name': '高知', 'race_no': 9, 'status': 'ABANDONED', 'post_current': '2026-12-06T19:20:00+09:00',
+                   'editions': [], 'abandoned': dict(ab, inferred_from='KOC_04')}}}
+    b = dl.build(q, tmp_path)
+    got = b['summary']['formal_sent_to_called_off']
+    assert [x['race'] for x in got] == ['KOC_04']                       # 正式送信の無い 9R は載らない
+    assert got[0]['sent_at'] == '2026-12-06T15:53:09+09:00' and got[0]['abandon_detected_at'] == ab['detected_at']
+    assert b['summary']['posted_without_prestart_formal'] == []        # 失敗の一覧には入らない
+    assert 'KOC_04 送信 15:53:09／検知 19:10:00' in dl.md(b)
