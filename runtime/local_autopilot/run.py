@@ -1418,6 +1418,13 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         r['status'] = 'ABANDONED'
                         r['abandoned'] = {'detected_at': now_jst().isoformat(), 'evidence': ab, 'refund': 'ALL'}
                         log('RACE_ABANDONED', key, ab)
+                        if '以降' in ab:   # 「…以降中止／取りやめ」: every later race of the venue is called off too
+                            for k2, r2 in q['races'].items():
+                                if r2['venue_id'] == r['venue_id'] and r2['race_no'] > r['race_no'] \
+                                        and r2.get('status') not in ('ABANDONED', 'POSTRESULT_DIAGNOSTIC') and not r2.get('settlement'):
+                                    r2['status'] = 'ABANDONED'
+                                    r2['abandoned'] = dict(r['abandoned'], inferred_from=key)
+                                    log('RACE_ABANDONED', k2, 'inferred_from', key)
                         changed = True
                         continue
                     if not st and r['result_attempts'] >= RESULT_MAX_ATTEMPTS:
