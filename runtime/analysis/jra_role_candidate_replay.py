@@ -85,6 +85,9 @@ Candidates
   頭数の半分以内), DIRT_GOING_ROTATION_P3 (ダート・発走前公式馬場 良→短縮/同距離、重/不良→延長かつ前走前目),
   RIDER_SWITCH_AFTER_BACK_P3 (前走の最終コーナーが後ろ 1/3 または 10着以下で今回乗り替わり)。該当の P3 外を Static 上位から
   最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE15 (Drive 精読 J2 2026-12-07, 未検証の主張2件、全場): WIND6_HEAVY_Q1_P3 (発走前 JMA 風速 >= 6m/s でレース内の
+  当日馬体重上位25%。直線の向きは runtime に無いので見ない), FIRST1000_SPRINT_FRONT_P3 (初の1000m で近走 1200〜1400m の
+  最初の通過順2番手以内)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1543,6 +1546,73 @@ CANDIDATES.update({
     'DIRT_GOING_ROTATION_MARKET_CONTROL': _drive14_arm('GOING_ROT', True, 'DIRT_GOING_ROTATION_MARKET_CONTROL'),
     'RIDER_SWITCH_AFTER_BACK_P3': _drive14_arm('RIDER', False, 'RIDER_SWITCH_AFTER_BACK_P3'),
     'RIDER_SWITCH_AFTER_BACK_MARKET_CONTROL': _drive14_arm('RIDER', True, 'RIDER_SWITCH_AFTER_BACK_MARKET_CONTROL'),
+})
+
+# DRIVE15 (地方/ばんえい Drive 精読タスク J2, 2026-12-07 06時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE15.json).
+# 記録のみ（指数・重み・正式券面は不変）。どれも動画・資料内の主張で未検証.
+#  n105 WIND6_HEAVY_Q1_P3: 発走前の JMA 観測で風速 6m/s 以上のとき、同じレース内で当日馬体重が上位 25%（相対値）の馬.
+#       原典は「直線が向かい風のとき」だが、runtime に各場の直線の向きが無いため向きは見ない（ADAPT。風向コードは記録だけ）.
+#  n145 FIRST1000_SPRINT_FRONT_P3: 今回 1000m で 1000m 未経験、近走に 1200〜1400m で最初の通過順 2番手以内がある馬.
+# 各候補：該当する P3 外を Static 上位から最大2頭 P3 に残す。対照は該当しない P3 外を発走前の公式市場順に同数.
+WIND_HEAVY_MS = 6.0
+
+
+def heavy_q1(runners):
+    """レース内で当日馬体重が上位 25%（切り上げ、最低1頭）の馬番の集合。体重の無い馬は数えない."""
+    ws = sorted(((r.get('current_body_weight') or 0), k) for k, r in runners.items() if (r.get('current_body_weight') or 0) > 0)
+    if len(ws) < 4:
+        return set()
+    n = -(-len(ws) // 4)
+    cut = sorted((w for w, _ in ws), reverse=True)[n - 1]
+    return {k for w, k in ws if w >= cut}
+
+
+def first1000_sprint_front(ctx, r):
+    runs = r.get('recent_runs') or []
+    if _dist(ctx) != 1000 or not runs or any(_dist(x) == 1000 for x in runs):
+        return False
+    return any(1200 <= _dist(x) <= 1400 and _first_pos(x) is not None and _first_pos(x) <= 2 for x in runs)
+
+
+def _drive15_band(f, name, ctx, runners):
+    if name == 'WIND_HEAVY':
+        w = jma_wind(f)
+        if w is None or w < WIND_HEAVY_MS:
+            return set()
+        return heavy_q1(runners)
+    return {k for k, r in runners.items() if first1000_sprint_front(ctx, r)}
+
+
+def _drive15_picks(f, name, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = _drive15_band(f, name, ctx, runners)
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive15_arm(name, control, tag):
+    def fn(f):
+        picks = _drive15_picks(f, name, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'WIND6_HEAVY_Q1_P3': _drive15_arm('WIND_HEAVY', False, 'WIND6_HEAVY_Q1_P3'),
+    'WIND6_HEAVY_Q1_MARKET_CONTROL': _drive15_arm('WIND_HEAVY', True, 'WIND6_HEAVY_Q1_MARKET_CONTROL'),
+    'FIRST1000_SPRINT_FRONT_P3': _drive15_arm('FIRST1000', False, 'FIRST1000_SPRINT_FRONT_P3'),
+    'FIRST1000_SPRINT_FRONT_MARKET_CONTROL': _drive15_arm('FIRST1000', True, 'FIRST1000_SPRINT_FRONT_MARKET_CONTROL'),
 })
 
 
