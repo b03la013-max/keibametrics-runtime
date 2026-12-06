@@ -586,6 +586,8 @@ def deliver(q, out, now):
     for key, r in q['races'].items():
         if r.get('delivered_rev') or now >= cutoff(r) or r.get('delivery_attempts', 0) >= MAX_ATTEMPTS:
             continue
+        if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE'):
+            continue   # called off while its edition was in flight (2026-12-06 SAG_08.r2 went out after 以降中止)
         pv = [e for e in r['editions'] if e.get('delivery', {}).get('PUSH_VERIFIED')]
         if not pv:
             continue

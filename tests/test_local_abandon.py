@@ -15,3 +15,19 @@ def test_normal_result_with_horse_level_stop_is_not_abandoned():
 def test_plain_page_not_abandoned():
     assert settle.abandoned('<html><body>レース結果は確定前です</body></html>') is None
     assert settle.abandoned('<td>競走中止</td>') is None
+
+
+def test_abandoned_race_is_never_delivered(monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    monkeypatch.setenv('KM_LOCAL_DELIVERY_ISSUE', '1')
+    monkeypatch.setenv('GH_TOKEN', 'x')
+    calls = []
+    monkeypatch.setattr(run, '_gh', lambda *a, **k: calls.append(a) or {})
+    now = datetime(2026, 12, 6, 18, 27, tzinfo=timezone(timedelta(hours=9)))
+    r = {'status': 'ABANDONED', 'post_current': (now + timedelta(minutes=40)).isoformat(),
+         'post_initial': (now + timedelta(minutes=40)).isoformat(), 'race_no': 8, 'venue_id': 'SAG',
+         'editions': [{'edition': '直前版', 'rev': 'SAG_08.r2', 'delivery': {'PUSH_VERIFIED': True}}]}
+    q = {'races': {'SAG_08': r}}
+    assert run.deliver(q, tmp_path, now) is False
+    assert calls == [] and not r.get('delivered_rev')
