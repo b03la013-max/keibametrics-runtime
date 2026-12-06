@@ -1,0 +1,67 @@
+{
+  "auto_handoff_error": "FORMAL_WORKFLOW_FAILED:HTTP Error 403: Forbidden",
+  "first_blocked_stage": "RESOLVE_OFFICIAL_RACE_AND_BUILD_INTENT",
+  "formal_execution_failure": {
+    "conclusion": "failure",
+    "error": "HTTP Error 403: Forbidden",
+    "exception_class": "HTTPError",
+    "execution_id": "KM-JRA-CHK-20261206-R02-LIVE-R1",
+    "exit_code": 1,
+    "failure_owner": "JRA_OFFICIAL_RACE_RESOLVER",
+    "first_failed_stage": "RESOLVE_OFFICIAL_RACE_AND_BUILD_INTENT",
+    "last_attempt_at": "2026-12-06T09:38:53.158020+09:00",
+    "official_request": {
+      "attempt": 1,
+      "method": "GET",
+      "phase": "CONNECT_TLS_OR_RESPONSE_HEADERS",
+      "url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1206.html"
+    },
+    "production_prediction_change": false,
+    "race_id": "KM-JRA-CHK-20261206-R02",
+    "retry_deadline": "2026-12-06T10:15:00+09:00",
+    "retryable": false,
+    "run_attempt": 1,
+    "run_id": "47588672923",
+    "run_url": "https://github.com/b03la013-max/keibametrics-runtime/actions/runs/47588672923",
+    "signed_final": false,
+    "status_updated_at": "2026-12-06T09:38:53.158020+09:00",
+    "temporal_eligibility": true,
+    "terminal_state": "RESOLVER_FAILED",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 384, in <module>\n    execute(a, time.monotonic() + budget)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 308, in execute\n    intent = resolve_and_build(a.date, a.venue, a.race, run_count=a.run_count, revision=a.revision,\n                               orchestration_session_id=a.orchestration_session_id, deadline_monotonic=deadline_monotonic)\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 272, in resolve_and_build\n    key, races = resolve_day(race_date, venue, **({\"deadline_monotonic\": deadline} if deadline is not None else {}))\n                 ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 248, in resolve_day\n    cal = c.get(_calendar(race_date))\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_pedigree_harvest.py\", line 181, in get\n    return self._open(BASE + path)\n           ~~~~~~~~~~^^^^^^^^^^^^^\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_pedigree_harvest.py\", line 121, in _open\n    with self.opener.open(req, timeout=min(30, remaining())) as r:\n         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/urllib/request.py\", line 493, in open\n    response = meth(req, response)\n  File \"/usr/lib/python3.14/urllib/request.py\", line 602, in http_response\n    response = self.parent.error(\n        'http', request, response, code, msg, hdrs)\n  File \"/usr/lib/python3.14/urllib/request.py\", line 531, in error\n    return self._call_chain(*args)\n           ~~~~~~~~~~~~~~~~^^^^^^^\n  File \"/usr/lib/python3.14/urllib/request.py\", line 464, in _call_chain\n    result = func(*args)\n  File \"/usr/lib/python3.14/urllib/request.py\", line 611, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 403: Forbidden\n",
+    "workflow_run_id": "47588672923"
+  },
+  "formal_execution_failures": {
+    "47588672923": {
+      "conclusion": "failure",
+      "error": "HTTP Error 403: Forbidden",
+      "exception_class": "HTTPError",
+      "execution_id": "KM-JRA-CHK-20261206-R02-LIVE-R1",
+      "exit_code": 1,
+      "failure_owner": "JRA_OFFICIAL_RACE_RESOLVER",
+      "first_failed_stage": "RESOLVE_OFFICIAL_RACE_AND_BUILD_INTENT",
+      "last_attempt_at": "2026-12-06T09:38:53.158020+09:00",
+      "official_request": {
+        "attempt": 1,
+        "method": "GET",
+        "phase": "CONNECT_TLS_OR_RESPONSE_HEADERS",
+        "url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1206.html"
+      },
+      "production_prediction_change": false,
+      "race_id": "KM-JRA-CHK-20261206-R02",
+      "retry_deadline": "2026-12-06T10:15:00+09:00",
+      "retryable": false,
+      "run_attempt": 1,
+      "run_id": "47588672923",
+      "run_url": "https://github.com/b03la013-max/keibametrics-runtime/actions/runs/47588672923",
+      "signed_final": false,
+      "status_updated_at": "2026-12-06T09:38:53.158020+09:00",
+      "temporal_eligibility": true,
+      "terminal_state": "RESOLVER_FAILED",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 384, in <module>\n    execute(a, time.monotonic() + budget)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 308, in execute\n    intent = resolve_and_build(a.date, a.venue, a.race, run_count=a.run_count, revision=a.revision,\n                               orchestration_session_id=a.orchestration_session_id, deadline_monotonic=deadline_monotonic)\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 272, in resolve_and_build\n    key, races = resolve_day(race_date, venue, **({\"deadline_monotonic\": deadline} if deadline is not None else {}))\n                 ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_race_day_resolver.py\", line 248, in resolve_day\n    cal = c.get(_calendar(race_date))\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_pedigree_harvest.py\", line 181, in get\n    return self._open(BASE + path)\n           ~~~~~~~~~~^^^^^^^^^^^^^\n  File \"/home/runner/work/keibametrics-runtime/keibametrics-runtime/runtime/jra_source_runtime/jra_pedigree_harvest.py\", line 121, in _open\n    with self.opener.open(req, timeout=min(30, remaining())) as r:\n         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/urllib/request.py\", line 493, in open\n    response = meth(req, response)\n  File \"/usr/lib/python3.14/urllib/request.py\", line 602, in http_response\n    response = self.parent.error(\n        'http', request, response, code, msg, hdrs)\n  File \"/usr/lib/python3.14/urllib/request.py\", line 531, in error\n    return self._call_chain(*args)\n           ~~~~~~~~~~~~~~~~^^^^^^^\n  File \"/usr/lib/python3.14/urllib/request.py\", line 464, in _call_chain\n    result = func(*args)\n  File \"/usr/lib/python3.14/urllib/request.py\", line 611, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 403: Forbidden\n",
+      "workflow_run_id": "47588672923"
+    }
+  },
+  "race_id": "KM-JRA-CHK-20261206-R02",
+  "required_index_count": 0,
+  "verified_full_index_count": null
+}
