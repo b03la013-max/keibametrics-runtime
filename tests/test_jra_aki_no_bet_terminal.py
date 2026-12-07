@@ -165,3 +165,57 @@ def test_aki_no_bet_closes_result_learning_without_pfs_credit():
     assert learning['investment'] == learning['payout'] == 0 and learning['pfs'] is None
     assert learning['learning_class'] == 'AKI_POSITIVE_EVIDENCE_AND_OPPORTUNITY_COST_ONLY'
     assert not learning['eligible_for_production_prediction_kpi']
+
+
+def _real_head_without_pair(eid):
+    report = json.loads((ROOT/'runtime/exact_gaps'/f'{eid}.json').read_text())
+    path = next((ROOT/'runtime/executions'/eid/'SOURCE/runs').glob('*/source_receipt_envelope.json'))
+    source = json.loads(path.read_text())['artifact']
+    q = deepcopy(report['prepared_numerical_request'])
+    q.update(source_snapshot_sha256=source['source_snapshot_sha256'],
+             static_prediction=report['static_owner_executable_diagnostic']['static_prediction'])
+    a = json.loads((ROOT/'profiles'/(report['current_authority_manifest'].replace('-', '_')+'.json')).read_text())
+    record_selection_failure(report, q, source, a, root=ROOT)
+    report['sha256'] = sha({k: v for k, v in report.items() if k != 'sha256'})
+    intent = json.loads((ROOT/'runtime/jra_formal_intents'/f'{eid}.json').read_text())
+    return intent, report
+
+
+@pytest.mark.parametrize('eid,heads', [('KM-JRA-CHK-20261206-R01-LIVE-R1', ['4']),
+                                       ('KM-JRA-HSN-20261206-R08-LIVE-R1', ['10'])])
+def test_head_without_material_pair_is_recorded_as_no_bet_skip(eid, heads):
+    """Owner 2026-12-07 decision 12: the 12/06 stops become zero-exposure 見送り records."""
+    from jra_aki_no_bet_terminal import ADMISSIBLE, verify_aki_no_bet_terminal
+    assert 'AKI_SELECTED_HEAD_WITHOUT_MATERIAL_PAIR' in ADMISSIBLE
+    intent, report = _real_head_without_pair(eid)
+    d = report['aki_selection_failure']['diagnostic']
+    assert report['auto_handoff_error'] == d['code'] == 'AKI_SELECTED_HEAD_WITHOUT_MATERIAL_PAIR'
+    assert d['empty_columns'] == [] and d['heads_without_material_pair'] == heads
+    assert d['decision_kind'] == 'NO_BET_SKIP'
+    assert terminal_eligible(report, root=ROOT)
+    c = classify_production_blockers(report, owner_status={'authorized': True})
+    assert c['first_actual_blocked_stage'] == STAGE and c['terminal_route'] == ROUTE
+    t = build_aki_no_bet_terminal(intent, report, source_receipt_verified=True,
+        created_at=intent['scheduled_post_at'], lineage='HISTORICAL_DIAGNOSTIC', root=ROOT)
+    v = verify_aki_no_bet_terminal(t, root=ROOT)
+    assert v['total_investment'] == 0 and t['tickets'] == [] and t['decision'] == 'NO_BET'
+    assert v['decision_reason'] == 'AKI_SELECTED_HEAD_WITHOUT_MATERIAL_PAIR'
+    assert not t['krs_executed'] and not t['signed_final_verified']
+    from jra_race_day_autopilot import race_status
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for folder in ('jra_formal_intents', 'jra_no_bet_terminals'):
+            (root/'runtime'/folder).mkdir(parents=True)
+        (root/'runtime/jra_formal_intents'/f'{eid}.json').write_text(json.dumps(intent))
+        (root/'runtime/jra_no_bet_terminals'/f'{eid}.json').write_text(json.dumps(t))
+        row = race_status(root, intent['race_id'], {}, {}, None)
+        assert row['state'] == 'AKI_NO_BET_HISTORICAL'
+        assert row['ticket_count'] == row['total_investment'] == 0
+        assert row['aki_selection_failure']['heads_without_material_pair'] == heads
+        assert row['decision_label_ja'].startswith('見送り')
+
+
+def test_older_stop_codes_keep_their_exact_diagnostic_shape():
+    _, report = inputs()
+    d = report['aki_selection_failure']['diagnostic']
+    assert 'heads_without_material_pair' not in d and 'decision_kind' not in d
