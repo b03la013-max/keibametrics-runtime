@@ -145,6 +145,41 @@ def kms_static_parts(ranking, roles, order):
     return {'role_40': round(role_pts, 2), 'rank_20': round(rank_pts, 2), 'sel': {r: round(v, 3) for r, v in sel.items()}}
 
 
+def _zero_reason(st, eff):
+    """Why the effective stake is 0: no tickets before the start, or every ticket refunded (non-starter)."""
+    if eff != 0:
+        return None
+    return 'FULL_REFUND_NON_STARTER' if (st.get('invest') or 0) > 0 and (st.get('refund') or 0) > 0 else 'NO_TICKETS'
+
+
+def outcome_class(st):
+    """Four cases kept apart for learning and candidate comparison:
+    CALLED_OFF (race abandoned), NO_BET_PRESTART (no tickets before the start),
+    FULL_REFUND (every ticket refunded by a scratch), and HIT / MISS (PARTIAL_REFUND_* when some tickets were refunded)."""
+    if st.get('abandoned') or st.get('called_off'):
+        return 'CALLED_OFF'
+    inv, ref = st.get('invest') or 0, st.get('refund') or 0
+    eff = st.get('effective_invest', inv - ref)
+    if inv == 0:
+        return 'NO_BET_PRESTART'
+    if eff == 0:
+        return 'FULL_REFUND'
+    base = 'HIT' if (st.get('payout') or 0) > 0 else 'MISS'
+    return f'PARTIAL_REFUND_{base}' if ref else base
+
+
+def _with_non_starters(day_dir, key, st):
+    """The queue settlement of older days lacks non_starters; take them from the settled result files."""
+    if st.get('non_starters') or st.get('non_starters_inferred'):
+        return st
+    for p in (Path(day_dir) / f'{key}.result.json', Path(day_dir) / 'formal' / f'{key}.result.json'):
+        d = _load(p) if p.exists() else None
+        if d and (d.get('non_starters') or d.get('non_starters_inferred')):
+            return {**st, 'non_starters': d.get('non_starters') or [],
+                    'non_starters_inferred': d.get('non_starters_inferred') or []}
+    return st
+
+
 def _track(name, ranking, roles, tickets, order, settle_row, marks=None):
     """Common evaluation of one decision track (PAPER or FORMAL) against the official order."""
     pos = {h: i + 1 for i, h in enumerate(order)}
@@ -174,7 +209,8 @@ def _track(name, ranking, roles, tickets, order, settle_row, marks=None):
     money = {'invest': st.get('invest'), 'refund': st.get('refund'), 'effective_invest': eff,
              'payout': st.get('payout'), 'profit_loss': (st.get('payout') or 0) - (eff or 0) if eff is not None else None,
              'pfs': round(100 * st['payout'] / eff, 1) if eff else None,
-             'no_bet': bool(eff == 0), 'no_bet_reason': st.get('no_bet_reason') or ('NO_TICKETS' if eff == 0 else None)}
+             'no_bet': bool(eff == 0), 'no_bet_reason': st.get('no_bet_reason') or _zero_reason(st, eff),
+             'outcome_class': outcome_class(st)}
     return {'track': name, 'ranking': ranking, 'horses': horses, 'evaluation': ev, 'settlement': money,
             'ticket_coverage': delivered_coverage(tickets, order, st),
             'first_failure': (st.get('diagnosis') or {}).get('first_failure')}
@@ -221,7 +257,7 @@ def _proposal(pid, tier, layer, title, evidence, scope, falsify, oos, metric):
 
 def build(day_dir, key, r):
     day_dir = Path(day_dir)
-    st = r.get('settlement') or {}
+    st = _with_non_starters(day_dir, key, r.get('settlement') or {})
     order = [int(x) for x in st.get('order') or []]
     if len(order) < 3:
         return None

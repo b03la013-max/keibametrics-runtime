@@ -580,7 +580,7 @@ def evaluate(root, since=None, until=None, frozen_only=False, races=None, models
     of A and B against the delivered tickets (PFS, hits, PFS without the largest payout, hit-but-loss), by venue."""
     races = races if races is not None else dataset(root, since=since)
     models = models if models is not None else {}
-    rows = []
+    rows, excluded = [], []
     for r in races:
         if until and r.day > until:
             continue
@@ -589,13 +589,18 @@ def evaluate(root, since=None, until=None, frozen_only=False, races=None, models
             m = _load(model_path(root, cut))
             models[cut] = m if m and m.get('status') == 'OK' else None
         m = models[cut]
-        if not m or r.lp is None or r.static is None or r.paper is None or not r.delivered:
+        why = [w for w, bad in (('NO_MODEL', not m), ('NO_FROZEN_MARKET_ODDS', r.lp is None),
+                                 ('NO_STATIC_SCORES', r.static is None), ('NO_PAPER', r.paper is None),
+                                 ('NO_DELIVERED_TICKETS', not r.delivered)) if bad]
+        if why:   # every race left out is listed with its reason (never dropped silently)
+            excluded.append({'day': r.day, 'key': r.key, 'reasons': why})
             continue
         src = 'RECOMPUTED'
         out = predict(m, r)
         if frozen_only:   # forward evidence: only what was written before the start, as written
             rec = frozen_record(root, r.day, r.key)
             if not rec or [int(h) for h in rec['horses']] != r.hs:
+                excluded.append({'day': r.day, 'key': r.key, 'reasons': ['NO_MATCHING_FROZEN_RECORD']})
                 continue
             src = 'FROZEN'
             for a, v in rec['win_prob'].items():
@@ -613,7 +618,7 @@ def evaluate(root, since=None, until=None, frozen_only=False, races=None, models
             i, pay, h = _settle(t, r)
             row[name] = (i, pay, h, len(t))
         rows.append(row)
-    return {'profile': PROFILE, 'races': len(rows), 'days': sorted({x['day'] for x in rows}),
+    return {'profile': PROFILE, 'races': len(rows), 'excluded': excluded, 'days': sorted({x['day'] for x in rows}),
             'aggregate': aggregate(rows), 'by_venue': {v: aggregate([x for x in rows if x['venue'] == v])
                                                          for v in sorted({x['venue'] for x in rows})}}
 
