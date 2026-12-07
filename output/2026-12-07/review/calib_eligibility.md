@@ -1,7 +1,7 @@
 # 2026-12-07 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 48R：PAPER で使える 43R（474頭・勝ちイベント 43・3着内イベント 129）、KRS で使える 45R。
-- 使えない理由（PAPER）：NO_RESULT 3、MARKET_MISSING 2／（KRS）：NO_RESULT 3
+- 凍結 48R：PAPER で使える 44R（486頭・勝ちイベント 44・3着内イベント 132）、KRS で使える 46R。
+- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 2／（KRS）：NO_RESULT 2
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/11（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -12,7 +12,7 @@
 | MIZ/M | 9 | 8 | 84 | 8 | 9 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | MIZ/S | 3 | 2 | 20 | 2 | 3 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | NGY/L | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
-| NGY/M | 9 | 8 | 89 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| NGY/M | 9 | 9 | 101 | 9 | 9 | — | — | UNCALIBRATED |
 | NGY/S | 2 | 2 | 23 | 2 | 2 | — | — | UNCALIBRATED |
 | SAG/L | 2 | 2 | 21 | 2 | 2 | — | — | UNCALIBRATED |
 | SAG/M | 9 | 8 | 85 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
@@ -22,8 +22,8 @@
 
 # 〜2026-12-07 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 848R：PAPER で使える 793R（8495頭・勝ちイベント 793・3着内イベント 2379）、KRS で使える 706R。
-- 使えない理由（PAPER）：NO_RESULT 20、MARKET_MISSING 46／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 20
+- 凍結 848R：PAPER で使える 794R（8507頭・勝ちイベント 794・3着内イベント 2382）、KRS で使える 707R。
+- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 46／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 19
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：11/32（KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -46,7 +46,7 @@
 | MIZ/M | 95 | 94 | 1018 | 94 | 76 | MARKET_MISSING 1 | KRS_NO_OUTPUT 19 | ELIGIBLE |
 | MIZ/S | 24 | 22 | 209 | 22 | 19 | MARKET_MISSING 2 | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | NGY/L | 6 | 6 | 67 | 6 | 6 | — | — | UNCALIBRATED |
-| NGY/M | 50 | 49 | 575 | 49 | 47 | NO_RESULT 1 | KRS_NO_OUTPUT 2、NO_RESULT 1 | ELIGIBLE |
+| NGY/M | 50 | 50 | 587 | 50 | 48 | — | KRS_NO_OUTPUT 2 | ELIGIBLE |
 | NGY/S | 6 | 6 | 69 | 6 | 6 | — | — | UNCALIBRATED |
 | OHI/L | 13 | 13 | 156 | 13 | 11 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
