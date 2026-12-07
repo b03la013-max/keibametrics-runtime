@@ -1538,6 +1538,78 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-07T12:45:10.776725+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-07T12:46:11.049660+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "W": {
+      "in": [
+       "6"
+      ],
+      "out": [
+       "1"
+      ]
+     },
+     "P3": {
+      "in": [
+       "10"
+      ],
+      "out": [
+       "11"
+      ]
+     }
+    },
+    "rank_up": [
+     "6",
+     "4",
+     "9",
+     "10"
+    ],
+    "rank_down": [
+     "1",
+     "2",
+     "3",
+     "11",
+     "5"
+    ],
+    "rev1_source_raw_sha256": "097b3703fc2b2168e823920c83224bc4aa3e19c148bc770ba3d44b81d22d6253",
+    "new_source_raw_sha256": "2cfeb244948895921410572badd2fe0094ed438d0159684dddeeb019d0da54a9",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      7.8,
+      7.3
+     ],
+     "wind_speed_ms": [
+      1.0,
+      1.7
+     ],
+     "wind_direction_code": [
+      6,
+      4
+     ],
+     "humidity_pct": [
+      85,
+      91
+     ]
+    },
+    "finished_at": "2026-12-07T12:47:27.375988+09:00"
    }
   },
   "MIZ_06": {
@@ -1549,7 +1621,7 @@
    "post_initial": "2026-12-07T13:30:00+09:00",
    "post_current": "2026-12-07T13:30:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -1601,11 +1673,60 @@
       "sha256": "57c1cff5e5162a612b128ffc8b0c3b903d89acb616c46c4a06b4da7c6ffbb095"
      },
      "market_snapshot_id": "RKT:202612071106080406:WIN:20261207001021:cefa3ae8d105"
+    },
+    {
+     "edition": "直前版",
+     "rev": "MIZ_06.r2",
+     "stage_timing": {
+      "fetch_s": 0.341,
+      "compute_s": 0.221,
+      "shadow_s": 0.075,
+      "render_write_s": 0.468,
+      "total_s": 1.105,
+      "margin_to_cutoff_s": 2509.2,
+      "source_age_at_save_s": 0.7,
+      "slowest_stage": "render_write_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "db1d6cb8898f801922fd93b553409c64ee725d005f6afa87c1090c829a7fd214",
+     "ticket_sha256": "d36733220a8cf26c34305f767183f497e188d8b596c357bb2d8498b62d1ed05d",
+     "source_fetched_at": "2026-12-07T12:45:10.009453+09:00",
+     "saved_at": "2026-12-07T12:45:10.758438+09:00",
+     "frozen_at": "2026-12-07T12:45:10.758438+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-07T12:45:10.758438+09:00",
+      "FROZEN": "2026-12-07T12:45:10.758438+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 2,
+     "quad": 2,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-07T12:45:10.220938+09:00",
+      "sha256": "3d88b9eb390feec74d8aeafc41b4985b4e44770f18fb0f3a44061695b08e56dd",
+      "coverage": 11,
+      "active": 11
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-07T00:19:28.322Z",
+      "sha256": "225f3e64aa7bdb0c31638c4db4707bb7794f606afd9ccff7eebf80ce5151609a"
+     },
+     "market_snapshot_id": "RKT:202612071106080406:WIN:20261207124510:db1d6cb8898f"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-07T00:10:21.221905+09:00",
+   "source_fetched_at": "2026-12-07T12:45:10.009453+09:00",
    "active_runners": 11,
    "scratched": [],
    "push_verified_at": "2026-12-07T00:16:32+09:00"
@@ -4692,8 +4813,8 @@
   "plan_complete_at": "2026-12-07T00:04:15.147574+09:00",
   "first_tick_at": "2026-12-07T00:00:10.717439+09:00",
   "first_prediction_at": "2026-12-07T00:04:25.647238+09:00",
-  "requests": 66,
-  "wait_seconds": 3213.5366489887238,
+  "requests": 68,
+  "wait_seconds": 3273.4281039237976,
   "all_first_editions_at": "2026-12-07T00:53:04.178491+09:00"
  },
  "triple": {
