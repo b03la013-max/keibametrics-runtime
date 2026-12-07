@@ -89,9 +89,13 @@ def parse_result(html):
         if not (pos and num):
             continue
         ptxt = text(pos[1])
+        # Owner 2026-12-07 (OD-SETTLE-265): Rakuten shows order '-' for a 取消/除外 horse and writes the status
+        # in the 着差 (lead) cell. Reading only the order cell filed such horses as 競走中止 (no refund).
+        lead = re.search(r'<td class="lead[^"]*"[^>]*>(.*?)</td>', row, re.S)
+        ltxt = text(lead[1]) if lead else ''
         if re.fullmatch(r'\d{1,2}', ptxt):
             order.append((int(ptxt), int(num[1])))
-        elif any(k in ptxt for k in ('取消', '除外', '取', '除')):
+        elif any(k in ptxt for k in ('取消', '除外', '取', '除')) or any(k in ltxt for k in ('取消', '除外')):
             non_starters.append(int(num[1]))
         elif ptxt:
             did_not_finish.append(int(num[1]))      # 中止・失格 etc. (a horse that started)

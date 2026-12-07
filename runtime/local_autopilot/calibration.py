@@ -142,6 +142,65 @@ def strata(rows):
     return out
 
 
+# OD-LOCAL-PWIN-MIX (Owner 2026-12-07「本番は変えず、混合比を変えた案を事前登録の候補として比べる」):
+# profiles/KM_LOCAL_FORWARD_OOS_PREREG_20261208_R20_PWINMIX.json. Fixed weights (nothing fitted, so no leakage):
+# p = lam * p_model + (1 - lam) * p_market (p_model alone when the horse had no odds, as engine.py does).
+PWIN_MIX_PREREG = 'KM-LOCAL-FORWARD-OOS-PREREG-20261208-R20-PWINMIX'
+PWIN_MIX_FIRST_DAY = '2026-12-08'
+PWIN_MIX_BASE = 'MIX50'
+PWIN_MIX_ARMS = {'MIX50': 0.5, 'MIX25': 0.25, 'MIX10': 0.1, 'MKT': 0.0}
+PWIN_MIX_MIN_RACES, PWIN_MIX_MIN_VENUES, PWIN_MIX_BOOT = 300, 2, 2000
+
+
+def _mix(a, m, lam):
+    return a if m is None else lam * a + (1 - lam) * m
+
+
+def pwin_mix_forward(rows, first_day=PWIN_MIX_FIRST_DAY):
+    """Paired per-race winner log loss and Brier of each fixed mix against MIX50 on races from first_day on."""
+    import random
+    races = {}
+    for r in rows:
+        if r['race'][:10] >= first_day and r['p_model'] is not None:
+            races.setdefault(r['race'], []).append(r)
+    races = {k: v for k, v in races.items() if any(x['won'] for x in v)}
+    per = {}
+    for k, v in sorted(races.items()):
+        per[k] = {}
+        for arm, lam in PWIN_MIX_ARMS.items():
+            ps = [(_mix(x['p_model'], x['p_market'], lam), x['won']) for x in v]
+            ll = -math.log(max(EPS, next(p for p, w in ps if w)))
+            br = sum((p - w) ** 2 for p, w in ps)
+            per[k][arm] = (ll, br)
+    keys = sorted(per)
+    venues = sorted({k.split('/')[1][:3] for k in keys})
+    out = {'prereg': PWIN_MIX_PREREG, 'first_day': first_day, 'races': len(keys), 'venues': venues,
+           'base': PWIN_MIX_BASE, 'arms': {}, 'production_effect': 'NONE (record only; engine.py keeps 0.5)'}
+    rnd = random.Random(20261208)
+    boots = [[rnd.randrange(len(keys)) for _ in keys] for _ in range(PWIN_MIX_BOOT)] if keys else []
+    for arm in PWIN_MIX_ARMS:
+        if not keys:
+            out['arms'][arm] = {'races': 0}
+            continue
+        d_ll = [per[k][arm][0] - per[k][PWIN_MIX_BASE][0] for k in keys]
+        d_br = [per[k][arm][1] - per[k][PWIN_MIX_BASE][1] for k in keys]
+        bm = sorted(sum(d_ll[i] for i in b) / len(b) for b in boots)
+        lo, hi = bm[int(0.025 * len(bm))], bm[int(0.975 * len(bm)) - 1]
+        by_v = {v: round(sum(d for k, d in zip(keys, d_ll) if k.split('/')[1][:3] == v) /
+                         max(1, sum(1 for k in keys if k.split('/')[1][:3] == v)), 4) for v in venues}
+        a = {'races': len(keys), 'winner_log_loss': round(sum(per[k][arm][0] for k in keys) / len(keys), 4),
+             'brier_per_race': round(sum(per[k][arm][1] for k in keys) / len(keys), 5),
+             'd_log_loss_vs_base': round(sum(d_ll) / len(keys), 4), 'd_log_loss_ci95': [round(lo, 4), round(hi, 4)],
+             'd_brier_vs_base': round(sum(d_br) / len(keys), 5), 'd_log_loss_by_venue': by_v}
+        if arm != PWIN_MIX_BASE:
+            ok = (len(keys) >= PWIN_MIX_MIN_RACES and len(venues) >= PWIN_MIX_MIN_VENUES and hi < 0
+                  and a['d_brier_vs_base'] <= 0 and sum(1 for x in by_v.values() if x < 0) >= PWIN_MIX_MIN_VENUES)
+            a['status'] = ('ELIGIBLE_REPORT_TO_OWNER' if ok else
+                           'EVALUATING' if len(keys) < PWIN_MIX_MIN_RACES else 'NOT_BETTER')
+        out['arms'][arm] = a
+    return out
+
+
 def summarize(rows, scope):
     src = {}
     for r in rows:
@@ -149,6 +208,7 @@ def summarize(rows, scope):
     return {'profile': PROFILE, 'scope': scope, 'runners': len(rows), 'races': len({r['race'] for r in rows}),
             'p_model_source': src, 'reliability': {k: reliability(rows, k) for k in KINDS},
             'strata': strata(rows), 'thresholds': {'min_runners': MIN_N, 'min_events': MIN_EVENTS},
+            'pwin_mix_forward': pwin_mix_forward(rows),
             'production_effect': 'NONE (evidence only; mix weights, EV, tickets unchanged)'}
 
 
@@ -174,6 +234,20 @@ def md(o):
     L += ['', f"- 第12条（{MIN_N}頭以上・勝ち{MIN_EVENTS}件以上）を満たす場×距離帯：{len(el)}/{len(o['strata'])}"
           f"（{', '.join(el) if el else 'なし'}）。満たさない層は UNCALIBRATED のまま（EV・Kelly は出さない）。",
           '- 混合の重み・value 判定・券面・KRS・MEC・60点上限・精算・昇格判定は変えない。']
+    f = o.get('pwin_mix_forward') or {}
+    if f:
+        L += ['', f"## p_win 混合比の前向き比較（事前登録 {f['prereg']}、{f['first_day']} から・記録のみ）", '',
+              f"- 対象 {f['races']}R・{len(f['venues'])}場。基準 {f['base']}（本番の 0.5）。"
+              f"判定：{PWIN_MIX_MIN_RACES}R 以上・{PWIN_MIX_MIN_VENUES}場以上で logloss 差の95%区間上限 < 0・Brier 悪化なし"
+              f"・{PWIN_MIX_MIN_VENUES}場以上で改善 → 上濵さんに報告（本番は変えない）。", '',
+              '| 案 | λ(p_model) | R | 勝ち馬 logloss | 差（基準比） | 95%区間 | Brier差 | 状態 |', '|---|---|---|---|---|---|---|---|']
+        for arm, lam in PWIN_MIX_ARMS.items():
+            a = f['arms'].get(arm) or {}
+            if not a.get('races'):
+                L.append(f'| {arm} | {lam} | 0 | — | — | — | — | 記録待ち |')
+                continue
+            L.append(f"| {arm} | {lam} | {a['races']} | {a['winner_log_loss']} | {a['d_log_loss_vs_base']} | "
+                     f"{a['d_log_loss_ci95'][0]}〜{a['d_log_loss_ci95'][1]} | {a['d_brier_vs_base']} | {a.get('status', '基準')} |")
     return '\n'.join(L) + '\n'
 
 

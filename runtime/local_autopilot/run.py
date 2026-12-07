@@ -209,6 +209,88 @@ def rediscover(reader, day, q, cards):
     return True
 
 
+CALLOFF_PROBE_NEAR_MIN = 15     # a venue whose next pre-start race is within 90 min: list page every 15 min
+CALLOFF_PROBE_FAR_MIN = 60      # (one Rakuten request costs the 61 s crawl delay, so at most one probe a tick)
+CALLOFF_PROBE_HORIZON_MIN = 90
+
+
+def _prestart_by_venue(q, now):
+    by_venue = {}
+    for key, r in q['races'].items():
+        if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or r.get('settlement') or not r.get('rid'):
+            continue
+        mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
+        if mins > CUTOFF_MIN:
+            by_venue.setdefault(r['venue_id'], []).append((mins, key, r))
+    return by_venue
+
+
+def mark_calloffs(q, html, now, only_venue=None, source='RAKUTEN_PAGE_NOTICE'):
+    """Mark the pre-start races the page says are called off (rk.parse_calloff). Returns the keys marked."""
+    marked = []
+    for vid, rows in sorted(_prestart_by_venue(q, now).items()):
+        if only_venue and vid != only_venue:
+            continue
+        r0 = rows[0][2]
+        hits = rk.parse_calloff(html, r0['rid'][:-2], q['race_date'], r0['venue_name'])
+        for mins, key, r in sorted(rows):
+            ev = hits.get(r['race_no'])
+            if not ev:
+                continue
+            r['status'] = 'ABANDONED'
+            r['abandoned'] = {'detected_at': now.isoformat(), 'evidence': ev, 'refund': 'ALL',
+                              'source': source, 'minutes_before_post': round(mins, 1)}
+            log('RACE_CALLED_OFF_PRESTART', key, ev, round(mins, 1))
+            marked.append(key)
+    return marked
+
+
+def calloff_probe(reader, q, now):
+    """Owner 2026-12-07 decision 1 (「止める」): before any send, recomputation or retry, read the organizer's
+    call-off notice (as relayed on Rakuten's venue race list, rk.parse_calloff; keiba.go.jp/KeibaWeb disallows
+    robots) and mark called-off races ABANDONED, so no edition, formal FINAL, T-10 check, KRS or delivery is made
+    for them (2026-12-06 高知4〜8R・佐賀4〜7R were sent after the call-off). At most one list page per tick
+    (the venue probed longest ago among those due). A failed probe never blocks the day. Returns True if q changed."""
+    probes = q['timings'].setdefault('calloff_probe', {})
+    due = []
+    for vid, rows in _prestart_by_venue(q, now).items():
+        nearest = min(m for m, _, _ in rows)
+        every = CALLOFF_PROBE_NEAR_MIN if nearest <= CALLOFF_PROBE_HORIZON_MIN else CALLOFF_PROBE_FAR_MIN
+        last = probes.get(vid)
+        if last and (now - datetime.fromisoformat(last)).total_seconds() < every * 60:
+            continue
+        due.append((last or '', nearest, vid, rows[0][2]['rid'][:-2]))
+    if not due:
+        return False
+    _, _, vid, prefix = sorted(due)[0]
+    probes[vid] = now.isoformat()
+    try:
+        html = reader.card_page(prefix + '00')
+    except Exception as exc:
+        log('CALLOFF_PROBE_FAIL', vid, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return True
+    mark_calloffs(q, html, now, only_venue=vid, source='RAKUTEN_RACE_LIST_PRESTART')
+    return True
+
+
+class CalloffReader:
+    """Reader wrapper: every race card fetched for a prediction / T-10 check is also read for a dated
+    call-off notice, at no extra request."""
+    def __init__(self, reader, q):
+        self._reader, self._q = reader, q
+
+    def __getattr__(self, name):
+        return getattr(self._reader, name)
+
+    def card_page(self, rid):
+        html = self._reader.card_page(rid)
+        try:
+            mark_calloffs(self._q, html, now_jst())
+        except Exception as exc:
+            log('CALLOFF_NOTICE_FAIL', rid, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return html
+
+
 def cutoff(r):
     return datetime.fromisoformat(r['post_current']) - timedelta(minutes=CUTOFF_MIN)
 
@@ -1281,6 +1363,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
             log('NO_LOCAL_MEETING', day)
             dump(out / 'queue.json', q)
             return 0
+        try:   # organizer call-off before any send / recompute / retry (Owner 2026-12-07 decision 1)
+            changed |= calloff_probe(reader, q, now)
+        except Exception as exc:
+            log('CALLOFF_PROBE_FAIL', day, f'{type(exc).__name__}:{str(exc)[:160]}')
+        reader = CalloffReader(reader, q)
         changed |= mark_delivery(q, out)
         changed |= deliver(q, out, now)
         jobs = []
@@ -1338,6 +1425,10 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 log('BUDGET_STOP remaining', len(jobs))
                 break
             r = q['races'][key]
+            if r.get('status') == 'ABANDONED' and edition in ('朝版', '直前版', 'FORMAL', 'CHECK10', 'KRS'):
+                log('SKIP_CALLED_OFF', key, edition)   # called off earlier in this tick (Owner 2026-12-07)
+                changed = True
+                continue
             try:
                 if edition == 'FORMAL':
                     r['formal_attempts'] = r.get('formal_attempts', 0) + 1

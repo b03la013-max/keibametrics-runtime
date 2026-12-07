@@ -63,3 +63,21 @@ def test_review_never_reads_outcome_into_probabilities(tmp_path):
         (dd / 'OHI_01.result.json').write_text(json.dumps({'order': order}))
         probs.append([(r['no'], r['p_model'], r['p_market'], r['p_win']) for r in cal.day_rows(dd)])
     assert probs[0] == probs[1]
+
+
+def test_pwin_mix_forward_prereg():
+    """OD-LOCAL-PWIN-MIX (Owner 2026-12-07): fixed mixes compared to MIX50 from the first eligible day only."""
+    from runtime.local_autopilot import calibration as cal
+    rows = []
+    for i in range(4):
+        day = '2026-12-07' if i == 0 else '2026-12-08'
+        for no, pm, mk, won in ((1, 0.6, 0.3, False), (2, 0.2, 0.5, True), (3, 0.2, 0.2, False)):
+            rows.append({'race': f'{day}/{"KOC" if i % 2 else "SAG"}_{i:02d}', 'venue': 'X', 'band': 'S', 'no': no,
+                         'p_model': pm, 'p_market': mk, 'p_win': 0.5 * pm + 0.5 * mk, 'src': 'STORED', 'won': won})
+    f = cal.pwin_mix_forward(rows)
+    assert f['races'] == 3                                   # the 12/07 race is before the first eligible day
+    assert f['arms']['MIX50']['d_log_loss_vs_base'] == 0
+    assert f['arms']['MKT']['d_log_loss_vs_base'] < 0         # the market had the winner higher in this toy case
+    assert f['arms']['MKT']['status'] == 'EVALUATING'          # below 300 races: never eligible
+    assert f['production_effect'].startswith('NONE')
+    assert cal.pwin_mix_forward([])['races'] == 0

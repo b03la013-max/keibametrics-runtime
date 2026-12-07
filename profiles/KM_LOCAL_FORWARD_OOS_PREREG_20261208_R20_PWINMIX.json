@@ -1,0 +1,36 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261208-R20-PWINMIX",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-07T09:30:00+09:00",
+ "first_eligible_post": "2026-12-08T00:00:00+09:00",
+ "origin": "OD-LOCAL-PWIN-MIX（gap n270・PR #594 の遡り計測：p_win=0.5×p_model+0.5×p_market は市場単独より悪い）。Owner 上濵さん 2026-12-07「本番は変えず、混合比を変えた案を事前登録の候補として比べる」",
+ "module": "runtime/local_autopilot/calibration.py の pwin_mix_forward（毎晩 review/calibration.json・.md の累計に出る）",
+ "production_effect": "NONE。engine.py の混合比 0.5・tan_ev・PAPER 券面・正式60点・KRS・MEC・資金方針は変えない",
+ "arms": {
+  "MIX50": "λ=0.5（本番・基準）",
+  "MIX25": "λ=0.25",
+  "MIX10": "λ=0.1",
+  "MKT": "λ=0（市場のみ）"
+ },
+ "formula": "p = λ·p_model + (1−λ)·p_market（オッズの無い馬は p_model のまま。engine.py と同じ）。係数は固定で、結果から推定しない",
+ "unit": "凍結 PAPER 予測（<KEY>.json の ranking）の全出走馬。結果は result.json の1着（無ければ backfill）",
+ "metrics": {
+  "primary": "勝ち馬の対数損失（1レース1値）の基準との対の差、レース単位ブートストラップ2000回の95%区間",
+  "secondary": "Brier（1レース内の全馬の二乗誤差の和）の差、場ごとの対数損失差"
+ },
+ "decision": {
+  "eligible": "300R 以上・2場以上、対数損失差の95%区間上限 < 0、Brier の差 ≤ 0、2場以上で対数損失が改善",
+  "on_eligible": "ELIGIBLE_REPORT_TO_OWNER：見張りの定期タスクが上濵さんに報告する。本番の混合比の変更は Owner の判断で別途行う（自動では変えない）",
+  "not_better": "300R 以上で条件を満たさなければ NOT_BETTER として記録を続ける。結果を見て λ を変えない（変えるときは新しい事前登録）"
+ },
+ "reference_result_known": {
+  "note": "結果既知の参考値（前向き成績に数えない）。11/13〜12/06 の 783R（10場）",
+  "winner_log_loss": {"MIX50": 1.6523, "MIX25": 1.6212, "MIX10": 1.6302, "MKT": 1.6542},
+  "d_log_loss_vs_MIX50_ci95": {"MIX25": [-0.0475, -0.0148], "MIX10": [-0.0493, 0.0055], "MKT": [-0.0346, 0.0392]},
+  "d_brier_vs_MIX50": {"MIX25": -0.01825, "MIX10": -0.01746, "MKT": -0.01203}
+ },
+ "not_duplicate_of": {
+  "forward_oos C9・C10 / shadow_measure.benter": "モデルと市場の結合の券面比較。本件は p_win の確率としての較正だけ",
+  "R19 STATMODEL (G019)": "正式29指数の独立モデル。本件は PAPER の混合比"
+ }
+}

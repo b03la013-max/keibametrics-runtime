@@ -24,6 +24,7 @@ import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from runtime.local_autopilot import engine
 from runtime.local_autopilot import ext_model as em
 
 PROFILE = 'KM-LOCAL-EXT-CONNECTION-v2.1-20261121'
@@ -262,7 +263,7 @@ def race_ext(race, runners, day, sbo_table=None, kb=None, daybias=None, weather=
         if kbx.get('tm') is not None:
             fixed['TMI'] = (float(kbx['tm']), '競馬ブック TM印')
         ab = [y for y in (kbx.get('rt'), kbx.get('cpu')) if y is not None]
-        if ab:
+        if ab and engine.KBA_PRODUCTION:   # recorded only until switched on (Owner 2026-12-07, OD-KBA-329)
             fixed['KBA'] = (sum(ab) / len(ab), '競馬ブック 能力表')
         if kbx.get('pace') in PACE_TARGET:
             fixed['PACE'] = (PACE_TARGET[kbx['pace']], '競馬ブック 展開')

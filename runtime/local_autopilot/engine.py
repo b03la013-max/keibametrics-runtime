@@ -25,6 +25,9 @@ KB_WEIGHT = 0.15   # F3S-L += KB_WEIGHT x (CCI-52) + KB_WEIGHT x (TRI-52); fixed
 # Owner 2026-11-15 21:53: reflect every collected Keibabook item in its matching index.
 TM_WEIGHT = 0.15   # トラックマン印の合議 (in-race deviation idx): F3S-L += TM_WEIGHT x (TMI-52)
 KBA_WEIGHT = 0.15  # 能力表 RT/CPU (mean of in-race deviation idx): F3S-L += KBA_WEIGHT x (KBA-52)
+# Owner 2026-12-07 (OD-KBA-329「本番にはすぐ入れない。取得を始める」): KBA is captured and recorded (x['KBA'])
+# but stays out of F3S / the formal EXT until it is switched on by a separate decision.
+KBA_PRODUCTION = False
 PACE_TARGET = {'逃げ': 82.0, '好位': 66.0, '中位': 52.0, '後方': 38.0}
 PACE_SHARE = 0.30  # 展開予想 -> EVI = 0.7 EVI + 0.3 target (before SRI/T3I/F3S)
 
@@ -299,7 +302,8 @@ def predict(race, runners, odds, today, ext=None):
         if b:
             x['F3S'] = clamp(x['F3S'] + KB_WEIGHT * (x['CCI'] - NEUTRAL) + KB_WEIGHT * (x['TRI'] - NEUTRAL)
                              + TM_WEIGHT * ((x['TMI'] if x['TMI'] is not None else NEUTRAL) - NEUTRAL)
-                             + KBA_WEIGHT * ((x['KBA'] if x['KBA'] is not None else NEUTRAL) - NEUTRAL))
+                             + KBA_WEIGHT * ((x['KBA'] if (x['KBA'] is not None and KBA_PRODUCTION) else NEUTRAL)
+                                             - NEUTRAL))
     # probabilities (uncalibrated)
     pm = softmax([x['F3S'] for x in rows], 4.5)
     imp = [1 / x['win'] if x['win'] else None for x in rows]

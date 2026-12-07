@@ -316,6 +316,48 @@ def parse_card(card_html):
     return runners, excluded
 
 
+CALLOFF_ROW = ('レース中止', '取止', '取りやめ', '取り止め', '開催中止')
+
+
+def parse_calloff(list_html, prefix, day, venue_name):
+    """Races called off by the organizer, as relayed on Rakuten's venue race list (race_card/list/RACEID/<..00>).
+    Owner 2026-12-07 decision 1 (2026-12-06 高知4R以降・佐賀4R以降): check the call-off notice BEFORE sending,
+    recomputing or retrying. The NAR site (keiba.go.jp/KeibaWeb) disallows robots, so the notice is read where
+    Rakuten republishes it: (a) the result column of a race row («レース中止»), (b) the dated notice at the top
+    («12月6日(日)の高知競馬 第4競走以降、佐賀競馬 第4、第5競走の取り止めについて»). A notice for another date or
+    another venue is ignored. Returns {race_no: evidence}."""
+    out = {}
+    for row in re.split(r'<tr[\s>]', list_html or '')[1:]:
+        row = row[:row.find('</tr>')] if '</tr>' in row else row
+        rids = {x for x in re.findall(r'RACEID/(\d{18})', row) if x.startswith(prefix) and not x.endswith('00')}
+        if len(rids) != 1:
+            continue
+        t = text(row)
+        w = next((k for k in CALLOFF_ROW if k in t), None)
+        if w:
+            out[int(next(iter(rids))[-2:])] = f'RACE_LIST_ROW:{w}'
+    md = f'{int(day[5:7])}月{int(day[8:10])}日'
+    page = text(re.sub(r'<script.*?</script>|<style.*?</style>', ' ', list_html or '', flags=re.S))
+    vk = f'{venue_name}競馬'
+    for mv in re.finditer(re.escape(vk), page):
+        win = page[max(0, mv.start() - 60): mv.end() + 120]
+        if md not in win or not re.search(r'取り?止め|取りやめ|中止', win):
+            continue
+        seg = page[mv.end(): mv.end() + 120]
+        nxt = re.search(r'\S{1,3}競馬', seg)
+        if nxt:
+            seg = seg[:nxt.start()]
+        m = re.search(r'第\s*(\d{1,2})\s*競走以降', seg)
+        if m:
+            for n in range(int(m[1]), 17):
+                out.setdefault(n, f'NOTICE:{md} {venue_name} 第{m[1]}競走以降')
+            continue
+        if '競走' in seg:
+            for n in re.findall(r'第\s*(\d{1,2})', seg):
+                out.setdefault(int(n), f'NOTICE:{md} {venue_name} 第{n}競走')
+    return out
+
+
 class Reader:
     def __init__(self, state_path):
         self.client = Client(state_path)
