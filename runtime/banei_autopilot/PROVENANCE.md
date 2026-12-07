@@ -45,6 +45,15 @@
 | 確信度×W の頭数（`by_gap_wcount`：上位2頭の得点差を期間の中央値で上下に分け、W 1頭／2頭以上との交差で R・勝ち馬∈W・PFS。閾値なし） | Drive「KeibaMetrics_JRA_20261031_Live_Status (5)」（q503：ASI>=75 の堅判定 18R は2的中・ASI<75 の 15R は7的中、事後分割の仮説）の読み替え（2026-11-25 地方/ばんえい精読タスク） | 証拠のみ（W の頭数の決め方・本番の点数・印・券面に影響しない） |
 | レース内で全頭同値の成分（`flat_components`：idx・bsi・tpi・dcr ほか16成分のうち分散ゼロのもの、値のある馬が3頭未満は未判定。期間集計 `flat_components_summary`。2026-11-29 から AUC と同じ非公開キャッシュの行（`flat_components_full`）で判定し、idx・bsi・isv が毎回「未判定」と出る食い違いを解消） | Drive「JRA_20261101 11R」（q516：全18頭で TRI=53.92・VMI=50.00 と同値、中立値の定数化を検出する仕組みが無い）の読み替え（2026-11-25 地方/ばんえい精読タスク）。食い違いの指摘は ChatGPT「ばんえい 2026-11-28 帯広全12R反省」P0-5（2026-11-29 同タスク） | 証拠のみ（本番の点数・印・券面に影響しない） |
 
+## Owner 決定 2026-12-07（表示・記録・送信の制御・昇格条件の読み替え。本番の点数・券面は不変）
+
+| 項目 | 根拠区分 | 出典 |
+|---|---|---|
+| 中止レースへの送信停止（`run.calloff_probe`・`CalloffReader`、`source.parse_calloff_ban`：楽天の帯広の場別レース一覧と出馬表の中止告知 → ABANDONED） | Owner 決定（運用の制御。本番の点数・券面は不変） | Owner 2026-12-07 決定3、地方版 e6959ba9e3（12/06 高知・佐賀の取り止め後の送信） |
+| 昇格条件の広がり（`registry.PROMOTE_SPREAD`：2開催期間以上かつ水分帯2つ以上。開催期間＝楽天の開催コードの開催回、水分帯＝engine.moisture_band） | Owner 決定（昇格条件「2場以上」の帯広1場への読み替え。PROMOTE の事前登録の数値は不変） | Owner 2026-12-07 決定8 |
+| 区分の表示ラベル（`render.FORMALITY_LABEL`：ISSUE-DECLARED-FORMAL／REFERENCE-RENDERED） | Owner 決定（表示のみ。内部の判定値・券面は不変） | Owner 2026-12-07 決定9、11/23 ChatGPT 反省 P0-1（v4.0 の5 Gate の自己表示を v3.7-BAN Rev.2 の84 Gate 認証と読ませない） |
+| 役割の組の外の券・未採択の組の理由コード（`tickets.removed_ext`、`review.role_receipt_audit` の outside_reasons・not_selected_reasons） | 監査記録（記録のみ・券面不変。207 券面で SHA 一致を確認） | Owner 2026-12-07 決定10、12/02 司令部3 BAN-ROLE-RECEIPT-AUDIT-r1（PR #578 の構造監査） |
+
 ## 1. 情報の取り出し
 
 | 情報 | 取り出し方 | 根拠 | 既知の弱点 |

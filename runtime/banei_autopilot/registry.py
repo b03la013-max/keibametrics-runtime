@@ -30,6 +30,16 @@ PROMOTE = {'registered_at': '2026-11-21T22:50+09:00',
            'top3_tol': 0.05,                 # 3着内馬の複順位5位内の平均が本番より 0.05 以上悪くない
            'pfs_ex_top1_tol': 5.0,           # 最高1本を除いた回収率が本番より 5 ポイント以上悪くない
            'boot': 2000}
+# Owner 2026-12-07 決定8: 昇格条件「2場以上」の読み替え。ばんえいは帯広1場なので「2場以上」は満たせず、これまでは
+# PROMOTE の 100R 条件だけで運用していた。これを「2開催期間以上 かつ 水分帯2つ以上」と読み替え、PROMOTE の条件に加える
+# （PROMOTE の登録済みの数値 min_races 100 等は変えない。この追加条件は別の定数として登録日つきで固定）。
+# - 開催期間＝楽天の開催コード（queue.json の meeting、例 2026112103041701）の場コード 03 の後の4桁（'0417'＝第17回）。
+#   同じ開催回の日（例 11/21〜23・11/28〜30＝0417、12/04〜06＝0418）を1つの開催期間と数える。暦の月ではない。
+# - 水分帯＝engine.moisture_band（DRY ≤1.5%・MID <2.6%・WET ≥2.6%）。UNKNOWN（水分なし）は数えない。
+# 数えるのは、昇格の比較に入った（_pairs を通った）レースの開催期間と水分帯だけ。
+PROMOTE_SPREAD = {'registered_at': '2026-12-07T10:00:00+09:00', 'decided': 'Owner 2026-12-07 決定8',
+                  'reads': '2場以上', 'min_meetings': 2, 'min_moisture_bands': 2,
+                  'meeting': 'queue.meeting[10:14]（楽天の開催コードの開催回）', 'moisture_band': 'engine.moisture_band（UNKNOWN 除く）'}
 RETIRE_AT = 300
 MAX_ACTIVE = 16
 # 本番の数値設定の近傍（新しい候補の自動生成）。キー: (設定の場所, 名前) -> 候補を作る関数
@@ -206,7 +216,21 @@ def counts_forward(x, row, cand_sha, registered, queued_at=None):
     return not (registered and post and post <= registered)
 
 
-def _pairs(revs, cid, since, cand=None, base_cfg=None):
+def meeting_id(code):
+    """楽天の開催コード（16桁、例 2026112103041701）→ 開催期間の id（'0417'）。無い・形が違えば None。"""
+    code = str(code or '')
+    return code[10:14] if len(code) >= 14 and code[:14].isdigit() and code[8:10] == '03' else None
+
+
+def spread(revs_used):
+    """比較に入ったレースの開催期間・水分帯の広がり（PROMOTE_SPREAD）。"""
+    meetings = sorted({x.get('meeting') for x in revs_used if x.get('meeting')})
+    bands = sorted({x.get('moisture_band') for x in revs_used if x.get('moisture_band') not in (None, 'UNKNOWN')})
+    ok = len(meetings) >= PROMOTE_SPREAD['min_meetings'] and len(bands) >= PROMOTE_SPREAD['min_moisture_bands']
+    return {'meetings': meetings, 'moisture_bands': bands, 'spread_ok': ok}
+
+
+def _pairs(revs, cid, since, cand=None, base_cfg=None, with_rev=False):
     import challengers
     out = []
     cand_sha = challengers.config_sha((cand or {}).get('config')) if cand and 'config' in cand else None
@@ -223,17 +247,19 @@ def _pairs(revs, cid, since, cand=None, base_cfg=None):
             continue
         if b.get('winner_win_rank') is None or c.get('winner_win_rank') is None:
             continue
-        out.append((b, c))
+        out.append((b, c, x) if with_rev else (b, c))
     return out
 
 
 def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     """BASE（今の本番）と候補 cid の対比較。昇格条件を満たしたかと、その数字を返す。"""
-    P = _pairs(revs, cid, since, cand, base_cfg)
+    P3 = _pairs(revs, cid, since, cand, base_cfg, with_rev=True)
+    P = [(b, c) for b, c, _ in P3]
     n = len(P)
     res = {'n': n}
     if n == 0:
         return res
+    sp = spread([x for _, _, x in P3])
     d = [c['winner_win_rank'] - b['winner_win_rank'] for b, c in P]
     rng = random.Random(0)
     boots = sorted(mean(rng.choice(d) for _ in d) for _ in range(PROMOTE['boot']))
@@ -250,8 +276,10 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     res.update(mean_rank_diff=round(mean(d), 3), upper=round(upper, 3), alpha=round(a, 4), top3_diff=round(t3, 3),
                pfs_ex_top1_base=round(pb, 1) if pb is not None else None,
                pfs_ex_top1_cand=round(pc, 1) if pc is not None else None)
-    res['promote'] = bool(n >= PROMOTE['min_races'] and upper < 0 and t3 >= -PROMOTE['top3_tol']
-                          and (pb is None or pc is None or pc >= pb - PROMOTE['pfs_ex_top1_tol']))
+    base_ok = bool(n >= PROMOTE['min_races'] and upper < 0 and t3 >= -PROMOTE['top3_tol']
+                   and (pb is None or pc is None or pc >= pb - PROMOTE['pfs_ex_top1_tol']))
+    res.update(sp, promote_without_spread=base_ok)               # 100R 等の従来の条件だけの判定（比較用に残す）
+    res['promote'] = bool(base_ok and sp['spread_ok'])           # Owner 2026-12-07 決定8：2開催期間以上かつ水分帯2つ以上
     return res
 
 
@@ -299,9 +327,11 @@ def _all_reviews(root):
     revs = []
     for d in sorted(p for p in Path(root).iterdir() if (p / 'review').is_dir()):
         try:
-            posts = {k: r.get('post') for k, r in json.loads((d / 'queue.json').read_text())['races'].items()}
-        except (OSError, ValueError, KeyError):
-            posts = {}
+            qd = json.loads((d / 'queue.json').read_text())
+            posts = {k: r.get('post') for k, r in qd['races'].items()}
+            meet = meeting_id(qd.get('meeting'))
+        except (OSError, ValueError, KeyError, AttributeError):
+            posts, meet = {}, None
         for f in sorted((d / 'review').glob('R*.review.json')):
             try:
                 x = json.loads(f.read_text())
@@ -309,6 +339,7 @@ def _all_reviews(root):
                 continue
             x['day'] = d.name
             x.setdefault('post', posts.get(str(x.get('key'))))
+            x.setdefault('meeting', meet)                         # 開催期間（PROMOTE_SPREAD）
             revs.append(x)
     return revs
 
@@ -443,15 +474,19 @@ def _status_md(root, reg, table):
          f"- 本番: {p['version']}（{p['id']}、{p.get('since') or '初版'}から）",
          f"- 昇格条件（{PROMOTE['registered_at']} 登録・固定）: 同じ本番のもとで {PROMOTE['min_races']}R 以上、勝ち馬の評価順位が"
          f"片側{int(PROMOTE['alpha'] * 100)}%（候補数で割る）で本番より良い、3着内馬の捕捉が {PROMOTE['top3_tol']} 以上悪くない、"
-         f"最高1本を除いた回収率が {PROMOTE['pfs_ex_top1_tol']} ポイント以上悪くない。満たせば自動昇格、PREV が勝てば自動で戻す。"
+         f"最高1本を除いた回収率が {PROMOTE['pfs_ex_top1_tol']} ポイント以上悪くない、"
+         f"比較に入ったレースが {PROMOTE_SPREAD['min_meetings']} 開催期間以上かつ水分帯 {PROMOTE_SPREAD['min_moisture_bands']} つ以上"
+         f"（{PROMOTE_SPREAD['decided']}：「2場以上」の読み替え。開催期間＝楽天の開催コードの開催回、水分帯＝DRY/MID/WET）。"
+         "満たせば自動昇格、PREV が勝てば自動で戻す。"
          f"{RETIRE_AT}R で昇格しない候補は引退。", '',
-         '| 候補 | 内容 | R | 順位差(平均) | 上側 | 3着内捕捉差 | 回収率(最高1本除く) 本番→候補 | 昇格条件 |',
-         '|---|---|---|---|---|---|---|---|']
+         '| 候補 | 内容 | R | 順位差(平均) | 上側 | 3着内捕捉差 | 回収率(最高1本除く) 本番→候補 | 開催期間・水分帯 | 昇格条件 |',
+         '|---|---|---|---|---|---|---|---|---|']
     for cid, t in sorted(table.items()):
         c = reg['candidates'].get(cid, {})
         L.append(f"| {cid} | {c.get('what', '')} | {t.get('n', 0)} | {t.get('mean_rank_diff', '')} | {t.get('upper', '')} | "
                  f"{t.get('top3_diff', '')} | {t.get('pfs_ex_top1_base', '')}→{t.get('pfs_ex_top1_cand', '')} | "
-                 f"{'満たす' if t.get('promote') else ''} |")
+                 f"{len(t.get('meetings') or [])}期間・{'/'.join(t.get('moisture_bands') or []) or '-'} | "
+                 f"{'満たす' if t.get('promote') else ('広がり不足' if t.get('promote_without_spread') else '')} |")
     pt = reg.get('prereg_times') or {}
     rows = [(cid, d) for cid, d in sorted(pt.items()) if isinstance(d, dict) and cid in table]
     if rows:

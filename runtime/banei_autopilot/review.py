@@ -215,12 +215,32 @@ def role_receipt_audit(rows, tk):
     E = {tuple(int(v) for v in x) for x in tk.get('exact') or []}
     T = {tuple(sorted(int(v) for v in x)) for x in tk.get('trio') or []}
     RE = {tuple(int(v) for v in r[1]) for r in tk.get('removed') or [] if len(r) >= 2 and r[0] == '三連単'}
+    # Owner 2026-12-07 決定10: tickets.removed_ext（役割の組の外の券・未採択セルの理由コード）も読む。記録の無い古い券面は従来どおり
+    ext = tk.get('removed_ext') or {}
+    norm = lambda kind, c: tuple(sorted(int(v) for v in c)) if kind == '三連複' else tuple(int(v) for v in c)
+    out_why = {(r[0], norm(r[0], r[1])): r[2] for r in ext.get('outside') or [] if len(r) >= 3}
+    ns_why = {(r[0], norm(r[0], r[1])): r[2] for r in ext.get('not_selected') or [] if len(r) >= 3}
+    NE = {c for k, c in ns_why if k == '三連単'}
     oE = sorted(E - U)
     oT = sorted(T - UT)
-    unlogged = len([x for x in U if x not in E and x not in RE])
+    unlogged = len([x for x in U if x not in E and x not in RE and x not in NE])
     status = 'REVIEW' if (not P3 or oE or oT or unlogged) else 'NO_SET_MISMATCH'
+    outside_reasons, not_selected_reasons = Counter(), Counter()
+    unreasoned = 0
+    for kind, xs in (('三連単', oE), ('三連複', oT)):
+        for x in xs:
+            w = out_why.get((kind, x))
+            if w:
+                outside_reasons[w] += 1
+            else:
+                unreasoned += 1
+    for (kind, c), w in ns_why.items():
+        if (kind == '三連単' and c in U and c not in E) or (kind == '三連複' and c in UT and c not in T):
+            not_selected_reasons[w] += 1
     return {'U': len(U), 'UT': len(UT), 'outside_exact': [list(x) for x in oE], 'outside_trio': [list(x) for x in oT],
-            'unlogged': unlogged, 'no_p3': not P3, 'points': len(E) + len(T), 'status': status}
+            'unlogged': unlogged, 'no_p3': not P3, 'points': len(E) + len(T), 'status': status,
+            'reason_ledger': bool(ext), 'outside_reasons': dict(sorted(outside_reasons.items())),
+            'outside_unreasoned': unreasoned, 'not_selected_reasons': dict(sorted(not_selected_reasons.items()))}
 
 
 def role_receipt_summary(revs):
@@ -230,6 +250,18 @@ def role_receipt_summary(revs):
             'outside_exact': sum(len(x['outside_exact']) for x in a), 'outside_trio': sum(len(x['outside_trio']) for x in a),
             'races_outside': sum(1 for x in a if x['outside_exact'] or x['outside_trio']),
             'unlogged': sum(x['unlogged'] for x in a)}
+
+
+def role_reason_summary(revs):
+    """役割の組の外の券・未採択セルの理由コードの累計（Owner 2026-12-07 決定10、tickets.removed_ext を読んだ記録だけ）。"""
+    a = [x['role_receipt'] for x in revs if (x.get('role_receipt') or {}).get('reason_ledger')]
+    out, ns = Counter(), Counter()
+    for x in a:
+        out.update(x.get('outside_reasons') or {})
+        ns.update(x.get('not_selected_reasons') or {})
+    return {'races': len(a), 'outside_reasons': dict(sorted(out.items())),
+            'outside_unreasoned': sum(x.get('outside_unreasoned', 0) for x in a),
+            'not_selected_reasons': dict(sorted(ns.items()))}
 
 
 def winner_off_ticket(tk, winner, stake=None):
@@ -1191,7 +1223,7 @@ def summarize(revs, missed):
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
             'axis_dependency': axis_dependency_summary(revs), 'market_drift': market_drift_summary(revs),
             'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs),
-            'role_receipt': role_receipt_summary(revs), 'odds_completeness': odds_completeness_summary(revs)}
+            'role_receipt': role_receipt_summary(revs), 'role_reasons': role_reason_summary(revs), 'odds_completeness': odds_completeness_summary(revs)}
 
 
 def _md(title, s, revs=None):
@@ -1214,6 +1246,9 @@ def _md(title, s, revs=None):
          f"- 役割集合と券面の構造監査（結果を使わない）: 集合外の券 三連単 {(s.get('role_receipt') or {}).get('outside_exact', 0)}点・"
          f"三連複 {(s.get('role_receipt') or {}).get('outside_trio', 0)}点（{(s.get('role_receipt') or {}).get('races_outside', 0)}R）"
          f"／役割の組で買わず削除記録も無い三連単 {(s.get('role_receipt') or {}).get('unlogged', 0)}組",
+         *([f"- 役割の組の外の券・未採択の組の理由（{(s.get('role_reasons') or {}).get('races')}R、記録のみ）: 組の外 "
+            f"{(s.get('role_reasons') or {}).get('outside_reasons')}（理由なし {(s.get('role_reasons') or {}).get('outside_unreasoned', 0)}点）"
+            f"／未採択 {(s.get('role_reasons') or {}).get('not_selected_reasons')}"] if (s.get('role_reasons') or {}).get('races') else []),
          f"- P0/P1: {s['p0p1'] or 'なし'}"]
     ca = s.get('component_auc') or {}
     if ca:
@@ -1295,7 +1330,7 @@ def _md(title, s, revs=None):
             pp = ' '.join(p['id'] for p in x['proposals'] if p['level'] in ('P0', 'P1'))
             L.append(f"| {int(x['key'])} | {'-'.join(map(str, x['order']))} | {x['honmei']} | {hit} | {x['pfs']} | "
                      f"{x['ffl']} | {x['cause'] or ''} | {x.get('primary') or ''} | {pp} |")
-    L += ['', '本番の数値は手で変えない。影の候補式と未知のレースで比べ、事前に固定した条件（registry.PROMOTE：同じ本番で100R以上ほか）を満たせば自動昇格、悪化すれば自動で戻す。P0のコード欠陥は夜間の自動作業で修正する。']
+    L += ['', '本番の数値は手で変えない。影の候補式と未知のレースで比べ、事前に固定した条件（registry.PROMOTE：同じ本番で100R以上ほか＋registry.PROMOTE_SPREAD：2開催期間以上かつ水分帯2つ以上、Owner 2026-12-07 決定8）を満たせば自動昇格、悪化すれば自動で戻す。P0のコード欠陥は夜間の自動作業で修正する。']
     return '\n'.join(L) + '\n'
 
 
@@ -1312,7 +1347,8 @@ def daily(out, q):
                 (rd / f'R{key}.review.json').write_text(json.dumps(rv, ensure_ascii=False, indent=1))
                 (rd / f'R{key}.card.md').write_text(race_card_md(rv))
                 revs.append(rv)
-    pending = [k for k, r in q['races'].items() if r.get('state') not in ('SETTLED', 'MISSED_DEADLINE', 'NO_PREDICTION')]
+    pending = [k for k, r in q['races'].items()       # ABANDONED＝主催者の中止告知（Owner 2026-12-07 決定3）は待たない
+               if r.get('state') not in ('SETTLED', 'MISSED_DEADLINE', 'NO_PREDICTION', 'ABANDONED')]
     if pending or not revs:
         return False
     missed = sum(1 for r in q['races'].values() if r.get('state') == 'MISSED_DEADLINE')
