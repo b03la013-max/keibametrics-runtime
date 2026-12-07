@@ -1,0 +1,205 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261212-MISSING",
+ "registered_at": "2026-12-07T21:00:00+09:00",
+ "registered_by": "Claude（中央版 平日の改善 定期タスク 2026-12-07、Owner 2026-11-28「改善は承認無しで」「本番への採用も自動」）",
+ "handoff": "docs/reviews/JRA_HANDOFF_KMI_MISSING_20261207.md（国際版 KMI INT-C v1.1 §5、Owner 2026-12-07 12:19「国際版からの引き継ぎです」）",
+ "production_effect": "NONE until the adoption rule below is met",
+ "record_only": true,
+ "tracker": "runtime/analysis/jra_missing_index_forward_oos.py（freeze / evaluate / summary）、.github/workflows/km-jra-index-research.yml から実行",
+ "tracker_code_sha256_at_registration": "2bdc77904dccc2683fd47c4d6675b912e1ffb9aaaae40826d65b906b77de02f2",
+ "first_eligible_race_date": "2026-12-12",
+ "first_eligible_rule": "コードと本ファイルが main に入った後の最初の中央開催。12/12 より後に main に入った場合はその後の開催から（それ以前は数えない）",
+ "arms": {
+  "PRODUCTION": "情報不足の基礎指数 value = 50 + (raw-50) x DCR、弱点ペナルティ weak = 0.40 max(0,60-l1) + 0.20 max(0,65-l2)（主要指数 HPI/SSI/CFI/RFI/TRI/PRI の低い2つ）",
+  "MISSING_A": "縮小先を 50 から『同じレースでその指数が情報不足でない馬の値の平均』へ（2頭未満なら 50）。value = m + (raw-m) x DCR、DCR = 0 なら m。弱点ペナルティは現行",
+  "MISSING_B": "縮小は本番どおり 50。情報不足の指数を l1・l2 の候補から除外（残り1つなら 0.40 項のみ、0なら 0）",
+  "MISSING_C": "A の縮小先 + B の除外"
+ },
+ "fixed_parameters": {
+  "shrink_mean": "informed runners of the same race, >=2 else 50",
+  "softmax_beta": 0.15,
+  "softmax_beta_basis": "登録日より前の精算済み 468R で Production の ZAI_WIN だけから格子 0.05 刻みで最小対数損失（候補の結果は使っていない）",
+  "no_fitted_coefficient_in_arms": true
+ },
+ "inputs": "FINAL の final_prediction_package.index_provenance_replay（発走前に凍結・署名済み）のみ。raw = 50 + (value-50)/dcr で逆算。Production の再計算が FINAL の ZAI_WIN・T3I・TPI と 1e-3 以内で一致しないレースは PARITY_FAILED で除外（12月の FINAL 60R は全て一致）",
+ "uncertainty_kept": "各馬の情報不足の指数の数・主要指数での数・dcr_factor を pre_result.json の uncertainty に残す（不確実性を隠さない）",
+ "same_budget": "各案とも 1レース 200円：馬単 W1→P2最上位(W1以外) 100円 + 3連複 {W1, P2最上位, P3最上位} 100円（W=ZAI_WIN 順、P2=ZAI_PLACE 順、P3=T3I 順）。本番の MEC 券面とは別の比較用の券（同点数・同予算）",
+ "primary": "対の差（案 − 本番、同じレース）：ZAI_WIN 順位での上位3着の平均順位（W）。B は ZAI_WIN が変わらないため T3I 順位での上位3着の平均順位（P3）を主指標にする",
+ "secondary": [
+  "勝ち馬の対数損失（softmax β=0.15 の ZAI_WIN）",
+  "同予算の券の回収率の差",
+  "W・P3 の上位3着平均順位（主でない方）",
+  "芝ダ・競馬場×芝ダの区分（jra_oos_strata）"
+ ],
+ "stages": [
+  30,
+  100,
+  300
+ ],
+ "adoption_rule": ">= 100 前向きレース かつ 主指標の 95% CI 上限 < 0 かつ 勝ち馬の対数損失の平均差 <= 0 かつ 同予算の回収率の平均差 >= -0.05 かつ 30R 以上ある芝・ダで主指標が +0.3 以上悪い区分が無い → 新しい版名（例：JRA-BASE-MISSING-v1.0-<案>）で本番の基礎指数の欠損処理に採用し profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json に版名を記録（国際版 INT-A・INT-C の比較相手の版として）。本番の式の変更なので上濵さんに事後報告。複数の案が満たしたら主指標の平均が最も良い案（同等なら A→B→C の順に単純な方）",
+ "reject": ">= 30 前向きレース で主指標の 95% CI 下限 > 0 → REJECTED（閉じる・同じ形で再登録しない）。300R で採用条件を満たさなければ CLOSED_NO_EFFECT",
+ "rollback_after_adoption": "採用後 30R 以上で、同じレースで再計算した旧版（50 へ縮小）に対して主指標の CI が全体に悪い、または最大払戻を除いた PFS が 10 点以上低い → PR で戻す",
+ "known_result_reference": {
+  "use": "参考のみ（判定に使わない）。登録日より前の精算済み 468R、FINAL の値から再計算",
+  "ae_by_insufficient_major_count": {
+   "0": {
+    "runners": 4369,
+    "wins": 323,
+    "exp_1n": 315.47,
+    "exp_model": 336.47,
+    "ae_1n": 1.024,
+    "ae_model": 0.96
+   },
+   "1": {
+    "runners": 1149,
+    "wins": 77,
+    "exp_1n": 83.92,
+    "exp_model": 66.36,
+    "ae_1n": 0.918,
+    "ae_model": 1.16
+   },
+   "2+": {
+    "runners": 927,
+    "wins": 68,
+    "exp_1n": 68.61,
+    "exp_model": 65.17,
+    "ae_1n": 0.991,
+    "ae_model": 1.043
+   }
+  },
+  "conditional_logit": {
+   "features": [
+    "ZAI_WIN（レース内標準化）",
+    "情報不足の主要指数の数"
+   ],
+   "coef": [
+    0.8526,
+    0.4183
+   ],
+   "ci95": [
+    [
+     0.7363,
+     0.9688
+    ],
+    [
+     0.1672,
+     0.6693
+    ]
+   ]
+  },
+  "conditional_logit_reading": "ZAI_WIN を固定しても情報不足の主要指数の数が多い馬ほど勝ちやすい（係数 +0.42、95% [0.17, 0.67]）→ 情報不足の馬は本番の指数で過小評価されている（handoff の仮説と同じ向き）",
+  "candidates_vs_production": {
+   "MISSING_A": {
+    "w_top3_mean_rank": {
+     "mean": -0.0577,
+     "ci95": [
+      -0.1132,
+      -0.0085
+     ]
+    },
+    "p3_top3_mean_rank": {
+     "mean": -0.0983,
+     "ci95": [
+      -0.161,
+      -0.0427
+     ]
+    },
+    "winner_logloss": {
+     "mean": -0.018,
+     "ci95": [
+      -0.0322,
+      -0.0047
+     ]
+    },
+    "roi": {
+     "mean": -0.0004,
+     "ci95": [
+      -0.0982,
+      0.072
+     ]
+    },
+    "top3_changed_races": {
+     "W": 132,
+     "P3": 127
+    }
+   },
+   "MISSING_B": {
+    "w_top3_mean_rank": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "p3_top3_mean_rank": {
+     "mean": -0.0057,
+     "ci95": [
+      -0.0142,
+      0.0028
+     ]
+    },
+    "winner_logloss": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "roi": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "top3_changed_races": {
+     "W": 0,
+     "P3": 8
+    }
+   },
+   "MISSING_C": {
+    "w_top3_mean_rank": {
+     "mean": -0.0577,
+     "ci95": [
+      -0.1132,
+      -0.0085
+     ]
+    },
+    "p3_top3_mean_rank": {
+     "mean": -0.0983,
+     "ci95": [
+      -0.1617,
+      -0.0427
+     ]
+    },
+    "winner_logloss": {
+     "mean": -0.018,
+     "ci95": [
+      -0.0322,
+      -0.0047
+     ]
+    },
+    "roi": {
+     "mean": -0.0004,
+     "ci95": [
+      -0.0982,
+      0.072
+     ]
+    },
+    "top3_changed_races": {
+     "W": 132,
+     "P3": 130
+    }
+   }
+  },
+  "same_budget_roi": {
+   "PRODUCTION": 0.6181,
+   "MISSING_A": 0.6176,
+   "MISSING_B": 0.6181,
+   "MISSING_C": 0.6176
+  },
+  "reading": "A・C は W の上位3着平均順位 -0.058、P3 -0.098、勝ち馬の対数損失 -0.018 で本番より良く、回収率は差なし。B は W 不変・P3 -0.006 でほぼ効果なし（弱点ペナルティは T3I に 0.20×TPI でしか入らないため）"
+ },
+ "power_note": "既知の効果 -0.058（1R あたり標準偏差 約0.6）では 100R の CI 半幅 約0.12 で、100R 判定は未決の見込み。300R で判定がつく可能性",
+ "forbidden": "登録後に縮小先・除外規則・β・券・採用条件・開始日を変えない。署名済みの FINAL・過去の成績を書き換えない。資金方針・三布告・60点上限は無関係（変えない）"
+}

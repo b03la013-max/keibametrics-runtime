@@ -1,7 +1,7 @@
 # 引き継ぎ：国際版 KMI → 中央版「欠損指数の扱い」（2026-12-07）
 
 出典：KMI INT-C v1.1（Project 文書 `claude/KMI_INT-C_v1.1_換算信頼性条件と中央版欠損処理課題_20261207.md` §5）。Owner 上濵さん 2026-12-07 12:19「国際版からの引き継ぎです」。
-状態：OPEN（平日の改善実装タスクが実装し、終わったら DONE と事前登録のファイル名を書く）
+状態：DONE（2026-12-07 平日の改善実装。PR #650、事前登録 `profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_MISSING.json`、記録 `runtime/analysis/jra_missing_index_forward_oos.py` → `runtime/jra_missing_index_forward_oos/`、2026-12-12 の開催から。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261207.md`）
 
 ## 確認した事実（コード）
 - 情報不足の基礎指数は `value = 50 + (raw − 50) × DCR`（`runtime/jra_evidence_to_base_production.py`、`information_status: INFORMATION_INSUFFICIENT_DCR_ART3`、`adjustments[].raw_value` に縮小前の値が残る）。
@@ -31,3 +31,11 @@
 - 全レースをまとめた勝率比較は、頭数・クラスの偏りが混ざる。情報不足の馬が多頭数・下級条件に偏っていれば、本来の勝率は低いはずなので、過小評価は表より大きい可能性がある。
 - 評価はレース内の比較で行う：①レースごとの期待勝率（1/頭数、および市場の確率）に対する実際の勝利数の比（A/E）、②条件付きロジット（runtime/analysis/jra_stat_model_shadow.py と同じレース内 softmax）で「情報不足の指数の数」の係数と区間、③候補（Missing-A/B/C）は同じレース集合で、勝ち馬の対数損失・勝ち馬の順位・同予算の回収率を本番と比べる。
 - 欠損処理を本番に採用したら、その版名を profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json に記録する（国際版 INT-A・INT-C が比較相手の中央版の版を凍結記録に残すため）。
+
+## 実装の結果（2026-12-07、平日の改善実装）
+- FINAL の `index_provenance_replay` だけで再計算できた（raw = 50 + (value−50)/dcr で逆算、dcr_factor は記録値）。本番の再計算は 12月の FINAL 60R・登録前の精算済み 468R で ZAI_WIN・T3I・TPI が一致。jra_rev2_recompute の本番経路の再計算は不要。
+- 注意：Static の順位（W）は ZAI_WIN、P2 は ZAI_PLACE で、どちらも基礎指数だけの式。弱点ペナルティは TPI→T3I（P3）・SRI・F3S にしか入らないため、Missing-B は W を変えない（P3 だけ）。
+- レース内の評価（結果既知の参考、468R）：条件付きロジットで情報不足の主要指数の数の係数 +0.42（95% [0.17, 0.67]）。A/E（本番 softmax 基準）0個 0.96・1個 1.16・2個以上 1.04。
+- 候補の参考：A・C は W 上位3着平均順位 −0.058（[−0.113, −0.009]）、P3 −0.098、勝ち馬の対数損失 −0.018、同予算の回収率は差なし。B はほぼ効果なし。
+- 市場の確率を基準にした A/E は今回は出していない（1/頭数と本番 softmax の2基準のみ）。次の平日の改善で追加する。
+- 本番の採用は未（事前登録の条件を満たしたら版名を `KM_JRA_AUTO_ADOPTION_LEDGER.json` に記録する）。
