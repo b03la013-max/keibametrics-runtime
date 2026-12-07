@@ -11280,6 +11280,65 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-07T19:45:50.331617+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-07T19:46:49.702541+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10
+     ],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "10"
+      ],
+      "out": [
+       "5"
+      ]
+     }
+    },
+    "rank_up": [
+     "10"
+    ],
+    "rank_down": [
+     "5"
+    ],
+    "rev1_source_raw_sha256": "ced9b1a19e873fbcef94f997ed04b0408dfc69c97f3511f96384c3996c6ee87f",
+    "new_source_raw_sha256": "b8894b98bf7f1d6474f0b8d4d27b5e201362c184cac85b1209cf94543ffc8d56",
+    "weather_change_since_t45": {
+     "precipitation_10m_mm": [
+      0.5,
+      0.0
+     ],
+     "precipitation_24h_mm": [
+      3.0,
+      2.0
+     ]
+    },
+    "finished_at": "2026-12-07T19:48:03.836660+09:00"
    }
   },
   "NGY_12": {
@@ -11291,7 +11350,7 @@
    "post_initial": "2026-12-07T20:30:00+09:00",
    "post_current": "2026-12-07T20:30:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -11343,11 +11402,60 @@
       "sha256": "57c1cff5e5162a612b128ffc8b0c3b903d89acb616c46c4a06b4da7c6ffbb095"
      },
      "market_snapshot_id": "RKT:202612072433180112:WIN:20261207005101:fbb73a5b6f4c"
+    },
+    {
+     "edition": "直前版",
+     "rev": "NGY_12.r2",
+     "stage_timing": {
+      "fetch_s": 36.926,
+      "compute_s": 0.418,
+      "shadow_s": 0.078,
+      "render_write_s": 0.935,
+      "total_s": 38.358,
+      "margin_to_cutoff_s": 2469.7,
+      "source_age_at_save_s": 1.4,
+      "slowest_stage": "fetch_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "7ccfbc6760e9c55adb7f39496129dd51be5691d33d95a69f549587d90c9fdbc1",
+     "ticket_sha256": "e6ddcd262c77587cd9dafeb204acef74a77ef8987efa763864df39ab89a51d2b",
+     "source_fetched_at": "2026-12-07T19:45:48.897635+09:00",
+     "saved_at": "2026-12-07T19:45:50.316460+09:00",
+     "frozen_at": "2026-12-07T19:45:50.316460+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-07T19:45:50.316460+09:00",
+      "FROZEN": "2026-12-07T19:45:50.316460+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 7,
+     "quad": 3,
+     "aki_form": "1-3-6",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-07T19:45:49.307082+09:00",
+      "sha256": "c722ef8877b0a5deb12a85c8d042a5ab82a1c9e1ac5fa9c444d04a91d58841a1",
+      "coverage": 12,
+      "active": 12
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-07T00:19:28.322Z",
+      "sha256": "225f3e64aa7bdb0c31638c4db4707bb7794f606afd9ccff7eebf80ce5151609a"
+     },
+     "market_snapshot_id": "RKT:202612072433180112:WIN:20261207194548:7ccfbc6760e9"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-07T00:51:01.653591+09:00",
+   "source_fetched_at": "2026-12-07T19:45:48.897635+09:00",
    "active_runners": 12,
    "scratched": [],
    "push_verified_at": "2026-12-07T00:53:09+09:00"
@@ -14965,8 +15073,8 @@
   "plan_complete_at": "2026-12-07T00:04:15.147574+09:00",
   "first_tick_at": "2026-12-07T00:00:10.717439+09:00",
   "first_prediction_at": "2026-12-07T00:04:25.647238+09:00",
-  "requests": 263,
-  "wait_seconds": 8194.818021059036,
+  "requests": 265,
+  "wait_seconds": 8290.088654279709,
   "all_first_editions_at": "2026-12-07T00:53:04.178491+09:00",
   "calloff_probe": {
    "MIZ": "2026-12-07T16:53:14.310162+09:00",
