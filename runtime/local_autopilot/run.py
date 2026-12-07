@@ -1404,9 +1404,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 log('RETRY_AFTER_CODE_CHANGE', key, r.get('last_error'))
             if FORMAL and (r.get('formal') or {}).get('status') == 'SIGNED_FINAL' and not r.get('check10') \
                     and r.get('rid') and mins <= CHECK10_MIN and mins > CUTOFF_MIN + 1:
-                jobs.append((1.2, mins, key, 'CHECK10'))   # T-10 final check (cutoff-ordered by mins)
+                # T-10 final check runs before the T-45 editions of other races: it has a hard deadline and ran
+                # 6.4 min before the post on 12/07 (船橋5R, Rev2 not possible; ChatGPT 12/07 P0-04)
+                jobs.append((0.9, mins, key, 'CHECK10'))
             if mins <= FINAL_WINDOW_MIN and '直前版' not in have:
-                jobs.append((1, mins, key, '直前版'))
+                jobs.append((0.8 if mins <= CHECK10_MIN else 1, mins, key, '直前版'))   # urgent near the cutoff
             elif not have:
                 jobs.append((2, mins, key, '朝版'))
             elif have[-1] == '直前版' and FORMAL and not r.get('formal') and r.get('formal_attempts', 0) < 2 \
@@ -1532,7 +1534,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         r['settlement'] = {k: st.get(k) for k in ('order', 'invest', 'refund', 'effective_invest', 'payout',
                                                                   'win_hit', 'top_in3', 'top3_capture', 'ordered_pair',
                                                                   'exact_triple', 'settled_at', 'revision', 'ticket_sha256',
-                                                                  'diagnosis')}
+                                                                  'diagnosis', 'non_starters', 'non_starters_inferred')}
                         r['status'] = 'POSTRESULT_DIAGNOSTIC'
                         log('RESULT', key, st['order'][:3], st['payout'])
                         settle_formal(r, key, out, html)
@@ -1783,7 +1785,8 @@ def resettle(day):
         dump(rp, st)
         r['settlement'] = {k: st.get(k) for k in ('order', 'invest', 'refund', 'effective_invest', 'payout', 'win_hit',
                                                   'top_in3', 'top3_capture', 'ordered_pair', 'exact_triple',
-                                                  'settled_at', 'revision', 'ticket_sha256')}
+                                                  'settled_at', 'revision', 'ticket_sha256', 'non_starters',
+                                                  'non_starters_inferred')}
         n += 1
     dump(out / 'queue.json', q)
     report(q, out)
