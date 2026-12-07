@@ -104,6 +104,10 @@ Candidates
 - DRIVE20 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場): DEBUT_SPRINT_EXTEND_P3 (2戦目の馬で、初戦が 1400m 以下で
   6着以下、今回が初戦より 200m 以上の延長。父の距離の中央値は凍結出馬表に無いので見ない ADAPT)。該当の P3 外を Static
   上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE21 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): FRONT_HELD_COLLAPSE_P3 (前走が『前崩れ』のレース〔発走前に凍結
+  済みの他の出馬表の近走から同じ前走の馬を集め、3着以内の馬が2頭以上見え、その全員が最終コーナーで頭数の半分より後ろ〕で、
+  当該馬は最終コーナー 頭数の 40% 以内にいて6着以内に踏ん張った)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は
+  該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1968,6 +1972,107 @@ def _drive20_arm(control, tag):
 CANDIDATES.update({
     'DEBUT_SPRINT_EXTEND_P3': _drive20_arm(False, 'DEBUT_SPRINT_EXTEND_P3'),
     'DEBUT_SPRINT_EXTEND_MARKET_CONTROL': _drive20_arm(True, 'DEBUT_SPRINT_EXTEND_MARKET_CONTROL'),
+})
+
+# DRIVE21 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 03時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE21.json).
+# 記録のみ（指数・重み・正式券面は不変）。動画内の主張で未検証（前崩れの展開で先行して踏ん張った馬は次走で評価を上げる）.
+#  n298 FRONT_HELD_COLLAPSE_P3: 凍結出馬表には前走の他馬の位置が無いので、prediction_cutoff 以前に凍結された他レースの
+#       出馬表の近走から同じ前走（日付・場・芝ダ・距離・クラス表記・頭数）の馬を集めて前走のレース単位の形を判定する（ADAPT）.
+COLLAPSE_MIN_TOP3_SEEN = 2
+COLLAPSE_BACK_FRAC = 0.5
+HELD_FRONT_FRAC = 0.4
+HELD_MAX_FINISH = 6
+
+
+def _run_key(x):
+    return (x.get('date'), x.get('venue'), x.get('surface'), x.get('distance_m'), x.get('race_class_text'), x.get('field_size'))
+
+
+def _last_corner(x):
+    pp = [v for v in (x.get('passing_positions') or []) if v is not None]
+    return pp[-1] if pp else None
+
+
+_PEER_CACHE = {}
+
+
+def peer_runs_index(root=ROOT):
+    """[(freeze_at, run_key, horse_id, finish, last_corner)] from every stored formal request snapshot (cached per root)."""
+    key = str(root)
+    if key not in _PEER_CACHE:
+        rows = []
+        for p in sorted(glob.glob(str(root / 'runtime/requests/KM-JRA-*-LIVE-R1-FORMAL.json'))):
+            try:
+                ss = json.loads(Path(p).read_text()).get('source_snapshot') or {}
+                fz = _dt(ss['source_freeze_at'])
+            except (KeyError, TypeError, ValueError, OSError):
+                continue
+            for r in ((ss.get('jra_official_race_card_detail') or {}).get('runners') or []):
+                hid = r.get('horse_profile_token') or r.get('horse_name')
+                for x in r.get('recent_runs') or []:
+                    rows.append((fz, _run_key(x), hid, _num(x.get('finish')), _last_corner(x)))
+        _PEER_CACHE[key] = rows
+    return _PEER_CACHE[key]
+
+
+def prior_race_collapsed(run_key, cutoff, peers):
+    """True when >=2 top-3 finishers of the prior race are visible (snapshots frozen at or before cutoff) and all of them
+    were behind half the field at the last corner."""
+    n = run_key[5]
+    if not n:
+        return False
+    seen = {}
+    for fz, k, hid, fin, lc in peers:
+        if k == run_key and fz <= cutoff and fin is not None and lc is not None:
+            seen[hid] = (fin, lc)
+    top = [lc for fin, lc in seen.values() if fin <= 3]
+    return len(top) >= COLLAPSE_MIN_TOP3_SEEN and all(lc > COLLAPSE_BACK_FRAC * n for lc in top)
+
+
+def front_held_collapse(r, cutoff, peers):
+    runs = r.get('recent_runs') or []
+    if not runs:
+        return False
+    last = runs[0]
+    n, lc, fin = _field(last), _last_corner(last), _num(last.get('finish'))
+    if not n or lc is None or fin is None or lc > HELD_FRONT_FRAC * n or fin > HELD_MAX_FINISH:
+        return False
+    return prior_race_collapsed(_run_key(last), cutoff, peers)
+
+
+def _drive21_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    try:
+        cutoff = _dt(f['prediction_cutoff'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    peers = peer_runs_index()
+    _, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if front_held_collapse(r, cutoff, peers)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive21_arm(control, tag):
+    def fn(f):
+        picks = _drive21_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FRONT_HELD_COLLAPSE_P3': _drive21_arm(False, 'FRONT_HELD_COLLAPSE_P3'),
+    'FRONT_HELD_COLLAPSE_MARKET_CONTROL': _drive21_arm(True, 'FRONT_HELD_COLLAPSE_MARKET_CONTROL'),
 })
 
 def _settle(f, official):
