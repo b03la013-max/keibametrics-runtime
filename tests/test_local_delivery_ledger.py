@@ -49,3 +49,14 @@ def test_formal_eval_concentration_1118_shape():
     assert c['top1_payout_share'] == round(100 * 57270 / 66060, 1)
     assert c['pfs_ex_top1'] == round(100 * 8790 / 24000, 1)
     assert fe.concentration([(6000, 0)])['top1_payout_share'] is None
+
+
+def test_called_off_is_not_a_first_stop(tmp_path):
+    # ChatGPT 12/07 P0: 12/06 KOC_12・SAG_11 (called off, PAPER never sent) stayed in first_stops as DELIVERY_SUBMITTED
+    q = _q('NOT_CONNECTED')
+    q['races']['OHI_01']['status'] = 'ABANDONED'
+    s = dl.build(q, tmp_path, datetime(2026, 11, 17, 15, 5, tzinfo=JST))['summary']
+    assert s['called_off'] == ['OHI_01']
+    assert s['first_stops'] == {}
+    assert s['called_off_unsent'] == {'OHI_01': 'DELIVERY_SUBMITTED'}
+    assert s['posted_without_prestart_paper_delivery'] == []

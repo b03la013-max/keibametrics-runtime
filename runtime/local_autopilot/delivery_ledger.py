@@ -163,7 +163,10 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
         'formal_stops': {x['race']: (x['formal']['states']['SIGNED_FINAL_VERIFIED'].get('first_failed_stage')
                                      or x['formal']['first_failed_stage'])
                          for x in rows if x['formal'] and not x['formal']['prestart_delivery'] and x['status'] not in CALLED_OFF},
-        'first_stops': {x['race']: x['first_stop'] for x in rows if x['first_stop']},
+        # ChatGPT 12/07 P0 (12/06 KOC_12・SAG_11): a called-off race is terminal, not a delivery stop. Its unfinished
+        # stage stays visible in called_off_unsent for the audit, but it is no longer listed as a first stop.
+        'first_stops': {x['race']: x['first_stop'] for x in rows if x['first_stop'] and x['status'] not in CALLED_OFF},
+        'called_off_unsent': {x['race']: x['first_stop'] for x in rows if x['first_stop'] and x['status'] in CALLED_OFF},
         'duplicate_attempts': [x['race'] for x in rows if x['delivery_attempts'] > 1],
         'check10': {'checked': sum(1 for x in rows if x['check10']),
                     'material': sum(1 for x in rows if (x['check10'] or {}).get('material')),
