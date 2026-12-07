@@ -1,0 +1,613 @@
+{
+ "receipt": {
+  "schema": "KM-LOCAL-SIGNED-RECEIPT-v1",
+  "runtime_revision": "KM-LOCAL-PHYSICAL-RUNTIME-v1.5-REV.8-20260928-RACE-DAY-SOURCE-PARALLEL",
+  "family": "LOCAL",
+  "phase": "SOURCE",
+  "race_id": "KM-LOCAL-NGY-20261207-R01-RKT",
+  "status": "SOURCE_FROZEN",
+  "errors": [],
+  "artifact_sha256": "9f2c993cac16c7fd4c753521b6c268e86be4402103a14e8a5c01f2fbd47d2192",
+  "timestamp": "2026-12-07T04:41:45.503817+00:00",
+  "engine_version": "1.1.0",
+  "engine_sha256": "9929df994aa7964173edef9af7e9a705628ce377babf22df3af4e280fc275421",
+  "parameter_map_version": "0.1-provisional",
+  "parameter_map_sha256": "d8c027ee5bcc8fd3d2c248e8059b341776be38910e833d7589f09ab817c161f5",
+  "calibration_status": "PROVISIONAL_UNCALIBRATED",
+  "github_revision": "b26e49c356749f5ada6d065ab0b615c3675648ab",
+  "runtime_hashes": {
+   "legacy_runtime_app_sha256": "7ca4ea99cf82943ad6255fdc9d7d5d24f1c5f54b5dd9767a22d860dd6f0d2e40",
+   "runtime_wrapper_sha256": "2d4f32ef2ad8d17ac9b0ab8b11581bb5791f96615cc4bb579ae673bc45daa6f1",
+   "source_acquisition_sha256": "ef05cf8bfad137b04b2c21e9dede20b9a5502e60cb9abd2cc13e68c0c33b90a9",
+   "nar_source_manifest_sha256": "35cec3b9a7bb313ef1d90a7e7f4f4d1d08ae2f329e05cc563575d82e4c0732cc",
+   "nar_runner_universe_sha256": "d2ab387d6ce20bff26b86e3be341fda0777b984a1ff664dc688ee0fde523b7cb",
+   "nar_auxiliary_evidence_sha256": "470e5f1c6a0fcb35363cfe59632b2c00f5d8537d9000e496b399a85c4d61223c",
+   "jma_weather_evidence_sha256": "ddf600b9ff25745777865d0eb98c67aefdf4476a64b4b0604b1605e0cef614e1",
+   "point_in_time_population_sha256": "346e3c3289e20aa69fecb587bd9705297ff408becd4390bacee356dff216d850",
+   "sbo_public_shadow_evidence_sha256": "998cec5d9b426efaa1a6d8411b2125fd797e39f66ee5bf5dfb46fd8d15148c53"
+  }
+ },
+ "receipt_sha256": "37622a1d8d1944e9337d08a0d16cf5e0ef6dce697f6d58a9377585e832cbed93",
+ "signature": "apeP1sMqhLIxiGa8IKt7FyupPIjdBJVI4joYyC8JYqlT2t1OqvrnqlXO+/lWpJGhS9+mlzwhPqLEDTaUPtagAg==",
+ "signer_key_id": "KM-LOCAL-RUNTIME-ED25519-20260922",
+ "signature_alg": "Ed25519",
+ "artifact": {
+  "schema": "KM-SOURCE-SNAPSHOT-v1",
+  "profile": "KM-FAMILY-EXTERNAL-SOURCE-ACQUISITION-20260923-R1",
+  "race_id": "KM-LOCAL-NGY-20261207-R01-RKT",
+  "prediction_cutoff": "2026-12-07T14:22:00+09:00",
+  "source_freeze_at": "2026-12-07T04:41:45.498258+00:00",
+  "source_fetch_execution": {
+   "mode": "SERIAL",
+   "worker_limit": 6,
+   "workers_used": 1,
+   "source_count": 1,
+   "manifest_order_restored_before_merge": true,
+   "prediction_authority": false
+  },
+  "required_source_manifest": [
+   {
+    "source_id": "RAKUTEN_RACE_CARD",
+    "url": "https://keiba.rakuten.co.jp/race_card/list/RACEID/202612072433180101",
+    "source_class": "RAKUTEN_RACE_CARD_CURRENT_STATE",
+    "authority": "RAKUTEN_KEIBA_PUBLIC_CARD",
+    "priority": 90,
+    "official": false,
+    "required": true,
+    "extract": []
+   }
+  ],
+  "required_source_manifest_sha256": "34014ddd37065062b234183f5da1fd293301669e67910630d0e8ff80dfc1abf1",
+  "sources": [
+   {
+    "schema": "KM-SOURCE-SNAPSHOT-v1",
+    "source_id": "RAKUTEN_RACE_CARD",
+    "source_class": "RAKUTEN_RACE_CARD_CURRENT_STATE",
+    "authority": "RAKUTEN_KEIBA_PUBLIC_CARD",
+    "authority_priority": 90,
+    "official": false,
+    "required": true,
+    "requested_url": "https://keiba.rakuten.co.jp/race_card/list/RACEID/202612072433180101",
+    "final_url": "https://keiba.rakuten.co.jp/race_card/list/RACEID/202612072433180101",
+    "http_status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "etag": null,
+    "last_modified": null,
+    "last_modified_age_seconds": null,
+    "fetched_at": "2026-12-07T04:41:45.282597+00:00",
+    "cutoff_relation": "PRE_CUTOFF",
+    "current": true,
+    "stale": false,
+    "raw_sha256": "e7f4e59f53aa62c0f24e75b9c2ed23a1e0d0bff8010fdb75981889b644ca8929",
+    "byte_count": 156197,
+    "raw_encoding": "gzip+base64",
+    "raw_gzip_b64": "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",
+    "extracted_evidence": {},
+    "extraction_errors": [],
+    "snapshot_sha256": "ddd35d741899f408cd82755e9faed207d96cb6b5c7aba4867bb4aa41a1fadd01",
+    "source_access_policy": {
+     "robots_url": "https://keiba.rakuten.co.jp/robots.txt",
+     "robots_status": "POLICY_READ",
+     "robots_sha256": "6f9346b23d28e4fb6b00298546bc30e463a4925a8248e9112018a04ab56641c0",
+     "user_agent": "KeibaMetrics-SourceAcquisition/1.0 (+formal evidence capture)",
+     "automatic_access_allowed": true,
+     "data_licence_granted": false,
+     "redirect_policies": []
+    }
+   }
+  ],
+  "raw_source_bundle_sha256": "031767bfcbf6152ba8bdf5eebbc95e9d3e8fc805660bbf873adec32b61e7d045",
+  "normalized_evidence": {},
+  "normalized_evidence_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "conflicts": [],
+  "missing_required_sources": [],
+  "stale_sources": [],
+  "post_cutoff_sources": [],
+  "formal_ready": true,
+  "errors": [],
+  "source_snapshot_sha256": "ed5f3bd66f581649997ad25f18208599a11555598adfea6876e4d0d19066f3de",
+  "source_manifest_profile": "KM-LOCAL-RAKUTEN-SOURCE-MANIFEST-v1.0-20261116",
+  "source_race_context": {
+   "venue_id": "NGY",
+   "race_date": "2026-12-07",
+   "race_no": 1,
+   "rakuten_race_id": "202612072433180101"
+  },
+  "rakuten_card_header": {
+   "venue_name_page": "名古屋",
+   "race_no": 1,
+   "surface": "DIRT",
+   "distance": 920,
+   "going": "重",
+   "post": "14:25",
+   "race_name": "2歳疾風戦 2歳6"
+  },
+  "declared_runner_universe": {
+   "profile": "KM-LOCAL-RAKUTEN-SOURCE-MANIFEST-v1.0-20261116",
+   "universe_type": "DECLARED",
+   "source_id": "RAKUTEN_RACE_CARD",
+   "source_snapshot_sha256": "ddd35d741899f408cd82755e9faed207d96cb6b5c7aba4867bb4aa41a1fadd01",
+   "runner_count": 12,
+   "runners": [
+    {
+     "runner_id": "1",
+     "horse_no": 1,
+     "name": "イーストハナ",
+     "frame_no": 1,
+     "jockey": "◇木之葵",
+     "load": 53.0,
+     "body_weight": null,
+     "win_odds": 34.9
+    },
+    {
+     "runner_id": "2",
+     "horse_no": 2,
+     "name": "グリーズキャット",
+     "frame_no": 2,
+     "jockey": "今井貴",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 6.3
+    },
+    {
+     "runner_id": "3",
+     "horse_no": 3,
+     "name": "セプテンバームーン",
+     "frame_no": 3,
+     "jockey": "村上弘",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": null
+    },
+    {
+     "runner_id": "4",
+     "horse_no": 4,
+     "name": "モッツァレラ",
+     "frame_no": 4,
+     "jockey": "加藤利",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 11.0
+    },
+    {
+     "runner_id": "5",
+     "horse_no": 5,
+     "name": "プリンセスナツキ",
+     "frame_no": 5,
+     "jockey": "渡邊竜",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 18.3
+    },
+    {
+     "runner_id": "6",
+     "horse_no": 6,
+     "name": "ロジャールンディー",
+     "frame_no": 5,
+     "jockey": "細川智",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 21.9
+    },
+    {
+     "runner_id": "7",
+     "horse_no": 7,
+     "name": "サンヨウイニシャル",
+     "frame_no": 6,
+     "jockey": "大畑慧",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 4.9
+    },
+    {
+     "runner_id": "8",
+     "horse_no": 8,
+     "name": "ヴァロリナ",
+     "frame_no": 6,
+     "jockey": "△近藤颯",
+     "load": 53.0,
+     "body_weight": null,
+     "win_odds": 9.1
+    },
+    {
+     "runner_id": "9",
+     "horse_no": 9,
+     "name": "ゴールデンシャイナ",
+     "frame_no": 7,
+     "jockey": "望月洵",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 22.9
+    },
+    {
+     "runner_id": "10",
+     "horse_no": 10,
+     "name": "マーレオ",
+     "frame_no": 7,
+     "jockey": "大畑雅",
+     "load": 56.0,
+     "body_weight": null,
+     "win_odds": 10.7
+    },
+    {
+     "runner_id": "11",
+     "horse_no": 11,
+     "name": "オーバーチュア",
+     "frame_no": 8,
+     "jockey": "塚本征",
+     "load": 56.0,
+     "body_weight": null,
+     "win_odds": 2.9
+    },
+    {
+     "runner_id": "12",
+     "horse_no": 12,
+     "name": "アドミレリッチー",
+     "frame_no": 8,
+     "jockey": "▲小笠羚",
+     "load": 52.0,
+     "body_weight": null,
+     "win_odds": 11.2
+    }
+   ],
+   "runner_universe_sha256": "9be231f3f7b6b8c66a4fe55592c3b36a02db07192e7fcff247a071649bb3a1f2"
+  },
+  "active_runner_universe": {
+   "profile": "KM-LOCAL-RAKUTEN-SOURCE-MANIFEST-v1.0-20261116",
+   "universe_type": "ACTIVE",
+   "source_id": "RAKUTEN_RACE_CARD",
+   "source_snapshot_sha256": "ddd35d741899f408cd82755e9faed207d96cb6b5c7aba4867bb4aa41a1fadd01",
+   "runner_count": 11,
+   "runners": [
+    {
+     "runner_id": "1",
+     "horse_no": 1,
+     "name": "イーストハナ",
+     "frame_no": 1,
+     "jockey": "◇木之葵",
+     "load": 53.0,
+     "body_weight": null,
+     "win_odds": 34.9
+    },
+    {
+     "runner_id": "2",
+     "horse_no": 2,
+     "name": "グリーズキャット",
+     "frame_no": 2,
+     "jockey": "今井貴",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 6.3
+    },
+    {
+     "runner_id": "4",
+     "horse_no": 4,
+     "name": "モッツァレラ",
+     "frame_no": 4,
+     "jockey": "加藤利",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 11.0
+    },
+    {
+     "runner_id": "5",
+     "horse_no": 5,
+     "name": "プリンセスナツキ",
+     "frame_no": 5,
+     "jockey": "渡邊竜",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 18.3
+    },
+    {
+     "runner_id": "6",
+     "horse_no": 6,
+     "name": "ロジャールンディー",
+     "frame_no": 5,
+     "jockey": "細川智",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 21.9
+    },
+    {
+     "runner_id": "7",
+     "horse_no": 7,
+     "name": "サンヨウイニシャル",
+     "frame_no": 6,
+     "jockey": "大畑慧",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 4.9
+    },
+    {
+     "runner_id": "8",
+     "horse_no": 8,
+     "name": "ヴァロリナ",
+     "frame_no": 6,
+     "jockey": "△近藤颯",
+     "load": 53.0,
+     "body_weight": null,
+     "win_odds": 9.1
+    },
+    {
+     "runner_id": "9",
+     "horse_no": 9,
+     "name": "ゴールデンシャイナ",
+     "frame_no": 7,
+     "jockey": "望月洵",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 22.9
+    },
+    {
+     "runner_id": "10",
+     "horse_no": 10,
+     "name": "マーレオ",
+     "frame_no": 7,
+     "jockey": "大畑雅",
+     "load": 56.0,
+     "body_weight": null,
+     "win_odds": 10.7
+    },
+    {
+     "runner_id": "11",
+     "horse_no": 11,
+     "name": "オーバーチュア",
+     "frame_no": 8,
+     "jockey": "塚本征",
+     "load": 56.0,
+     "body_weight": null,
+     "win_odds": 2.9
+    },
+    {
+     "runner_id": "12",
+     "horse_no": 12,
+     "name": "アドミレリッチー",
+     "frame_no": 8,
+     "jockey": "▲小笠羚",
+     "load": 52.0,
+     "body_weight": null,
+     "win_odds": 11.2
+    }
+   ],
+   "status_registry_sha256": "95d24946e7dc30bd7888f6a95b85489a3fe06cf3afeb4752489d3bb1f89faceb",
+   "runner_universe_sha256": "e0fbbd9c8c9c971963a6bf63b54e2eb3ed2c049135ab632c1741b23fe755cc78"
+  },
+  "runner_status_registry": [
+   {
+    "runner_id": "1",
+    "name": "イーストハナ",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "2",
+    "name": "グリーズキャット",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "3",
+    "name": "セプテンバームーン",
+    "status": "CANCELLED",
+    "reason": "EXPLICIT_RACE_CARD_CANCELLATION",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "4",
+    "name": "モッツァレラ",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "5",
+    "name": "プリンセスナツキ",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "6",
+    "name": "ロジャールンディー",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "7",
+    "name": "サンヨウイニシャル",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "8",
+    "name": "ヴァロリナ",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "9",
+    "name": "ゴールデンシャイナ",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "10",
+    "name": "マーレオ",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "11",
+    "name": "オーバーチュア",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   },
+   {
+    "runner_id": "12",
+    "name": "アドミレリッチー",
+    "status": "ACTIVE_DECLARED",
+    "reason": "PRESENT_ON_CURRENT_RACE_CARD",
+    "evidence_sources": [
+     "RAKUTEN_RACE_CARD"
+    ]
+   }
+  ],
+  "runner_status_registry_sha256": "95d24946e7dc30bd7888f6a95b85489a3fe06cf3afeb4752489d3bb1f89faceb",
+  "official_runner_universe": {
+   "profile": "KM-LOCAL-RAKUTEN-SOURCE-MANIFEST-v1.0-20261116",
+   "universe_type": "ACTIVE",
+   "source_id": "RAKUTEN_RACE_CARD",
+   "source_snapshot_sha256": "ddd35d741899f408cd82755e9faed207d96cb6b5c7aba4867bb4aa41a1fadd01",
+   "runner_count": 11,
+   "runners": [
+    {
+     "runner_id": "1",
+     "horse_no": 1,
+     "name": "イーストハナ",
+     "frame_no": 1,
+     "jockey": "◇木之葵",
+     "load": 53.0,
+     "body_weight": null,
+     "win_odds": 34.9
+    },
+    {
+     "runner_id": "2",
+     "horse_no": 2,
+     "name": "グリーズキャット",
+     "frame_no": 2,
+     "jockey": "今井貴",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 6.3
+    },
+    {
+     "runner_id": "4",
+     "horse_no": 4,
+     "name": "モッツァレラ",
+     "frame_no": 4,
+     "jockey": "加藤利",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 11.0
+    },
+    {
+     "runner_id": "5",
+     "horse_no": 5,
+     "name": "プリンセスナツキ",
+     "frame_no": 5,
+     "jockey": "渡邊竜",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 18.3
+    },
+    {
+     "runner_id": "6",
+     "horse_no": 6,
+     "name": "ロジャールンディー",
+     "frame_no": 5,
+     "jockey": "細川智",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 21.9
+    },
+    {
+     "runner_id": "7",
+     "horse_no": 7,
+     "name": "サンヨウイニシャル",
+     "frame_no": 6,
+     "jockey": "大畑慧",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 4.9
+    },
+    {
+     "runner_id": "8",
+     "horse_no": 8,
+     "name": "ヴァロリナ",
+     "frame_no": 6,
+     "jockey": "△近藤颯",
+     "load": 53.0,
+     "body_weight": null,
+     "win_odds": 9.1
+    },
+    {
+     "runner_id": "9",
+     "horse_no": 9,
+     "name": "ゴールデンシャイナ",
+     "frame_no": 7,
+     "jockey": "望月洵",
+     "load": 55.0,
+     "body_weight": null,
+     "win_odds": 22.9
+    },
+    {
+     "runner_id": "10",
+     "horse_no": 10,
+     "name": "マーレオ",
+     "frame_no": 7,
+     "jockey": "大畑雅",
+     "load": 56.0,
+     "body_weight": null,
+     "win_odds": 10.7
+    },
+    {
+     "runner_id": "11",
+     "horse_no": 11,
+     "name": "オーバーチュア",
+     "frame_no": 8,
+     "jockey": "塚本征",
+     "load": 56.0,
+     "body_weight": null,
+     "win_odds": 2.9
+    },
+    {
+     "runner_id": "12",
+     "horse_no": 12,
+     "name": "アドミレリッチー",
+     "frame_no": 8,
+     "jockey": "▲小笠羚",
+     "load": 52.0,
+     "body_weight": null,
+     "win_odds": 11.2
+    }
+   ],
+   "status_registry_sha256": "95d24946e7dc30bd7888f6a95b85489a3fe06cf3afeb4752489d3bb1f89faceb",
+   "runner_universe_sha256": "e0fbbd9c8c9c971963a6bf63b54e2eb3ed2c049135ab632c1741b23fe755cc78"
+  },
+  "official_runner_universe_sha256": "e0fbbd9c8c9c971963a6bf63b54e2eb3ed2c049135ab632c1741b23fe755cc78",
+  "official_declared_runner_universe_sha256": "9be231f3f7b6b8c66a4fe55592c3b36a02db07192e7fcff247a071649bb3a1f2",
+  "source_authority_basis": "OWNER_INSTRUCTION_20261116_RAKUTEN_FORMAL_SOURCE",
+  "runtime_extension": "KM-LOCAL-PHYSICAL-RUNTIME-v1.6-REV.2-20261116-RAKUTEN-SOURCE"
+ }
+}
