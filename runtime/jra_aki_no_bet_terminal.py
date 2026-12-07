@@ -16,7 +16,10 @@ from jra_aki_v21_features import compile_features
 PROFILE = "KM-JRA-PRODUCTION-AKI-SELECTION-NO-BET-TERMINAL-v1-20261012"
 STAGE = "PRODUCTION_AKI_COLUMN_SELECTION"
 ROUTE = "AKI_SELECTION_INSUFFICIENT_NO_BET"
-ADMISSIBLE = {"AKI_EVIDENCE_SELECTED_COLUMN_EMPTY", "AKI_SINGLE_HEAD_FORBIDDEN"}
+ADMISSIBLE = {"AKI_EVIDENCE_SELECTED_COLUMN_EMPTY", "AKI_SINGLE_HEAD_FORBIDDEN",
+              # Owner 2026-12-07 decision 12: a W head with no material pair is a zero-exposure
+              # NO_BET (見送り) record, not a Production stop. Selector and thresholds unchanged.
+              "AKI_SELECTED_HEAD_WITHOUT_MATERIAL_PAIR"}
 
 
 def _authority(manifest_id, root):
@@ -85,6 +88,31 @@ def diagnose(request, source, *, authority, root="."):
            "triggers": triggers, "columns": selected,
            "empty_columns": [c for c, ids in selected.items() if not ids],
            "selection_ledger": rows, "registered_selector_reproduced": True}
+    if code == "AKI_SELECTED_HEAD_WITHOUT_MATERIAL_PAIR":
+        # Owner 2026-12-07 decision 12: name the W heads the registered pair rules left without a
+        # material pair, so the NO_BET (見送り) record is reviewable. Older codes keep their exact
+        # diagnostic shape (stored proofs are re-verified byte for byte).
+        pair_rules = columns.get("pairs") or []
+        compiled_pairs = enriched["aki_selection_features"].get("pairs") or {}
+        cutoff = _time(source["prediction_cutoff"])
+        missing = []
+        for h in selected["W"]:
+            material = False
+            for s in selected["P2"]:
+                facts = compiled_pairs.get(h + ">" + s)
+                if h == s or not isinstance(facts, dict):
+                    continue
+                try:
+                    material = bool(_select(facts, pair_rules, cutoff=cutoff,
+                                            source_hash=source["source_snapshot_sha256"]))
+                except AKICapitalError:
+                    material = False
+                if material:
+                    break
+            if not material:
+                missing.append(h)
+        out["heads_without_material_pair"] = missing
+        out["decision_kind"] = "NO_BET_SKIP"
     out["sha256"] = sha(out)
     return out
 

@@ -873,6 +873,10 @@ def race_status(root: Path, rid: str, sched: dict, state: dict, now: _dt.datetim
             diagnostic = ((terminal.get("failure_report") or {}).get("aki_selection_failure") or {}).get("diagnostic") or {}
             row["aki_selection_failure"] = {k: diagnostic.get(k) for k in
                                               ("code", "empty_columns", "columns", "triggers", "selection_ledger")}
+            if terminal.get("decision_reason") == "AKI_SELECTED_HEAD_WITHOUT_MATERIAL_PAIR":
+                # Owner 2026-12-07 decision 12: recorded as 見送り (NO_BET, zero exposure), not a stop.
+                row["aki_selection_failure"]["heads_without_material_pair"] = diagnostic.get("heads_without_material_pair")
+                row["decision_label_ja"] = "見送り（AKI が W に選んだ頭に組の証拠が無い・0点0円）"
             row["ticket_count"] = 0
             row["total_investment"] = 0
         if gaps:
