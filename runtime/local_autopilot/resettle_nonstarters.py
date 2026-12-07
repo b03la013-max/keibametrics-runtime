@@ -97,8 +97,12 @@ def resettle_race(out_root, day, key, now=None):
     qp = dd / 'queue.json'
     q = _j(qp)
     if isinstance(q, dict) and key in (q.get('races') or {}):
-        q['races'][key]['settlement'] = {k: new.get(k) for k in SUMMARY}
-        q['races'][key]['settlement']['resettled'] = 'OD-SETTLE-265'
+        s = dict(q['races'][key].get('settlement') or {})   # keep the keys a newer queue carries (diagnosis …)
+        s.update({k: new.get(k) for k in SUMMARY if k in new})
+        if 'diagnosis' in s and 'diagnosis' in new:
+            s['diagnosis'] = new['diagnosis']
+        s['resettled'] = 'OD-SETTLE-265'
+        q['races'][key]['settlement'] = s
         qp.write_text(json.dumps(q, ensure_ascii=False, indent=1, default=str) + '\n')
     formal = dd / 'formal' / f'{key}.result.json'
     return {'day': day, 'race': key, 'status': 'RESETTLED', 'moved': moved, 'before': before, 'after': after,
