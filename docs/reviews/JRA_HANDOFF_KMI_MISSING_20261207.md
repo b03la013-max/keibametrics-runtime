@@ -1,7 +1,7 @@
 # 引き継ぎ：国際版 KMI → 中央版「欠損指数の扱い」（2026-12-07）
 
 出典：KMI INT-C v1.1（Project 文書 `claude/KMI_INT-C_v1.1_換算信頼性条件と中央版欠損処理課題_20261207.md` §5）。Owner 上濵さん 2026-12-07 12:19「国際版からの引き継ぎです」。
-状態：DONE（2026-12-07 平日の改善実装。PR #PRNUM、事前登録 `profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_MISSING.json`、記録 `runtime/analysis/jra_missing_index_forward_oos.py` → `runtime/jra_missing_index_forward_oos/`、2026-12-12 の開催から。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261207.md`）
+状態：DONE（2026-12-07 平日の改善実装。PR #650、事前登録 `profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_MISSING.json`、記録 `runtime/analysis/jra_missing_index_forward_oos.py` → `runtime/jra_missing_index_forward_oos/`、2026-12-12 の開催から。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261207.md`）
 
 ## 確認した事実（コード）
 - 情報不足の基礎指数は `value = 50 + (raw − 50) × DCR`（`runtime/jra_evidence_to_base_production.py`、`information_status: INFORMATION_INSUFFICIENT_DCR_ART3`、`adjustments[].raw_value` に縮小前の値が残る）。
