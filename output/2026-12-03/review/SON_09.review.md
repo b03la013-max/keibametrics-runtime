@@ -8,7 +8,7 @@
 
 - 1着の事前順位 1／2着 2／3着 7；W True・P2 True・P3 False
 - Top3捕捉 2／Top4捕捉 2；Head-local P2 None；Pair条件付き3着 True
-- 投資 700／返還 0／払戻 1610／損益 910／PFS 230.0%
+- 投資 600／返還 100／払戻 1610／損益 1010／PFS 268.3%
 - 参照：{"revision": "SON_09.r2", "ticket_sha256": "79474b93c1c50a73cbbfd477f4cae4f891589df5a816fc8cd77375971c41e44d", "frozen_at": "2026-12-03T14:00:04.865912+09:00"}
 
 ## FORMAL_RECOMMENDATION
@@ -22,7 +22,7 @@
 
 | 工程 | 状態 | 根拠 |
 |---|---|---|
-| SOURCE | OK | "Signed SOURCE frozen before cutoff; runner universe matched" |
+| SOURCE | ISSUE | "non-starters after freeze [6]" |
 | INDEX | OBSERVED | {"winner_rank_by_index": {"F3S-L": 4, "TPI-L": 3, "SRI-L": 3, "T3I-L": 6, "HPI-L": 4}, "ruled_neutral_share": 0.0} |
 | DAY_STATE | UNKNOWN | "body weight / paddock / track-bias effect not measured in the frozen artifacts" |
 | PACE | UNKNOWN | {"paper_pace_view": "ハイペース想定（逃げ候補5頭）", "note": "actual running positions not in the stored result; cannot confirm"} |
@@ -38,4 +38,4 @@
 | P1:HIT_BUT_LOSS | P1 | {"pfs": 6.0, "tickets": 60, "payout": 360} | >=30 hit races: ticket-count reduction would also remove the hit | counterfactual MEC compression on frozen settled arms (no reselection) | PFS on hit races |
 | P2:CALIBRATION_BACKLOG | P2 | "calibration status UNCALIBRATED" | n/a until >=100 runners and >=20 target events per stratum (較正・検証運用条項 第12条) | accumulate frozen predictions + results per venue/distance band; Brier/ECE once  | Brier score, ECE, capture |
 
-<sub>review sha256 `8cb48929e25d4c6a`／Learning State `7bb64882db4a`</sub>
+<sub>review sha256 `48235821e68f753e`／Learning State `7bb64882db4a`</sub>
