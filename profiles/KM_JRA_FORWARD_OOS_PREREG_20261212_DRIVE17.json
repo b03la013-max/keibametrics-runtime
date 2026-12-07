@@ -1,0 +1,72 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261212-DRIVE17",
+ "registered_at": "2026-12-07T13:00:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J2、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE16.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通（LOAD_DIST_LIGHT はハンデ・別定戦でだけ発火）。平地の凍結 FINAL で券面があり、発走前の公式出馬表と公式市場がそろうレースのみ"
+ },
+ "first_eligible_card": "2026-12-12",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n96": "Drive「「斤量1kg＝1馬身」は本当なのか？科学的データとBHA換算から読み解く負担重量の真実：競馬を科学する#8」YouTube 文字起こし (1pOW30OK…)：斤量の効き方は距離で変わる（BHA の換算、動画内の主張・未検証）。現行 weight_load_fit は距離に関係なく平均との差(kg)の閾値",
+  "n299": "Drive「【2026年版】ジャパンカップ完全攻略｜プロの狙い馬を大公開」YouTube 文字起こし (1dvWKwNF…)：休み明けの前走で直線が詰まって追えなかった馬は消耗が小さく2戦目で上積み（動画内の主張・未検証。編集者も調教での確認が必要と注記）"
+ },
+ "adaptation": {
+  "n96": "原典の『斤量差を距離（と時計のかかり方）で馬身に換算』を、1600m で 1kg≒1馬身として距離に比例させる1式に読み替え（時計のかかり方は見ない）。定量・馬齢戦の性別・年齢の減量は能力差の補正なので対象外とし、ハンデ・別定だけに当てる",
+  "n299": "『前走で詰まって追えなかった』は runtime に取得元が無いため、前走（70日以上の間隔明け）4〜9着かつ勝ち馬との差0.6秒以内の僅差負けで読み替え、今回まで42日以内を2戦目の条件とする"
+ },
+ "definitions": {
+  "load_dist_light": "race_context.weight_rule ∈ {ハンデ, 別定}、出馬表の assigned_weight の出走馬平均 − 自分 を kg とし、kg × distance_m / 1600 ≥ 2.0（負担重量がそろう馬が4頭以上）",
+  "second_up": "recent_runs[0].date − recent_runs[1].date ≥ 70日、race_date − recent_runs[0].date が 1〜42日、recent_runs[0].finish が 4〜9、recent_runs[0].margin が 0〜0.6秒"
+ },
+ "inputs_rule": "凍結 FINAL と、prediction_cutoff 以前に凍結された request snapshot の jra_official_race_card_detail・jra_official_market_observation だけ。発走後の値は読まない",
+ "fire_rule": "各候補と対照は同じレースで発火する（出馬表・市場がそろい、規則該当の P3 外馬があり、対照に同数の馬がいる）",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する",
+ "known_result_context": "参考値は PR 本文に記す（結果を知った上の再計算、Forward OOS ではない）",
+ "budget_note": "P3 を最大2頭足すので点数は増える（P3_MARKET_TOP5 と同じ）。対照も同じレースで同数を足すため、差は選んだ馬の違いによる。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "LOAD_DIST_LIGHT_P3",
+   "gap": "n96",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "ハンデ・別定で斤量差の距離換算が 2.0 馬身以上軽い P3 外の馬を Static 上位から最大2頭 P3 に残す",
+   "metric": "追加馬の3着内率、TRIO/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で追加馬の3着内率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで追加馬の3着内率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "LOAD_DIST_LIGHT_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで、規則に該当しない P3 外の馬を発走前の公式市場順に同数 P3 に残す",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  },
+  {
+   "id": "SECOND_UP_P3",
+   "gap": "n299",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "休み明け2戦目（前走70日以上明け・今回42日以内・前走4〜9着で0.6秒差以内）の P3 外の馬を Static 上位から最大2頭 P3 に残す",
+   "metric": "追加馬の3着内率、TRIO/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で追加馬の3着内率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで追加馬の3着内率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "SECOND_UP_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで、規則に該当しない P3 外の馬を発走前の公式市場順に同数 P3 に残す",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
