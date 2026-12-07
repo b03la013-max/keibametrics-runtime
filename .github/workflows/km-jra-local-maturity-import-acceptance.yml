@@ -281,6 +281,16 @@ jobs:
                   if amend:
                       assert amend.get("amendment_id")=="OWNER-2026-11-14-BLOODB-PRIMARY-TSL-SECONDARY"
                       delta|={"external_band_inputs","zai_formula","tsl_authority"}
+                  # R55 (Owner 2026-11-21 10:46 JST, KM-OIDC-WITNESS-v1): only the
+                  # SOURCE trust witness pair may differ, and only when R55's own
+                  # declaration is carried with no numeric/selection change.
+                  r55=current.get("r55_change_declaration") or {}
+                  if r55:
+                      assert r55.get("scope")=="JRA SOURCE trust witness only",r55.get("scope")
+                      assert r55.get("new_numerics") is False and r55.get("new_selection_policy") is False
+                      assert "JRA numerics / selection / tickets" in (r55.get("unchanged") or [])
+                      assert current["family_scoped_authority"]["JRA"]["source_trust_witness"]["profile"]=="KM-OIDC-WITNESS-v1"
+                      delta|={"source_first_formal_handoff","source_trust_witness"}
               if "aki_v21_activation" in delta:
                   # R50 is an explicit owner enactment, not automatic model promotion.
                   import hashlib
