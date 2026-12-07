@@ -60,6 +60,29 @@ def parse_menu_ban(card_html, day):
     return sorted(out.values())
 
 
+CALLOFF_VENUE_NAMES = ('帯広', 'ばんえい')       # 主催者の告知の書き方（「帯広競馬」「ばんえい競馬」）
+
+
+def calloff_list_rid(day, meeting=None):
+    """中止告知を読む楽天の場別レース一覧（race_card/list/RACEID/<..00>）。トップページの開催リンク（meeting、
+    例 2026112103041701）があればそれを、無ければ正規の日付＋帯広の番号を使う。"""
+    return (meeting or f"{day.replace('-', '')}{BABA}030000")[:16] + '00'
+
+
+def parse_calloff_ban(html, day, meeting=None):
+    """Owner 2026-12-07 決定3（地方版 e6959ba9e3 と同じ考え方）: 主催者の中止告知を、楽天が転載した場別レース一覧・
+    出馬表から読む（keiba.go.jp は robots で不可）。(a) レース行の結果欄「レース中止」等、(b) 日付つきの告知
+    「12月6日(日)の帯広競馬 第4競走以降…取り止め」。楽天のレース番号は開催コード（meeting）と正規の番号の両方がある
+    ので両方の接頭辞で読む。別の日・別の場の告知は無視する。返り値 {race_no: evidence}。"""
+    out = {}
+    prefixes = {p for p in ((meeting or '')[:16], f"{day.replace('-', '')}{BABA}030000") if len(p) == 16}
+    for p in sorted(prefixes):
+        for vn in CALLOFF_VENUE_NAMES:
+            for n, ev in RK.parse_calloff(html or '', p, day, vn).items():
+                out.setdefault(n, ev)
+    return dict(sorted(out.items()))
+
+
 def parse_start_ban(td):
     """One past start cell (ばんえい: 200ダ, load 3 digits, time m:ss.s (margin), body 4 digits k)."""
     if 'class="place"' not in td:

@@ -88,6 +88,8 @@ def compile_race(ev):
                 if len({o, y, z}) == 3 and honmei not in (y, z):
                     trio.add(tuple(sorted((o, y, z))))
 
+    formation_trio = set(trio)                                   # 理由の記録（removed_ext）用: 列の組み立てで作った三連複
+    heads = seconds = thirds = ()
     # 6: 三連単 (only when the 1st column converges; BAN-TAG)
     exact = []
     if eshape:
@@ -150,6 +152,7 @@ def compile_race(ev):
     while total() > CAP_TOTAL and exact:
         e = exact.pop()
         removed.append(('三連単', e, 'CAP-STOP-EXACT'))
+    pre_fill = set(trio)
     if TRIO_FILL:                                                  # shadow only (production None)
         roled = sorted(set(W) | set(P2) | set(P3))                # 役割のある馬だけ（W×P2×P3 → 役割馬3頭の組の順）
         extra = sorted(set(combinations(roled, 3)) - set(universe_trio), key=lambda c: (weight(c), c))
@@ -175,11 +178,16 @@ def compile_race(ev):
         'G-HOLE': 'PASS' if all(hole_link.values()) else 'GUARDED',
     }
     compression = compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio_l, exact)
+    prov = {'formation_trio': formation_trio, 'closure_trio': formed_trio - formation_trio - protected,
+            'protected': protected, 'fill': set(trio) - pre_fill, 'axis': axis, 'honmei': honmei, 'eshape': eshape,
+            'heads': list(heads), 'single': False}
     if SINGLE_MODE:                                                    # shadow only
         trio_l, exact, exacta, single = _single_alloc(ev, rows, trio_l, exact)
+        prov['single'] = True
         gates = dict(gates, **exacta_gates(trio_l, exact, exacta, rows))
         out = {'shape': label, 'trio_shape': tshape, 'exact_shape': eshape, 'axis': axis, 'second': second, 'third': third,
                'trio': trio_l, 'exact': exact, 'exacta': exacta, 'single': single, 'removed': removed,
+               'removed_ext': removed_ext(rows, trio_l, exact, removed, prov),
                'pess_u': sorted(pess_u), 'terminal': terminal, 'hole_link': hole_link, 'gates': gates,
                'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
                'exposure': _exposure(trio_l, exact),
@@ -189,11 +197,80 @@ def compile_race(ev):
     return {'shape': label, 'trio_shape': tshape, 'exact_shape': eshape,
             'axis': axis, 'second': second, 'third': third,
             'trio': trio_l, 'exact': exact, 'removed': removed, 'pess_u': sorted(pess_u),
+            'removed_ext': removed_ext(rows, trio_l, exact, removed, prov),
             'terminal': terminal, 'hole_link': hole_link, 'gates': gates,
             'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
             'exposure': _exposure(trio_l, exact),
             'points': len(trio_l) + len(exact), 'stake': (len(trio_l) + len(exact)) * UNIT,
             'formality': formality(gates)}
+
+
+# Owner 2026-12-07 決定10: 役割（1着候補 W × 2着候補 P2 × 3着候補 P3）の組の外にある券と、役割上は成立するが買わなかった組
+# （未採択セル）に理由コードを残す（removed の拡張、記録のみ・券面は変えない）。役割の集合は review.role_receipt_audit と同じ
+# 厳密な定義（role_w・role_p2・role_p3 の旗。P3 が空でも全馬で代えない）。記録の形は removed と同じ (券種, 組, 理由)。
+OUTSIDE_REASONS = {
+    'OUTSIDE_ROLE_ANA_MARK': '穴印（S3H）の馬を1点は券面につなぐ線（BAN-HAC：◎＋相手1頭＋穴）',
+    'OUTSIDE_ROLE_TRIO_FILL': '三連複の補充（TRIO_FILL、影の候補だけ）で役割馬3頭の組から足した線',
+    'OUTSIDE_ROLE_EXACT_CLOSURE': '買った三連単の3頭を三連複にも入れる閉包（BAN-EPRC）で入った組',
+    'OUTSIDE_ROLE_HONMEI_HEAD': '◎を三連単の頭に置く規則（◎が W でないとき）',
+    'OUTSIDE_ROLE_FORMATION': '列の組み立て（◎軸・2列目・3列目は勝ち／複勝／穴の順位で作り、役割の旗に依らない）',
+    'OUTSIDE_ROLE_SINGLE_ALLOC': '同じ30点の配分（SINGLE_MODE、影の候補だけ）',
+}
+NOT_SELECTED_REASONS = {
+    'NOT_SELECTED_COMPRESSION': '作ったが30点への圧縮（弱い重複から：REDUNDANT-THIN-THIRD・LOW-MATERIALITY）で外した',
+    'NOT_SELECTED_CAP30': '30点上限の最後の手段（CAP-STOP-EXACT）または補充が上限に達して入らなかった',
+    'NOT_SELECTED_NO_EXACT_SHAPE': '券面の型が三連単不発動（LOW-CONFIDENCE、BAN-TAG）',
+    'NOT_SELECTED_HEAD_LIMIT': '三連単の頭の数（型の1列目の頭数）に入らなかった',
+    'NOT_SELECTED_COLUMN_LIMIT': '列の幅（2列目・3列目の頭数）に入らず組み立てで作られなかった',
+    'NOT_SELECTED_AXIS': '三連複の軸（◎、2頭軸なら○も）を含まない組',
+    'NOT_SELECTED_POINT_BUDGET': '同じ点数のまま強い順に選ぶ（EXACT_PICK=UNIVERSE、影の候補だけ）で選ばれなかった',
+    'NOT_SELECTED_SINGLE_BUDGET': '同じ30点の配分（SINGLE_MODE、影の候補だけ）の枠に入らなかった',
+}
+
+
+def removed_ext(rows, trio, exact, removed, prov):
+    """役割の組の外の券（outside）と、役割上は成立するが買わなかった組（not_selected）の理由（removed の拡張、記録のみ）。"""
+    W = [n for n in rows if rows[n].get('role_w')]
+    P2 = [n for n in rows if rows[n].get('role_p2')]
+    P3 = [n for n in rows if rows[n].get('role_p3')]
+    U = {(a, b, c) for a in W for b in P2 for c in P3 if len({a, b, c}) == 3}
+    UT = {tuple(sorted(x)) for x in U}
+    T = {tuple(sorted(x)) for x in trio}
+    E = {tuple(x) for x in exact}
+    rem = {}
+    for r in removed:
+        key = (r[0], tuple(sorted(r[1])) if r[0] == '三連複' else tuple(r[1]))
+        rem.setdefault(key, r[2])
+    single = prov.get('single')
+    outside, not_sel = [], []
+    for t in sorted(T - UT):
+        why = ('OUTSIDE_ROLE_SINGLE_ALLOC' if single else 'OUTSIDE_ROLE_TRIO_FILL' if t in prov['fill']
+               else 'OUTSIDE_ROLE_ANA_MARK' if t in prov['protected']
+               else 'OUTSIDE_ROLE_EXACT_CLOSURE' if t in prov['closure_trio'] else 'OUTSIDE_ROLE_FORMATION')
+        outside.append(('三連複', list(t), why))
+    for e in sorted(E - U):
+        why = ('OUTSIDE_ROLE_SINGLE_ALLOC' if single else
+               'OUTSIDE_ROLE_HONMEI_HEAD' if e[0] not in W and e[0] == prov['honmei'] else 'OUTSIDE_ROLE_FORMATION')
+        outside.append(('三連単', list(e), why))
+    for t in sorted(UT - T):
+        r = rem.get(('三連複', t))
+        why = ('NOT_SELECTED_SINGLE_BUDGET' if single else 'NOT_SELECTED_COMPRESSION' if r
+               else 'NOT_SELECTED_CAP30' if TRIO_FILL and t not in prov['formation_trio']
+               else 'NOT_SELECTED_AXIS' if not set(prov['axis']) & set(t) else 'NOT_SELECTED_COLUMN_LIMIT')
+        not_sel.append(('三連複', list(t), why))
+    for e in sorted(U - E):
+        r = rem.get(('三連単', e))
+        why = ('NOT_SELECTED_SINGLE_BUDGET' if single else
+               ('NOT_SELECTED_CAP30' if r == 'CAP-STOP-EXACT' else 'NOT_SELECTED_COMPRESSION') if r
+               else 'NOT_SELECTED_NO_EXACT_SHAPE' if not prov['eshape']
+               else 'NOT_SELECTED_POINT_BUDGET' if EXACT_PICK == 'UNIVERSE'
+               else 'NOT_SELECTED_HEAD_LIMIT' if e[0] not in prov['heads'] else 'NOT_SELECTED_COLUMN_LIMIT')
+        not_sel.append(('三連単', list(e), why))
+    counts = {}
+    for _, _, why in outside + not_sel:
+        counts[why] = counts.get(why, 0) + 1
+    return {'role_set': 'role_w×role_p2×role_p3（review.role_receipt_audit と同じ厳密な集合）', 'U': len(U), 'UT': len(UT),
+            'outside': outside, 'not_selected': not_sel, 'counts': dict(sorted(counts.items())), 'record_only': True}
 
 
 def formality(gates):

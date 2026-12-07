@@ -6,18 +6,23 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'runtime', 'ban
 import registry  # noqa: E402
 
 
-def _write(root, day, n, better):
+def _write(root, day, n, better, meeting=None, band=None):
     d = root / day / 'review'
     d.mkdir(parents=True)
+    if meeting:                                    # 開催期間（Owner 2026-12-07 決定8、楽天の開催コード）
+        (root / day / 'queue.json').write_text(json.dumps({'meeting': meeting, 'races': {}}))
     for i in range(n):
         base = {'winner_win_rank': 3, 'top3_in_place5': 2, 'honmei_top3': False, 'trio_hit': False, 'exact_hit': False,
                 'stake': 2800, 'return': 1000 if i % 3 == 0 else 0}
         cand = dict(base, winner_win_rank=1 if better else 3)
-        (d / f'R{i:03d}.review.json').write_text(json.dumps({'shadow': {'BASE': base, better: cand} if better else {'BASE': base}}))
+        (d / f'R{i:03d}.review.json').write_text(json.dumps({'shadow': {'BASE': base, better: cand} if better else {'BASE': base},
+                                                             'moisture_band': band}))
 
 
 def test_step_promotes_clear_winner_and_registers_guard(tmp_path):
-    _write(tmp_path, '2026-11-22', 120, 'MKT30')
+    # 2開催期間・水分帯2つ（Owner 2026-12-07 決定8）。1開催・1水分帯だけの同じ成績は昇格しない（test_banei_v4_owner_20261207）
+    _write(tmp_path, '2026-11-22', 60, 'MKT30', meeting='2026112203041702', band='MID')
+    _write(tmp_path, '2026-12-05', 60, 'MKT30', meeting='2026120503041802', band='WET')
     ev = registry.step(tmp_path)
     reg = registry.load(tmp_path)
     assert ('PROMOTED' in [e[0] for e in ev]) and reg['production']['id'] == 'MKT30'

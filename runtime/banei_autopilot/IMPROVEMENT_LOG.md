@@ -262,6 +262,15 @@ Blue の応答＝ACCEPT／REBUT／PARTIAL／EXISTING／UNKNOWN／OUT-OF-SCOPE。
 | 2026-12-06 | 全体 | KIEP | 単調でない成分は brs・cpu・dcr・front_bonus・lis・mpa・wda（dcr は 4R だけ）。wda~front_bonus の順位相関 0.639→0.619。公式コメントの取得率 0.129→0.114（特別戦だけ）。bta は累計では単調（0.39/0.29/0.24）だが 12月は崩れた | KCP_ABLATE の結果で wda・front の二重計上を判断。bta は上の候補 | 監視 |
 | 2026-12-06 | 全体 | KDP・KSP・KAP | 混戦 27R 69.0%（10R の1本で 41.1% から上昇）・三強 16R 37.2%・二強 18R 47.0%・一強 44R 103.8%。KSP 105R・9開催日で回収 74.9%（最高1本除く 62.7%）・最大ドローダウン 113,480円（97R）・連続不的中 最長 8R・的中赤字 18/38。KAP FLAGGED（直近36R 回収 63.0% 対 それ以前 81.2%、CONCEPT:bta・lis、SOURCE:official） | 型ごとの券面は AXIS2_CLOSE・SINGLE_C・MKT50_CLOSE で比較。資金の結論は出さない。検知だけで本番は変えない | 監視 |
 
+## Owner 決定 2026-12-07（決定3・8・9・10、本番の点数・重み・閾値・指数式・券面規則・30点上限・MEC・KRS・資金方針は不変）
+
+| 決定 | 何をしたか | 確かめ方 | 状態 |
+|---|---|---|---|
+| 3 中止レースへの送信を止める | 送信・再計算・再試行の前に楽天の帯広の場別レース一覧（race_card/list/RACEID/<開催コード>00）の「レース中止」行と日付つきの「帯広競馬／ばんえい競馬 第N競走以降…取り止め」告知を読み、発走前の中止レースを ABANDONED（`abandoned` に証拠・検出時刻・発走までの分）にして予想・配信・直前見直し Rev2・オッズ取得・精算の再試行をしない。予想・見直しで取る出馬表も同じ告知を読む。1 tick に一覧1ページまで（次の発走前レースが90分以内なら15分ごと、他は60分ごと）、失敗しても止めない。地方版 e6959ba9e3 と同じ考え方（keiba.go.jp は robots で不可） | `tests/test_banei_v4_owner_20261207.py`（一覧の行・告知・別の日/別の場の無視・送信なし・再試行なし・見直し中の中止・読めなくても止めない）。次の開催日の autopilot_log の CALLOFF_PROBE_FAIL の有無 | 実装（確認待ち） |
+| 8 昇格条件「2場以上」の読み替え | `registry.PROMOTE_SPREAD`（登録 2026-12-07）：比較に入ったレースが2開催期間以上（楽天の開催コードの開催回、11/21〜30＝0417・12/04〜06＝0418）かつ水分帯2つ以上（engine.moisture_band の DRY/MID/WET、UNKNOWN 除く）を昇格条件に追加。PROMOTE（min_races 100 等）は変えない。12/06 時点の影30本はどれも 100R 未満で、今日の昇格可否は変わらない。100R に近い MKT30・MKT50・PICKS（96R、0417/0418・MID/WET）は満たす。MKT30_PICKS（72R）・MKT50_CLOSE・MKT_PLACE50 などは WET だけで、MID/DRY のレースが比較に入るまで昇格しない | improvement_status.md の「開催期間・水分帯」列と「広がり不足」 | 実装 |
+| 9 FORMAL 表示を区別する | 配信（Issue）の見出し・券面本文の区分・日次表・Rev2 の理由・画像カードの札を ISSUE-DECLARED-FORMAL（v4.0-BAN の5つの自動 Gate 通過の自己宣言）／REFERENCE-RENDERED に。内部の判定値 `formality`（FORMAL）と券の中身は不変。84 Gate の実行認証（正式 Signed FINAL）を名乗る表示を残さない（11/23 ChatGPT 反省 P0-1） | 同テスト（本文・見出し・日次表・画像カードの札、地方版の札は元に戻る） | 実装 |
+| 10 役割の組の外の券に理由を残す | `tickets.removed_ext`（removed の拡張、記録のみ）：役割の組（role_w×role_p2×role_p3）の外の券に OUTSIDE_ROLE_ANA_MARK／TRIO_FILL／EXACT_CLOSURE／HONMEI_HEAD／FORMATION、役割上は成立するが買わなかった組に NOT_SELECTED_COMPRESSION／CAP30／NO_EXACT_SHAPE／HEAD_LIMIT／COLUMN_LIMIT／AXIS ほか。`review.role_receipt_audit` が読み、未記録の未採択三連単（unlogged）と理由なしの組の外の券を数える。11/21〜12/06 の Rev1/Rev2 207 券面を作り直して券面・SHA が全件一致、105R の unlogged 7,948組→0・理由なしの組の外 0 | 同テスト（実レース3件の SHA 一致・全件に理由・旧記録は従来どおり） | 実装 |
+
 ## 個別レース反省台帳
 
 全レースを1つずつ（Owner 2026-11-29 18:54）。行動＝既存候補に紐付け／新候補（ID）／修正（PR）／NO-CHANGE（理由）。詳しくはデータの output_ban/<日付>/review/R*.analysis.md。

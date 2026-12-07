@@ -79,12 +79,96 @@ def discover(reader, day, out):
     return q
 
 
+CALLOFF_PROBE_NEAR_MIN = 15     # 次の発走前レースが90分以内: 一覧を15分ごと（地方版と同じ。楽天1回＝61秒の間隔）
+CALLOFF_PROBE_FAR_MIN = 60
+CALLOFF_PROBE_HORIZON_MIN = 90
+CALLOFF_SKIP_STATES = ('ABANDONED', 'SETTLED', 'MISSED_DEADLINE')
+
+
+def _prestart(q, now):
+    """発走前で、まだ送信・再計算・精算の対象になりうるレース [(発走までの分, key, r)]。"""
+    out = []
+    for key, r in q['races'].items():
+        if r.get('state') in CALLOFF_SKIP_STATES:
+            continue
+        mins = (datetime.fromisoformat(r['post']) - now).total_seconds() / 60
+        if mins > 0:
+            out.append((mins, key, r))
+    return sorted(out)
+
+
+def mark_calloffs(q, out, html, now, source_tag='RAKUTEN_PAGE_NOTICE'):
+    """ページが中止と告げている発走前のレースを ABANDONED にする（source.parse_calloff_ban）。印を付けた key を返す。"""
+    hits = source.parse_calloff_ban(html, q['day'], q.get('meeting'))
+    marked = []
+    for mins, key, r in _prestart(q, now):
+        ev = hits.get(r['no'])
+        if not ev:
+            continue
+        r['abandoned'] = {'detected_at': now.isoformat(), 'evidence': ev, 'refund': 'ALL', 'source': source_tag,
+                          'minutes_before_post': round(mins, 1), 'state_before': r.get('state'),
+                          'delivered_before': bool(r.get('delivered'))}
+        r['state'] = 'ABANDONED'
+        log(out, 'RACE_CALLED_OFF_PRESTART', key, ev, round(mins, 1))
+        marked.append(key)
+    return marked
+
+
+def calloff_probe(reader, q, out, now):
+    """Owner 2026-12-07 決定3「中止レースへの送信を止める」（地方版 e6959ba9e3 と同じ考え方）: 送信・再計算・再試行の前に、
+    主催者の中止告知（楽天の帯広の場別レース一覧に転載されたもの。keiba.go.jp は robots で不可）を読み、中止が決まった
+    発走前のレースを ABANDONED にする。ABANDONED のレースには予想・配信・直前見直し（Rev2）・オッズ取得・精算の再試行をしない。
+    1 tick に一覧1ページまで（次の発走前レースが90分以内なら15分ごと、それ以外は60分ごと）。失敗しても止めない。
+    q が変わったら True。"""
+    rows = _prestart(q, now)
+    if not rows:
+        return False
+    probes = q.setdefault('calloff_probe', {})
+    every = CALLOFF_PROBE_NEAR_MIN if rows[0][0] <= CALLOFF_PROBE_HORIZON_MIN else CALLOFF_PROBE_FAR_MIN
+    last = probes.get('last')
+    if last and (now - datetime.fromisoformat(last)).total_seconds() < every * 60:
+        return False
+    probes['last'] = now.isoformat()
+    rid = source.calloff_list_rid(q['day'], q.get('meeting'))
+    try:
+        html = reader.card_page(rid)
+    except RK.SourceStop:
+        raise
+    except Exception as exc:
+        probes['last_error'] = f'{type(exc).__name__}:{str(exc)[:120]}'
+        log(out, 'CALLOFF_PROBE_FAIL', rid, probes['last_error'])
+        return True
+    probes.pop('last_error', None)
+    mark_calloffs(q, out, html, now, source_tag='RAKUTEN_RACE_LIST_PRESTART')
+    return True
+
+
+class CalloffReader:
+    """Reader の包み: 予想・直前見直しで取る出馬表も、追加の取得なしで日付つきの中止告知を読む。"""
+    def __init__(self, reader, q, out):
+        self._reader, self._q, self._out = reader, q, out
+
+    def __getattr__(self, name):
+        return getattr(self._reader, name)
+
+    def card_page(self, rid):
+        html = self._reader.card_page(rid)
+        try:
+            mark_calloffs(self._q, self._out, html, now_jst())
+        except Exception as exc:
+            log(self._out, 'CALLOFF_NOTICE_FAIL', rid, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return html
+
+
 _SKILLED = {}
 
 
 def predict(reader, q, key, out, hist, rev=1):
     r = q['races'][key]
     html = reader.card_page(r['rid'])
+    if r.get('state') == 'ABANDONED':                     # 出馬表の告知で中止を知った（Owner 2026-12-07 決定3）
+        log(out, 'SKIP_CALLED_OFF', key, 'predict' if rev == 1 else f'rev{rev}')
+        return None
     card = source.parse_card_ban(html)
     hdr = RK.parse_header(html)
     moisture = source.moisture_from_header(html)
@@ -211,7 +295,12 @@ def check10(reader, q, key, out, hist):
     r['check10'] = rec
     try:
         r1 = json.loads((out / f'R{key}.json').read_text())
-        r2 = json.loads(json.dumps(predict(reader, q, key, out, hist, rev=2), ensure_ascii=False, default=str))
+        r2 = predict(reader, q, key, out, hist, rev=2)
+        if r2 is None or r.get('state') == 'ABANDONED':           # 中止告知: Rev2 を作らず送らない（Owner 2026-12-07 決定3）
+            rec.update(decision='CALLED_OFF (中止告知。Rev2・配信・オッズ取得をしない)', finished_at=now_jst().isoformat())
+            log(out, 'CHECK10', key, rec['decision'])
+            return
+        r2 = json.loads(json.dumps(r2, ensure_ascii=False, default=str))
         reasons = []
         if _scratched(r1) != _scratched(r2):
             reasons.append('出走馬の変更（取消・除外）')
@@ -229,7 +318,8 @@ def check10(reader, q, key, out, hist):
         if t1 != t2:
             reasons.append('券面の変化')
         if r1['tickets']['formality'] != r2['tickets']['formality']:
-            reasons.append(f"区分の変化 {r1['tickets']['formality']}→{r2['tickets']['formality']}")
+            reasons.append(f"区分の変化 {render.formality_label(r1['tickets']['formality'])}→"
+                           f"{render.formality_label(r2['tickets']['formality'])}")
         try:
             rec['changes'] = change_ledger(r1, r2)
         except Exception as e:                                    # evidence only: never blocks the T-10 check
@@ -272,7 +362,7 @@ def fetch_odds(reader, q, key, out):
     """発走10分前の見直しの後（配信の後）に、三連複・三連単の組合せ別オッズを取得して保存する（証拠：安すぎる買い目の検知、
     反省会の投資割れ分析）。本番の券面は変えない。"""
     r = q['races'][key]
-    if r.get('odds_at'):
+    if r.get('odds_at') or r.get('state') == 'ABANDONED':
         return
     try:
         res, audit = {}, {}
@@ -295,6 +385,9 @@ def fetch_odds(reader, q, key, out):
 def deliver(q, key, out, rev=1, reasons=None):
     issue = os.environ.get('KM_BAN_DELIVERY_ISSUE')
     r = q['races'][key]
+    if r.get('state') == 'ABANDONED':                             # 中止告知の後は送らない（Owner 2026-12-07 決定3）
+        log(out, 'SKIP_CALLED_OFF', key, f'deliver rev{rev}')
+        return
     if not issue or (rev == 1 and r.get('delivered')) or (rev == 2 and r.get('delivered_rev2')):
         return
     sfx = '' if rev == 1 else '.rev2'
@@ -305,8 +398,13 @@ def deliver(q, key, out, rev=1, reasons=None):
     try:   # Owner 2026-11-25 15:58: ばんえいも画像カード（黄）。失敗しても文字だけで配信
         from runtime.local_autopilot import mail_card
         rec = json.loads((out / f'R{key}{sfx}.json').read_text())
-        img = mail_card.card_line(mail_card.ban_card(rec, 'Revision 2' if rev == 2 else ''),
-                                  f"output_ban/{out.name}/cards/R{key}{sfx}.png", REPO)
+        saved = mail_card.LABEL                                   # 札も ISSUE-DECLARED-FORMAL／REFERENCE-RENDERED（Owner 2026-12-07 決定9）
+        mail_card.LABEL = dict(saved, **render.CARD_LABEL)
+        try:
+            img = mail_card.card_line(mail_card.ban_card(rec, 'Revision 2' if rev == 2 else ''),
+                                      f"output_ban/{out.name}/cards/R{key}{sfx}.png", REPO)
+        finally:
+            mail_card.LABEL = saved
     except Exception:
         img = ''
     try:   # 画像カード（地方版 mail_card）は三連複・三連単しか載せないので、馬単のある券面は文字だけで配信する
@@ -314,7 +412,7 @@ def deliver(q, key, out, rev=1, reasons=None):
             img = ''
     except (OSError, ValueError, KeyError):
         pass
-    body = (f"### 🐴 帯広{r['no']}R {r['post'][11:16]}発走｜{r['formality']}{'｜修正版' if rev == 2 else ''}\n\n{img}{head}```\n{text}```\n"
+    body = (f"### 🐴 帯広{r['no']}R {r['post'][11:16]}発走｜{render.formality_label(r['formality'])}{'｜修正版' if rev == 2 else ''}\n\n{img}{head}```\n{text}```\n"
             f"<sub>ケイバメトリクスばんえい v4.0-BAN 自動予想。凍結 {(r.get('frozen_at_rev2') if rev == 2 else r['frozen_at'])[11:19]}／券面SHA `{r['ticket_sha256'][:12]}`"
             f"／未較正（確率・EVではありません）</sub>")
     try:
@@ -392,7 +490,7 @@ def report(q, out):
          '|---|---|---|---|---|---|---|---|---|']
     st = sk = 0
     for k, r in sorted(q['races'].items()):
-        L.append(f"| {r['no']} | {r['post'][11:16]} | {r['state']} | {r.get('points', '')} | {r.get('formality', '')} | "
+        L.append(f"| {r['no']} | {r['post'][11:16]} | {r['state']} | {r.get('points', '')} | {render.formality_label(r['formality']) if r.get('formality') else ''} | "
                  f"{'済' if r.get('delivered') else ''} | {'修正版' if r.get('effective') == 'rev2' else ('変更なし' if r.get('check10') else '')} | "
                  f"{r.get('pfs', '')} | {r.get('ffl', '')} |")
         p = out / f'R{k}.result.json'
@@ -463,6 +561,15 @@ def tick(day, out, reader, hist):
     qp = out / 'queue.json'
     q = json.loads(qp.read_text()) if qp.exists() else discover(reader, day, out)
     now = now_jst()
+    if q['races']:
+        try:   # 主催者の中止告知を、送信・再計算・再試行の前に確かめる（Owner 2026-12-07 決定3）
+            if calloff_probe(reader, q, out, now):
+                dump(qp, q)
+        except RK.SourceStop as e:
+            log(out, 'SOURCE_HOLD', 'calloff', e)
+        except Exception as e:
+            log(out, 'CALLOFF_PROBE_FAIL', day, f'{type(e).__name__}:{str(e)[:160]}')
+        reader = CalloffReader(reader, q, out)
     # P0 (11/21 反省): 締切の近い予想・配信・直前見直しを先に終え、既走レースの精算はその後に回す
     for phase in ('urgent', 'settle'):
         for key, r in sorted(q['races'].items(), key=lambda kv: kv[1]['post']):
@@ -561,7 +668,7 @@ def _urgent_soon(q, now, within=3):
 
 
 def done(q):
-    return all(r['state'] in ('SETTLED', 'MISSED_DEADLINE') for r in q['races'].values())
+    return all(r['state'] in ('SETTLED', 'MISSED_DEADLINE', 'ABANDONED') for r in q['races'].values())
 
 
 def main():
