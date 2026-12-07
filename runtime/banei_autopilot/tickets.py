@@ -48,6 +48,9 @@ def compile_race(ev):
     win = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['win_rank'])]
     place = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['place_rank'])]
     hole = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['hole_rank'])]
+    # 2着の列・3着の列の並び（engine.SECOND_EVAL の影だけが second_rank/third_rank を付ける。本番は複勝順位のまま）
+    sec = [r['no'] for r in sorted(ev['rows'], key=lambda r: r.get('second_rank') or r['place_rank'])]
+    thr = [r['no'] for r in sorted(ev['rows'], key=lambda r: r.get('third_rank') or r['place_rank'])]
     honmei = ev['honmei']
     label, tshape, eshape = shape(ev['asi'], ev['aki'])
     if EXACT_RULE and eshape:                                     # shadow only (production None)
@@ -62,7 +65,7 @@ def compile_race(ev):
 
     # 1-5: role-valid universe (all legal cells) and its frozen terminal ledger
     W = [n for n in win if rows[n]['role_w']]
-    P2 = [n for n in place if rows[n]['role_p2']]
+    P2 = [n for n in sec if rows[n]['role_p2']]
     P3 = [n for n in nos if rows[n]['role_p3']] or nos
     universe_exact = [(a, b, c) for a in W for b in P2 for c in P3 if len({a, b, c}) == 3]
     universe_trio = sorted({tuple(sorted(x)) for x in universe_exact})
@@ -71,10 +74,10 @@ def compile_race(ev):
     # 6: 三連複 formation (axis order: honmei first, then win/place order; ◎○ two-axis keeps ○ lines)
     a_n, b_n, c_n = tshape
     axis = [honmei] + _col(win, a_n - 1, (honmei,))
-    second = _col([honmei] + place, b_n, ()) if a_n == 1 else _col(place, b_n, axis) + axis
+    second = _col([honmei] + sec, b_n, ()) if a_n == 1 else _col(sec, b_n, axis) + axis
     second = list(dict.fromkeys(axis + second))[:max(b_n, len(axis)) + (0 if a_n == 1 else 1)]
     second = second + [n for n in place if rows[n].get('phv') and n not in second]   # 4-19 PHV-B: 2列目にも配置
-    third = list(dict.fromkeys(second + _col(place + hole, c_n + 2)))
+    third = list(dict.fromkeys(second + _col(thr + hole, c_n + 2)))
     trio = set()
     for x in axis:
         for y in second:
@@ -98,8 +101,8 @@ def compile_race(ev):
         heads = [n for n in win if rows[n]['role_w'] in ('STRONG', 'CONDITIONAL')][:e1] or [honmei]
         if honmei not in heads:
             heads = [honmei] + heads[:e1 - 1]
-        seconds = _col(place, e2 + len(heads), ())
-        thirds = _col(place + hole, e3 + len(heads) + 1, ())
+        seconds = _col(sec, e2 + len(heads), ())
+        thirds = _col(thr + hole, e3 + len(heads) + 1, ())
         exact = [(a, b, c) for a in heads for b in seconds for c in thirds if len({a, b, c}) == 3]
         if EXACT_PICK == 'UNIVERSE' and exact:                    # shadow only: same point count, chosen from the universe
             strength = lambda c: (rows[c[0]]['win_rank'] + rows[c[1]]['place_rank'] + rows[c[2]]['place_rank'],

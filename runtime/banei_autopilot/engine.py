@@ -32,6 +32,12 @@ MARKET_W = 0.0                                                # production 0 (ma
 MARKET_W_PLACE = 0.0     # production 0; shadow MKT_PLACE50: 人気を複勝順位（2・3着の列）だけに混ぜる。勝ちの順位（◎・1着候補）は変えない（2026-12-02 開催の無い日の作業、ROLE_P2_MISS）
 MARKET_W_CLOSE = 0.0     # production 0; shadow MKT50_CLOSE: レースの型（intel.race_structure、人気を混ぜる前の win_score）が MARKET_CLOSE_STRUCTS のときだけ人気を混ぜる
 MARKET_CLOSE_STRUCTS = ('MIXED', 'THREE')   # 混戦・三強（上位の差が小さく、本番の順位が決めきれていない型）
+SECOND_EVAL = None       # production None; shadow SECOND_SPLIT（2026-12-07 開催の無い日の作業 (k)、PRED-SECOND・Head-local P2・Pair-local P3）:
+                         # 2着の列（P2・三連複2列目・三連単2着）と3着の列（P3・3列目）を、複勝順位とは別の順位で並べる。
+                         # {'second': {材料: 重み}, 'third': {材料: 重み}}、材料は place（複勝順位）・pop（人気）・picks（キンタロー推奨の数、多いほど上）。
+                         # レース内の順位（同値は平均順位）の重み付き和が小さいほど上。人気の無い馬がいるレースは本番どおり（複勝順位）。
+                         # 1着候補ごとの2着の順位は「この順位から1着候補を除いたもの」（Harville・Henery 型は勝ちの強さの比なので並びを変えない。
+                         # 1着候補との脚質・重量差の交互作用は 105R で見つからなかった＝IMPROVEMENT_LOG の開催の無い日の作業台帳）。
 NO_HONMEI_MAJORITY_IGNORE = True    # 本番 True（2026-12-05 P0）。本命禁止（5-2 強制降格・MOP・POF・ADF）が出走の半数以上に付いたら、
                                     # 見分けに使えていないとみなし◎は勝ち順位1位（全頭禁止のときの従来の扱いと同じ）。
                                     # 12/04 11R：10頭中9頭が禁止→免れた勝ち順位10位の馬が◎になった（全頭なら1位、9頭なら10位という不連続）
@@ -302,15 +308,49 @@ def _rank(rows, race):
         for i, r in enumerate(blend):
             r['place_rank'] = i + 1
     n = len(rows)
+    split = _second_third(rows) if SECOND_EVAL else None          # shadow only (production None)
     for r in rows:
         # roles (spec 3-3). Hard EXCL only with explicit evidence flag, never from rank alone.
         r['role_w'] = ('STRONG' if r['win_rank'] <= 2 else 'CONDITIONAL' if r['win_rank'] <= 4
                        else 'RESIDUAL' if r['place_rank'] <= 3 else None)
-        r['role_p2'] = 'BUY' if r['place_rank'] <= 4 else 'MONITOR' if r['place_rank'] <= 6 else None
-        r['role_p3'] = 'BUY' if r['place_rank'] <= min(6, n) else 'MONITOR' if r['hole_rank'] <= 6 else None
+        p2k = r['second_rank'] if split else r['place_rank']
+        p3k = r['third_rank'] if split else r['place_rank']
+        r['role_p2'] = 'BUY' if p2k <= 4 else 'MONITOR' if p2k <= 6 else None
+        r['role_p3'] = 'BUY' if p3k <= min(6, n) else 'MONITOR' if r['hole_rank'] <= 6 else None
         # 強制降格 (5-2): 3項目以上で本命禁止
         r['no_honmei'] = r['adf_hits'] >= 3 or (r['bta_evidence'] == 'UNCONFIRMED' and race.get('young'))
     _rules(rows, race)
+
+
+def _avg_rank(rows, val):
+    """レース内の順位（1が最良、同値は平均順位）。val(r) は大きいほど良い値。"""
+    order = sorted(rows, key=lambda r: -val(r))
+    out, i = {}, 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and val(order[j + 1]) == val(order[i]):
+            j += 1
+        for t in range(i, j + 1):
+            out[order[t]['no']] = (i + j) / 2 + 1
+        i = j + 1
+    return out
+
+
+SECOND_SOURCES = {'place': lambda r: -r['place_rank'], 'pop': lambda r: -(r['pop'] or 99),
+                  'picks': lambda r: r.get('kintaro_picks') or 0}
+
+
+def _second_third(rows):
+    """SECOND_EVAL（影のみ）: second_rank・third_rank を付ける。人気の欠けたレースは付けずに False（本番どおり）。"""
+    if not all(r.get('pop') for r in rows):
+        return False
+    ranks = {k: _avg_rank(rows, f) for k, f in SECOND_SOURCES.items()}
+    for name, key in (('second', 'second_rank'), ('third', 'third_rank')):
+        w = SECOND_EVAL.get(name) or {'place': 1.0}
+        sc = {r['no']: sum(wt * ranks[src][r['no']] for src, wt in w.items()) for r in rows}
+        for i, r in enumerate(sorted(rows, key=lambda r: (sc[r['no']], r['place_rank']))):
+            r[key] = i + 1
+    return True
 
 
 def _rules(rows, race):
