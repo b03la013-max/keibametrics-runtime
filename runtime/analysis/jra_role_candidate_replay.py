@@ -88,6 +88,9 @@ Candidates
 - DRIVE15 (Drive 精読 J2 2026-12-07, 未検証の主張2件、全場): WIND6_HEAVY_Q1_P3 (発走前 JMA 風速 >= 6m/s でレース内の
   当日馬体重上位25%。直線の向きは runtime に無いので見ない), FIRST1000_SPRINT_FRONT_P3 (初の1000m で近走 1200〜1400m の
   最初の通過順2番手以内)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE16 (Drive 精読 J2 2026-12-07, 未検証の主張2件、全場): KANSAI_RAID_P3 (栗東所属で今回が関東の場、前走が関西の場で
+  2〜5着), YOUNG_WEIGHT_GROWTH_P3 (3歳以下で当日体重が近走の最大を上回り、前走比 0〜+12kg＝成長増を CAUTION にしない)。
+  該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1615,6 +1618,89 @@ CANDIDATES.update({
     'FIRST1000_SPRINT_FRONT_MARKET_CONTROL': _drive15_arm('FIRST1000', True, 'FIRST1000_SPRINT_FRONT_MARKET_CONTROL'),
 })
 
+
+# DRIVE16 (地方/ばんえい Drive 精読タスク J2, 2026-12-07 09時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE16.json).
+# 記録のみ（指数・重み・正式券面は不変）。どちらも動画内の主張で未検証.
+#  n284 KANSAI_RAID_P3: 栗東所属（出馬表の trainer_base）で今回が関東の場（東京・中山・福島・新潟）、前走が関西の場
+#       （京都・阪神・中京・小倉）で 2〜5着の馬（「関西で5着の馬が関東に遠征すると勝つ」の読み替え）.
+#  n163 YOUNG_WEIGHT_GROWTH_P3: 3歳以下で、当日馬体重が近走の馬体重の最大を上回り、前走比 0〜+12kg の馬（若駒の体重増は
+#       成長が標準。現行 bodyweight_range_fit の ±6kg 外 CAUTION を成長増として扱う仮説を、役割の候補として記録する ADAPT）.
+KANTO_VENUES = {'TKY', 'NKY', 'FKS', 'NGT'}
+KANSAI_VENUE_NAMES = {'京都', '阪神', '中京', '小倉'}
+YOUNG_GROWTH_MAX_GAIN = 12
+
+
+def kansai_raid(ctx, r):
+    if r.get('trainer_base') != '栗東' or ctx.get('venue_id') not in KANTO_VENUES:
+        return False
+    runs = r.get('recent_runs') or []
+    if not runs or runs[0].get('venue') not in KANSAI_VENUE_NAMES:
+        return False
+    try:
+        fin = int(runs[0].get('finish') or 0)
+    except (TypeError, ValueError):
+        return False
+    return 2 <= fin <= 5
+
+
+def young_weight_growth(ctx, r):
+    try:
+        age = int(r.get('age') or 0)
+        now = int(r.get('current_body_weight') or 0)
+    except (TypeError, ValueError):
+        return False
+    runs = r.get('recent_runs') or []
+    if not (1 <= age <= 3) or now <= 0 or not runs:
+        return False
+    past = []
+    for x in runs:
+        try:
+            w = int(x.get('body_weight') or 0)
+        except (TypeError, ValueError):
+            w = 0
+        if w > 0:
+            past.append(w)
+    try:
+        last = int(runs[0].get('body_weight') or 0)
+    except (TypeError, ValueError):
+        last = 0
+    if not past or last <= 0:
+        return False
+    return now > max(past) and 0 <= now - last <= YOUNG_GROWTH_MAX_GAIN
+
+
+def _drive16_picks(f, name, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    rule = kansai_raid if name == 'KANSAI' else young_weight_growth
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if rule(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive16_arm(name, control, tag):
+    def fn(f):
+        picks = _drive16_picks(f, name, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'KANSAI_RAID_P3': _drive16_arm('KANSAI', False, 'KANSAI_RAID_P3'),
+    'KANSAI_RAID_MARKET_CONTROL': _drive16_arm('KANSAI', True, 'KANSAI_RAID_MARKET_CONTROL'),
+    'YOUNG_WEIGHT_GROWTH_P3': _drive16_arm('YOUNG', False, 'YOUNG_WEIGHT_GROWTH_P3'),
+    'YOUNG_WEIGHT_GROWTH_MARKET_CONTROL': _drive16_arm('YOUNG', True, 'YOUNG_WEIGHT_GROWTH_MARKET_CONTROL'),
+})
 
 def _settle(f, official):
     s = settle_final(f, official)
