@@ -1,13 +1,13 @@
-### 三チーム統治（Blue／Red／Purple）2026-12-07・41R
+### 三チーム統治（Blue／Red／Purple）2026-12-07・42R
 
 Red は固定の機械検査（独立性 LEVEL-1）。ChatGPT の日次総括は外部の Red（LEVEL-3）として扱う。Purple は本番を変えない。
 
-- Red の指摘：本日 41 件
+- Red の指摘：本日 43 件
 
 | Red の指摘（層） | 本日 | 直近7日 | Blue の応答 | 既存の仕組み | Purple 裁定 |
 |---|---|---|---|---|---|
-| 的中したのに赤字（RED-4 Decision/Capital） | 17 | 106 | EXISTING | KSP 予算系列（B1〜B6）・robustness の的中赤字 | 既存の仕組みで吸収 |
-| 全MECにあった的中券を60点で落とした（RED-4 Decision/Capital） | 10 | 64 | EXISTING | auto_candidates CAP_LOST_HIT → PAIRFULL・CORE・KRSCAP | 既存の仕組みで吸収 |
+| 的中したのに赤字（RED-4 Decision/Capital） | 18 | 107 | EXISTING | KSP 予算系列（B1〜B6）・robustness の的中赤字 | 既存の仕組みで吸収 |
+| 全MECにあった的中券を60点で落とした（RED-4 Decision/Capital） | 11 | 65 | EXISTING | auto_candidates CAP_LOST_HIT → PAIRFULL・CORE・KRSCAP | 既存の仕組みで吸収 |
 | 勝ち馬は W 内なのに2着が P2 外（RED-3 Role/Semantic） | 12 | 31 | EXISTING | MKTP2・P2PLUS・role_shadow（勝ち馬別2着） | 既存の仕組みで吸収 |
 | 人気3位内の勝ち馬を正式6位以下（RED-2 Prediction） | 1 | 21 | EXISTING | C24-W-PLUS-TOP2POP-SAME-BUDGET（配信中）・WPLUS・MKTP2 | 既存の仕組みで吸収 |
 | KRS で勝ち馬1位なのに W 外（RED-3 Role/Semantic） | 0 | 3 | PARTIAL | 券面は KRSCAP（C29/C30/G007/G015）、役割（W）への KRS 接続は C31（市場の頭を置き換え：107R で劣後）と C35/C36（G008 の市場3頭に、KRS が自信を持つ1位を追加：12/03 から）で比較中 | 既存の仕組みで吸収 |
