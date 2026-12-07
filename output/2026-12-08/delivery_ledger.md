@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-08（21:08時点）
+# 地方版 配送台帳 2026-12-08（21:19時点）
 
 - 管理Race 47／発走済み 0
-- PAPER：凍結 3・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 10・Push検証 3・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -25,7 +25,7 @@
 | FNB_10 | 19:25 | DISCOVERED |  | … | - | - | - |  |
 | FNB_11 | 20:05 | DISCOVERED |  | … | - | - | - |  |
 | FNB_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_01 | 14:30 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_01 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_02 | 15:05 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_03 | 15:45 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_04 | 16:20 | DISCOVERED |  | … | - | - | - |  |
@@ -36,19 +36,19 @@
 | KNZ_09 | 19:20 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_10 | 20:00 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_11 | 20:40 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_01 | 10:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_02 | 11:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_03 | 11:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_04 | 12:15 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_05 | 12:50 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_06 | 13:25 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_07 | 14:00 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_08 | 14:35 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_02 | 11:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_04 | 12:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_05 | 12:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_06 | 13:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_08 | 14:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_09 | 15:15 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_10 | 15:50 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_11 | 16:25 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_12 | 17:00 | DISCOVERED |  | … | - | - | - |  |
-| NGY_01 | 14:10 | DISCOVERED |  | … | - | - | - |  |
+| NGY_01 | 14:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_02 | 14:45 | DISCOVERED |  | … | - | - | - |  |
 | NGY_03 | 15:20 | DISCOVERED |  | … | - | - | - |  |
 | NGY_04 | 15:55 | DISCOVERED |  | … | - | - | - |  |
