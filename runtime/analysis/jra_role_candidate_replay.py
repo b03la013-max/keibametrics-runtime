@@ -91,6 +91,10 @@ Candidates
 - DRIVE16 (Drive 精読 J2 2026-12-07, 未検証の主張2件、全場): KANSAI_RAID_P3 (栗東所属で今回が関東の場、前走が関西の場で
   2〜5着), YOUNG_WEIGHT_GROWTH_P3 (3歳以下で当日体重が近走の最大を上回り、前走比 0〜+12kg＝成長増を CAUTION にしない)。
   該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE17 (Drive 精読 J2 2026-12-07, 未検証の主張2件、全場): LOAD_DIST_LIGHT_P3 (ハンデ・別定で斤量差を距離換算
+  〔平均との差 kg × 距離/1600〕して 2.0 馬身以上軽い), SECOND_UP_P3 (休み明け2戦目：前走が70日以上の間隔明け・今回まで
+  42日以内・前走4〜9着で0.6秒差以内)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を
+  発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1700,6 +1704,101 @@ CANDIDATES.update({
     'KANSAI_RAID_MARKET_CONTROL': _drive16_arm('KANSAI', True, 'KANSAI_RAID_MARKET_CONTROL'),
     'YOUNG_WEIGHT_GROWTH_P3': _drive16_arm('YOUNG', False, 'YOUNG_WEIGHT_GROWTH_P3'),
     'YOUNG_WEIGHT_GROWTH_MARKET_CONTROL': _drive16_arm('YOUNG', True, 'YOUNG_WEIGHT_GROWTH_MARKET_CONTROL'),
+})
+
+# DRIVE17 (地方/ばんえい Drive 精読タスク J2, 2026-12-07 12時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE17.json).
+# 記録のみ（指数・重み・正式券面は不変）。どちらも動画内の主張で未検証.
+#  n96 LOAD_DIST_LIGHT_P3: 斤量差を距離で馬身に換算する（1600m で 1kg≒1馬身、距離に比例して効く読み替え）。
+#       ハンデ戦・別定戦で (出走馬の負担重量の平均 − 自分の負担重量) × 距離/1600 が 2.0 馬身以上の馬。定量・馬齢戦は
+#       性別・年齢の減量が能力差の補正なので見ない（ADAPT）.
+#  n299 SECOND_UP_P3: 休み明け2戦目の上積み。前走が 70日以上の間隔明けで、前走から今回まで 42日以内、前走 4〜9着かつ
+#       勝ち馬との差 0.6秒以内（「直線で詰まって追えなかった」は取得元が無いので僅差負けで読み替える ADAPT）.
+LOAD_DIST_BASE_M = 1600
+LOAD_DIST_MIN_LENGTHS = 2.0
+LOAD_DIST_RULES = {'ハンデ', '別定'}
+SECOND_UP_LAYOFF_DAYS = 70
+SECOND_UP_MAX_GAP_DAYS = 42
+SECOND_UP_MAX_MARGIN = 0.6
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def load_dist_lengths(ctx, runners):
+    """{馬番: 斤量差の馬身換算}（ハンデ・別定のみ、出馬表の負担重量がそろう馬だけ）。"""
+    dist = _num(ctx.get('distance_m'))
+    if not dist or (ctx.get('weight_rule') or '') not in LOAD_DIST_RULES:
+        return {}
+    w = {k: _num(r.get('assigned_weight')) for k, r in runners.items()}
+    w = {k: v for k, v in w.items() if v}
+    if len(w) < 4:
+        return {}
+    mean = sum(w.values()) / len(w)
+    return {k: round((mean - v) * dist / LOAD_DIST_BASE_M, 3) for k, v in w.items()}
+
+
+def _date(x):
+    from datetime import date
+    try:
+        y, m, d = (int(t) for t in str(x)[:10].split('-'))
+        return date(y, m, d)
+    except (TypeError, ValueError):
+        return None
+
+
+def second_up(ctx, r):
+    runs = r.get('recent_runs') or []
+    if len(runs) < 2:
+        return False
+    today, d0, d1 = _date(ctx.get('race_date')), _date(runs[0].get('date')), _date(runs[1].get('date'))
+    if not (today and d0 and d1):
+        return False
+    if (d0 - d1).days < SECOND_UP_LAYOFF_DAYS or not (0 < (today - d0).days <= SECOND_UP_MAX_GAP_DAYS):
+        return False
+    fin, mg = _num(runs[0].get('finish')), _num(runs[0].get('margin'))
+    return fin is not None and mg is not None and 4 <= fin <= 9 and 0 <= mg <= SECOND_UP_MAX_MARGIN
+
+
+def _drive17_band(name, ctx, runners):
+    if name == 'LOAD':
+        return {k for k, v in load_dist_lengths(ctx, runners).items() if v >= LOAD_DIST_MIN_LENGTHS}
+    return {k for k, r in runners.items() if second_up(ctx, r)}
+
+
+def _drive17_picks(f, name, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = _drive17_band(name, ctx, runners)
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive17_arm(name, control, tag):
+    def fn(f):
+        picks = _drive17_picks(f, name, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'LOAD_DIST_LIGHT_P3': _drive17_arm('LOAD', False, 'LOAD_DIST_LIGHT_P3'),
+    'LOAD_DIST_LIGHT_MARKET_CONTROL': _drive17_arm('LOAD', True, 'LOAD_DIST_LIGHT_MARKET_CONTROL'),
+    'SECOND_UP_P3': _drive17_arm('SECOND', False, 'SECOND_UP_P3'),
+    'SECOND_UP_MARKET_CONTROL': _drive17_arm('SECOND', True, 'SECOND_UP_MARKET_CONTROL'),
 })
 
 def _settle(f, official):
