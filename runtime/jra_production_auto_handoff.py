@@ -242,6 +242,10 @@ def compile_production_auto_handoff(intent, source_env, report, *, current_autho
         if str(exc) in ADMISSIBLE:
             record_selection_failure(report, req, official, current_authority, root=root)
         raise
+    # Owner 2026-12-07 decision 1: adopted W width (W_PLUS_STATIC2_SAME_BUDGET) on top of the
+    # registered AKI selection. Outside its adoption window the request is unchanged.
+    from jra_w_width_adoption import apply as apply_w_width
+    req = apply_w_width(req, root=root)
     # Keep explicit owner overrides; absence is not an explicit budget opt-out.
     # The family default is a ceiling, never a target or a width selector.
     if req.get("capital_policy") is None:

@@ -124,6 +124,43 @@
     "Challengers have no frozen tickets; ROI effect unknown at adoption. The 10-point PFS rollback rule is reported NOT_COMPUTABLE until a ticketed shadow exists",
     "Rollback: set ZAI_V12_EFFECTIVE_DATE = None in a PR; races already predicted with v1.2 keep their records"
    ]
+  },
+  {
+   "adoption_id": "ADOPT-20261207-WWIDTH-01",
+   "kind": "ROLE_FORMATION_W_WIDTH",
+   "status": "ACTIVE",
+   "adopted_at": "2026-12-07",
+   "adopted_by": "Owner 上濵さん 2026-12-07 決定1（事前登録 KM_JRA_FORWARD_OOS_PREREG_20261124_W_WIDTH の判断日）",
+   "effective_from_race_date": "20261208",
+   "target": "role formation W (single-head W widened to the Static rank-2 runner at the same ticket count)",
+   "new_version": "W幅 v1.0 (KM-JRA-ROLE-FORMATION-W-WIDTH-v1.0-20261207 / W_PLUS_STATIC2_SAME_BUDGET)",
+   "previous_version": "W幅 v0 (registered AKI W only), kept as a record-only shadow in every FINAL",
+   "adoption_record": "profiles/KM_JRA_W_WIDTH_ADOPTION_20261207.json",
+   "implementation": "runtime/jra_w_width_adoption.py",
+   "evidence_at_adoption": {
+    "forward_races": 110,
+    "hit_rate_pct": {
+     "adopted": 71.3,
+     "production": 53.5
+    },
+    "net_diff_yen_per_race": 375,
+    "ci95": [
+     28,
+     940
+    ],
+    "net_diff_excl_largest_payout_yen_per_race": 126,
+    "ci95_excl_largest": [
+     0,
+     288
+    ]
+   },
+   "rule": {
+    "monitor_races": 30,
+    "rollback": "paired net (adopted - shadow) 95% CI entirely below 0, or adopted max-payout-excluded PFS >= 10 points below the shadow, on >= 30 applied races"
+   },
+   "notes": [
+    "Rollback: set status ROLLED_BACK and effective_until in profiles/KM_JRA_W_WIDTH_ADOPTION_20261207.json via a PR (or git revert the adoption PR); races already predicted keep their records"
+   ]
   }
  ]
 }

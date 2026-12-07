@@ -652,8 +652,23 @@ jobs:
                   with open(os.path.join(artifact_dir,"aki_capital_preflight.json"),"w",encoding="utf-8") as fh:
                       json.dump(aki_binding,fh,ensure_ascii=False,sort_keys=True,indent=2)
                   stage("AKI_ACTUAL_TICKET_BINDING_VERIFIED",**aki_binding)
+              # Owner 2026-12-07 decision 1 (W width, W_PLUS_STATIC2_SAME_BUDGET): MEC above is the full
+              # coverage plan on the widened roles; the tickets are cut back to the old method's
+              # ticket count (CORE first, MEC order). Requests outside the adoption are unchanged.
+              from jra_w_width_adoption import same_budget_plan
+              ticket_plan,w_width_record=same_budget_plan(req,mec)
+              if w_width_record is not None:
+                  with open(os.path.join(artifact_dir,"w_width_adoption.json"),"w",encoding="utf-8") as fh:
+                      json.dump(w_width_record,fh,ensure_ascii=False,sort_keys=True,indent=2)
+                  stage("W_WIDTH_SAME_BUDGET_VERIFIED",status=w_width_record.get("status"),
+                        added_head=w_width_record.get("added_head"),
+                        ticket_cap=w_width_record.get("ticket_cap"),
+                        full_mec_ticket_count=mec["ticket_count"],
+                        final_ticket_count=ticket_plan["ticket_count"],
+                        baseline_required_capital=w_width_record.get("baseline_required_capital"),
+                        final_required_capital=ticket_plan["minimum_required_capital"])
               failure_checkpoint.mark("CAPITAL")
-              capital_decision=resolve_capital_policy(req,mec)
+              capital_decision=resolve_capital_policy(req,ticket_plan)
               final_freeze_timestamp=datetime.now(timezone.utc).isoformat()
               if temporal_mode=="FORMAL-PRE-RACE":
                   assert dt(final_freeze_timestamp).astimezone(timezone.utc) < post_utc, f"MEC_FINAL_FREEZE_POST_START:{final_freeze_timestamp}>={scheduled_post}"
@@ -686,9 +701,9 @@ jobs:
                     for bt in req["available_bet_types"]
                   ]
               else:
-                  tickets=mec["tickets"]
-                  expected_total=int(mec["minimum_required_capital"])
-                  final_bet_type_dispositions=mec["bet_type_dispositions"]
+                  tickets=ticket_plan["tickets"]
+                  expected_total=int(ticket_plan["minimum_required_capital"])
+                  final_bet_type_dispositions=ticket_plan["bet_type_dispositions"]
               stage("BET_TYPE_DISPOSITIONS_VERIFIED", verified=True, source="MEC_CAPITAL_POLICY")
               stage("TICKET_CANONICAL_VERIFIED", ticket_count=len(tickets), source="MEC_CAPITAL_POLICY")
               stage("CAPITAL_COMPATIBILITY_VERIFIED",
@@ -763,6 +778,8 @@ jobs:
                   "mec_fixed_ticket_cap":None,
               })
               final_package["minimum_efficient_coverage"]=mec
+              if w_width_record is not None:
+                  final_package["w_width_adoption"]=w_width_record
           final_package["source_snapshot_sha256"]=conformance["source_snapshot_sha256"]
           if req.get("family_id")=="JRA":
               from jra_bvi_consumption import build_bvi_consumption

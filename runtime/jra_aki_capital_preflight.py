@@ -144,8 +144,12 @@ def _verify_v21_ticket_binding(request, mec, *, source, current_authority, root)
         raise AKICapitalError('OFFICIAL_AKI_REQUIREMENT_MISSING')
     from jra_aki_dispatch import apply_authorized_v21
     independently_rebuilt = apply_authorized_v21(request, source, current_authority, root=root)
+    # Owner 2026-12-07 decision 1: the adopted W width is recomputed, never trusted from the request.
+    from jra_w_width_adoption import apply as apply_w_width, in_force as w_width_in_force
+    if 'w_width_adoption' in request or w_width_in_force(independently_rebuilt, root):
+        independently_rebuilt = apply_w_width(independently_rebuilt, root=root)
     for field in ('official_aki_package', 'official_aki_verification', 'aki_compiler_receipt', 'aki_information_gate', 'aki_column_selection',
-                  'role_registry', 'pair_dispositions', 'third_dispositions', 'purchased_heads'):
+                  'role_registry', 'pair_dispositions', 'third_dispositions', 'purchased_heads', 'w_width_adoption'):
         if independently_rebuilt.get(field) != request.get(field):
             raise AKICapitalError('OFFICIAL_AKI_RECOMPUTATION_MISMATCH:' + field)
     package = request.get('official_aki_package') or {}
