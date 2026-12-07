@@ -3560,6 +3560,66 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-07T16:21:58.837631+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-07T16:22:58.749834+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "7"
+      ],
+      "out": [
+       "1"
+      ]
+     }
+    },
+    "rank_up": [
+     "7",
+     "3"
+    ],
+    "rank_down": [
+     "5",
+     "1",
+     "8"
+    ],
+    "rev1_source_raw_sha256": "30db67f2e962a2260db92166aca3464ebb9bfea6fa985f4e570ff864bd29318d",
+    "new_source_raw_sha256": "a642940847fc46bda6b773dccc1559a18beca0e95881c91a7afcd2a0c490c6cb",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      7.7,
+      7.6
+     ],
+     "wind_speed_ms": [
+      0.7,
+      1.1
+     ],
+     "wind_direction_code": [
+      5,
+      2
+     ],
+     "humidity_pct": [
+      88,
+      90
+     ]
+    },
+    "finished_at": "2026-12-07T16:24:12.679243+09:00"
    }
   },
   "MIZ_12": {
@@ -3571,7 +3631,7 @@
    "post_initial": "2026-12-07T17:05:00+09:00",
    "post_current": "2026-12-07T17:05:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -3632,13 +3692,73 @@
       }
      },
      "market_snapshot_id": "RKT:202612071106080412:WIN:20261207003142:85d733c392e5"
+    },
+    {
+     "edition": "直前版",
+     "rev": "MIZ_12.r2",
+     "stage_timing": {
+      "fetch_s": 61.235,
+      "compute_s": 0.351,
+      "shadow_s": 0.07,
+      "render_write_s": 0.521,
+      "total_s": 62.177,
+      "margin_to_cutoff_s": 2401.2,
+      "source_age_at_save_s": 0.9,
+      "slowest_stage": "fetch_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "7c765c0aabf5a8447d910d1e4f432216ecd666a0fd9630dafbb567991d14f548",
+     "ticket_sha256": "f5b08591c7a4caa582eab26e45f583b14964ef10fd2ac04cd40aae643cf2955b",
+     "source_fetched_at": "2026-12-07T16:21:57.892529+09:00",
+     "saved_at": "2026-12-07T16:21:58.821421+09:00",
+     "frozen_at": "2026-12-07T16:21:58.821421+09:00",
+     "revision": "取消・除外の変化を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-07T16:21:58.821421+09:00",
+      "FROZEN": "2026-12-07T16:21:58.821421+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 10,
+     "quad": 4,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-07T16:21:58.234225+09:00",
+      "sha256": "0af14e247d24d813099282346e3c7e9576b082cdf01e96def28b703ccb41d05b",
+      "coverage": 8,
+      "active": 9
+     },
+     "keibabook": {
+      "status": "USED",
+      "captured_at": "2026-12-07T00:19:28.322Z",
+      "sha256": "225f3e64aa7bdb0c31638c4db4707bb7794f606afd9ccff7eebf80ce5151609a",
+      "coverage": 10,
+      "signals": {
+       "cci": 0,
+       "tri": 0,
+       "tm": 0,
+       "pace": 10,
+       "rt": 0,
+       "cpu": 0
+      }
+     },
+     "market_snapshot_id": "RKT:202612071106080412:WIN:20261207162157:7c765c0aabf5"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-07T00:31:42.351863+09:00",
-   "active_runners": 10,
-   "scratched": [],
+   "source_fetched_at": "2026-12-07T16:21:57.892529+09:00",
+   "active_runners": 9,
+   "scratched": [
+    "ベアコルム"
+   ],
    "push_verified_at": "2026-12-07T00:32:48+09:00"
   },
   "FNB_01": {
@@ -9732,11 +9852,11 @@
   "plan_complete_at": "2026-12-07T00:04:15.147574+09:00",
   "first_tick_at": "2026-12-07T00:00:10.717439+09:00",
   "first_prediction_at": "2026-12-07T00:04:25.647238+09:00",
-  "requests": 162,
-  "wait_seconds": 5733.069139003754,
+  "requests": 165,
+  "wait_seconds": 5853.466264724731,
   "all_first_editions_at": "2026-12-07T00:53:04.178491+09:00",
   "calloff_probe": {
-   "MIZ": "2026-12-07T16:04:17.933404+09:00",
+   "MIZ": "2026-12-07T16:20:56.435822+09:00",
    "NGY": "2026-12-07T16:12:15.916025+09:00",
    "SAG": "2026-12-07T16:13:30.266648+09:00",
    "FNB": "2026-12-07T16:14:11.929985+09:00"
