@@ -2062,11 +2062,26 @@ def _sha(obj):
     return hashlib.sha256(json.dumps(obj, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
+# Arms whose forward recording the Owner stopped. Races on or after from_race_date get no new
+# freeze for the arm (recorded as null with the reason in terminated_arms); freezes already
+# written stay untouched and still count in evaluate_forward. The arm functions stay so the
+# known-result replay and old freezes keep working.
+TERMINATED_ARMS = {
+    name: {'from_race_date': '20261208', 'decision': 'profiles/KM_JRA_FIRST_ADOPTION_DECISION_20261207.json',
+           'reason': 'Owner 上濵さん 2026-12-07 第1回採否判断 ① 記録の中止（110R：同頭数の対照にも負け、棄却条件に該当）'}
+    for name in ('W_PLUS_MARKET_TOP3', 'P2_MARKET_TOP3', 'P3_MARKET_TOP5')}
+
+
+def terminated(name, date8):
+    t = TERMINATED_ARMS.get(name)
+    return bool(t) and str(date8) >= t['from_race_date']
+
+
 def freeze_forward(date8, root=ROOT, now=None):
     """Freeze every candidate's role set and tickets for FINALs whose post time is still ahead.
 
     Never freezes after the scheduled post (or for races already resulted); existing
-    freezes are immutable."""
+    freezes are immutable. Arms in TERMINATED_ARMS are not frozen from their stop date."""
     import datetime as dt
     now = now or dt.datetime.now(dt.timezone.utc)
     made = []
@@ -2082,7 +2097,13 @@ def freeze_forward(date8, root=ROOT, now=None):
         body = {'profile': 'KM-JRA-ROLE-CANDIDATE-FORWARD-v1', 'race_id': rid, 'final_sha256': final.get('sha256'),
                 'scheduled_post_at': final['scheduled_post_at'], 'frozen_at': now.isoformat(),
                 'code_sha256': _sha(Path(__file__).read_text()), 'production_effect': 'NONE', 'arms': {}}
+        stopped = sorted(n for n in CANDIDATES if terminated(n, date8))
+        if stopped:
+            body['terminated_arms'] = {n: TERMINATED_ARMS[n] for n in stopped}
         for name, fn in CANDIDATES.items():
+            if name in stopped:
+                body['arms'][name] = None
+                continue
             f = copy.deepcopy(final)
             if not (final.get('final_ticket') or {}).get('tickets') or not fn(f):
                 body['arms'][name] = None
