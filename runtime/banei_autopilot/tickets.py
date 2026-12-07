@@ -66,6 +66,7 @@ def compile_race(ev):
     P3 = [n for n in nos if rows[n]['role_p3']] or nos
     universe_exact = [(a, b, c) for a in W for b in P2 for c in P3 if len({a, b, c}) == 3]
     universe_trio = sorted({tuple(sorted(x)) for x in universe_exact})
+    strict = strict_structure(rows, W, P2, nos, universe_exact)
 
     # 6: 三連複 formation (axis order: honmei first, then win/place order; ◎○ two-axis keeps ○ lines)
     a_n, b_n, c_n = tshape
@@ -192,7 +193,7 @@ def compile_race(ev):
                'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
                'exposure': _exposure(trio_l, exact),
                'points': len(trio_l) + len(exact) + len(exacta), 'stake': (len(trio_l) + len(exact) + len(exacta)) * UNIT,
-               'formality': formality(gates)}
+               'formality': formality(gates), 'strict_structure': strict}
         return out
     return {'shape': label, 'trio_shape': tshape, 'exact_shape': eshape,
             'axis': axis, 'second': second, 'third': third,
@@ -202,7 +203,18 @@ def compile_race(ev):
             'universe': {'trio': len(universe_trio), 'exact': len(universe_exact)}, 'compression': compression,
             'exposure': _exposure(trio_l, exact),
             'points': len(trio_l) + len(exact), 'stake': (len(trio_l) + len(exact)) * UNIT,
-            'formality': formality(gates)}
+            'formality': formality(gates), 'strict_structure': strict}
+
+
+# ばんえい司令部3 2026-12-07 非開催日検収 §4（Drive q-1121）: P3（3着候補の旗）が空のとき券面の組み立ては全馬で代えるが
+# （P3 = ... or nos）、厳密な役割の組（W×P2×P3、P3 を全馬で代えない）は空になり、G-FREEZE は代替後の組で PASS する。
+# その境界を記録する（記録のみ。G-FREEZE・券面・30点上限・券面SHA は変えない。PASS-STRUCTURE-ONLY は正式 PASS を意味しない）。
+def strict_structure(rows, W, P2, nos, compiler_exact):
+    P3s = [n for n in nos if rows[n]['role_p3']]
+    strict = [(a, b, c) for a in W for b in P2 for c in P3s if len({a, b, c}) == 3]
+    return {'status': 'PASS-STRUCTURE-ONLY' if strict else 'UNRESOLVED',
+            'p3_fallback_all': not P3s, 'strict_exact': len(strict), 'compiler_exact': len(compiler_exact),
+            'mismatch': len(strict) != len(compiler_exact), 'record_only': True}
 
 
 # Owner 2026-12-07 決定10: 役割（1着候補 W × 2着候補 P2 × 3着候補 P3）の組の外にある券と、役割上は成立するが買わなかった組
