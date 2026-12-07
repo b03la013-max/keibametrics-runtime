@@ -108,6 +108,9 @@ Candidates
   済みの他の出馬表の近走から同じ前走の馬を集め、3着以内の馬が2頭以上見え、その全員が最終コーナーで頭数の半分より後ろ〕で、
   当該馬は最終コーナー 頭数の 40% 以内にいて6着以内に踏ん張った)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は
   該当しない P3 外を発走前市場順に同数。
+- DRIVE22 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): FIRST_DIRT_UPPER_TURF_P3 (今回がダートの 2勝クラス以上で、
+  近走がすべて芝、前走のクラスが今回以上＝芝の上位クラスからの初ダート。初ダートの不確実性で減点しない ADAPT)。該当の P3 外を
+  Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2074,6 +2077,55 @@ CANDIDATES.update({
     'FRONT_HELD_COLLAPSE_P3': _drive21_arm(False, 'FRONT_HELD_COLLAPSE_P3'),
     'FRONT_HELD_COLLAPSE_MARKET_CONTROL': _drive21_arm(True, 'FRONT_HELD_COLLAPSE_MARKET_CONTROL'),
 })
+
+# DRIVE22 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 06時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE22.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（初距離・初ダートは不確実性として ZAI-WIN を自動減点しない、
+# 芝上位クラスの初ダートは1着候補を再監査する）.
+#  n145 後半 FIRST_DIRT_UPPER_TURF_P3: 今回ダートで今回のクラスが 2勝クラス以上（C2/C3/OPEN）、近走がすべて芝、前走のクラスが
+#       今回以上。『1着候補の再監査』は役割版として P3 外の該当馬を3列目に残す形に読み替える（ADAPT）。DRIVE01 の
+#       P3_FIRST_DIRT_BIG_OUTER_FRONT（馬体重・外枠・先行の条件つき）とは別案で、クラスだけで判定する.
+FIRST_DIRT_MIN_CLASS = 2
+
+
+def first_dirt_upper_turf(ctx, r):
+    runs = r.get('recent_runs') or []
+    if ctx.get('surface') != 'ダ' or not runs or any(x.get('surface') != '芝' for x in runs):
+        return False
+    c_now = CLASS_RANK.get(class_code(ctx.get('race_class')))
+    c_prev = CLASS_RANK.get(class_code(runs[0].get('race_class_text')))
+    return c_now is not None and c_prev is not None and c_now >= FIRST_DIRT_MIN_CLASS and c_prev >= c_now
+
+
+def _drive22_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if first_dirt_upper_turf(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive22_arm(control, tag):
+    def fn(f):
+        picks = _drive22_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FIRST_DIRT_UPPER_TURF_P3': _drive22_arm(False, 'FIRST_DIRT_UPPER_TURF_P3'),
+    'FIRST_DIRT_UPPER_TURF_MARKET_CONTROL': _drive22_arm(True, 'FIRST_DIRT_UPPER_TURF_MARKET_CONTROL'),
+})
+
 
 def _settle(f, official):
     s = settle_final(f, official)
