@@ -103,11 +103,81 @@ def verdict(entry: dict, rows: list) -> dict:
     return out
 
 
+W_WIDTH_KIND = "ROLE_FORMATION_W_WIDTH"
+
+
+def w_width_rows(root: Path, entry: dict) -> list:
+    """Owner 2026-12-07 decision 1: adopted W width vs the old method recorded in the same FINAL.
+
+    Only races where the widening was APPLIED differ; the old-method tickets are the shadow stored in
+    final_prediction_package.w_width_adoption.baseline_tickets. Both are settled by the Production
+    settle_final at the official payouts (signed FINAL and official result are never edited)."""
+    import copy
+    sys.path.insert(0, str(ROOT / "runtime/jra_source_runtime"))
+    from jra_production_postresult import settle_final
+    eff = entry["effective_from_race_date"]
+    rows = []
+    for f in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-R*.json"))):
+        m = re.search(r"-(\d{8})-R\d{2}", f)
+        if not m or m.group(1) < eff:
+            continue
+        fin = _j(Path(f)) or {}
+        rec = (fin.get("final_prediction_package") or {}).get("w_width_adoption") or {}
+        if rec.get("status") != "APPLIED" or not (fin.get("final_ticket") or {}).get("tickets"):
+            continue
+        res = _j(root / f"runtime/results/{fin.get('race_id')}.json")
+        official = (res or {}).get("official_result")
+        if not official:
+            continue
+        try:
+            adopted = settle_final(fin, official)
+            shadow_final = copy.deepcopy(fin)
+            shadow_final["final_ticket"] = {**shadow_final["final_ticket"],
+                                            "tickets": copy.deepcopy(rec["baseline_tickets"]),
+                                            "total_investment": rec["baseline_required_capital"]}
+            shadow = settle_final(shadow_final, official)
+        except (KeyError, TypeError, ValueError):
+            continue
+        inv = lambda s: s.get("effective_investment", s.get("total_investment", 0)) or 0
+        rows.append({"race_id": fin.get("race_id"),
+                     "adopted_investment": inv(adopted), "adopted_payout": adopted.get("total_payout", 0) or 0,
+                     "shadow_investment": inv(shadow), "shadow_payout": shadow.get("total_payout", 0) or 0})
+    return rows
+
+
+def _pfs_excl_max(rows, side):
+    inv = sum(r[side + "_investment"] for r in rows)
+    pays = sorted(r[side + "_payout"] for r in rows)
+    return round((sum(pays) - pays[-1]) / inv * 100, 2) if inv and pays else None
+
+
+def w_width_verdict(entry: dict, rows: list) -> dict:
+    diffs = [(r["adopted_payout"] - r["adopted_investment"]) - (r["shadow_payout"] - r["shadow_investment"])
+             for r in rows]
+    ci = _ci(diffs)
+    a_pfs, s_pfs = _pfs_excl_max(rows, "adopted"), _pfs_excl_max(rows, "shadow")
+    out = {"adoption_id": entry["adoption_id"], "kind": W_WIDTH_KIND, "races": len(rows),
+           "paired_net_diff_mean_yen": (sum(diffs) / len(diffs)) if diffs else None, "ci95": ci,
+           "adopted_pfs_excl_max_payout": a_pfs, "shadow_pfs_excl_max_payout": s_pfs,
+           "adopted_net_yen": sum(r["adopted_payout"] - r["adopted_investment"] for r in rows),
+           "shadow_net_yen": sum(r["shadow_payout"] - r["shadow_investment"] for r in rows)}
+    if len(rows) < MIN_RACES:
+        out["verdict"] = "MONITORING"
+    elif (ci and ci[1] < 0) or (a_pfs is not None and s_pfs is not None and a_pfs <= s_pfs - 10):
+        out["verdict"] = "ROLLBACK_DUE"
+    else:
+        out["verdict"] = "KEEP"
+    return out
+
+
 def evaluate(root: Path = ROOT) -> dict:
     ledger = _j(root / LEDGER) or {"entries": []}
     res = {"profile": "KM-JRA-AUTO-ADOPTION-MONITOR-v1", "min_races": MIN_RACES, "entries": []}
     for e in ledger.get("entries", []):
         if e.get("status") != "ACTIVE":
+            continue
+        if e.get("kind") == W_WIDTH_KIND:
+            res["entries"].append(w_width_verdict(e, w_width_rows(root, e)))
             continue
         res["entries"].append(verdict(e, race_rows(root, e)))
     out = root / OUT

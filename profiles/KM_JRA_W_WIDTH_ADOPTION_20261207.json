@@ -1,0 +1,39 @@
+{
+  "profile": "KM-JRA-ROLE-FORMATION-W-WIDTH-v1.0-20261207",
+  "arm": "W_PLUS_STATIC2_SAME_BUDGET",
+  "status": "PRODUCTION_ADOPTED",
+  "version_name": "W幅 v1.0（W_PLUS_STATIC2_SAME_BUDGET）",
+  "previous_version": "W幅 v0（AKI 登録選定の W のみ。採用後は影＝記録のみ）",
+  "owner_decision": "Owner 上濵さん 2026-12-07 決定1「W の幅を Static 2位まで広げる（W_WIDTH を本番に採用）」",
+  "decided_at": "2026-12-07",
+  "effective_from": "2026-12-08T00:00:00+09:00",
+  "effective_until": null,
+  "prereg": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261124_W_WIDTH.json",
+  "prereg_decision_date": "2026-12-07",
+  "rule": {
+    "applies_when": "the live W set (CORE/PROTECTED) after the registered AKI selection has exactly one head; newcomer PAPER races excluded",
+    "widen": "the first runner of the frozen Static ranking not in W joins W as PROTECTED (review_mode REVIEW); it gets a PROTECT pair with every live P2 and a PROTECT third under each such pair for every live P3 (mirrored structure); it joins purchased_heads",
+    "same_budget": "MEC (unchanged) is built on the widened roles; the tickets are cut back to the ticket count MEC builds on the old-method roles, CORE tier first then MEC order. Points and investment never exceed the old method's",
+    "mec_refusal": "if MEC refuses the widened roles the race keeps the old method (recorded NOT_APPLIED_MEC_REFUSED)",
+    "implementation": "runtime/jra_w_width_adoption.py (apply / same_budget_plan); identical to runtime/analysis/jra_role_candidate_replay.py w_plus_static2_same_budget on every comparable forward race (tests/test_jra_w_width_adoption.py)"
+  },
+  "evidence_at_adoption": {
+    "forward_races": 110,
+    "hit_rate_pct": {"adopted_arm": 71.3, "production": 53.5},
+    "net_diff_yen_per_race": 375,
+    "net_diff_ci95_yen_per_race": [28, 940],
+    "net_diff_excluding_largest_payout_yen_per_race": 126,
+    "net_diff_excluding_largest_payout_ci95_yen_per_race": [0, 288],
+    "source": "Owner 2026-12-07 decision brief (forward OOS W_WIDTH, 110R)"
+  },
+  "shadow": {
+    "old_method": "kept as a record-only shadow: the old-method MEC tickets are stored in each FINAL package as w_width_adoption.baseline_tickets and settled at official payouts after the result",
+    "monitor": "runtime/analysis/jra_auto_adoption_monitor.py evaluate -> runtime/jra_auto_adoption/monitor.json (ledger entry ADOPT-20261207-WWIDTH-01)"
+  },
+  "rollback": {
+    "condition": ">= 30 forward races where the widening was applied AND (paired net (adopted - old-method shadow) 95% bootstrap interval entirely below 0 OR the adopted max-payout-excluded recovery rate >= 10 points below the shadow's on the same races)",
+    "action": "set status ROLLED_BACK and effective_until to the rollback time in a reviewed PR (races already predicted keep their records); a rolled-back shape is never re-adopted as is",
+    "convention": "profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json rules.rollback (Owner 2026-11-28)"
+  },
+  "unchanged": ["three proclamations", "60-point limit", "capital policy", "MEC rules", "KRS", "AKI registered selection rules and thresholds", "Static ranking and indices"]
+}
