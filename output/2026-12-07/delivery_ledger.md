@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-07（19:49時点）
+# 地方版 配送台帳 2026-12-07（19:50時点）
 
 - 管理Race 48／発走済み 42
 - PAPER：凍結 48・Push検証 48・送信 46（発走前 46）・読み戻し一致 46（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -58,7 +58,7 @@
 | SAG_07 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:08 | ○ | SIGNED_FINAL | 17:09 | ○ |  |
 | SAG_08 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:38 | ○ | SIGNED_FINAL | 17:40 | ○ |  |
 | SAG_09 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:12 | ○ | SIGNED_FINAL | 18:13 | ○ |  |
-| SAG_10 | 19:30 | PRESTART_PUSH_VERIFIED | 18:47 | ○ | SIGNED_FINAL | 18:48 | ○ |  |
+| SAG_10 | 19:30 | POSTRESULT_DIAGNOSTIC | 18:47 | ○ | SIGNED_FINAL | 18:48 | ○ |  |
 | SAG_11 | 20:05 | PRESTART_PUSH_VERIFIED | 19:23 | ○ | SIGNED_FINAL | 19:23 | ○ |  |
 | SAG_12 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
