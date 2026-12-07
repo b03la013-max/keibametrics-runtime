@@ -95,6 +95,9 @@ Candidates
   〔平均との差 kg × 距離/1600〕して 2.0 馬身以上軽い), SECOND_UP_P3 (休み明け2戦目：前走が70日以上の間隔明け・今回まで
   42日以内・前走4〜9着で0.6秒差以内)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を
   発走前市場順に同数。
+- DRIVE18 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場): TIER_DROP_P3 (前走の場の格〔京都・阪神＞東京・中山・中京・小倉
+  ＞福島・新潟、札幌・函館は格なし〕が今回より上で、前走の格〔クラス〕が今回以上、前走2〜5着かつ勝ち馬との差0.5秒以内＝
+  強い相手に善戦)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1799,6 +1802,64 @@ CANDIDATES.update({
     'LOAD_DIST_LIGHT_MARKET_CONTROL': _drive17_arm('LOAD', True, 'LOAD_DIST_LIGHT_MARKET_CONTROL'),
     'SECOND_UP_P3': _drive17_arm('SECOND', False, 'SECOND_UP_P3'),
     'SECOND_UP_MARKET_CONTROL': _drive17_arm('SECOND', True, 'SECOND_UP_MARKET_CONTROL'),
+})
+
+# DRIVE18 (地方/ばんえい Drive 精読タスク J2, 2026-12-07 15時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE18.json).
+# 記録のみ（指数・重み・正式券面は不変）。動画内の主張で未検証.
+#  n306 TIER_DROP_P3: 場の格（関西主場＞関東主場＝関西ローカル＞関東ローカル、動画独自の整理で JRA 公式ではない）を
+#       『前走の相手の水準』の代わりに使う ADAPT。前走の場の格が今回より上、前走のクラスが今回以上（どちらも判定できる馬
+#       だけ）、前走 2〜5着かつ勝ち馬との差 0.5秒以内。相手の指数の平均は凍結出馬表に無いので見ない（補助の格だけ）.
+VENUE_TIER = {'京都': 3, '阪神': 3, '東京': 2, '中山': 2, '中京': 2, '小倉': 2, '福島': 1, '新潟': 1}
+VENUE_ID_NAME = {'KYO': '京都', 'HSN': '阪神', 'TKY': '東京', 'NKY': '中山', 'CHK': '中京', 'KKR': '小倉', 'KOK': '小倉',
+                 'FKS': '福島', 'NGT': '新潟', 'SAP': '札幌', 'HKD': '函館'}
+CLASS_RANK = {'MAIDEN': 0, 'C1': 1, 'C2': 2, 'C3': 3, 'OPEN': 4}
+TIER_DROP_MAX_MARGIN = 0.5
+
+
+def tier_drop(ctx, r):
+    cur = VENUE_TIER.get(ctx.get('venue_name') or VENUE_ID_NAME.get(ctx.get('venue_id')))
+    runs = r.get('recent_runs') or []
+    if cur is None or not runs:
+        return False
+    last = runs[0]
+    prev = VENUE_TIER.get(last.get('venue'))
+    if prev is None or prev <= cur:
+        return False
+    c_now, c_prev = CLASS_RANK.get(class_code(ctx.get('race_class'))), CLASS_RANK.get(class_code(last.get('race_class_text')))
+    if c_now is None or c_prev is None or c_prev < c_now:
+        return False
+    fin, mg = _num(last.get('finish')), _num(last.get('margin'))
+    return fin is not None and mg is not None and 2 <= fin <= 5 and 0 <= mg <= TIER_DROP_MAX_MARGIN
+
+
+def _drive18_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if tier_drop(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive18_arm(control, tag):
+    def fn(f):
+        picks = _drive18_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'TIER_DROP_P3': _drive18_arm(False, 'TIER_DROP_P3'),
+    'TIER_DROP_MARKET_CONTROL': _drive18_arm(True, 'TIER_DROP_MARKET_CONTROL'),
 })
 
 def _settle(f, official):
