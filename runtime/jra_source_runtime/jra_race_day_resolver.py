@@ -124,6 +124,11 @@ def official_navigation_failure(exc, *, race_date=None, stage="OFFICIAL_CALENDAR
 
 def _single_race_403(exc) -> bool:
     import urllib.error
+    # Owner 2026-12-07 decision 11: when the official client already paused and retried this 403
+    # once and got 403 again, the race stops as before (no third request through a workflow rerun).
+    if ((getattr(exc, "official_request", None) or {}).get("access_denied_retry_used")
+            or (getattr(exc, "official_access_retry", None) or {}).get("access_denied_retry_used")):
+        return False
     return isinstance(exc, urllib.error.HTTPError) and exc.code == 403
 
 

@@ -16,6 +16,10 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Tuple
+try:
+    from . import jra_official_access_retry as _access_retry
+except ImportError:
+    import jra_official_access_retry as _access_retry
 
 SOURCE_PROFILE = "KM-JRA-EXTERNAL-SOURCE-ACQUISITION-v1.0-20260925"
 SOURCE_SCHEMA = "KM-SOURCE-SNAPSHOT-v1"
@@ -412,7 +416,9 @@ def fetch_source(spec: Dict[str, Any], prediction_cutoff: str) -> Tuple[Dict[str
     request = urllib.request.Request(url, headers=req_headers, method="GET")
     fetched_at = utcnow()
     try:
-        with opener.open(request, timeout=timeout) as resp:
+        # Owner 2026-12-07 decision 11: an official www.jra.go.jp 403 gets one delayed retry per run.
+        with _access_retry.call_with_403_retry(lambda: opener.open(request, timeout=timeout), url=url,
+                                               prediction_cutoff=prediction_cutoff) as resp:
             final_url = resp.geturl()
             validate_public_url(final_url)
             raw = resp.read(max_bytes + 1)
