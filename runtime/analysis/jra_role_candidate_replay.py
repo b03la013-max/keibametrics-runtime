@@ -101,6 +101,9 @@ Candidates
 - DRIVE19 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場、7〜9月のみ発火): SUMMER_LIGHT_FILLY_P3 (夏〔7〜9月〕の芝で
   牝馬かつ当日馬体重 450kg 以下、直近の3着以内の走の馬体重から −10kg を下回っていない)。該当の P3 外を Static 上位から
   最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE20 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場): DEBUT_SPRINT_EXTEND_P3 (2戦目の馬で、初戦が 1400m 以下で
+  6着以下、今回が初戦より 200m 以上の延長。父の距離の中央値は凍結出馬表に無いので見ない ADAPT)。該当の P3 外を Static
+  上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1914,6 +1917,57 @@ def _drive19_arm(control, tag):
 CANDIDATES.update({
     'SUMMER_LIGHT_FILLY_P3': _drive19_arm(False, 'SUMMER_LIGHT_FILLY_P3'),
     'SUMMER_LIGHT_FILLY_MARKET_CONTROL': _drive19_arm(True, 'SUMMER_LIGHT_FILLY_MARKET_CONTROL'),
+})
+
+# DRIVE20 (地方/ばんえい Drive 精読タスク J2, 2026-12-07 21時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE20.json).
+# 記録のみ（指数・重み・正式券面は不変）。動画内の主張で未検証（長距離型の血統の馬は短距離の新馬で負けても延長で変わる）.
+#  n166 DEBUT_SPRINT_EXTEND_P3: 今回が2戦目（career_record.starts == 1、前走が1走だけ）で、初戦が 1400m 以下・6着以下、
+#       今回の距離が初戦 +200m 以上。父の産駒の好走距離の中央値（≥1800m）は凍結出馬表に無いので見ない（ADAPT）.
+DEBUT_SPRINT_MAX_M = 1400
+DEBUT_BEATEN_MIN_FINISH = 6
+DEBUT_EXTEND_MIN_M = 200
+
+
+def debut_sprint_extend(ctx, r):
+    runs = r.get('recent_runs') or []
+    starts = _num((r.get('career_record') or {}).get('starts'))
+    if starts != 1 or len(runs) != 1:
+        return False
+    first, today = runs[0], _dist(ctx)
+    d0, fin = _dist(first), _num(first.get('finish'))
+    if not d0 or not today or fin is None:
+        return False
+    return d0 <= DEBUT_SPRINT_MAX_M and fin >= DEBUT_BEATEN_MIN_FINISH and today >= d0 + DEBUT_EXTEND_MIN_M
+
+
+def _drive20_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if debut_sprint_extend(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive20_arm(control, tag):
+    def fn(f):
+        picks = _drive20_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'DEBUT_SPRINT_EXTEND_P3': _drive20_arm(False, 'DEBUT_SPRINT_EXTEND_P3'),
+    'DEBUT_SPRINT_EXTEND_MARKET_CONTROL': _drive20_arm(True, 'DEBUT_SPRINT_EXTEND_MARKET_CONTROL'),
 })
 
 def _settle(f, official):
