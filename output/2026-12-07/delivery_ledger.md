@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-07（16:27時点）
+# 地方版 配送台帳 2026-12-07（16:30時点）
 
-- 管理Race 48／発走済み 22
-- PAPER：凍結 48・Push検証 47・送信 27（発走前 27）・読み戻し一致 27（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 27・Signed FINAL 27（NO-BET 0）・発走前送信 27・読み戻し一致 27
+- 管理Race 48／発走済み 23
+- PAPER：凍結 48・Push検証 48・送信 28（発走前 28）・読み戻し一致 28（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 28・Signed FINAL 28（NO-BET 0）・発走前送信 28・読み戻し一致 28
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
@@ -42,7 +42,7 @@
 | NGY_03 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:47 | ○ | SIGNED_FINAL | 14:48 | ○ |  |
 | NGY_04 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:23 | ○ | SIGNED_FINAL | 15:23 | ○ |  |
 | NGY_05 | 16:35 | PRESTART_PUSH_VERIFIED | 15:52 | ○ | SIGNED_FINAL | 15:54 | ○ |  |
-| NGY_06 | 17:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_06 | 17:10 | PRESTART_PUSH_VERIFIED | 16:28 | ○ | SIGNED_FINAL | 16:30 | ○ |  |
 | NGY_07 | 17:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_08 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_09 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
