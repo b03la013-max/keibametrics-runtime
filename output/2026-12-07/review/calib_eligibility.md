@@ -1,17 +1,17 @@
 # 2026-12-07 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 48R：PAPER で使える 40R（440頭・勝ちイベント 40・3着内イベント 120）、KRS で使える 42R。
-- 使えない理由（PAPER）：NO_RESULT 6、MARKET_MISSING 3／（KRS）：KRS_NO_OUTPUT 1、NO_RESULT 6
+- 凍結 48R：PAPER で使える 41R（449頭・勝ちイベント 41・3着内イベント 123）、KRS で使える 43R。
+- 使えない理由（PAPER）：NO_RESULT 5、MARKET_MISSING 2／（KRS）：NO_RESULT 5
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/11（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| FNB/L | 1 | 0 | 0 | 0 | 0 | NO_RESULT 1、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
+| FNB/L | 1 | 0 | 0 | 0 | 0 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | FNB/M | 5 | 4 | 47 | 4 | 4 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | FNB/S | 6 | 6 | 72 | 6 | 6 | — | — | UNCALIBRATED |
 | MIZ/M | 9 | 8 | 84 | 8 | 9 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | MIZ/S | 3 | 2 | 20 | 2 | 3 | MARKET_MISSING 1 | — | UNCALIBRATED |
-| NGY/L | 1 | 0 | 0 | 0 | 0 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| NGY/L | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
 | NGY/M | 9 | 8 | 89 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | NGY/S | 2 | 2 | 23 | 2 | 2 | — | — | UNCALIBRATED |
 | SAG/L | 2 | 2 | 21 | 2 | 2 | — | — | UNCALIBRATED |
@@ -22,13 +22,13 @@
 
 # 〜2026-12-07 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 848R：PAPER で使える 790R（8461頭・勝ちイベント 790・3着内イベント 2370）、KRS で使える 703R。
-- 使えない理由（PAPER）：NO_RESULT 23、MARKET_MISSING 47／（KRS）：KRS_NO_OUTPUT 131、NO_RESULT 23
+- 凍結 848R：PAPER で使える 791R（8470頭・勝ちイベント 791・3着内イベント 2373）、KRS で使える 704R。
+- 使えない理由（PAPER）：NO_RESULT 22、MARKET_MISSING 46／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 22
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：11/32（KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| FNB/L | 1 | 0 | 0 | 0 | 0 | NO_RESULT 1、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
+| FNB/L | 1 | 0 | 0 | 0 | 0 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | FNB/M | 5 | 4 | 47 | 4 | 4 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | FNB/S | 6 | 6 | 72 | 6 | 6 | — | — | UNCALIBRATED |
 | KAW/L | 1 | 1 | 13 | 1 | 0 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
@@ -45,7 +45,7 @@
 | MIZ/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
 | MIZ/M | 95 | 94 | 1018 | 94 | 76 | MARKET_MISSING 1 | KRS_NO_OUTPUT 19 | ELIGIBLE |
 | MIZ/S | 24 | 22 | 209 | 22 | 19 | MARKET_MISSING 2 | KRS_NO_OUTPUT 5 | ELIGIBLE |
-| NGY/L | 6 | 5 | 58 | 5 | 5 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| NGY/L | 6 | 6 | 67 | 6 | 6 | — | — | UNCALIBRATED |
 | NGY/M | 50 | 49 | 575 | 49 | 47 | NO_RESULT 1 | KRS_NO_OUTPUT 2、NO_RESULT 1 | ELIGIBLE |
 | NGY/S | 6 | 6 | 69 | 6 | 6 | — | — | UNCALIBRATED |
 | OHI/L | 13 | 13 | 156 | 13 | 11 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
