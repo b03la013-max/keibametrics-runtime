@@ -1,7 +1,7 @@
 # 2026-12-07 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 48R：PAPER で使える 44R（486頭・勝ちイベント 44・3着内イベント 132）、KRS で使える 46R。
-- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 2／（KRS）：NO_RESULT 2
+- 凍結 48R：PAPER で使える 45R（500頭・勝ちイベント 45・3着内イベント 135）、KRS で使える 47R。
+- 使えない理由（PAPER）：NO_RESULT 1、MARKET_MISSING 2／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/11（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -15,15 +15,15 @@
 | NGY/M | 9 | 9 | 101 | 9 | 9 | — | — | UNCALIBRATED |
 | NGY/S | 2 | 2 | 23 | 2 | 2 | — | — | UNCALIBRATED |
 | SAG/L | 2 | 2 | 21 | 2 | 2 | — | — | UNCALIBRATED |
-| SAG/M | 9 | 8 | 85 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| SAG/M | 9 | 9 | 99 | 9 | 9 | — | — | UNCALIBRATED |
 | SAG/S | 1 | 1 | 10 | 1 | 1 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-07 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 848R：PAPER で使える 794R（8507頭・勝ちイベント 794・3着内イベント 2382）、KRS で使える 707R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 46／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 19
+- 凍結 848R：PAPER で使える 795R（8521頭・勝ちイベント 795・3着内イベント 2385）、KRS で使える 708R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 46／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：11/32（KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -52,7 +52,7 @@
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 46 | 46 | 572 | 46 | 41 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 9 | 9 | 92 | 9 | 8 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 98 | 88 | 925 | 88 | 67 | NO_RESULT 8、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 8 | ELIGIBLE |
+| SAG/M | 98 | 89 | 939 | 89 | 68 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
 | SAG/S | 6 | 5 | 56 | 5 | 4 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 8 | 8 | 76 | 8 | 8 | — | — | UNCALIBRATED |
 | SON/M | 89 | 75 | 788 | 75 | 89 | MARKET_MISSING 14 | — | ELIGIBLE |
