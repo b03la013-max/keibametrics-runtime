@@ -98,6 +98,9 @@ Candidates
 - DRIVE18 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場): TIER_DROP_P3 (前走の場の格〔京都・阪神＞東京・中山・中京・小倉
   ＞福島・新潟、札幌・函館は格なし〕が今回より上で、前走の格〔クラス〕が今回以上、前走2〜5着かつ勝ち馬との差0.5秒以内＝
   強い相手に善戦)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE19 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場、7〜9月のみ発火): SUMMER_LIGHT_FILLY_P3 (夏〔7〜9月〕の芝で
+  牝馬かつ当日馬体重 450kg 以下、直近の3着以内の走の馬体重から −10kg を下回っていない)。該当の P3 外を Static 上位から
+  最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1860,6 +1863,57 @@ def _drive18_arm(control, tag):
 CANDIDATES.update({
     'TIER_DROP_P3': _drive18_arm(False, 'TIER_DROP_P3'),
     'TIER_DROP_MARKET_CONTROL': _drive18_arm(True, 'TIER_DROP_MARKET_CONTROL'),
+})
+
+# DRIVE19 (地方/ばんえい Drive 精読タスク J2, 2026-12-07 18時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE19.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（夏は牝馬の成績が上がる・小型が有利という経験則）.
+#  n109 SUMMER_LIGHT_FILLY_P3: 7〜9月の芝で、牝馬かつ当日馬体重 450kg 以下。直近の3着以内の走の馬体重があれば、そこから
+#       −10kg を下回らない（好走時の体を保っている）。3着以内の走が無い・体重が無い馬はこの条件を見ない（ADAPT）.
+#       12月の登録で、最初に発火するのは 2027-07 の開催から.
+SUMMER_MONTHS = {7, 8, 9}
+SUMMER_LIGHT_MAX_KG = 450
+SUMMER_LIGHT_MIN_DIFF_KG = -10
+
+
+def summer_light_filly(ctx, r):
+    d = _date(ctx.get('race_date'))
+    if d is None or d.month not in SUMMER_MONTHS or ctx.get('surface') != '芝' or r.get('sex') != '牝':
+        return False
+    now = _num(r.get('current_body_weight'))
+    if now is None or now > SUMMER_LIGHT_MAX_KG:
+        return False
+    good = [x for x in (r.get('recent_runs') or []) if (_num(x.get('finish')) or 99) <= 3 and _num(x.get('body_weight'))]
+    return not good or now - _num(good[0]['body_weight']) >= SUMMER_LIGHT_MIN_DIFF_KG
+
+
+def _drive19_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if summer_light_filly(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive19_arm(control, tag):
+    def fn(f):
+        picks = _drive19_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'SUMMER_LIGHT_FILLY_P3': _drive19_arm(False, 'SUMMER_LIGHT_FILLY_P3'),
+    'SUMMER_LIGHT_FILLY_MARKET_CONTROL': _drive19_arm(True, 'SUMMER_LIGHT_FILLY_MARKET_CONTROL'),
 })
 
 def _settle(f, official):
