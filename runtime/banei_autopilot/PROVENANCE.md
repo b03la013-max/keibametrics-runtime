@@ -53,6 +53,7 @@
 | 昇格条件の広がり（`registry.PROMOTE_SPREAD`：2開催期間以上かつ水分帯2つ以上。開催期間＝楽天の開催コードの開催回、水分帯＝engine.moisture_band） | Owner 決定（昇格条件「2場以上」の帯広1場への読み替え。PROMOTE の事前登録の数値は不変） | Owner 2026-12-07 決定8 |
 | 区分の表示ラベル（`render.FORMALITY_LABEL`：ISSUE-DECLARED-FORMAL／REFERENCE-RENDERED） | Owner 決定（表示のみ。内部の判定値・券面は不変） | Owner 2026-12-07 決定9、11/23 ChatGPT 反省 P0-1（v4.0 の5 Gate の自己表示を v3.7-BAN Rev.2 の84 Gate 認証と読ませない） |
 | 役割の組の外の券・未採択の組の理由コード（`tickets.removed_ext`、`review.role_receipt_audit` の outside_reasons・not_selected_reasons） | 監査記録（記録のみ・券面不変。207 券面で SHA 一致を確認） | Owner 2026-12-07 決定10、12/02 司令部3 BAN-ROLE-RECEIPT-AUDIT-r1（PR #578 の構造監査） |
+| 厳密な役割の組の境界（`tickets.strict_structure`：P3 の旗が空で券面の組み立てが全馬で代わるとき UNRESOLVED、厳密な組が非空なら PASS-STRUCTURE-ONLY。正式 PASS ではない） | 監査記録（記録のみ。G-FREEZE・券面・30点上限・券面SHA は不変。保存済み 207R では P3 空・厳密な組が空のレースは 0R） | ばんえい司令部3 2026-12-07 非開催日検収 §4（Drive q-1121、合成 fixture で G-FREEZE の誤 PASS を再現）。正式なゲートへの接続は Owner 判断 |
 
 ## 1. 情報の取り出し
 
