@@ -26,3 +26,10 @@
 2. W＋市場1位は 300R まで継続（推奨）。
 3. 挑戦者指数 c6f0732ede は v1.2 を相手に比べ直す（推奨）。
 4. Rev2（取消反映）は現状のまま継続（推奨）。
+
+## Owner の決定（2026-12-07 夜、4項目とも承認）
+- ① W＋市場上位3頭・P2＋市場上位3頭・P3＋市場上位5頭：12/08 の開催から記録を中止（`TERMINATED_ARMS`、既存の凍結は残す）。
+- ② W＋市場1位：300R まで継続。
+- ③ CAND-ZAIW-c6f0732ede：v1.2 を相手に比べ直す（引き継ぎ `docs/reviews/JRA_HANDOFF_ZAIW_C6F0_REBASE_20261207.md`）。
+- ④ Rev2（取消反映）：現状のまま継続。
+- 記録：`profiles/KM_JRA_FIRST_ADOPTION_DECISION_20261207.json`
