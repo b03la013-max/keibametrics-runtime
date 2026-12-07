@@ -119,7 +119,7 @@ def run_all(race, rebuild, candidates=None, production=None):
 # 生の入力（会員向けの新聞・指数の値）を使わないので、TPI より前の段階を変える候補（SBO_SHARE・BSI_W・CUTS・nopos 等）は
 # 計算できない（REPLAYABLE に無い設定は None を返す）。結果を見たあとの値なので、前向きの比較・昇格には数えない。
 REPLAYABLE = {'patch': {'MARKET_W', 'MARKET_W_PLACE', 'MARKET_W_CLOSE', 'MARKET_CLOSE_STRUCTS', 'PICKS_W', 'TRACKFIT_W', 'SCORE',
-                       'NO_HONMEI_MAJORITY_IGNORE'},
+                       'NO_HONMEI_MAJORITY_IGNORE', 'SECOND_EVAL'},
               'tpatch': None}                                   # tpatch（券面の規則）はすべて再計算できる
 
 
@@ -162,6 +162,7 @@ def _metrics(ev, tk, res):
     return {'winner_win_rank': wo.index(w) + 1 if w in wo else None,
             'top3_in_place5': sum(1 for n in (w, s, t) if n in po[:5]),
             'second_in_p2': any(r['no'] == s and r.get('role_p2') for r in ev['rows']),
+            'third_in_p3': any(r['no'] == t and r.get('role_p3') for r in ev['rows']),
             'winner_in_w': any(r['no'] == w and r.get('role_w') for r in ev['rows']),
             'trio_hit': tr > 0, 'exact_hit': ex > 0, 'stake': tk['points'] * 100, 'return': tr + ex + ea,
             'tickets': (sorted(map(tuple, tk['trio'])), [tuple(e) for e in tk['exact']])}
@@ -216,6 +217,7 @@ def reference(root, cfg, base_cfg=None, where=None):
                 'top3_in_place5_base': round(S('base', 'top3_in_place5') / n, 3), 'top3_in_place5_cand': round(S('cand', 'top3_in_place5') / n, 3),
                 'winner_in_w': [S('base', 'winner_in_w'), S('cand', 'winner_in_w')],
                 'second_in_p2': [S('base', 'second_in_p2'), S('cand', 'second_in_p2')],
+                'third_in_p3': [S('base', 'third_in_p3'), S('cand', 'third_in_p3')],
                 'trio_hit': [S('base', 'trio_hit'), S('cand', 'trio_hit')], 'exact_hit': [S('base', 'exact_hit'), S('cand', 'exact_hit')],
                 'stake': [S('base', 'stake'), S('cand', 'stake')], 'return': [S('base', 'return'), S('cand', 'return')],
                 'max_points_cand': max(x['cand']['stake'] for x in sel) // 100}
