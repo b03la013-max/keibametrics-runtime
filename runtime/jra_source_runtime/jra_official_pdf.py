@@ -6,6 +6,11 @@ import fitz
 from source_acquisition import (
     _SafeRedirect, sha_obj, snapshot_from_bytes, utcnow, validate_public_url
 )
+try:
+    from . import jra_official_access_retry as _access_retry
+except ImportError:
+    import jra_official_access_retry as _access_retry
+
 
 PROFILE="KM-JRA-OFFICIAL-PDF-RUNNER-UNIVERSE-v1.3-20260927"
 SLUGS={
@@ -603,7 +608,9 @@ def fetch_and_enrich_official_pdf(
         "Accept-Language":"ja,en;q=0.5",
     })
     fetched_at=utcnow()
-    with opener.open(req,timeout=30) as resp:
+    # Owner 2026-12-07 decision 11: one delayed retry per run for an official 403.
+    with _access_retry.call_with_403_retry(lambda:opener.open(req,timeout=30),url=url,
+                                           prediction_cutoff=prediction_cutoff) as resp:
         final_url=resp.geturl(); validate_public_url(final_url)
         raw=resp.read(6500001)
         if len(raw)>6500000:

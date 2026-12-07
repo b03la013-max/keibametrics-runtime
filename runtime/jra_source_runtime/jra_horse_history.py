@@ -7,6 +7,10 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Dict, List, Tuple
 
+try:
+    from . import jra_official_access_retry as _access_retry
+except ImportError:
+    import jra_official_access_retry as _access_retry
 from source_acquisition import _SafeRedirect, _decode, _OfficialGradeTableExtractor, sha_obj, snapshot_from_bytes, utcnow, validate_public_url
 
 PROFILE="KM-JRA-OFFICIAL-HORSE-HISTORY-v1.1-20260927"
@@ -127,7 +131,9 @@ def _fetch_one(token:str,prediction_cutoff:str)->Tuple[Dict[str,Any],Dict[str,An
     opener=urllib.request.build_opener(_SafeRedirect())
     req=urllib.request.Request(url,headers={"User-Agent":"KeibaMetrics-JRA-Horse-History/1.0","Accept":"text/html,*/*;q=0.1","Accept-Language":"ja,en;q=0.4"})
     fetched=utcnow()
-    with opener.open(req,timeout=30) as resp:
+    # Owner 2026-12-07 decision 11: one delayed retry per run for an official 403.
+    with _access_retry.call_with_403_retry(lambda:opener.open(req,timeout=30),url=url,
+                                           prediction_cutoff=prediction_cutoff) as resp:
         final=str(resp.geturl());validate_public_url(final)
         raw=resp.read(3000001)
         if len(raw)>3000000:raise ValueError("JRA_HORSE_HISTORY_MAX_BYTES_EXCEEDED")

@@ -33,8 +33,10 @@ from bs4 import BeautifulSoup
 
 if __package__:
     from .source_acquisition import _decode
+    from . import jra_official_access_retry as _access_retry
 else:
     from source_acquisition import _decode
+    import jra_official_access_retry as _access_retry
 
 def parse_horse_history(*args, **kwargs):
     # RESULT navigation reuses this client without loading the unrelated
@@ -115,6 +117,7 @@ class _Client:
                 raise OfficialDeadlineExceeded("JRA_OFFICIAL_RETRY_DEADLINE")
             time.sleep(seconds)
         pause(self.delay)
+        access_denied_retried = False
         for attempt in range(3):
             phase = "CONNECT_TLS_OR_RESPONSE_HEADERS"
             try:
@@ -157,6 +160,23 @@ class _Client:
                 if (self.stop_on_access_denied and isinstance(exc, urllib.error.HTTPError)
                         and exc.code in (403,429)):
                     raise  # dedicated Collector stops; Formal client defaults are unchanged
+                if isinstance(exc, urllib.error.HTTPError) and exc.code == 403:
+                    # Owner 2026-12-07 decision 11: one delayed retry per run; a second 403 stops.
+                    if access_denied_retried or _access_retry.used():
+                        exc.official_request["access_denied_retry_used"] = True
+                        exc.official_request["access_denied_retry"] = "SECOND_403_STOP"
+                        raise
+                    exc.official_request["access_denied_retry_used"] = False
+                    wait, reason = _access_retry.plan_wait(
+                        exc, seconds_left=deadline - time.monotonic())
+                    exc.official_request["access_denied_retry"] = reason
+                    if wait is None:
+                        raise
+                    access_denied_retried = True
+                    _access_retry.claim(url, wait)
+                    exc.close()
+                    pause(wait)
+                    continue
                 if not retryable_official_error(exc) or attempt == 2:
                     raise
                 wait = 3 * (2 ** attempt) + random.uniform(0, 0.75)

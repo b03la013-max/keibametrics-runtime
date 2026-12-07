@@ -3,6 +3,10 @@ import datetime, hashlib, http.cookiejar, html, re, urllib.parse, urllib.request
 from typing import Any, Dict, List, Tuple
 
 try:
+    from . import jra_official_access_retry as _access_retry
+except ImportError:
+    import jra_official_access_retry as _access_retry
+try:
     from .source_acquisition import _decode, _html_text, _OfficialGradeTableExtractor, sha_obj, snapshot_from_bytes, utcnow, validate_public_url
 except ImportError:
     from source_acquisition import _decode, _html_text, _OfficialGradeTableExtractor, sha_obj, snapshot_from_bytes, utcnow, validate_public_url
@@ -76,47 +80,53 @@ def _norm(v:Any)->str:
 def _date8(v:str)->str:
     return datetime.date.fromisoformat(str(v).replace("/","-")).strftime("%Y%m%d")
 
-def _fetch(opener,url:str,*,data:bytes|None=None,referer:str|None=None)->Tuple[str,bytes,Dict[str,str]]:
+def _fetch(opener,url:str,*,data:bytes|None=None,referer:str|None=None,prediction_cutoff:str|None=None)->Tuple[str,bytes,Dict[str,str]]:
     validate_public_url(url)
     h={"User-Agent":USER_AGENT,"Accept":"text/html,application/xhtml+xml;q=0.9,*/*;q=0.1","Accept-Language":"ja,en;q=0.4"}
     if referer:h["Referer"]=referer
     req=urllib.request.Request(url,data=data,headers=h)
-    with opener.open(req,timeout=30) as resp:
+    # Owner 2026-12-07 decision 11: one delayed retry per run for an official 403 on the pre-race
+    # SOURCE path (it passes prediction_cutoff). Callers without a cutoff (same-day results
+    # collector, replays) keep the old stop-on-403 behaviour.
+    opened=(_access_retry.call_with_403_retry(lambda:opener.open(req,timeout=30),url=url,
+                                              prediction_cutoff=prediction_cutoff)
+            if prediction_cutoff else opener.open(req,timeout=30))
+    with opened as resp:
         final=str(resp.geturl()); validate_public_url(final)
         raw=resp.read(6000000)
         return final,raw,{str(k).lower():str(v) for k,v in resp.headers.items()}
 
-def _post(opener,token:str,referer:str)->Tuple[str,bytes,Dict[str,str]]:
+def _post(opener,token:str,referer:str,prediction_cutoff:str|None=None)->Tuple[str,bytes,Dict[str,str]]:
     data=urllib.parse.urlencode({"cname":token}).encode()
-    return _fetch(opener,BASE+"/JRADB/accessD.html",data=data,referer=referer)
+    return _fetch(opener,BASE+"/JRADB/accessD.html",data=data,referer=referer,prediction_cutoff=prediction_cutoff)
 
 def _calendar_url(race_date:str)->str:
     d=datetime.date.fromisoformat(str(race_date).replace("/","-"))
     return f"{BASE}/keiba/calendar{d.year}/{d.year}/{d.month}/{d.strftime('%m%d')}.html"
 
-def _discover_and_fetch(race_date:str,meeting_key:str,race_no:int)->Tuple[bytes,Dict[str,str],str,Dict[str,str]]:
+def _discover_and_fetch(race_date:str,meeting_key:str,race_no:int,prediction_cutoff:str|None=None)->Tuple[bytes,Dict[str,str],str,Dict[str,str]]:
     d=_date8(race_date)
     key=re.sub(r"\D","",str(meeting_key or ""))
     if not re.fullmatch(r"\d{10}",key): raise ValueError("JRA_MEETING_KEY_INVALID")
     jar=http.cookiejar.CookieJar()
     opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
-    u0,r0,h0=_fetch(opener,_calendar_url(race_date))
+    u0,r0,h0=_fetch(opener,_calendar_url(race_date),prediction_cutoff=prediction_cutoff)
     s0=_decode(r0,h0.get("content-type",""))
     m=re.search(r"doAction\('/JRADB/accessD\.html'\s*,\s*'([^']+)'\)",s0)
     if not m: raise ValueError("JRA_DETAIL_ENTRY_TOKEN_NOT_FOUND")
     entry=m.group(1)
-    u1,r1,h1=_post(opener,entry,u0)
+    u1,r1,h1=_post(opener,entry,u0,prediction_cutoff)
     s1=_decode(r1,h1.get("content-type",""))
     m=re.search(r"(pw01drl00"+re.escape(key)+re.escape(d)+r"/[0-9A-Fa-f]{2})",s1)
     if not m: raise ValueError("JRA_DETAIL_DAY_TOKEN_NOT_FOUND")
     day=m.group(1)
-    u2,r2,h2=_post(opener,day,u1)
+    u2,r2,h2=_post(opener,day,u1,prediction_cutoff)
     s2=_decode(r2,h2.get("content-type",""))
     prefix="pw01dde01"+key+f"{int(race_no):02d}"+d
     m=re.search(r"("+re.escape(prefix)+r"/[0-9A-Fa-f]{2})",s2)
     if not m: raise ValueError("JRA_DETAIL_RACE_TOKEN_NOT_FOUND")
     race=m.group(1)
-    u3,r3,h3=_post(opener,race,u2)
+    u3,r3,h3=_post(opener,race,u2,prediction_cutoff)
     return r3,h3,u3,{"entry_token":entry,"day_token":day,"race_token":race}
 
 def parse_detail_race_context(raw:bytes, content_type:str="")->Dict[str,Any]|None:
@@ -662,7 +672,7 @@ def resolve_cancelled_runner_numbers(artifact:Dict[str,Any],*,meeting_key:str)->
 
 
 def fetch_and_enrich_race_card_detail(artifact:Dict[str,Any],prediction_cutoff:str,*,race_date:str,meeting_key:str,race_no:int)->Dict[str,Any]:
-    raw,headers,final,tokens=_discover_and_fetch(race_date,meeting_key,race_no)
+    raw,headers,final,tokens=_discover_and_fetch(race_date,meeting_key,race_no,prediction_cutoff)
     spec={"source_id":"JRA-OFFICIAL-RACE-CARD-DETAIL","source_class":"OFFICIAL_JRA_RACE_CARD_DETAIL","authority":"JRA_OFFICIAL",
           "priority":125,"official":True,"required":False,"url":BASE+"/JRADB/accessD.html","extract":[]}
     snap,errs=snapshot_from_bytes(spec,raw,final_url=final,status_code=200,headers=headers,fetched_at=utcnow(),prediction_cutoff=prediction_cutoff)
@@ -700,7 +710,7 @@ def fetch_race_card_reobservation(prediction_cutoff:str,*,race_date:str,meeting_
     v2.1 external_state). Kept under its own source_id so the primary detail
     snapshot that binds race context and the Runner Universe stays unique.
     """
-    raw,headers,final,_tokens=_discover_and_fetch(race_date,meeting_key,race_no)
+    raw,headers,final,_tokens=_discover_and_fetch(race_date,meeting_key,race_no,prediction_cutoff)
     spec={"source_id":"JRA-OFFICIAL-RACE-CARD-DETAIL-REOBSERVATION","source_class":"OFFICIAL_JRA_RACE_CARD_DETAIL",
           "authority":"JRA_OFFICIAL","priority":125,"official":True,"required":False,
           "url":BASE+"/JRADB/accessD.html","extract":[]}

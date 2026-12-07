@@ -23,6 +23,14 @@ class Page(io.BytesIO):
     headers={'content-type':'text/html; charset=utf-8'}
     def geturl(self):return h.BASE+'/JRADB/accessD.html'
 
+@pytest.fixture(autouse=True)
+def fresh_access_retry():
+    # One delayed 403 retry per process (Owner 2026-12-07 decision 11); each test is a new run.
+    h._access_retry.reset()
+    yield
+    h._access_retry.reset()
+
+
 @pytest.fixture
 def clock(monkeypatch):
     now=[0.0]
@@ -74,7 +82,7 @@ def test_incomplete_body_retries(clock):
     page=Page(b'partial');page.length=42
     c=client([page,Page(b'whole')]);assert c.get('/official')=='whole'
 
-@pytest.mark.parametrize('code',[400,401,403,404,410])
+@pytest.mark.parametrize('code',[400,401,404,410])
 def test_permanent_http_no_retry(clock,code):
     c=client([urllib.error.HTTPError(h.BASE,code,'permanent',{},None)])
     with pytest.raises(urllib.error.HTTPError):c.get('/official')
@@ -246,3 +254,124 @@ def test_single_race_403_is_rerun_once_by_the_workflow_recovery():
     import jra_race_day_resolver as R
     assert R._single_race_403(urllib.error.HTTPError(h.BASE, 403, 'forbidden', {}, None))
     assert not R._single_race_403(urllib.error.HTTPError(h.BASE, 404, 'missing', {}, None))
+
+
+# --- Owner 2026-12-07 decision 11: an official 403 gets ONE delayed retry; a second 403 stops. ---
+
+def test_official_403_is_retried_once_after_a_pause(clock):
+    c=client([urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{},None),Page(b'ok')])
+    assert c.get('/official')=='ok'
+    assert c.opener.open.call_count==2
+    # 1s polite delay + 45s base + 0.25 patched jitter (no Retry-After)
+    assert clock[0]==pytest.approx(1+45.25)
+    assert h._access_retry.used()
+
+
+def test_second_403_stops_and_the_workflow_does_not_rerun_it(clock):
+    import jra_race_day_resolver as R
+    c=client([urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{},None),
+              urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{},None)])
+    with pytest.raises(urllib.error.HTTPError) as e:c.get('/official')
+    assert c.opener.open.call_count==2
+    assert e.value.official_request['access_denied_retry_used'] is True
+    assert e.value.official_request['access_denied_retry']=='SECOND_403_STOP'
+    assert not R._single_race_403(e.value)
+
+
+def test_403_retry_respects_retry_after_and_its_cap(clock):
+    c=client([urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{'Retry-After':'70'},None),Page(b'ok')])
+    assert c.get('/official')=='ok'
+    assert clock[0]==pytest.approx(1+70)
+
+
+def test_403_retry_is_skipped_when_the_deadline_leaves_no_room(clock):
+    import jra_race_day_resolver as R
+    c=client([urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{},None),Page(b'ok')],deadline=45)
+    with pytest.raises(urllib.error.HTTPError) as e:c.get('/official')
+    assert c.opener.open.call_count==1
+    assert e.value.official_request['access_denied_retry']=='ACCESS_DENIED_RETRY_SKIPPED_INSUFFICIENT_TIME'
+    assert not h._access_retry.used()
+    # No client-level retry happened, so the bounded workflow recovery (#622) may still rerun it once.
+    assert R._single_race_403(e.value)
+
+
+def test_403_wait_is_shortened_to_the_deadline(clock):
+    c=client([urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{},None),Page(b'ok')],deadline=80)
+    assert c.get('/official')=='ok'
+    # 80 - 1 (delay) - 30 (reserve for the retried request) = 49 > 45.25, so the base wait stands
+    assert clock[0]==pytest.approx(46.25)
+    h._access_retry.reset();clock[0]=0
+    c=client([urllib.error.HTTPError(h.BASE+'/official',403,'forbidden',{},None),Page(b'ok')],deadline=60)
+    assert c.get('/official')=='ok'
+    assert clock[0]==pytest.approx(1+29)
+
+
+def test_only_one_403_retry_per_run(clock):
+    first=client([urllib.error.HTTPError(h.BASE+'/a',403,'forbidden',{},None),Page(b'ok')])
+    assert first.get('/a')=='ok'
+    second=client([urllib.error.HTTPError(h.BASE+'/b',403,'forbidden',{},None),Page(b'ok')],deadline=10**6)
+    with pytest.raises(urllib.error.HTTPError) as e:second.get('/b')
+    assert second.opener.open.call_count==1
+    assert e.value.official_request['access_denied_retry_used'] is True
+
+
+def test_access_denied_collectors_still_stop_on_403(clock):
+    c=h._Client(deadline_monotonic=180,stop_on_access_denied=True)
+    c.opener.open=Mock(side_effect=[urllib.error.HTTPError(h.BASE,403,'forbidden',{},None),Page(b'ok')])
+    with pytest.raises(urllib.error.HTTPError):c.get('/official')
+    assert c.opener.open.call_count==1 and not h._access_retry.used()
+
+
+def test_call_wrapper_only_retries_official_host_and_respects_prediction_cutoff():
+    r=h._access_retry
+    slept=[]
+    def calls(*items):
+        it=iter(items)
+        def call():
+            x=next(it)
+            if isinstance(x,Exception):raise x
+            return x
+        return call
+    far=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=40)).isoformat()
+    near=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=10)).isoformat()
+    other='https://race.netkeiba.com/x'
+    with pytest.raises(urllib.error.HTTPError):
+        r.call_with_403_retry(calls(urllib.error.HTTPError(other,403,'f',{},None),'ok'),url=other,
+                              prediction_cutoff=far,sleep=slept.append)
+    assert slept==[] and not r.used()
+    with pytest.raises(urllib.error.HTTPError) as e:
+        r.call_with_403_retry(calls(urllib.error.HTTPError(h.BASE,403,'f',{},None),'ok'),url=h.BASE+'/x',
+                              prediction_cutoff=near,sleep=slept.append)
+    assert slept==[] and e.value.official_access_retry['reason']=='ACCESS_DENIED_RETRY_SKIPPED_INSUFFICIENT_TIME'
+    assert r.call_with_403_retry(calls(urllib.error.HTTPError(h.BASE,403,'f',{},None),'ok'),url=h.BASE+'/x',
+                                 prediction_cutoff=far,sleep=slept.append)=='ok'
+    assert len(slept)==1 and 45<=slept[0]<=60
+    r.reset()
+    with pytest.raises(urllib.error.HTTPError) as e:
+        r.call_with_403_retry(calls(urllib.error.HTTPError(h.BASE,403,'f',{},None),
+                                    urllib.error.HTTPError(h.BASE,403,'f',{},None)),
+                              url=h.BASE+'/x',prediction_cutoff=far,sleep=slept.append)
+    assert e.value.official_access_retry=={'profile':r.PROFILE,'reason':'SECOND_403_STOP','access_denied_retry_used':True}
+
+
+def test_source_fetch_of_official_page_retries_a_403_once(monkeypatch):
+    import source_acquisition as sa
+    monkeypatch.setattr(sa,'validate_public_url',lambda u:None)
+    monkeypatch.setattr(h._access_retry.time,'sleep',lambda v:None)
+    class Resp(io.BytesIO):
+        status=200
+        headers={'content-type':'text/html; charset=utf-8'}
+        def geturl(self):return h.BASE+'/JRADB/accessD.html'
+    seq=[urllib.error.HTTPError(h.BASE+'/JRADB/accessD.html',403,'forbidden',{},io.BytesIO(b'')),Resp(b'<html>ok</html>')]
+    opened=[]
+    class Opener:
+        def open(self,req,timeout=None):
+            opened.append(req.full_url);x=seq.pop(0)
+            if isinstance(x,Exception):raise x
+            return x
+    monkeypatch.setattr(sa.urllib.request,'build_opener',lambda *a:Opener())
+    cutoff=(dt.datetime.now(dt.timezone.utc)+dt.timedelta(minutes=40)).isoformat()
+    snap,errors=sa.fetch_source({'source_id':'JRA-T','url':h.BASE+'/JRADB/accessD.html','required':True,
+                                 'official':True,'extract':[]},cutoff)
+    assert len(opened)==2 and snap['http_status']==200
+    assert not any('SOURCE_HTTP_STATUS' in e for e in errors)
