@@ -38,6 +38,11 @@ SECOND_EVAL = None       # production None; shadow SECOND_SPLIT（2026-12-07 開
                          # レース内の順位（同値は平均順位）の重み付き和が小さいほど上。人気の無い馬がいるレースは本番どおり（複勝順位）。
                          # 1着候補ごとの2着の順位は「この順位から1着候補を除いたもの」（Harville・Henery 型は勝ちの強さの比なので並びを変えない。
                          # 1着候補との脚質・重量差の交互作用は 105R で見つからなかった＝IMPROVEMENT_LOG の開催の無い日の作業台帳）。
+NEP_RULE = None          # production None; shadow NEP_TRIM（2026-12-08 開催の無い日の作業 (l)、来ない馬の識別＝逆方向の予測）:
+                         # {'comment_neg': True} のとき、厩舎・公式コメントが否定的（cci<0 または BWL 信号 comment_weak）の馬を
+                         # 勝ち・複勝・穴の順位の最下位へ移し、空いた役割（W/P2/P3）を次の馬へ回す（同じ人数・同じ30点上限）。
+                         # 情報不足・初出走・転入・少キャリア・人気薄・総合指数下位だけを理由には外さない（UNKNOWN と能力不足を分ける）。
+                         # 105R の参考値：外す16頭・3着内0頭（誤除外率 0%、q＝14/14）。0/16 の上側95%は約17%（n が小さい）。
 NO_HONMEI_MAJORITY_IGNORE = True    # 本番 True（2026-12-05 P0）。本命禁止（5-2 強制降格・MOP・POF・ADF）が出走の半数以上に付いたら、
                                     # 見分けに使えていないとみなし◎は勝ち順位1位（全頭禁止のときの従来の扱いと同じ）。
                                     # 12/04 11R：10頭中9頭が禁止→免れた勝ち順位10位の馬が◎になった（全頭なら1位、9頭なら10位という不連続）
@@ -307,6 +312,8 @@ def _rank(rows, race):
         blend = sorted(rows, key=lambda x: (1 - MARKET_W_PLACE) * x['place_rank'] + MARKET_W_PLACE * x['pop'])
         for i, r in enumerate(blend):
             r['place_rank'] = i + 1
+    if NEP_RULE:                                                # shadow only (production None)
+        _nep_demote(rows)
     n = len(rows)
     split = _second_third(rows) if SECOND_EVAL else None          # shadow only (production None)
     for r in rows:
@@ -320,6 +327,26 @@ def _rank(rows, race):
         # 強制降格 (5-2): 3項目以上で本命禁止
         r['no_honmei'] = r['adf_hits'] >= 3 or (r['bta_evidence'] == 'UNCONFIRMED' and race.get('young'))
     _rules(rows, race)
+
+
+def nep_excluded(r, rule=None):
+    """NEP（来ない馬の識別、影のみ）の除外の判定。コメントの否定（能力・状態の理由）だけを見る。"""
+    rule = rule if rule is not None else (NEP_RULE or {})
+    if rule.get('comment_neg'):
+        if (r.get('cci') or 0) < 0 or 'comment_weak' in (r.get('bwl_signals') or []):
+            return True
+    return False
+
+
+def _nep_demote(rows):
+    """除外の馬を勝ち・複勝・穴の順位の最下位へ（それ以外の馬の並びは変えない）。"""
+    for r in rows:
+        r['nep'] = nep_excluded(r)
+    if not any(r['nep'] for r in rows):
+        return
+    for name in ('win_rank', 'place_rank', 'hole_rank'):
+        for i, r in enumerate(sorted(rows, key=lambda x: (x['nep'], x[name]))):
+            r[name] = i + 1
 
 
 def _avg_rank(rows, val):
