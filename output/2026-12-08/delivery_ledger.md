@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-08（15:22時点）
+# 地方版 配送台帳 2026-12-08（15:25時点）
 
 - 管理Race 47／発走済み 16
 - PAPER：凍結 47・Push検証 47・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -26,7 +26,7 @@
 | FNB_11 | 20:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_01 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:47 | ○ | SIGNED_FINAL | 13:48 | ○ |  |
-| KNZ_02 | 15:05 | PRESTART_PUSH_VERIFIED | 14:22 | ○ | SIGNED_FINAL | 14:56 | ○ |  |
+| KNZ_02 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:22 | ○ | SIGNED_FINAL | 14:56 | ○ |  |
 | KNZ_03 | 15:45 | PRESTART_PUSH_VERIFIED | 15:05 | ○ | SIGNED_FINAL | 15:08 | ○ |  |
 | KNZ_04 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_05 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
