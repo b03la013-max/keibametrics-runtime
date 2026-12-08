@@ -170,6 +170,29 @@ def w_width_verdict(entry: dict, rows: list) -> dict:
     return out
 
 
+KCP_KIND = "KRS_CALIBRATION_DISPLAY"
+
+
+def kcp_verdict(root: Path, entry: dict) -> dict:
+    """KCP-C2-v1 (display-only calibration of SSR-W): C2 vs B1 win log loss on races >= effective date.
+
+    Rollback when >= 30 races and the paired 95% CI lower bound > 0 (C2 worse than SSR-W as published)."""
+    sys.path.insert(0, str(ROOT / "runtime/analysis"))
+    import jra_krs_calibration as K
+    eff = entry["effective_from_race_date"]
+    rows = [r for r in K.races(since=eff) if K.engine_ok(r)] if root == ROOT else []
+    d = K.paired_logloss_diff(rows, "KCP-C2", "KCP-B1")
+    out = {"adoption_id": entry["adoption_id"], "kind": KCP_KIND, "races": len(rows),
+           "paired_logloss_C2_minus_B1": d}
+    if len(rows) < MIN_RACES:
+        out["verdict"] = "MONITORING"
+    elif d.get("ci95") and d["ci95"][0] > 0:
+        out["verdict"] = "ROLLBACK_DUE"
+    else:
+        out["verdict"] = "KEEP"
+    return out
+
+
 def evaluate(root: Path = ROOT) -> dict:
     ledger = _j(root / LEDGER) or {"entries": []}
     res = {"profile": "KM-JRA-AUTO-ADOPTION-MONITOR-v1", "min_races": MIN_RACES, "entries": []}
@@ -178,6 +201,9 @@ def evaluate(root: Path = ROOT) -> dict:
             continue
         if e.get("kind") == W_WIDTH_KIND:
             res["entries"].append(w_width_verdict(e, w_width_rows(root, e)))
+            continue
+        if e.get("kind") == KCP_KIND:
+            res["entries"].append(kcp_verdict(root, e))
             continue
         res["entries"].append(verdict(e, race_rows(root, e)))
     out = root / OUT

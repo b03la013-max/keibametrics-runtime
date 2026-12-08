@@ -161,6 +161,92 @@
    "notes": [
     "Rollback: set status ROLLED_BACK and effective_until in profiles/KM_JRA_W_WIDTH_ADOPTION_20261207.json via a PR (or git revert the adoption PR); races already predicted keep their records"
    ]
+  },
+  {
+   "adoption_id": "ADOPT-20261208-KCPC2-01",
+   "kind": "KRS_CALIBRATION_DISPLAY",
+   "status": "ACTIVE",
+   "adopted_at": "2026-12-08",
+   "adopted_by": "KCP-JRA weekly session (scheduled, Owner standing authority 2026-11-28 23:3x; KCP 永続実施 2026-11-26 21:25)",
+   "effective_from_race_date": "20261209",
+   "target": "SSR-W の 1着頻度の表示（較正）のみ。Role・MEC・Capital・買い目・EV・Kelly は不変（単調変換なので SSR-W の順位も不変）",
+   "new_version": "KCP-C2-v1 (p ∝ SSR-W^(1/2.65), レースごとに正規化)",
+   "previous_version": "KCP-B1 (SSR-W as published)",
+   "implementation": "runtime/jra_krs_calibrated_frequency.py",
+   "source_prereg": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261128_KCP_C2.json",
+   "evidence_at_adoption": {
+    "forward_window": "20261128..20261206",
+    "races": 112,
+    "paired_win_logloss_C2_minus_B1": {
+     "mean": -0.2728,
+     "ci95": [
+      -0.4861,
+      -0.0595
+     ]
+    },
+    "logloss_per_race": {
+     "KCP-B1": 2.6304,
+     "KCP-C2": 2.3576,
+     "UNIFORM": 2.5936
+    },
+    "ece": {
+     "KCP-B1": 0.0277,
+     "KCP-C2": 0.0074
+    },
+    "strata": {
+     "surface": {
+      "ダート": {
+       "races": 55,
+       "mean": -0.454
+      },
+      "芝": {
+       "races": 57,
+       "mean": -0.098
+      }
+     },
+     "venue": {
+      "CHK": {
+       "races": 19,
+       "mean": -0.239
+      },
+      "HSN": {
+       "races": 21,
+       "mean": -0.154
+      },
+      "KYO": {
+       "races": 20,
+       "mean": -0.34
+      },
+      "NKY": {
+       "races": 20,
+       "mean": -1.001
+      },
+      "TKY": {
+       "races": 32,
+       "mean": 0.1265,
+       "ci95": [
+        -0.0918,
+        0.3448
+       ]
+      }
+     },
+     "venue_surface": "all cells < 30 races"
+    },
+    "worse_strata": [],
+    "worse_strata_rule": "stratum >= 30 races whose paired 95% CI is entirely worse (lower > 0), the same test as the ledger rollback rule; the C2 prereg named no stratum threshold for log loss. TKY (32R, mean +0.127, CI [-0.092, +0.345]) is worse on the mean but not significant and is watched",
+    "engine": "KRS-Engine v1.1.0 9929df99… / parameter_map 0.1-provisional 75cc9d0e… (all 112 races, none excluded)",
+    "confirmation_300R": false
+   },
+   "rule": {
+    "monitor_races": 30,
+    "rollback": ">= 30 races from effective date AND paired win log loss (C2 - B1) 95% CI lower > 0 → ROLLED_BACK; a rolled-back shape is never re-adopted as is",
+    "monitor": "runtime/analysis/jra_auto_adoption_monitor.py evaluate (kind KRS_CALIBRATION_DISPLAY) and jra_krs_calibration.py forward → kcp_c2_adoption"
+   },
+   "notes": [
+    "C2 prereg said 'Owner decision only'; superseded by the Owner standing authority 2026-11-28 23:3x「本番への採用も自動」(事後報告), as with ADOPT-20261129-ZAIW-01",
+    "Delivery does not show SSR-W today, so no visible output changes; the adopted value is the only calibrated SSR-W frequency allowed in any display, always labelled 参考・確率ではない",
+    "Rollback: set status ROLLED_BACK in a PR; jra_krs_calibrated_frequency.active() then returns False"
+   ]
   }
  ]
 }
