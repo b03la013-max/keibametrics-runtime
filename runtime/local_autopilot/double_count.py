@@ -10,6 +10,12 @@ of weights is an Owner decision.
 Per race (<day>/<KEY>.json, frozen prediction.ranking[]): for each pair in PAIRS, rho and n (common runners).
 rho is None when n < MIN_N or one side has no spread (missing stays missing, never 0).
 Flag HIGH_OVERLAP_<A>_<B> when rho >= HIGH_RHO. Daily: per pair races measured, median / mean rho, flagged races.
+
+OFOI (Drive 精読 n71, ケイバメトリクス中央版 v2.3 第99条・第183条 One-Fact-One-Impact, B5 due 2026-12-12): the same
+raw fact must not count as several independent votes. ofoi_groups() measures EVERY pair of numeric index columns in
+the frozen ranking (not only the three external ones), takes the median within-race rho over the day, and joins
+indices whose median rho >= HIGH_RHO (over >= OFOI_MIN_RACES races) into one correlation group. nominal = number of
+index columns seen, effective = number of groups. Evidence only: no weight or index changes.
 """
 from __future__ import annotations
 
@@ -21,6 +27,8 @@ PROFILE = 'KM-LOCAL-DOUBLE-COUNT-v1.0-20261201'
 PAIRS = (('VMI', 'KBA'), ('VMI', 'TMI'), ('KBA', 'TMI'))
 MIN_N = 5
 HIGH_RHO = 0.80
+OFOI_MIN_RACES = 5
+NON_INDEX = {'mark', 'no', 'name', 'jockey', 'win', 'role', 'frame', 'bw', 'bw_change', 'place_low'}
 KEY_RE = re.compile(r'^[A-Z]{3}_\d{2}$')
 
 
@@ -84,9 +92,55 @@ def _median(xs):
     return round(xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2, 4)
 
 
+def _index_cols(rk):
+    cols = set()
+    for r in rk:
+        for k, v in r.items():
+            if k in NON_INDEX or k.startswith('p_') or not _num(v):
+                continue
+            cols.add(k)
+    return sorted(cols)
+
+
+def ofoi_groups(pred_docs):
+    """pred_docs: frozen prediction docs of one day. Returns per-pair median rho and the correlation groups."""
+    per = {}
+    for doc in pred_docs:
+        rk = [r for r in ((doc.get('prediction') or {}).get('ranking') or []) if isinstance(r, dict)]
+        cols = _index_cols(rk)
+        for i, a in enumerate(cols):
+            for b in cols[i + 1:]:
+                common = [(r[a], r[b]) for r in rk if _num(r.get(a)) and _num(r.get(b))]
+                rho = spearman([x for x, _ in common], [y for _, y in common]) if common else None
+                if rho is not None:
+                    per.setdefault((a, b), []).append(rho)
+    cols = sorted({c for k in per for c in k})
+    pairs = {f'{a}-{b}': {'median_rho': _median(v), 'races': len(v)} for (a, b), v in sorted(per.items())}
+    parent = {c: c for c in cols}
+
+    def find(c):
+        while parent[c] != c:
+            parent[c] = parent[parent[c]]
+            c = parent[c]
+        return c
+    linked = []
+    for (a, b), v in sorted(per.items()):
+        m = _median(v)
+        if len(v) >= OFOI_MIN_RACES and m is not None and m >= HIGH_RHO:
+            linked.append(f'{a}-{b}')
+            parent[find(a)] = find(b)
+    groups = {}
+    for c in cols:
+        groups.setdefault(find(c), []).append(c)
+    gl = sorted((sorted(g) for g in groups.values()), key=lambda g: (-len(g), g))
+    return {'nominal': len(cols), 'effective': len(gl), 'groups': [g for g in gl if len(g) > 1],
+            'linked_pairs': linked, 'pairs': pairs, 'min_races': OFOI_MIN_RACES, 'high_rho': HIGH_RHO}
+
+
 def day(day_dir):
     dd = Path(day_dir)
     races = []
+    docs = []
     for f in sorted(dd.glob('*.json')):
         key = f.name[:-5]
         if not KEY_RE.match(key):
@@ -94,6 +148,7 @@ def day(day_dir):
         doc = _j(f)
         if not isinstance(doc, dict) or 'prediction' not in doc:
             continue
+        docs.append(doc)
         o = race_overlap(doc)
         o['race'] = key
         races.append(o)
@@ -106,7 +161,7 @@ def day(day_dir):
                       'high_overlap_races': sum(1 for x in rhos if x >= HIGH_RHO)}
     return {'profile': PROFILE, 'day': dd.name, 'production_effect': 'NONE (evidence only)',
             'thresholds': {'min_n': MIN_N, 'high_rho': HIGH_RHO}, 'races_total': len(races),
-            'summary': summary, 'races': races}
+            'summary': summary, 'races': races, 'ofoi': ofoi_groups(docs)}
 
 
 def md(o):
@@ -118,6 +173,13 @@ def md(o):
         f = lambda v: '—' if v is None else v
         L.append(f"| {k} | {s['races_measured']} | {s['races_unmeasured']} | {f(s['median_rho'])} | "
                  f"{f(s['mean_rho'])} | {s['high_overlap_races']} |")
+    of = o.get('ofoi')
+    if of:
+        L += ['', f"## 同一事実の多重票（OFOI・全指数の組）", '',
+              f"- 指数の列 {of['nominal']} 本 → 順位相関の中央値 {of['high_rho']} 以上（{of['min_races']}R 以上）でまとめると "
+              f"{of['effective']} 組（独立に数えてよい票の目安）。"]
+        for g in of['groups']:
+            L.append(f"- 同じ組：{' / '.join(g)}")
     hi = [r for r in o['races'] if r['flags']]
     if hi:
         L += ['', '| レース | 版 | 該当 |', '|---|---|---|']
