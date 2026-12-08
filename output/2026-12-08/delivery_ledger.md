@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-08（20:42時点）
+# 地方版 配送台帳 2026-12-08（20:50時点）
 
-- 管理Race 47／発走済み 46
+- 管理Race 47／発走済み 47
 - PAPER：凍結 47・Push検証 47・送信 47（発走前 47）・読み戻し一致 47（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 47・Signed FINAL 47（NO-BET 0）・発走前送信 47・読み戻し一致 47
 - 発走前PAPER配送なしで発走：なし
@@ -59,6 +59,6 @@
 | NGY_09 | 18:35 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
 | NGY_10 | 19:10 | POSTRESULT_DIAGNOSTIC | 18:28 | ○ | SIGNED_FINAL | 18:28 | ○ |  |
 | NGY_11 | 19:50 | POSTRESULT_DIAGNOSTIC | 19:07 | ○ | SIGNED_FINAL | 19:08 | ○ |  |
-| NGY_12 | 20:30 | PRESTART_PUSH_VERIFIED | 19:46 | ○ | SIGNED_FINAL | 19:47 | ○ |  |
+| NGY_12 | 20:30 | POSTRESULT_DIAGNOSTIC | 19:46 | ○ | SIGNED_FINAL | 19:47 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
