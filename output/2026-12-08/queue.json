@@ -853,6 +853,61 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-08T11:30:07.869084+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-08T11:30:08.182894+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P3": {
+      "in": [
+       "11"
+      ],
+      "out": [
+       "2"
+      ]
+     }
+    },
+    "rank_up": [
+     "7",
+     "11"
+    ],
+    "rank_down": [
+     "5",
+     "2"
+    ],
+    "rev1_source_raw_sha256": "36d63793d6162f7a95b3c3bdb4daf14aacef54590bf296e24049e2e5e8618f0a",
+    "new_source_raw_sha256": "ed47ac52297f8711ba7a70ed5c526272c223de290091f25a0e5aa55ff0c1eaf8",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      10.8,
+      12.3
+     ],
+     "wind_speed_ms": [
+      4.2,
+      3.4
+     ],
+     "humidity_pct": [
+      81,
+      75
+     ]
+    },
+    "finished_at": "2026-12-08T11:31:24.730071+09:00"
    }
   },
   "MIZ_04": {
@@ -864,7 +919,7 @@
    "post_initial": "2026-12-08T12:15:00+09:00",
    "post_current": "2026-12-08T12:15:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -916,11 +971,60 @@
       "sha256": "0a0ad634ad194457ec6c1e9384e6e9b038e3aea1cceb7b048b0b589fdbf13adf"
      },
      "market_snapshot_id": "RKT:202612081106080504:WIN:20261207211321:e115cff162ca"
+    },
+    {
+     "edition": "直前版",
+     "rev": "MIZ_04.r2",
+     "stage_timing": {
+      "fetch_s": 2.364,
+      "compute_s": 0.353,
+      "shadow_s": 0.073,
+      "render_write_s": 1.343,
+      "total_s": 4.134,
+      "margin_to_cutoff_s": 2431.2,
+      "source_age_at_save_s": 1.7,
+      "slowest_stage": "fetch_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "c9beede1a5a44b42340440dfbd96509d73b32658107b45b071296d286993cba9",
+     "ticket_sha256": "51dce8d420b9e77eb06994a777fe5bdb90c6c899c5bb348b934496e36acbe935",
+     "source_fetched_at": "2026-12-08T11:31:27.094841+09:00",
+     "saved_at": "2026-12-08T11:31:28.844836+09:00",
+     "frozen_at": "2026-12-08T11:31:28.844836+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-08T11:31:28.844836+09:00",
+      "FROZEN": "2026-12-08T11:31:28.844836+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 10,
+     "quad": 4,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-08T11:31:27.438614+09:00",
+      "sha256": "b72d94d37840d93d0e636e6ad5e447183b4c7d36cd7e2906fd99f6767dfd134b",
+      "coverage": 12,
+      "active": 12
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-08T00:19:11.504Z",
+      "sha256": "b9841bc30be7a0e54f0b661bfd158566357d6322db474be06fcdb2d3964fd6e8"
+     },
+     "market_snapshot_id": "RKT:202612081106080504:WIN:20261208113127:c9beede1a5a4"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-07T21:13:21.649911+09:00",
+   "source_fetched_at": "2026-12-08T11:31:27.094841+09:00",
    "active_runners": 12,
    "scratched": [],
    "push_verified_at": "2026-12-07T21:19:33+09:00"
@@ -4072,7 +4176,7 @@
    "FNB": "2026-12-08T11:20:09.676528+09:00"
   },
   "first_prediction_at": "2026-12-07T21:06:27.682024+09:00",
-  "requests": 122,
+  "requests": 124,
   "wait_seconds": 3568.146233320236,
   "all_first_editions_at": "2026-12-07T22:10:29.256117+09:00",
   "rediscovered_at": "2026-12-08T06:00:13.229382+09:00"
