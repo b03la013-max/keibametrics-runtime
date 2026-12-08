@@ -85,7 +85,7 @@ jobs:
                      done ;;
           esac
           { echo "## JRA early preview $MODE $D $STAGE"; echo '```'; head -c 60000 out.json; echo '```';
-            [ -f "runtime/jra_early_preview/$D/presentation.md" ] && cat "runtime/jra_early_preview/$D/presentation.md"; } >> "$GITHUB_STEP_SUMMARY"
+            if [ -f "runtime/jra_early_preview/$D/presentation.md" ]; then cat "runtime/jra_early_preview/$D/presentation.md"; fi; } >> "$GITHUB_STEP_SUMMARY"
       - name: Persist early-preview records only
         if: github.event_name != 'pull_request'
         run: |
