@@ -234,3 +234,23 @@ def test_real_rev1_source_strip_and_grade():
     assert s["jra_race_context"]["going"] is None
     from jra_observed_context import resolve_primary_observed_context
     assert resolve_primary_observed_context(s)["going"] is None
+
+
+def test_aki_refusal_is_a_no_bet_like_production(monkeypatch):
+    monkeypatch.setattr(EP, "compute", lambda *a, **k: {
+        "ranking": ["3", "1", "2"], "active_columns": {"W": [], "P2": [], "P3": []}, "aki_action": "NO_BET",
+        "aki_no_bet_reason": "AKI_SINGLE_HEAD_FORBIDDEN", "tickets": [], "investment": 0,
+        "_static_prediction": {"ranking": ["3", "1", "2"]}})
+    race = {"race_id": "KM-JRA-KYO-20261129-R12", "race_name": "京阪杯", "grade": "GⅢ",
+            "scheduled_post_at": "2026-11-29T15:35:00+09:00"}
+    rec = EP.build_record(race=race, stage="eve", mode="PAST_REPLAY", intent={}, env={},
+                          art=EP.strip_day_of_facts(_art()), pack_report={"kept": []}, created_at="x",
+                          stage_at=EP.stage_time("2026-11-29", "eve"), frozen_at="x")
+    assert rec["status"] == "NO_BET" and rec["tickets"] == [] and rec["investment"] == 0
+    assert "見送り" in rec["ticket_tree"]
+    assert "見送り" in EP.delivery_message(rec) and "3-1-2" in EP.delivery_message(rec)
+
+
+def test_aki_no_bet_set_is_productions():
+    from jra_aki_no_bet_terminal import ADMISSIBLE
+    assert "AKI_SINGLE_HEAD_FORBIDDEN" in ADMISSIBLE

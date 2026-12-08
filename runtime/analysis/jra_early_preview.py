@@ -320,10 +320,21 @@ def compute(intent, env, frozen_at, tag):
     orig = intent.get("execution_id") or (intent["race_id"] + "-LIVE-R1")
     rid = f"{intent['race_id']}-EARLY-{tag.upper()}-RESEARCH"
     q = dict(intent, execution_id=rid, prediction_id=rid, original_pre_race_execution_id=orig)
+    from jra_aki_no_bet_terminal import ADMISSIBLE as AKI_NO_BET
     with _FrozenClock(B, frozen_at):
         report = B.prepare_production_numerical(q, env, source_execution_id=orig)
-        req = compile_production_auto_handoff(q, env, report, current_authority=B.load_current_authority(),
-                                              frozen_at=frozen_at)
+        try:
+            req = compile_production_auto_handoff(q, env, report, current_authority=B.load_current_authority(),
+                                                  frozen_at=frozen_at)
+        except Exception as e:  # noqa: BLE001
+            # Production records these AKI refusals as a zero-exposure NO_BET (見送り); so does the preview.
+            if str(e) not in AKI_NO_BET:
+                raise
+            sp = ((report.get("static_owner_executable_diagnostic") or {}).get("static_prediction") or {})
+            return {"ranking": [str(x) for x in sp.get("ranking") or []],
+                    "active_columns": {"W": [], "P2": [], "P3": []}, "aki_action": "NO_BET",
+                    "aki_no_bet_reason": str(e), "tickets": [], "investment": 0,
+                    "_static_prediction": {"ranking": [str(x) for x in sp.get("ranking") or []]}}
         try:
             req = B.build_formal_request(req, env, source_execution_id=orig)
         except Exception as e:  # noqa: BLE001 - the MEC input is the handoff request either way
@@ -378,12 +389,13 @@ def build_record(*, race, stage, mode, intent, env, art, pack_report, created_at
     try:
         res = compute(intent, env, frozen_at, stage)
         tree = ticket_tree(res)
-        rec.update(status="COMPUTED" if res.get("tickets") else "NO_TICKETS",
+        rec.update(status="COMPUTED" if res.get("tickets") else "NO_BET" if res.get("aki_no_bet_reason") else "NO_TICKETS",
                    static_ranking=res["ranking"], W=res["active_columns"]["W"], P2=res["active_columns"]["P2"],
                    P3=res["active_columns"]["P3"], aki_action=res.get("aki_action"),
                    aki_gate_status=res.get("aki_gate_status"),
                    tickets=res["tickets"], ticket_count=len(res["tickets"]), investment=res["investment"],
-                   mec_refused=res.get("mec_refused"), formal_request_error=res.get("formal_request_error"),
+                   mec_refused=res.get("mec_refused"), aki_no_bet_reason=res.get("aki_no_bet_reason"),
+                   formal_request_error=res.get("formal_request_error"),
                    supplemental_pack_failure=res.get("supplemental_pack_failure"), ticket_tree=tree)
     except Exception as e:  # noqa: BLE001 - record only; a failure is reported, never papered over
         rec.update(status="COMPUTE_ERROR", error=f"{type(e).__name__}:{str(e)[:400]}")
@@ -593,7 +605,7 @@ def compare_race(race_id, race_date, root=ROOT):
         out["official_top3"] = top3
     for stage in STAGES:
         rec = _j(out_dir(race_date, root) / f"{race_id}.{stage}.json")
-        if not rec or rec.get("status") not in ("COMPUTED", "NO_TICKETS"):
+        if not rec or rec.get("status") not in ("COMPUTED", "NO_TICKETS", "NO_BET"):
             continue
         er, ew = rec.get("static_ranking") or [], rec.get("W") or []
         ek = {_key(t) for t in rec.get("tickets") or []}
@@ -605,7 +617,8 @@ def compare_race(race_id, race_date, root=ROOT):
                "W_early": ew, "W_equal": set(ew) == set(fw), "W_added": sorted(set(ew) - set(fw)),
                "W_removed": sorted(set(fw) - set(ew)),
                "tickets_early": len(ek), "tickets_common": len(ek & fk), "tickets_only_early": len(ek - fk),
-               "tickets_only_rev1": len(fk - ek), "investment_early": rec.get("investment")}
+               "tickets_only_rev1": len(fk - ek), "investment_early": rec.get("investment"),
+               "no_bet_early": rec.get("status") == "NO_BET", "no_bet_equal": (rec.get("status") == "NO_BET") == out["rev1_no_bet"]}
         if top3:
             row["winner_rank_early"] = er.index(top3[0]) + 1 if top3[0] in er else None
             row["winner_rank_rev1"] = fr.index(top3[0]) + 1 if top3[0] in fr else None
@@ -637,10 +650,12 @@ def delivery_message(rec):
     race = rec.get("race") or {}
     head = f"【参考・早期版】{race.get('race_name') or rec['race_id']}（{race.get('grade', '')}） {_post_label(race['scheduled_post_at'])}発走"
     lines = [head, f"{rec['stage_label']}（{'過去レースでの試し' if rec.get('mode') == 'PAST_REPLAY' else '記録のみ・参考'}）", ""]
-    if rec.get("status") in ("COMPUTED", "NO_TICKETS"):
+    if rec.get("status") in ("COMPUTED", "NO_TICKETS", "NO_BET"):
         lines.append("Static 順位：" + "-".join(rec.get("static_ranking") or []))
         lines.append(f"W：{','.join(rec.get('W') or []) or 'なし'}／P2：{','.join(rec.get('P2') or []) or 'なし'}／P3：{','.join(rec.get('P3') or []) or 'なし'}")
         lines += ["", "```", rec.get("ticket_tree") or "買い目\n└─ 券面なし", "```"]
+        if rec.get("aki_no_bet_reason"):
+            lines.append("見送り（本番と同じ AKI の見送り規則）：" + rec["aki_no_bet_reason"])
         if rec.get("mec_refused"):
             lines.append("券面なしの理由：" + rec["mec_refused"][:160])
     else:
