@@ -715,7 +715,7 @@ def main(argv=None):
     r.add_argument("--local", action="store_true", help="compute here (needs the official JRA site)")
     p = sub.add_parser("replay")
     p.add_argument("--date", required=True)
-    p.add_argument("--stage", required=True, choices=sorted(STAGES))
+    p.add_argument("--stage", required=True, choices=sorted(STAGES) + ["both"])
     p.add_argument("--race")
     c = sub.add_parser("compare")
     c.add_argument("--date", required=True)
@@ -732,7 +732,8 @@ def main(argv=None):
         res["deliveries"] = deliveries(x.date, x.stage)
         print(json.dumps(res, ensure_ascii=False, indent=1))
     elif x.cmd == "replay":
-        print(json.dumps(replay(x.date, x.stage, x.race), ensure_ascii=False, indent=1))
+        stages = list(STAGES) if x.stage == "both" else [x.stage]   # one process: shared attestation cache
+        print(json.dumps([r for st in stages for r in replay(x.date, st, x.race)], ensure_ascii=False, indent=1))
     elif x.cmd == "compare":
         print(json.dumps([{"race_id": d["race_id"], "stages": d["stages"]} for d in compare(x.date)],
                          ensure_ascii=False, indent=1))

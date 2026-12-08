@@ -24,11 +24,11 @@ on:
         required: true
         type: string
       stage:
-        description: "frame (枠順確定版) / eve (前日版)"
+        description: "frame (枠順確定版) / eve (前日版) / both (replay only)"
         required: false
         default: frame
         type: choice
-        options: [frame, eve]
+        options: [frame, eve, both]
       race:
         description: "replay only: one race_id (empty = every graded race of the date)"
         required: false
@@ -44,7 +44,8 @@ on:
     - cron: "10 12 * * 6,0"
 
 concurrency:
-  group: jra-early-preview-${{ github.event_name }}-${{ github.ref }}
+  # One queue per (mode, date, stage): a second date must never cancel a pending first one.
+  group: jra-early-preview-${{ github.event_name }}-${{ inputs.mode }}-${{ inputs.date }}-${{ inputs.stage }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
