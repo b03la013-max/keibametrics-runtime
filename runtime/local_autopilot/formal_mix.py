@@ -206,11 +206,11 @@ def gen_variant(summary, name, base=None):
         base2 = [(t['bet_type'], [int(x) for x in t['selection']]) for t in capped['tickets']]
         return w_plus_market(dict(summary, ranking=[str(h) for h in rk]), base2, rk, rk[:3], rk[:6], add=3)
     if fam == 'EXCL':           # exclusion layer (ChatGPT 12/08 逆方向研究, REPLAY 484R: bottom-3 of the stat model lose a
-        # top-3 horse in 17.8 % of races vs 42.1 % for the formal order): C24's tickets without the k horses the
+        # top-3 horse in 17.8 % of races vs 42.1 % for the formal order): the 60-point tickets without the k horses the
         # walk-forward stat model (indices + market) ranks lowest, refilled from the signed MEC (same budget).
         # Protection: never excludes one of the 3 shortest-odds horses.
         rk = ((summary.get('_stat') or {}).get('both')) or []
-        main = w_plus_market(summary, base, rank, w, p2)
+        main = list(base)   # the 60-point signed cap (active again from 12/09 after C24's demotion)
         if len(rk) < 8:
             return main
         heads = set((summary.get('_market_order') or [])[:3])

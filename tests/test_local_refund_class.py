@@ -46,4 +46,4 @@ def test_excl_family_drops_bottom_horses_and_refills():
     out = fm.gen_variant(summ, 'GEN:EXCL:k=3', base)
     flat = {h for _, s in out for h in s}
     assert 9 not in flat and 8 not in flat and 7 not in flat   # bottom 3 excluding the market head 10
-    assert ('TRIO', [1, 2, 4]) in out and ('TRIO', [1, 2, 10]) in out   # refilled from the signed MEC
+    assert out == [('TRIO', [1, 2, 3]), ('TRIO', [1, 2, 4])]   # 60-point base, 1-2-9 replaced from the signed MEC
