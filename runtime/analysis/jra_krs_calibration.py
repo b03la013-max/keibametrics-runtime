@@ -17,7 +17,18 @@ Arms (KCP v1.0 numbering):
   KCP-C3  T3 Platt        q_i = sigmoid(C3_A * logit(SSR-T3_i) + C3_B), per runner (3着内), fitted by grid on
                           race days 20261011..20261130 (408 races), registered 2026-12-01, forward from
                           C3_FIRST_ELIGIBLE; primary = paired per-race sum of binary log loss (C3 - T3 identity)
+  KCP-C4  P2 temperature  p2_i proportional to SSR-P2_i ** (1/C4_T) (SSR-P2 = frequency of finishing exactly 2nd,
+                          sums to 1 per race), C4_T fitted by grid on race days 20261011..20261206 (468 races),
+                          registered 2026-12-08, forward from C4_FIRST_ELIGIBLE; primary = paired 2着 log loss
+                          (C4 - P2 identity), target = the official 2nd-place runner
 Baselines: UNIFORM (1/N).
+
+Adoption (Owner 2026-11-28 23:3x standing authority, profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json
+ADOPT-20261208-KCPC2-01): KCP-C2 met its promotion rule on 2026-12-08 (112 forward races, C2-B1 95% CI
+upper < 0) and is ACTIVE as KCP-C2-v1 from C2_ADOPTED_FROM. Adoption only allows the C2 value to be shown as
+a 1着 frequency beside SSR-W (runtime/jra_krs_calibrated_frequency.py); never EV / Kelly / purchase / Role.
+`forward` reports the post-adoption check (C2 vs B1 on races >= C2_ADOPTED_FROM, rollback when >= 30 races
+and the 95% CI lower bound > 0).
 
   python runtime/analysis/jra_krs_calibration.py baseline      # known-result context report
   python runtime/analysis/jra_krs_calibration.py forward       # races >= FIRST_ELIGIBLE only
@@ -43,6 +54,11 @@ C3_A = 0.45
 C3_B = -0.56
 C3_FIT_WINDOW = ("20261011", "20261130")
 C3_FIRST_ELIGIBLE = "20261205"
+C4_T = 3.00
+C4_FIT_WINDOW = ("20261011", "20261206")
+C4_FIRST_ELIGIBLE = "20261212"
+C2_ADOPTED_FROM = "20261209"
+ADOPTION_MIN_RACES = 30
 
 
 def races(since: str = "00000000", until: str = "99999999") -> list[dict]:
@@ -65,12 +81,13 @@ def races(since: str = "00000000", until: str = "99999999") -> list[dict]:
         summ = util.get("summary") or []
         w = {str(x["horse_no"]): float(x["SSR-W"]) for x in summ if "SSR-W" in x}
         t3 = {str(x["horse_no"]): float(x["SSR-T3"]) for x in summ if "SSR-T3" in x}
+        p2 = {str(x["horse_no"]): float(x["SSR-P2"]) for x in summ if "SSR-P2" in x}
         if len(top3) < 1 or not w or top3[0] not in w:
             continue
         eng = util.get("engine") or {}
         rec = (final.get("krs_run_receipt") or {}).get("receipt") or {}
         out.append({"race_id": rid, "date": m.group(1), "venue": rid.split("-")[2], "ssr_w": w, "winner": top3[0],
-                    "ssr_t3": t3, "top3": top3,
+                    "ssr_t3": t3, "ssr_p2": p2, "top3": top3,
                     "engine_version": rec.get("engine_version"), "engine_sha256": rec.get("engine_sha256"),
                     "parameter_map_sha256": rec.get("parameter_map_sha256"),
                     "parameter_map_version": eng.get("parameter_map_version"),
@@ -167,6 +184,66 @@ def t3_report(rows: list[dict]) -> dict:
     return out
 
 
+def p2_probs(p2: dict, arm: str) -> dict:
+    t = 1.0 if arm == "P2-IDENTITY" else C4_T
+    z = {k: max(v, EPS) ** (1.0 / t) for k, v in p2.items()}
+    s = sum(z.values())
+    return {k: v / s for k, v in z.items()}
+
+
+def p2_rows(rows: list[dict]) -> list[dict]:
+    return [r for r in rows if len(r.get("top3") or []) >= 2 and r.get("ssr_p2") and r["top3"][1] in r["ssr_p2"]]
+
+
+def p2_race_ll(r: dict, arm: str) -> float:
+    return -math.log(max(p2_probs(r["ssr_p2"], arm)[r["top3"][1]], EPS))
+
+
+def _paired(d: list[float]) -> dict:
+    if len(d) < 2:
+        return {"races": len(d)}
+    mean = sum(d) / len(d)
+    sd = (sum((x - mean) ** 2 for x in d) / (len(d) - 1)) ** 0.5
+    h = 1.96 * sd / len(d) ** 0.5
+    return {"races": len(d), "mean": round(mean, 4), "ci95": [round(mean - h, 4), round(mean + h, 4)]}
+
+
+def p2_report(rows: list[dict]) -> dict:
+    rows = p2_rows(rows)
+    out = {"arm": "KCP-C4", "t": C4_T, "fit_window": list(C4_FIT_WINDOW), "first_eligible": C4_FIRST_ELIGIBLE,
+           "races": len(rows)}
+    if not rows:
+        return out
+    for arm in ("P2-IDENTITY", "KCP-C4"):
+        n = br = 0.0
+        bins = [[0, 0.0, 0.0] for _ in range(10)]
+        for r in rows:
+            for k, q in p2_probs(r["ssr_p2"], arm).items():
+                t = 1.0 if k == r["top3"][1] else 0.0
+                br += (q - t) ** 2; n += 1
+                b = bins[min(9, int(q * 10))]; b[0] += 1; b[1] += q; b[2] += t
+        out[arm] = {"logloss_per_race": round(sum(p2_race_ll(r, arm) for r in rows) / len(rows), 4),
+                    "brier": round(br / n, 5), "ece": round(sum(abs(b[1] - b[2]) for b in bins) / n, 4)}
+    out["UNIFORM"] = {"logloss_per_race": round(sum(math.log(len(r["ssr_p2"])) for r in rows) / len(rows), 4)}
+    out["paired_logloss_C4_minus_P2identity"] = _paired([p2_race_ll(r, "KCP-C4") - p2_race_ll(r, "P2-IDENTITY")
+                                                         for r in rows])
+    return out
+
+
+def c2_adoption_check(rows: list[dict]) -> dict:
+    """Post-adoption monitor of KCP-C2-v1 against the previous version (B1) on the same races."""
+    rows = [r for r in rows if r["date"] >= C2_ADOPTED_FROM]
+    d = paired_logloss_diff(rows, "KCP-C2", "KCP-B1")
+    if len(rows) < ADOPTION_MIN_RACES:
+        v = "MONITORING"
+    elif d.get("ci95") and d["ci95"][0] > 0:
+        v = "ROLLBACK_DUE"
+    else:
+        v = "KEEP"
+    return {"adoption_id": "ADOPT-20261208-KCPC2-01", "version": "KCP-C2-v1", "from": C2_ADOPTED_FROM,
+            "min_races": ADOPTION_MIN_RACES, "paired_logloss_C2_minus_B1": d, "verdict": v}
+
+
 REGISTERED_ENGINE = ("KRS-Engine v1.1.0", "9929df994aa7964173edef9af7e9a705628ce377babf22df3af4e280fc275421",
                      "75cc9d0e8b15de0e95bbfd76d9ed4425fa6b9076d022d1a9c6b5bc812fa3dedc")
 
@@ -208,6 +285,8 @@ def main():
         out = report(rows, "FORWARD_OOS")
         out["excluded_engine_change"] = [r["race_id"] for r in allrows if not engine_ok(r)]
         out["kcp_c3"] = t3_report([r for r in rows if r["date"] >= C3_FIRST_ELIGIBLE])
+        out["kcp_c4"] = p2_report([r for r in rows if r["date"] >= C4_FIRST_ELIGIBLE])
+        out["kcp_c2_adoption"] = c2_adoption_check(rows)
         (OUT / "forward_summary.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     print(json.dumps({k: out[k] for k in ("kind", "races", "paired_logloss_C2_minus_B1")}, ensure_ascii=False))
 

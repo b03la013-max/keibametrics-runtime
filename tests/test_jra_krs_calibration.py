@@ -86,3 +86,44 @@ def test_decision_value_b1_contains_b0():
     agg = D.aggregate([r])
     assert agg["b1_minus_b0_captures"] == 1 and agg["false_role_additions"] == 1
     assert agg["same_budget_topk"]["W"] == {"races": 1, "static_topk": 0, "krs_topk": 1}
+
+
+def test_c4_constants_frozen_before_forward_and_earlier_arms_untouched():
+    assert K.C4_T == 3.00
+    assert K.C4_FIT_WINDOW[1] < "20261208" < K.C4_FIRST_ELIGIBLE == "20261212"
+    assert K.T_FIXED == 2.65 and (K.C3_A, K.C3_B) == (0.45, -0.56)
+
+
+def test_c4_temperature_flattens_p2_keeps_order_and_reports_toy_rows():
+    q = K.p2_probs({"1": 0.6, "2": 0.3, "3": 0.1}, "KCP-C4")
+    assert abs(sum(q.values()) - 1) < 1e-12 and q["1"] > q["2"] > q["3"] and q["1"] < 0.6
+    rows = [{"ssr_p2": {"1": 0.7, "2": 0.2, "3": 0.1}, "top3": ["1", "3", "2"]},
+            {"ssr_p2": {"1": 0.7, "2": 0.2, "3": 0.1}, "top3": ["3", "1", "2"]},
+            {"ssr_p2": {"1": 0.5, "2": 0.5}, "top3": ["1"]}]
+    rep = K.p2_report(rows)
+    assert rep["races"] == 2 and rep["paired_logloss_C4_minus_P2identity"]["races"] == 2
+
+
+def test_c2_adoption_check_monitors_until_30_races():
+    rows = [{"date": "20261212", "ssr_w": {"1": 0.9, "2": 0.1}, "winner": "1"}] * 5
+    assert K.c2_adoption_check(rows)["verdict"] == "MONITORING"
+    old = [{"date": "20261206", "ssr_w": {"1": 0.9, "2": 0.1}, "winner": "1"}] * 40
+    assert K.c2_adoption_check(old)["paired_logloss_C2_minus_B1"]["races"] == 0
+    worse = [{"date": "20261212", "ssr_w": {"1": 0.9, "2": 0.1}, "winner": w} for w in ["1"] * 40]
+    assert K.c2_adoption_check(worse)["verdict"] == "ROLLBACK_DUE"
+
+
+def test_kcp_c2_v1_display_is_monotone_ledger_bound_and_not_a_probability_use():
+    sys.path.insert(0, str(ROOT / "runtime"))
+    import json
+    import jra_krs_calibrated_frequency as F
+    assert F.T == K.T_FIXED and F.EFFECTIVE_FROM == K.C2_ADOPTED_FROM
+    led = json.loads((ROOT / "profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json").read_text())
+    e = [x for x in led["entries"] if x["adoption_id"] == F.ADOPTION_ID][0]
+    assert e["effective_from_race_date"] == F.EFFECTIVE_FROM and e["kind"] == "KRS_CALIBRATION_DISPLAY"
+    w = {"1": 0.6, "2": 0.3, "3": 0.1}
+    assert F.calibrated_w(w) == K.probs(w, "KCP-C2")
+    assert F.display_block([{"horse_no": 1, "SSR-W": 0.6}], "20261206") is None
+    if e["status"] == "ACTIVE":
+        b = F.display_block([{"horse_no": 1, "SSR-W": 0.6}, {"horse_no": 2, "SSR-W": 0.4}], "20261212")
+        assert b["version"] == "KCP-C2-v1" and "確率ではない" in b["label"]

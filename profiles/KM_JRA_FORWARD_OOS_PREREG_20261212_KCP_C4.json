@@ -1,0 +1,41 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-KCP-C4-v1",
+ "registered_at": "2026-12-08T12:00:00+09:00",
+ "task": "KCP-JRA weekly (Owner 2026-11-26 21:25 「先程のKCPは永続的に実施してください」; 2026-11-28 「改善は承認無しで進めて」「本番への採用も自動」), CAL-05 extension to SSR-P2",
+ "production_effect": "NONE",
+ "no_use": "SSR-P2 and the calibrated values are not probabilities for EV, Kelly, Role, MEC, Capital, purchase or Delivery",
+ "first_eligible_card": "2026-12-12",
+ "tracker": "runtime/analysis/jra_krs_calibration.py forward -> forward_summary.json kcp_c4",
+ "input": "signed FINAL krs_prediction_utility.summary SSR-P2 (frequency of finishing exactly 2nd, sums to 1 per race; KRS-Engine v1.1.0 9929df99..., parameter_map 0.1-provisional 75cc9d0e...); official 2nd-place runner = stored official_result.top3[1]",
+ "arms": {
+  "P2-IDENTITY": "SSR-P2 as published",
+  "KCP-C4": "p2_i proportional to SSR-P2_i ** (1/3.00), renormalised per race"
+ },
+ "fit": "T by grid 0.30..8.00 step 0.05 minimising 2着 multinomial log loss on race days 2026-10-11..2026-12-06 (468 races, 20 days, all before registration); fixed, never refitted inside the evaluation",
+ "primary": "paired per-race 2着 log loss (KCP-C4 - P2-IDENTITY), lower is better",
+ "secondary": [
+  "Brier",
+  "ECE (10 bins)",
+  "KCP-C4 vs UNIFORM log loss",
+  "surface",
+  "venue"
+ ],
+ "engine_change_rule": "if the engine version/SHA or parameter_map version/SHA changes, the race is excluded and the arm is re-registered",
+ "stages": [
+  30,
+  100,
+  300
+ ],
+ "promotion_eligible": ">= 100 forward races with 95% CI upper < 0 on the primary and no stratum (>= 30 races, surface or venue) with paired 95% CI lower > 0. Adoption (per KM_JRA_AUTO_ADOPTION_LEDGER procedure) only allows the calibrated value to be shown as a 2着 frequency next to SSR-P2; never EV/Kelly/purchase. New version name KCP-C4-v1 recorded in the ledger",
+ "reject": ">= 30 forward races with 95% CI lower > 0",
+ "rollback": "after adoption, revert to SSR-P2 display if >= 30 races after the effective date give paired 95% CI lower > 0 on the primary",
+ "known_result_context_only": {
+  "fit_races": 468,
+  "fit_window_logloss_per_race": {
+   "P2-IDENTITY": 2.7027,
+   "KCP-C4": 2.4764,
+   "UNIFORM": 2.5981
+  },
+  "split_check": "fit on 20261011..20261127 (356R) gave T=3.15; on 20261128..20261206 (112R) 2.4566 vs identity 2.6267 (uniform 2.5936)"
+ }
+}
