@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-08（13:42時点）
+# 地方版 配送台帳 2026-12-08（13:46時点）
 
 - 管理Race 47／発走済み 6
-- PAPER：凍結 47・Push検証 47・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 46・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 8・Signed FINAL 8（NO-BET 0）・発走前送信 8・読み戻し一致 8
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -25,7 +25,7 @@
 | FNB_10 | 19:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_11 | 20:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_01 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_01 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_02 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_03 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_04 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -41,7 +41,7 @@
 | MIZ_03 | 11:40 | POSTRESULT_DIAGNOSTIC | 10:59 | ○ | SIGNED_FINAL | 11:00 | ○ |  |
 | MIZ_04 | 12:15 | POSTRESULT_DIAGNOSTIC | 11:33 | ○ | SIGNED_FINAL | 11:34 | ○ |  |
 | MIZ_05 | 12:50 | POSTRESULT_DIAGNOSTIC | 12:09 | ○ | SIGNED_FINAL | 12:09 | ○ |  |
-| MIZ_06 | 13:25 | PRESTART_PUSH_VERIFIED | 12:44 | ○ | SIGNED_FINAL | 12:44 | ○ |  |
+| MIZ_06 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:44 | ○ | SIGNED_FINAL | 12:44 | ○ |  |
 | MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED | 13:16 | ○ | SIGNED_FINAL | 13:17 | ○ |  |
 | MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_09 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
