@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-08（16:19時点）
+# 地方版 配送台帳 2026-12-08（16:25時点）
 
-- 管理Race 47／発走済み 21
-- PAPER：凍結 47・Push検証 46・送信 26（発走前 26）・読み戻し一致 26（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 26・Signed FINAL 26（NO-BET 0）・発走前送信 26・読み戻し一致 26
+- 管理Race 47／発走済み 23
+- PAPER：凍結 47・Push検証 46・送信 27（発走前 27）・読み戻し一致 27（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 27・Signed FINAL 27（NO-BET 0）・発走前送信 27・読み戻し一致 27
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 23／重要変更 19／Revision 2署名 2
+- 10分前チェック：確認 24／重要変更 20／Revision 2署名 2
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -47,13 +47,13 @@
 | MIZ_09 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:35 | ○ | SIGNED_FINAL | 14:36 | ○ |  |
 | MIZ_10 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:11 | ○ | SIGNED_FINAL | 15:14 | ○ |  |
 | MIZ_11 | 16:25 | PRESTART_PUSH_VERIFIED | 15:47 | ○ | SIGNED_FINAL | 15:50 | ○ |  |
-| MIZ_12 | 17:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_12 | 17:00 | PRESTART_PUSH_VERIFIED | 16:22 | ○ | SIGNED_FINAL | 16:25 | ○ |  |
 | NGY_01 | 14:10 | POSTRESULT_DIAGNOSTIC | 13:27 | ○ | SIGNED_FINAL | 14:01 | ○ |  |
 | NGY_02 | 14:45 | POSTRESULT_DIAGNOSTIC | 14:03 | ○ | SIGNED_FINAL | 14:04 | ○ |  |
 | NGY_03 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:42 | ○ | SIGNED_FINAL | 14:43 | ○ |  |
 | NGY_04 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:19 | ○ | SIGNED_FINAL | 15:20 | ○ |  |
 | NGY_05 | 16:30 | PRESTART_PUSH_VERIFIED | 15:53 | ○ | SIGNED_FINAL | 15:53 | ○ |  |
-| NGY_06 | 17:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_06 | 17:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_07 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_08 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_09 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
