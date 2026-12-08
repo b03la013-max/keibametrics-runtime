@@ -13,6 +13,9 @@
   - Drive「競馬予想で始める機械学習 リメイク版」#11（n268）: 市場ミラーとの差。同じ構造・同じ点数のまま、
     予測順位 k 位の馬を締切前に固定した人気 k 位の馬へ入れ替えた券面（市場ミラー）の払戻と比べる。
     集計は Δ（実績 PFS − ミラー PFS）、レース単位 bootstrap 95%区間、実績の最高払戻1Rを除いた Δ。
+  - 地方 2026-12-07 全48R反省（n343、B5）: 返還があったレースでは券種別の投資が返還前のまま。
+    券種別に返還額（取消・除外の馬を含む組の購入額）と返還後の有効投資・有効投資基準の PFS を並べる。
+    gone（発走しなかった馬の集合）を渡したときだけ数える。渡さなければ refund 0 として従来の列と同じ。
 """
 from collections import defaultdict
 
@@ -89,7 +92,7 @@ def mirror_summary(rows, n_boot=2000, seed=20261123):
             'races_same_as_market': sum(1 for r in rows if r.get('same_as_market')), 'evidence_only': True}
 
 
-def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_odds=None, mirror=None):
+def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_odds=None, mirror=None, gone=None):
     """tickets: [{'bet_type', 'selection':[int], 'stake':int, 'tier':str|None}] (delivered set only).
     order: official finishing order. payouts: {'TRIO': {'4-8-14': 2120}, ...} (per 100 yen)."""
     order = [int(x) for x in order or []]
@@ -126,17 +129,24 @@ def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_o
                                      for t in tickets)
     set_order = ('NOT_BOUGHT' if not (trio_bought or tri_bought) else 'BOTH' if order_hit
                  else 'SET_ONLY' if set_hit else 'NONE')
-    by_type = defaultdict(lambda: {'points': 0, 'stake': 0, 'payout': 0})
+    gone = {int(x) for x in gone or []}
+    by_type = defaultdict(lambda: {'points': 0, 'stake': 0, 'payout': 0, 'refund': 0})
     for t in tickets:
         bt, st = t['bet_type'], int(t.get('stake') or UNIT)
         b = by_type[bt]
         b['points'] += 1
         b['stake'] += st
-        pay = (payouts.get(bt) or {}).get(_key(bt, [int(x) for x in t['selection']]))
+        sel = [int(x) for x in t['selection']]
+        if gone & set(sel):          # n343 返還（払戻には数えない）
+            b['refund'] += st
+            continue
+        pay = (payouts.get(bt) or {}).get(_key(bt, sel))
         if pay:
             b['payout'] += int(pay) * st // UNIT
     for b in by_type.values():
         b['pfs'] = round(100 * b['payout'] / b['stake'], 1) if b['stake'] else None
+        b['effective_stake'] = b['stake'] - b['refund']
+        b['pfs_effective'] = round(100 * b['payout'] / b['effective_stake'], 1) if b['effective_stake'] else None
     # 5) 同じ点数を無作為に選んだときの期待払戻（ヌルモデル、Drive「確率シミュレーション大学」第3・7・8講）：
     #    券種ごとに 点数 / 全組合せ数 × その券種の払戻合計。出走頭数は着順の頭数（取消は除かれる）
     nf = len(order)
@@ -150,7 +160,7 @@ def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_o
             continue
         rnd += b['points'] / c * sum(int(v) for v in payouts[k].values()) * (b['stake'] / b['points']) / UNIT
     # 4) 低配当構造：1点の的中で収支が合うのに必要な倍率と、実際の的中の倍率
-    eff = total if effective_invest is None else effective_invest
+    eff = (total - sum(b['refund'] for b in by_type.values())) if effective_invest is None else effective_invest
     pay = sum(b['payout'] for b in by_type.values()) if payout is None else payout
     return {
         'points': len(tickets), 'stake': total,
@@ -179,14 +189,18 @@ def aggregate(rows):
     extra = sum(r['cross_bet_redundancy']['extra_stake'] for r in rows)
     pb = [(r['protection_burden_ratio'], r['stake']) for r in rows if r['protection_burden_ratio'] is not None]
     so = defaultdict(int)
-    bt = defaultdict(lambda: {'points': 0, 'stake': 0, 'payout': 0})
+    bt = defaultdict(lambda: {'points': 0, 'stake': 0, 'payout': 0, 'refund': 0, 'refund_races': 0})
     for r in rows:
         so[r['set_order']] += 1
         for k, v in r['by_bet_type'].items():
             for f in ('points', 'stake', 'payout'):
                 bt[k][f] += v[f]
+            bt[k]['refund'] += v.get('refund') or 0
+            bt[k]['refund_races'] += bool(v.get('refund'))
     for v in bt.values():
         v['pfs'] = round(100 * v['payout'] / v['stake'], 1) if v['stake'] else None
+        v['effective_stake'] = v['stake'] - v['refund']
+        v['pfs_effective'] = round(100 * v['payout'] / v['effective_stake'], 1) if v['effective_stake'] else None
     hits = [r for r in rows if r['low_payout']['hit']]
     rr = [r for r in rows if (r.get('random_same_points') or {}).get('expected_payout') is not None]
     rs = sum(r['stake'] for r in rr)
@@ -221,7 +235,10 @@ def aggregate(rows):
 def line(a):
     if not a:
         return '- 回収の頑健性（B2・証拠のみ）：対象なし'
-    bt = '／'.join(f"{k} {v['points']}点 PFS {v['pfs']}%" for k, v in a['by_bet_type'].items())
+    bt = '／'.join(f"{k} {v['points']}点 PFS {v['pfs']}%"
+                  + (f"（返還 {v['refund']:,}円・{v.get('refund_races', 0)}R、返還後の有効投資 {v['effective_stake']:,}円で PFS {v['pfs_effective']}%）"
+                     if v.get('refund') else '')
+                  for k, v in a['by_bet_type'].items())
     so = a['set_order']
     return (f"- 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 {a['cross_bet_extra_stake']:,}円"
             f"（{(a['cross_bet_extra_share'] or 0) * 100:.1f}%）／保護層の資金比率 {a['protection_burden_ratio']}"
