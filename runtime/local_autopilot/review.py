@@ -114,7 +114,13 @@ def delivered_coverage(tickets, order, settle_row):
     ex = {tuple(sel[:2]) for bt, sel in tickets if bt == 'EXACTA' and len(sel) >= 2}
     eff = st.get('effective_invest', st.get('invest')) or 0
     pay = st.get('payout') or 0
-    return {'ordered_pair_ticket_coverage': (w, s) in ex or (w, s, t) in tri,
+    # 12/08 全47R反省 P0③（水沢6R）：ordered_pair_ticket_coverage は「馬単 または 三連単の1-2着が正順」の構造被覆。
+    # 馬単券そのものの的中と混同しないよう、経路（EXACTA / TRIFECTA_ONLY）と馬単券の的中を別の列で残す（証拠のみ）。
+    ex_hit = (w, s) in ex
+    via = 'EXACTA' if ex_hit else ('TRIFECTA_ONLY' if (w, s, t) in tri else None)
+    return {'ordered_pair_ticket_coverage': via is not None,
+            'ordered_pair_coverage_via': via,
+            'exacta_ticket_hit': ex_hit,
             'top3_set_ticket_coverage': frozenset((w, s, t)) in trio,
             'ordered_exact_ticket_coverage': (w, s, t) in tri,
             'hit_but_loss': bool(0 < pay < eff)}
