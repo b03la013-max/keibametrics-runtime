@@ -214,6 +214,66 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-08T10:20:23.184157+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-08T10:21:01.274900+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "9"
+      ],
+      "out": [
+       "6"
+      ]
+     }
+    },
+    "rank_up": [
+     "7",
+     "9"
+    ],
+    "rank_down": [
+     "2",
+     "4",
+     "6"
+    ],
+    "rev1_source_raw_sha256": "1cc92614870c4ba8228a3503fc8cab135adeb4b3b00a65d4ce8af5fbdd907ada",
+    "new_source_raw_sha256": "946b1c611fcf057dcf1e130710a06929e6ebecc69c423f285d8f35e7c9e09ba0",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      9.7,
+      9.9
+     ],
+     "precipitation_1h_mm": [
+      0.5,
+      0.0
+     ],
+     "wind_speed_ms": [
+      2.9,
+      3.8
+     ],
+     "humidity_pct": [
+      90,
+      87
+     ]
+    },
+    "finished_at": "2026-12-08T10:22:16.692174+09:00"
    }
   },
   "MIZ_02": {
@@ -225,7 +285,7 @@
    "post_initial": "2026-12-08T11:05:00+09:00",
    "post_current": "2026-12-08T11:05:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -277,13 +337,64 @@
       "sha256": "0a0ad634ad194457ec6c1e9384e6e9b038e3aea1cceb7b048b0b589fdbf13adf"
      },
      "market_snapshot_id": "RKT:202612081106080502:WIN:20261207210728:7ff1c20a745d"
+    },
+    {
+     "edition": "直前版",
+     "rev": "MIZ_02.r2",
+     "stage_timing": {
+      "fetch_s": 0.277,
+      "compute_s": 0.207,
+      "shadow_s": 0.064,
+      "render_write_s": 0.352,
+      "total_s": 0.9,
+      "margin_to_cutoff_s": 2382.4,
+      "source_age_at_save_s": 0.6,
+      "slowest_stage": "render_write_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "6e5451b5bb1a6220b0314d0079f2b8b421f6c15d88f368388832e4960a577a94",
+     "ticket_sha256": "3fb7837a67b311399a099087eae7d960cfc8cf3c7d6fde5af564d7f064e983c9",
+     "source_fetched_at": "2026-12-08T10:22:16.969375+09:00",
+     "saved_at": "2026-12-08T10:22:17.576465+09:00",
+     "frozen_at": "2026-12-08T10:22:17.576465+09:00",
+     "revision": "取消・除外の変化を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-08T10:22:17.576465+09:00",
+      "FROZEN": "2026-12-08T10:22:17.576465+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 4,
+     "quad": 3,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-08T10:22:17.167147+09:00",
+      "sha256": "a64e49965ca2c50b2bca3ceb9aa9bd8701bf40bd0cdfc752265b4000a6d67820",
+      "coverage": 7,
+      "active": 9
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-08T00:19:11.504Z",
+      "sha256": "b9841bc30be7a0e54f0b661bfd158566357d6322db474be06fcdb2d3964fd6e8"
+     },
+     "market_snapshot_id": "RKT:202612081106080502:WIN:20261208102216:6e5451b5bb1a"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-07T21:07:28.412627+09:00",
-   "active_runners": 10,
-   "scratched": [],
+   "source_fetched_at": "2026-12-08T10:22:16.969375+09:00",
+   "active_runners": 9,
+   "scratched": [
+    "マニフィックブリエ"
+   ],
    "push_verified_at": "2026-12-07T21:08:35+09:00"
   },
   "MIZ_03": {
@@ -3573,8 +3684,8 @@
    "FNB": "2026-12-08T10:19:59.942648+09:00"
   },
   "first_prediction_at": "2026-12-07T21:06:27.682024+09:00",
-  "requests": 108,
-  "wait_seconds": 3433.3287489414215,
+  "requests": 110,
+  "wait_seconds": 3471.0915710926056,
   "all_first_editions_at": "2026-12-07T22:10:29.256117+09:00",
   "rediscovered_at": "2026-12-08T06:00:13.229382+09:00"
  },
