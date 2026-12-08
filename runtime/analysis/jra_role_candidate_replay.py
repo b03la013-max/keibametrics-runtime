@@ -115,6 +115,9 @@ Candidates
   前走〔recent_runs[0] と日付・場が一致する、発走前に凍結済みの出馬表〕では申告が無く、保存済みの出馬表でこの馬の着用申告を
   見たことが無い＝観測できる範囲の初ブリンカー)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を
   発走前市場順に同数。jra_feature_challenger の BLINKER（着用申告すべて）とは別案で、初回だけを見る。
+- DRIVE24 (Drive 精読 J2 2026-12-08, 資料内の主張1件・未検証、全場): FIRST_LONG_LAYOFF_P3 (今回が 180日以上の休養明けで、
+  見える近走の間隔はすべて 180日未満＝観測できる範囲で初の長期休養明け。未経験条件は UNKNOWN で中立とし CAUTION にしない、を
+  役割版に読み替える ADAPT)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2222,6 +2225,65 @@ def _drive23_arm(control, tag):
 CANDIDATES.update({
     'BLINKER_FIRST_P3': _drive23_arm(False, 'BLINKER_FIRST_P3'),
     'BLINKER_FIRST_MARKET_CONTROL': _drive23_arm(True, 'BLINKER_FIRST_MARKET_CONTROL'),
+})
+
+
+# DRIVE24 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 15時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE24.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（未経験条件〔初コース・初距離・初の長期休養明け〕は UNKNOWN で
+# 中立とし CAUTION にしない）.
+#  n135 FIRST_LONG_LAYOFF_P3: 三つのうち『初の長期休養明け』を扱う（初距離・初ダートは DRIVE22・DRIVE01 で別案）。今回の
+#       race_date と前走の日付の差が 180日以上、見える近走（recent_runs、最大5走程度）の間の間隔がすべて 180日未満。休養明けを
+#       減点しない＝P3 外の該当馬を3列目に残す形に読み替える（ADAPT）。近走が1走だけの馬は過去の間隔が見えないので対象外.
+LONG_LAYOFF_DAYS = 180
+
+
+def _days(a, b):
+    from datetime import date
+    try:
+        return (date.fromisoformat(str(a)[:10]) - date.fromisoformat(str(b)[:10])).days
+    except (TypeError, ValueError):
+        return None
+
+
+def first_long_layoff(ctx, r):
+    runs = r.get('recent_runs') or []
+    if len(runs) < 2:
+        return False
+    gap = _days(ctx.get('race_date'), runs[0].get('date'))
+    if gap is None or gap < LONG_LAYOFF_DAYS:
+        return False
+    prev = [_days(runs[i].get('date'), runs[i + 1].get('date')) for i in range(len(runs) - 1)]
+    return all(g is not None and 0 <= g < LONG_LAYOFF_DAYS for g in prev)
+
+
+def _drive24_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if first_long_layoff(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive24_arm(control, tag):
+    def fn(f):
+        picks = _drive24_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FIRST_LONG_LAYOFF_P3': _drive24_arm(False, 'FIRST_LONG_LAYOFF_P3'),
+    'FIRST_LONG_LAYOFF_MARKET_CONTROL': _drive24_arm(True, 'FIRST_LONG_LAYOFF_MARKET_CONTROL'),
 })
 
 
