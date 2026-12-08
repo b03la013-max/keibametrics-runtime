@@ -119,7 +119,7 @@ def run_all(race, rebuild, candidates=None, production=None):
 # 生の入力（会員向けの新聞・指数の値）を使わないので、TPI より前の段階を変える候補（SBO_SHARE・BSI_W・CUTS・nopos 等）は
 # 計算できない（REPLAYABLE に無い設定は None を返す）。結果を見たあとの値なので、前向きの比較・昇格には数えない。
 REPLAYABLE = {'patch': {'MARKET_W', 'MARKET_W_PLACE', 'MARKET_W_CLOSE', 'MARKET_CLOSE_STRUCTS', 'PICKS_W', 'TRACKFIT_W', 'SCORE',
-                       'NO_HONMEI_MAJORITY_IGNORE', 'SECOND_EVAL'},
+                       'NO_HONMEI_MAJORITY_IGNORE', 'SECOND_EVAL', 'NEP_RULE'},
               'tpatch': None}                                   # tpatch（券面の規則）はすべて再計算できる
 
 
