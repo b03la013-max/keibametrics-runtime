@@ -118,6 +118,9 @@ Candidates
 - DRIVE24 (Drive 精読 J2 2026-12-08, 資料内の主張1件・未検証、全場): FIRST_LONG_LAYOFF_P3 (今回が 180日以上の休養明けで、
   見える近走の間隔はすべて 180日未満＝観測できる範囲で初の長期休養明け。未経験条件は UNKNOWN で中立とし CAUTION にしない、を
   役割版に読み替える ADAPT)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE25 (Drive 精読 J2 2026-12-08, 資料内の主張1件・未検証、全場): FIRST_COURSE_P3 (今回の場×芝ダの組み合わせを、見える
+  近走〔2走以上〕で一度も走っていない＝観測できる範囲で初コース。未経験条件は UNKNOWN で中立とし CAUTION にしない、を役割版に
+  読み替える ADAPT)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2286,6 +2289,53 @@ CANDIDATES.update({
     'FIRST_LONG_LAYOFF_MARKET_CONTROL': _drive24_arm(True, 'FIRST_LONG_LAYOFF_MARKET_CONTROL'),
 })
 
+
+
+# DRIVE25 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 18時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE25.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証.
+#  n135 FIRST_COURSE_P3: 未経験条件三つのうち『初コース』を扱う（初の長期休養明けは DRIVE24、初ダート・初距離は DRIVE22・DRIVE01）。
+#       コース＝場（venue_name）×芝ダ。見える近走（recent_runs、2走以上）のどれも今回と同じ場・同じ芝ダでない。場・芝ダの
+#       どちらかが欠けている近走があれば判定しない（観測できない初は数えない）。初コースを減点しない＝P3 外の該当馬を3列目に
+#       残す形に読み替える（ADAPT）.
+def first_course(ctx, r):
+    runs = r.get('recent_runs') or []
+    venue, surface = ctx.get('venue_name'), ctx.get('surface')
+    if len(runs) < 2 or not venue or not surface:
+        return False
+    if any(not x.get('venue') or not x.get('surface') for x in runs):
+        return False
+    return not any(x['venue'] == venue and x['surface'] == surface for x in runs)
+
+
+def _drive25_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if first_course(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive25_arm(control, tag):
+    def fn(f):
+        picks = _drive25_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FIRST_COURSE_P3': _drive25_arm(False, 'FIRST_COURSE_P3'),
+    'FIRST_COURSE_MARKET_CONTROL': _drive25_arm(True, 'FIRST_COURSE_MARKET_CONTROL'),
+})
 
 def _settle(f, official):
     s = settle_final(f, official)
