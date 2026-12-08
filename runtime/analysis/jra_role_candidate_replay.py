@@ -111,6 +111,10 @@ Candidates
 - DRIVE22 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): FIRST_DIRT_UPPER_TURF_P3 (今回がダートの 2勝クラス以上で、
   近走がすべて芝、前走のクラスが今回以上＝芝の上位クラスからの初ダート。初ダートの不確実性で減点しない ADAPT)。該当の P3 外を
   Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE23 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): BLINKER_FIRST_P3 (今回の公式出馬表でブリンカー着用の申告があり、
+  前走〔recent_runs[0] と日付・場が一致する、発走前に凍結済みの出馬表〕では申告が無く、保存済みの出馬表でこの馬の着用申告を
+  見たことが無い＝観測できる範囲の初ブリンカー)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を
+  発走前市場順に同数。jra_feature_challenger の BLINKER（着用申告すべて）とは別案で、初回だけを見る。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2124,6 +2128,100 @@ def _drive22_arm(control, tag):
 CANDIDATES.update({
     'FIRST_DIRT_UPPER_TURF_P3': _drive22_arm(False, 'FIRST_DIRT_UPPER_TURF_P3'),
     'FIRST_DIRT_UPPER_TURF_MARKET_CONTROL': _drive22_arm(True, 'FIRST_DIRT_UPPER_TURF_MARKET_CONTROL'),
+})
+
+
+# DRIVE23 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 09時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE23.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（初ブリンカーは一変の材料）.
+#  n115 BLINKER_FIRST_P3: 出馬表の装着申告は取得済みだが過去の装着履歴のアダプターが無い。prediction_cutoff 以前に凍結された
+#       保存済みの公式出馬表（LIVE-R1-FORMAL）の装着申告を馬ごとに集め、前走の出馬表で申告なし・それ以前にも申告を見ていない
+#       馬だけを『初ブリンカー』とする（保存範囲外の過去の装着は見えないので、前走の出馬表が保存されている馬に限る ADAPT）.
+_BLINKER_CACHE = {}
+
+
+def blinker_history_index(root=ROOT):
+    """{horse_token: [(freeze_at, race_date, venue_name, blinker_declared)]} from every stored formal request snapshot."""
+    key = str(root)
+    if key not in _BLINKER_CACHE:
+        idx = {}
+        for p in sorted(glob.glob(str(root / 'runtime/requests/KM-JRA-*-LIVE-R1-FORMAL.json'))):
+            try:
+                ss = json.loads(Path(p).read_text()).get('source_snapshot') or {}
+                fz = _dt(ss['source_freeze_at'])
+            except (KeyError, TypeError, ValueError, OSError):
+                continue
+            card = ss.get('jra_official_race_card_detail') or {}
+            eq = ss.get('jra_official_equipment_declarations') or {}
+            if not eq.get('complete'):
+                continue
+            ctx = card.get('race_context') or {}
+            decl = eq.get('runners') or {}
+            for r in card.get('runners') or []:
+                hid = r.get('horse_profile_token') or r.get('horse_name')
+                d = decl.get(str(r.get('horse_no')))
+                if hid and d and isinstance(d.get('blinker_declared'), bool):
+                    idx.setdefault(hid, []).append((fz, ctx.get('race_date'), ctx.get('venue_name'), d['blinker_declared']))
+        _BLINKER_CACHE[key] = idx
+    return _BLINKER_CACHE[key]
+
+
+def equipment_declarations(f, root=ROOT):
+    """{horse_no: blinker_declared} from the official equipment declarations frozen before the cutoff, else None."""
+    eq = (_request_snapshot(f, root) or {}).get('jra_official_equipment_declarations') or {}
+    if not eq.get('complete'):
+        return None
+    return {str(k): v.get('blinker_declared') for k, v in (eq.get('runners') or {}).items()}
+
+
+def blinker_first(r, declared_now, cutoff, hist, race_date=None):
+    """Blinker declared now; the previous run's stored card (same date and venue, frozen by cutoff) had no declaration,
+    and no stored card of an earlier race (frozen by cutoff) ever showed a declaration for this horse. Cards of the
+    current race day (the current card itself) are not history."""
+    runs = r.get('recent_runs') or []
+    if declared_now is not True or not runs:
+        return False
+    rows = [h for h in hist.get(r.get('horse_profile_token') or r.get('horse_name')) or []
+            if h[0] <= cutoff and (race_date is None or (h[1] or '') < race_date)]
+    if any(h[3] for h in rows):
+        return False
+    last = runs[0]
+    return any(h[1] == last.get('date') and h[2] == last.get('venue') and h[3] is False for h in rows)
+
+
+def _drive23_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    eq = equipment_declarations(f)
+    if rc_ is None or mk is None or eq is None:
+        return None
+    try:
+        cutoff = _dt(f['prediction_cutoff'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    hist = blinker_history_index()
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if blinker_first(r, eq.get(k), cutoff, hist, ctx.get('race_date'))}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive23_arm(control, tag):
+    def fn(f):
+        picks = _drive23_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'BLINKER_FIRST_P3': _drive23_arm(False, 'BLINKER_FIRST_P3'),
+    'BLINKER_FIRST_MARKET_CONTROL': _drive23_arm(True, 'BLINKER_FIRST_MARKET_CONTROL'),
 })
 
 
