@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-08（19:03時点）
+# 地方版 配送台帳 2026-12-08（19:06時点）
 
 - 管理Race 47／発走済み 38
-- PAPER：凍結 47・Push検証 47・送信 41（発走前 41）・読み戻し一致 41（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 46・送信 41（発走前 41）・読み戻し一致 41（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 41・Signed FINAL 41（NO-BET 0）・発走前送信 41・読み戻し一致 41
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -32,7 +32,7 @@
 | KNZ_05 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:16 | ○ | SIGNED_FINAL | 16:19 | ○ |  |
 | KNZ_06 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:48 | ○ | SIGNED_FINAL | 16:48 | ○ |  |
 | KNZ_07 | 18:10 | POSTRESULT_DIAGNOSTIC | 17:29 | ○ | SIGNED_FINAL | 17:30 | ○ |  |
-| KNZ_08 | 18:45 | PRESTART_PUSH_VERIFIED | 18:02 | ○ | SIGNED_FINAL | 18:03 | ○ |  |
+| KNZ_08 | 18:45 | POSTRESULT_DIAGNOSTIC | 18:02 | ○ | SIGNED_FINAL | 18:03 | ○ |  |
 | KNZ_09 | 19:20 | PRESTART_PUSH_VERIFIED | 18:39 | ○ | SIGNED_FINAL | 18:40 | ○ |  |
 | KNZ_10 | 20:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_11 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -58,7 +58,7 @@
 | NGY_08 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:22 | ○ | SIGNED_FINAL | 17:23 | ○ |  |
 | NGY_09 | 18:35 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
 | NGY_10 | 19:10 | PRESTART_PUSH_VERIFIED | 18:28 | ○ | SIGNED_FINAL | 18:28 | ○ |  |
-| NGY_11 | 19:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_11 | 19:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_12 | 20:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
