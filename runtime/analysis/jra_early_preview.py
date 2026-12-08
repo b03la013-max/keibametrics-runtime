@@ -694,7 +694,9 @@ def dispatch_and_wait(race_date, stage, timeout_s=3000, poll_s=30):
             run = sorted(cands, key=lambda r: r["created_at"])[0]
             if run.get("status") == "completed":
                 break
-    subprocess.run(["git", "-C", str(ROOT), "pull", "-q", "--rebase", "origin", "main"], timeout=120, check=False)
+    # Works on a detached / shallow checkout too: take only the research records from origin/main.
+    subprocess.run(["git", "-C", str(ROOT), "fetch", "-q", "origin", "main"], timeout=180, check=False)
+    subprocess.run(["git", "-C", str(ROOT), "checkout", "FETCH_HEAD", "--", OUT_REL], timeout=60, check=False)
     return {"run_id": (run or {}).get("id"), "conclusion": (run or {}).get("conclusion"),
             "html_url": (run or {}).get("html_url")}
 
