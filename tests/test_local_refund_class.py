@@ -35,3 +35,15 @@ def test_stat_model_lists_excluded(monkeypatch, tmp_path):
     ev = m.evaluate(tmp_path, races=[r], models={m.monday(r.day): {'status': 'OK'}})
     assert ev['races'] == 0
     assert ev['excluded'] == [{'day': '2026-12-07', 'key': 'MIZ_01', 'reasons': ['NO_FROZEN_MARKET_ODDS']}]
+
+
+def test_excl_family_drops_bottom_horses_and_refills():
+    from runtime.local_autopilot import formal_mix as fm
+    summ = {'ranking': [str(i) for i in range(1, 11)], 'roles': {str(i): ['W', 'P2'] if i <= 2 else ['P3'] for i in range(1, 11)},
+            '_stat': {'both': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}, '_market_order': [10, 1, 2, 3],
+            'signed_final_tickets': [{'bet_type': 'TRIO', 'selection': [1, 2, c]} for c in range(3, 11)]}
+    base = [('TRIO', [1, 2, 9]), ('TRIO', [1, 2, 3])]
+    out = fm.gen_variant(summ, 'GEN:EXCL:k=3', base)
+    flat = {h for _, s in out for h in s}
+    assert 9 not in flat and 8 not in flat and 7 not in flat   # bottom 3 excluding the market head 10
+    assert ('TRIO', [1, 2, 4]) in out and ('TRIO', [1, 2, 10]) in out   # refilled from the signed MEC

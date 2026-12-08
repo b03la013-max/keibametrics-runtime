@@ -46,6 +46,7 @@ CANDIDATES = {   # id -> (formal_mix variant, prereg file)
     'C35-G008-PLUS-KRS1-P20-60': ('GEN:KRSW:m=3:n=1:p=20', 'KM_LOCAL_FORWARD_OOS_PREREG_20261203_R17.json'),
     'C37-STATRANK-OWN-60': ('GEN:STATRANK:v=0', 'KM_LOCAL_FORWARD_OOS_PREREG_20261205_R18.json'),
     'C38-STATRANK-BENTER-60': ('GEN:STATRANK:v=1', 'KM_LOCAL_FORWARD_OOS_PREREG_20261205_R18.json'),
+    'C39-EXCL-STAT-K3-60': ('GEN:EXCL:k=3', 'KM_LOCAL_FORWARD_OOS_PREREG_20261208_R19.json'),
 }
 # Owner-decided promotions (not automatic). Applied once into the state: the variant becomes the delivered one from
 # effective_from, replacing whatever is active. Probation uses the pre-registered revert rule of the candidate.

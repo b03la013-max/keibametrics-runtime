@@ -1,0 +1,27 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261208-R19",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-08T14:30:00+09:00",
+ "first_eligible_post": "2026-12-09T00:00:00+09:00",
+ "origin": "ChatGPT 12/08 KeibaMetrics Family 逆方向予測・除外識別研究指令（記事 zenn.dev/ageonsen/articles/15417dfc88eaa5 は本環境から取得不可：内容は推測で補っていない）。Owner 2026-11-28「改善は承認無しで」",
+ "classification": "RESEARCH / SHADOW。正式の配信・予算・既存指数・KRS は変更しない",
+ "existing_overlap": "地方版の正式 Role は P3 が全馬に付き、3着候補の事前除外層は存在しない。nonbuy_trace は事後の勝ち馬 W 漏れ追跡のみ。C37/C38（STATRANK）は統計順位で MEC を並べ替えて60点に絞る方式で、除外そのものではない",
+ "replay_diagnostic": {
+  "kind": "REPLAY（結果既知・未知未来の成功には数えない）。週ごとに、その週より前のレースだけで学習（walk-forward）",
+  "races": "11/23〜12/07 の8頭立て以上 484R",
+  "false_exclusion_race_rate_exclude3": {"formal_static": 42.1, "market": 22.1, "reverse_model_bottom_half": 19.4, "forward_logit_top3": 17.4, "bidirectional": 18.2, "stat_rank_both": 17.8},
+  "false_exclusion_race_rate_exclude2": {"formal_static": 29.5, "market": 11.4, "reverse_model_bottom_half": 11.2, "forward_logit_top3": 9.9, "bidirectional": 9.9, "stat_rank_both": 9.7},
+  "mcnemar": {"reverse_vs_forward_k3_p": 0.164, "bidirectional_vs_forward_k3_p": 0.503, "stat_rank_both_vs_market_k3_p": 0.005, "forward_vs_formal_static_k3_p": "<0.001"},
+  "finding": "逆方向モデル（下位半分に沈む確率）は正方向モデルに対する上積みなし。双方向の統合も上積みなし。独立モジュール NEP は不要。除外に使う順位は正式 Static より統計モデルの方が大幅に良い",
+  "tickets_514R_same_budget": {"C24": {"pfs": 64.85, "pfs_ex_top1": 58.93, "hit_races": 308},
+                               "EXCL_k2": {"pfs": 65.89, "pfs_ex_top1": 59.96, "hit_races": 303},
+                               "EXCL_k3": {"pfs": 65.85, "pfs_ex_top1": 59.8, "hit_races": 303, "diff_vs_C24_95ci": [-3.1, 4.9]}}
+ },
+ "candidates": {
+  "C39-EXCL-STAT-K3-60": {"variant": "GEN:EXCL:k=3",
+   "rule": "現行 C24 の券から、統計モデル（29指数＋市場、前日までで学習）の下位3頭を含む券を外し、署名済み MEC の順に同じ点数まで補充。単勝人気上位3頭は除外しない（UNKNOWN・人気馬の保護）"}
+ },
+ "kind": "AUTO_PROMOTION（auto_promote 100R・場別 venue_improve 60R）",
+ "metrics": "PFS・最大払戻除外PFS・的中レース数・3着内馬の誤除外率",
+ "note": "統計モデルの値は未較正の選好。確率・期待値・Kelly には使わない"
+}

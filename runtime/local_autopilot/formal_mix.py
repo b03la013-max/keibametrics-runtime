@@ -205,6 +205,24 @@ def gen_variant(summary, name, base=None):
         capped = cap_tickets(mec, [str(h) for h in rk], CAP)
         base2 = [(t['bet_type'], [int(x) for x in t['selection']]) for t in capped['tickets']]
         return w_plus_market(dict(summary, ranking=[str(h) for h in rk]), base2, rk, rk[:3], rk[:6], add=3)
+    if fam == 'EXCL':           # exclusion layer (ChatGPT 12/08 逆方向研究, REPLAY 484R: bottom-3 of the stat model lose a
+        # top-3 horse in 17.8 % of races vs 42.1 % for the formal order): C24's tickets without the k horses the
+        # walk-forward stat model (indices + market) ranks lowest, refilled from the signed MEC (same budget).
+        # Protection: never excludes one of the 3 shortest-odds horses.
+        rk = ((summary.get('_stat') or {}).get('both')) or []
+        main = w_plus_market(summary, base, rank, w, p2)
+        if len(rk) < 8:
+            return main
+        heads = set((summary.get('_market_order') or [])[:3])
+        out = [h for h in reversed(rk) if h not in heads][:k['k']]
+        ok = lambda t: not (set(t[1]) & set(out))
+        keep = [t for t in main if ok(t)]
+        for t in [(x['bet_type'], [int(y) for y in x['selection']]) for x in summary.get('signed_final_tickets') or []]:
+            if len(keep) >= len(main):
+                break
+            if ok(t) and t not in keep:
+                keep.append(t)
+        return keep
     if fam == 'STATPL':         # independent model A (arm=0) / B (arm=1) of stat_model: its own 18 exacta + 42 trifecta
         t = (summary.get('_statpl') or {}).get('B' if k.get('arm') else 'A')
         return [(bt, [int(x) for x in sel]) for bt, sel in t][:CAP] if t else base
@@ -386,7 +404,7 @@ def races(root, since=None):
                 summ['_abl_src'] = {'full29': json.loads((fd / f'{key}.full29.json').read_text()), 'ext': ec.get('runners') or {}}
             except (OSError, ValueError):
                 pass
-        if any(str(g).startswith('GEN:STATRANK') for g in gen):   # walk-forward model of the race day (trained before it)
+        if any(str(g).startswith(('GEN:STATRANK', 'GEN:EXCL')) for g in gen):   # walk-forward model of the race day (trained before it)
             try:
                 from runtime.local_autopilot import stat_rank
                 mdl = stat_rank.model_for(root, row_day)
