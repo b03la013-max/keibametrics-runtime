@@ -278,6 +278,9 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
                pfs_ex_top1_cand=round(pc, 1) if pc is not None else None)
     base_ok = bool(n >= PROMOTE['min_races'] and upper < 0 and t3 >= -PROMOTE['top3_tol']
                    and (pb is None or pc is None or pc >= pb - PROMOTE['pfs_ex_top1_tol']))
+    # 司令部3 2026-12-08（Drive q-1147）§3：勝ち順位を変えない候補（SECOND_SPLIT・券面だけの候補など）は d が全件0で upper=0、
+    # 今の昇格条件（upper<0）を構造的に満たせない。判定は変えず、その事実を記録・表示するだけ（OD-BAN-20261208-OBJECTIVE-CLASS）。
+    res['winner_rank_invariant'] = all(x == 0 for x in d)
     res.update(sp, promote_without_spread=base_ok)               # 100R 等の従来の条件だけの判定（比較用に残す）
     res['promote'] = bool(base_ok and sp['spread_ok'])           # Owner 2026-12-07 決定8：2開催期間以上かつ水分帯2つ以上
     return res
@@ -486,7 +489,7 @@ def _status_md(root, reg, table):
         L.append(f"| {cid} | {c.get('what', '')} | {t.get('n', 0)} | {t.get('mean_rank_diff', '')} | {t.get('upper', '')} | "
                  f"{t.get('top3_diff', '')} | {t.get('pfs_ex_top1_base', '')}→{t.get('pfs_ex_top1_cand', '')} | "
                  f"{len(t.get('meetings') or [])}期間・{'/'.join(t.get('moisture_bands') or []) or '-'} | "
-                 f"{'満たす' if t.get('promote') else ('広がり不足' if t.get('promote_without_spread') else '')} |")
+                 f"{'満たす' if t.get('promote') else ('広がり不足' if t.get('promote_without_spread') else ('勝ち順位不変（今の条件では昇格できない構造）' if t.get('winner_rank_invariant') else ''))} |")
     pt = reg.get('prereg_times') or {}
     rows = [(cid, d) for cid, d in sorted(pt.items()) if isinstance(d, dict) and cid in table]
     if rows:

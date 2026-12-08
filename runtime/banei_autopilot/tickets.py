@@ -217,7 +217,11 @@ def strict_structure(rows, W, P2, nos, compiler_exact):
     strict = [(a, b, c) for a in W for b in P2 for c in P3s if len({a, b, c}) == 3]
     return {'status': 'PASS-STRUCTURE-ONLY' if strict else 'UNRESOLVED',
             'p3_fallback_all': not P3s, 'strict_exact': len(strict), 'compiler_exact': len(compiler_exact),
-            'mismatch': len(strict) != len(compiler_exact), 'record_only': True}
+            'mismatch': len(strict) != len(compiler_exact),
+            # 司令部3 2026-12-08（Drive q-1147）§2-2：件数一致だけでは同数・異内容を見落とすので集合差も記録（記録のみ）
+            'set_mismatch': set(strict) != {tuple(x) for x in compiler_exact},
+            'strict_only': len(set(strict) - {tuple(x) for x in compiler_exact}),
+            'compiler_only': len({tuple(x) for x in compiler_exact} - set(strict)), 'record_only': True}
 
 
 # Owner 2026-12-07 決定10: 役割（1着候補 W × 2着候補 P2 × 3着候補 P3）の組の外にある券と、役割上は成立するが買わなかった組
