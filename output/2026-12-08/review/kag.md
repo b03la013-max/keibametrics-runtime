@@ -1,12 +1,12 @@
-### 三チーム統治（Blue／Red／Purple）2026-12-08・41R
+### 三チーム統治（Blue／Red／Purple）2026-12-08・42R
 
 Red は固定の機械検査（独立性 LEVEL-1）。ChatGPT の日次総括は外部の Red（LEVEL-3）として扱う。Purple は本番を変えない。
 
-- Red の指摘：本日 37 件
+- Red の指摘：本日 38 件
 
 | Red の指摘（層） | 本日 | 直近7日 | Blue の応答 | 既存の仕組み | Purple 裁定 |
 |---|---|---|---|---|---|
-| 的中したのに赤字（RED-4 Decision/Capital） | 20 | 108 | EXISTING | KSP 予算系列（B1〜B6）・robustness の的中赤字 | 既存の仕組みで吸収 |
+| 的中したのに赤字（RED-4 Decision/Capital） | 21 | 109 | EXISTING | KSP 予算系列（B1〜B6）・robustness の的中赤字 | 既存の仕組みで吸収 |
 | 全MECにあった的中券を60点で落とした（RED-4 Decision/Capital） | 8 | 62 | EXISTING | auto_candidates CAP_LOST_HIT → PAIRFULL・CORE・KRSCAP | 既存の仕組みで吸収 |
 | 勝ち馬は W 内なのに2着が P2 外（RED-3 Role/Semantic） | 5 | 35 | EXISTING | MKTP2・P2PLUS・role_shadow（勝ち馬別2着） | 既存の仕組みで吸収 |
 | 人気3位内の勝ち馬を正式6位以下（RED-2 Prediction） | 4 | 21 | EXISTING | C24-W-PLUS-TOP2POP-SAME-BUDGET（配信中）・WPLUS・MKTP2 | 既存の仕組みで吸収 |
