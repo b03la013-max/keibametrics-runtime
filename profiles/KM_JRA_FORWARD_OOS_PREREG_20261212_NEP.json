@@ -1,0 +1,176 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261212-NEP",
+ "registered_at": "2026-12-09T21:00:00+09:00",
+ "registered_by": "Claude（中央版 平日の改善 定期タスク 2026-12-09、Owner 2026-11-28「改善は承認無しで」、2026-12-07「書き換える（推奨）」：引き継ぎを最優先で実装）",
+ "handoff": "docs/reviews/JRA_HANDOFF_NEP_20261208.md（Owner 2026-12-08 13:11、ChatGPT「逆方向予測・除外識別能力・資金効率改善研究指令」と pegion_HOLE 氏の記事）",
+ "production_effect": "NONE",
+ "record_only": true,
+ "tracker": "runtime/analysis/jra_nep_forward_oos.py（freeze / evaluate / summary / reference）、.github/workflows/km-jra-index-research.yml から実行",
+ "tracker_code_sha256_at_registration": "efb4468058322ad3b1edbd086eb2957be04cf9b94b3a09833ae68f071a38a20f",
+ "first_eligible_race_date": "2026-12-12",
+ "first_eligible_rule": "コードと本ファイルが main に入った後の最初の中央開催。発走前に凍結し（freeze は発走時刻以降・結果のあるレースを凍結しない）、結果の captured_at より前に凍結したものだけを数える",
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通（全体候補の既存基準 30R）。凍結 FINAL に券面があるレースのみ（NO_BET・PAPER は分母に入れない）"
+ },
+ "definitions": {
+  "n": "FINAL の index_provenance_replay の出走馬の数",
+  "k": "floor(n/4)（頭数の25%、引き継ぎの指定）。k=0 なら発火しない",
+  "static_order": "FINAL の static_prediction.ranking（本番 ZAI_WIN 順）",
+  "market_order": "request snapshot の jra_official_market_observation（status PASS・captured_at <= prediction_cutoff）の popularity_rank 順",
+  "statb_order": "runtime/analysis/jra_stat_model_shadow.py の登録版 SM-JRA-20261130 のモデル B（Plackett-Luce の独自指数＋市場の Benter 2段目）の勝率順。係数は 2026-11-30 までの開催だけで決まっており、この登録で変えない。モデルが使えない・市場が無いレースは発火しない",
+  "exclusion": "各順位の下位 k 頭。順位に出走馬が欠けていれば発火しない",
+  "ticket_rule": "凍結済みの本番の券から、除外馬を含む券を外す（MEC は作り直さない。役割・指数・券面規則・60点上限は変えない）",
+  "realloc_rule": "残った券に本番と同じ予算を 100円単位で配る（CORE の券から順に1単位ずつ巡回）。全部の券が外れたレースは見送り（0円）"
+ },
+ "arms": [
+  {
+   "id": "NEP_STATIC_Q25",
+   "handoff_arm": "C",
+   "kind": "SHADOW_COMPARISON",
+   "rule": "Static の下位 k 頭を全役割の券から外す（予算は本番以下）"
+  },
+  {
+   "id": "NEP_MARKET_Q25",
+   "handoff_arm": "C'",
+   "kind": "SHADOW_BASELINE",
+   "rule": "発走前の公式人気の下位 k 頭を外す（比較の基準）"
+  },
+  {
+   "id": "NEP_STATB_Q25",
+   "handoff_arm": "C''",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "独立統計モデル B の勝率の下位 k 頭を外す（地方版で誤除外が最も少なかった方式）"
+  },
+  {
+   "id": "NEP_STATB_Q25_REALLOC",
+   "handoff_arm": "E の比較版（C'' に E の配り直し）",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "C'' で残った券に本番と同じ予算を配り直す（同予算）"
+  },
+  {
+   "id": "NEP_MARKET_Q25_REALLOC",
+   "handoff_arm": "E の比較版の基準",
+   "kind": "SHADOW_BASELINE",
+   "rule": "C' で残った券に同じ配り直し（同予算の基準）"
+  }
+ ],
+ "not_in_this_version": {
+  "B": "既存の固定候補（W_PLUS_STATIC2〔12/8 採用〕等）は jra_role_candidate_replay.py の記録が既にあり、本番が採用済みのものは本番 A に含まれる。重複して作らない",
+  "D": "逆方向のみの規則 NEP-W/P2/P3/ALL（前走敗因の解消の有無、距離・コース・馬場の明確な不適、クラスの壁、状態不安など、指数を反転しただけでない独立の情報）。規則を 2026-12-12 より前の開催だけで作り、別の事前登録（_NEP_D）で追加する",
+  "E": "D で除外した馬を外し空いた点数を回す本来の E は D と一緒に追加する"
+ },
+ "metrics": [
+  "投資・払戻・PFS、最高配当1R除きの PFS、的中レース数、最大ドローダウン（本番と同じレースの対）",
+  "着順別（1着・2着・3着）の誤除外率、上位3頭が全員残った率",
+  "券の削減率：数学上の値（n(n-1)→(n-k)(n-k-1) 等、馬単・3連単・3連複）と実際の券の数の削減率を分けて",
+  "正解の組の保持率（本番が的中したレースで、案でも払戻が残った割合）",
+  "芝ダ・競馬場の区分（jra_oos_strata と同じ区分で報告のみ）"
+ ],
+ "adoption_rule": "自動採用しない。発火 30R 以上で、案の PFS と最高配当除きの PFS がともに本番を上回り、的中レース数が本番以上、正解の組の保持率 >= 0.95、勝ち馬の誤除外率が NEP_MARKET_Q25 以下（基準の C' は本番と比べるのみ）→ RESEARCH として週報に記録。100R 以上で同じ条件を満たし、REALLOC の案は最大ドローダウンも本番以下 → OWNER_DECISION として上濵さんに提示（引き継ぎの禁止事項：人気薄・指数下位・情報不足を本番の単独の完全除外理由にしないため、本番の券面の変更は上濵さんの判断のみ）",
+ "rejection_rule": "発火 60R 以上で、PFS が本番以下、または正解の組の保持率 < 0.90、または的中レース数が本番より少ない → REJECT として記録を閉じる",
+ "evidence_rule": "30R 未満は判定しない。有意差の主張は 100R 以上。結果既知の参考（下）は判定に使わない",
+ "forbidden": [
+  "未較正の確率による EV・Kelly（記録上の参考値も作らない）",
+  "資金方針・三布告・60点上限の変更",
+  "登録後の k・順位の定義・モデル版の変更（変える場合は新しい事前登録）"
+ ],
+ "known_result_context": {
+  "classification": "結果既知の参考（登録前の精算済み券面あり FINAL、2026-10〜12-06、Forward OOS ではない）",
+  "races": 404,
+  "PRODUCTION": {
+   "investment": 1226400,
+   "payout": 435770,
+   "pfs": 35.53,
+   "pfs_excl_max_payout": 32.08,
+   "hit_races": 81,
+   "max_drawdown": 812070
+  },
+  "NEP_STATIC_Q25": {
+   "fired_races": 404,
+   "investment": 1199500,
+   "payout": 435770,
+   "pfs": 36.33,
+   "pfs_excl_max_payout": 32.8,
+   "hit_races": 81,
+   "max_drawdown": 785170,
+   "misexclusion_rate": {
+    "1着": 0.0644,
+    "2着": 0.0594,
+    "3着": 0.0619
+   },
+   "top3_all_kept_rate": 0.8218,
+   "ticket_reduction_actual": 0.0218,
+   "winning_combo_kept_rate": 1.0
+  },
+  "NEP_MARKET_Q25": {
+   "fired_races": 401,
+   "investment": 1103800,
+   "payout": 435770,
+   "pfs": 39.48,
+   "pfs_excl_max_payout": 35.65,
+   "hit_races": 81,
+   "max_drawdown": 690070,
+   "misexclusion_rate": {
+    "1着": 0.0324,
+    "2着": 0.0399,
+    "3着": 0.0574
+   },
+   "top3_all_kept_rate": 0.8753,
+   "ticket_reduction_actual": 0.1088,
+   "winning_combo_kept_rate": 1.0
+  },
+  "NEP_STATB_Q25": {
+   "fired_races": 51,
+   "investment": 1225800,
+   "payout": 435770,
+   "pfs": 35.55,
+   "pfs_excl_max_payout": 32.1,
+   "hit_races": 81,
+   "max_drawdown": 811470,
+   "misexclusion_rate": {
+    "1着": 0.0392,
+    "2着": 0.0196,
+    "3着": 0.0588
+   },
+   "top3_all_kept_rate": 0.8824,
+   "ticket_reduction_actual": 0.0057,
+   "winning_combo_kept_rate": 1.0
+  },
+  "NEP_STATB_Q25_REALLOC": {
+   "fired_races": 51,
+   "investment": 1226400,
+   "payout": 435770,
+   "pfs": 35.53,
+   "pfs_excl_max_payout": 32.08,
+   "hit_races": 81,
+   "max_drawdown": 812070,
+   "misexclusion_rate": {
+    "1着": 0.0392,
+    "2着": 0.0196,
+    "3着": 0.0588
+   },
+   "top3_all_kept_rate": 0.8824,
+   "ticket_reduction_actual": 0.0057,
+   "winning_combo_kept_rate": 1.0
+  },
+  "NEP_MARKET_Q25_REALLOC": {
+   "fired_races": 401,
+   "investment": 1224600,
+   "payout": 453630,
+   "pfs": 37.04,
+   "pfs_excl_max_payout": 33.59,
+   "hit_races": 81,
+   "max_drawdown": 798090,
+   "misexclusion_rate": {
+    "1着": 0.0324,
+    "2着": 0.0399,
+    "3着": 0.0574
+   },
+   "top3_all_kept_rate": 0.8753,
+   "ticket_reduction_actual": 0.1088,
+   "winning_combo_kept_rate": 1.0
+  },
+  "reading": "人気下位25%を含む本番の券は投資の約1割で、この404Rでは払戻が1度も無かった（払戻は同額のまま投資だけ減る）。Static 下位25%は本番の券にほとんど入っておらず（券の 2.2%）、勝ち馬の誤除外は市場の約2倍（6.4% 対 3.2%）。統計モデル B は登録版が使える 12/05〜06 の 51R だけで、券の削減は 0.6%。どれも有意差の主張なし"
+ }
+}
