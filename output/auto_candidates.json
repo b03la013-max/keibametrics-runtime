@@ -310,7 +310,7 @@
    "params": {
     "n": 4
    },
-   "status": "EVALUATING",
+   "status": "RETIRED",
    "registered_at": "2026-12-03T21:25:13.778492+09:00",
    "first_eligible_post": "2026-12-04T00:00:00+09:00",
    "origin": {
@@ -318,7 +318,9 @@
     "priority": "P1:HIT_BUT_LOSS",
     "count": 19,
     "impact_yen": 82680
-   }
+   },
+   "retired_on": "2026-12-09",
+   "reason": "209R：PFS 82.76% 対 106.62%、最大払戻除く 73.74% 対 87.67%"
   },
   "G018-IDXABL-ASI": {
    "variant": "GEN:IDXABL:drop=27",
@@ -327,7 +329,7 @@
     "index": "ASI",
     "n": 27
    },
-   "status": "EVALUATING",
+   "status": "PROMOTED",
    "registered_at": "2026-12-03T21:25:13.780103+09:00",
    "first_eligible_post": "2026-12-04T00:00:00+09:00",
    "origin": {
@@ -341,7 +343,8 @@
      0.0119,
      0.0098
     ]
-   }
+   },
+   "promoted_on": "2026-12-09"
   },
   "G019-STATPL-B": {
    "variant": "GEN:STATPL:arm=1",
@@ -349,7 +352,7 @@
    "params": {
     "arm": 1
    },
-   "status": "EVALUATING",
+   "status": "RETIRED",
    "registered_at": "2026-12-03T15:51:55.752337+00:00",
    "first_eligible_post": "2026-12-05T00:00:00+09:00",
    "origin": {
@@ -359,7 +362,9 @@
     "impact_yen": 0,
     "prereg": "profiles/KM_LOCAL_FORWARD_OOS_PREREG_20261205_R19_STATMODEL.json",
     "note": "正式29指数の独立モデルB（PL＋Elastic Net と市場の Benter 結合）の馬単18＋三連単42＝60点。参考 walk-forward 398R：PFS 59.53% 対 配信 54.59%、最大払戻除く 58.65% 対 49.71%（結果既知・前向きに数えない）"
-   }
+   },
+   "retired_on": "2026-12-09",
+   "reason": "173R：PFS 66.71% 対 76.2%、最大払戻除く 61.84% 対 66.72%"
   },
   "G020-IDXSCL-CFIg-L": {
    "variant": "GEN:IDXSCL:i=1:s=150",
@@ -427,6 +432,29 @@
     "auc_gain": [
      0.0041,
      0.0043
+    ]
+   }
+  },
+  "G023-KRSCAP-mode1-t200": {
+   "variant": "GEN:KRSCAP:mode=1:t=200",
+   "family": "KRSCAP",
+   "params": {
+    "mode": 1,
+    "t": 200
+   },
+   "status": "EVALUATING",
+   "registered_at": "2026-12-09T21:28:35.288040+09:00",
+   "first_eligible_post": "2026-12-10T00:00:00+09:00",
+   "origin": {
+    "day": "2026-12-09",
+    "priority": "KCP:CAL-05",
+    "count": null,
+    "impact_yen": 0,
+    "report": "2026-12-07.json",
+    "T": 2.0,
+    "test_log_loss": [
+     2.0835,
+     1.9113
     ]
    }
   }
@@ -617,6 +645,17 @@
    "retired": [],
    "new": [],
    "at": "2026-12-08T21:20:56.546507+09:00"
+  },
+  {
+   "day": "2026-12-09",
+   "retired": [
+    "G017-WAXTRIO-n4",
+    "G019-STATPL-B"
+   ],
+   "new": [
+    "G023-KRSCAP-mode1-t200"
+   ],
+   "at": "2026-12-09T21:28:35.297499+09:00"
   }
  ]
 }
