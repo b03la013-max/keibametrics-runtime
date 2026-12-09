@@ -409,6 +409,68 @@
      0.10714285714285708
     ]
    }
+  },
+  {
+   "stage": "S2_INDEX_FORMULA",
+   "type": "KIEP_INDEX_FEATURE_DROP:PRI",
+   "index": "PRI",
+   "profile": "ALL",
+   "kiep_manual": true,
+   "kiep_name": "PRI_POS",
+   "version_name": "JRA-PRI-KIEP-POS1 (ZAI-WIN v1.2 weights)",
+   "index_feature_drop": {
+    "index": "PRI",
+    "features": [
+     "gate_quality",
+     "dash_quality"
+    ]
+   },
+   "zai_version": "v1.2",
+   "hypothesis": "PRI as positioning only: gate_quality and dash_quality are also inputs of HPI and SSI (HPI~SSI within-race Spearman 0.78), so inside PRI they double-count; dropping both from PRI (every profile, remaining PRI weights re-normalised by the Production consumer) lowered the ZAI-WIN v1.2 top-3 mean rank in every fixed split (train -0.072, validation -0.063, holdout -0.045, 12/05-06 -0.050; known-result context) and PRI alone -0.186",
+   "generation": 1,
+   "parent_candidate_id": null,
+   "train_window": [
+    "20261011",
+    "20261130"
+   ],
+   "split": [
+    [
+     "train",
+     "20261011",
+     "20261108"
+    ],
+    [
+     "validation",
+     "20261114",
+     "20261123"
+    ],
+    [
+     "holdout",
+     "20261128",
+     "20261130"
+    ]
+   ],
+   "rule": {
+    "interim": 30,
+    "decision": 100,
+    "confirm": 300,
+    "winner_in_top3_max_drop_pts": 2.0,
+    "stratum_min_races": 30,
+    "stratum_max_worse_rank": 0.3,
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better",
+    "note": "Challengers have no frozen tickets: max-payout-excluded PFS is reported for Production only"
+   },
+   "parent_formula": "JRA-MAPPING-v1.0_20260921 + ZAI-WIN-v1.2",
+   "parent_formula_sha256": "36da938736c8a58c8e24a24d06dae08bfaa2756fb2b371b11a31010cdc64beaa",
+   "prereg_profile": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_KIEP_PRI_POS.json",
+   "formula_sha256": "7a18c3d334e682ad2393df6696e5cc8c1256473e3c428b492f3040986ce9b2e8",
+   "candidate_id": "CAND-EVO-e9df8fd29a",
+   "status": "SHADOW",
+   "registered_at": "2026-12-09T11:28:17.723707+00:00",
+   "forward_from_race_date": "20261212",
+   "forward": {
+    "eligible_races": 0
+   }
   }
  ]
 }

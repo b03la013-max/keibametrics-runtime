@@ -399,8 +399,14 @@ def register_shadow(root: Path, rows: list) -> dict:
         return reg
     window = [race_date(rows[0]["race_id"]), race_date(rows[-1]["race_id"])]
     active_kinds = {c["change"]["type"] for c in reg["candidates"] if c["status"] in ("SHADOW", "OOS_EVALUATING")}
+    # KIEP 2026-12-09: a shape already REJECTED on forward races (same change and parent) is closed and
+    # never re-registered as is (BWI removal from v1.1 was rejected twice: 0bc062d66d, 04b8b5635a).
+    rejected = {(json.dumps(c["change"], sort_keys=True), c.get("parent_formula_sha256"))
+                for c in reg["candidates"] if c["status"] == "REJECTED"}
     for c in generate_candidates(rows, window):
         if c["change"]["type"] in active_kinds:
+            continue
+        if (json.dumps(c["change"], sort_keys=True), c.get("parent_formula_sha256")) in rejected:
             continue
         c["status"] = "SHADOW"
         c["registered_at"] = now()

@@ -46,6 +46,12 @@ ZAI_VERSION = "v1.2"
 SPLIT = (("train", "20261011", "20261108"), ("validation", "20261114", "20261123"),
          ("holdout", "20261128", "20261130"))
 SCALES = (0.5, 2.0)
+# 2026-12-09 (KIEP weekly): joint index-local drops, measured record-only. PRI without the
+# gate/dash inputs it shares with HPI/SSI ("PRI as positioning only"), and BVI without its
+# surface/distance aptitude inputs (pedigree_surface is shared with CFI/GCI), leaving the class
+# and dam-line signals. Fixed before this week's run was looked at.
+COMBOS = {"PRI": (("gate_quality", "dash_quality"),),
+          "BVI": (("pedigree_surface", "pedigree_distance"),)}
 
 
 def split_of(d8):
@@ -111,15 +117,18 @@ def spearman(a, b):
 
 
 def variant_mapping(mapping, index, feature=None, scale=None):
+    """feature may be one name or a tuple of names (drop/scale them together, index-local)."""
     m = copy.deepcopy(mapping)
+    feats = (feature,) if isinstance(feature, str) or feature is None else tuple(feature)
     for prof, per in m["index_profiles"].items():
         w = per.get(index) or {}
-        if feature not in w:
-            continue
-        if scale is None:
-            w.pop(feature)
-        else:
-            w[feature] = float(w[feature]) * scale
+        for f in feats:
+            if f not in w:
+                continue
+            if scale is None:
+                w.pop(f)
+            else:
+                w[f] = float(w[f]) * scale
     return m
 
 
@@ -200,6 +209,7 @@ def run(since="20261011", targets=("PRI", "BVI")):
     for idx in targets:
         inputs = sorted({f for per in mapping["index_profiles"].values() for f in (per.get(idx) or {})})
         variants = [(f"drop:{f}", f, None) for f in inputs] + [(f"x{s}:{f}", f, s) for f in inputs for s in SCALES]
+        variants += [("drop:" + "+".join(c), c, None) for c in COMBOS.get(idx, ()) if len(c) > 1 and set(c) <= set(inputs)]
         res = {}
         for name, f, s in variants:
             vm = variant_mapping(mapping, idx, f, s)
@@ -322,6 +332,59 @@ def register(root=ROOT):
     return added
 
 
+# ---------------------------------------------------------------- KIEP candidates (S2 index-formula slot)
+# An index-internal change cannot be scored from the frozen base values of the S3 slot, so it goes
+# to jra_index_evolution's S2 slot, which re-computes every base index from the frozen pre-race
+# bands. Fixed once registered (never edited; a new idea is a new entry).
+KIEP_S2_CANDIDATES = (
+    {"kiep_name": "PRI_POS", "version_name": "JRA-PRI-KIEP-POS1 (ZAI-WIN v1.2 weights)", "index": "PRI",
+     "drop": ("gate_quality", "dash_quality"), "zai_version": "v1.2", "forward_from_race_date": "20261212",
+     "prereg": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_KIEP_PRI_POS.json",
+     "hypothesis": "PRI as positioning only: gate_quality and dash_quality are also inputs of HPI and SSI "
+                   "(HPI~SSI within-race Spearman 0.78), so inside PRI they double-count; dropping both from PRI "
+                   "(every profile, remaining PRI weights re-normalised by the Production consumer) lowered the "
+                   "ZAI-WIN v1.2 top-3 mean rank in every fixed split (train -0.072, validation -0.063, "
+                   "holdout -0.045, 12/05-06 -0.050; known-result context) and PRI alone -0.186"},
+)
+
+
+def kiep_s2_candidate(spec, root=ROOT):
+    import jra_index_research as R
+    import jra_index_evolution as E
+    mp = root / "mapping/jra_base_index_evidence_mapping_v1.0_20260921.json"
+    c = {"stage": "S2_INDEX_FORMULA", "type": f"KIEP_INDEX_FEATURE_DROP:{spec['index']}", "index": spec["index"],
+         "profile": "ALL", "kiep_manual": True, "kiep_name": spec["kiep_name"], "version_name": spec["version_name"],
+         "index_feature_drop": {"index": spec["index"], "features": list(spec["drop"])},
+         "zai_version": spec["zai_version"], "hypothesis": spec["hypothesis"], "generation": 1,
+         "parent_candidate_id": None, "train_window": [SPLIT[0][1], SPLIT[-1][2]],
+         "split": [list(s) for s in SPLIT], "rule": E.RULE,
+         "parent_formula": f"JRA-MAPPING-v1.0_20260921 + ZAI-WIN-{spec['zai_version']}",
+         "parent_formula_sha256": R.file_sha(mp), "prereg_profile": spec["prereg"]}
+    c["formula_sha256"] = E._sha({"index_feature_drop": c["index_feature_drop"], "zai_version": c["zai_version"],
+                                  "mapping_sha256": c["parent_formula_sha256"], "name": spec["version_name"]})
+    c["candidate_id"] = "CAND-EVO-" + E._sha({k: v for k, v in c.items() if k != "rule"})[:10]
+    return c
+
+
+def register_s2(root=ROOT):
+    import jra_index_evolution as E
+    p = E._reg_path(root)
+    reg = json.loads(p.read_text())
+    have = {c["candidate_id"] for c in reg["candidates"]}
+    added = []
+    for spec in KIEP_S2_CANDIDATES:
+        c = kiep_s2_candidate(spec, root)
+        if c["candidate_id"] in have:
+            continue
+        c.update(status="SHADOW", registered_at=datetime.now(timezone.utc).isoformat(),
+                 forward_from_race_date=spec["forward_from_race_date"])
+        reg["candidates"].append(c)
+        added.append(c["candidate_id"])
+    if added:
+        p.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + "\n")
+    return added
+
+
 def update_ledger(week, internal_since="20261011", ablation_since="20261115", root=ROOT):
     """Write this week's measured diagnostics into formula_ledger.json under 'kiep_diagnostics'
     (Production 'stage' is changed only for ZAI_WIN by the adoption ledger, never here)."""
@@ -350,7 +413,7 @@ def main():
     lg = sub.add_parser("ledger"); lg.add_argument("--week", required=True)
     x = ap.parse_args()
     if x.cmd == "register":
-        print(json.dumps({"added": register()}))
+        print(json.dumps({"added": register(), "added_s2": register_s2()}))
         return
     if x.cmd == "ledger":
         print(json.dumps({"indices": update_ledger(x.week)}))

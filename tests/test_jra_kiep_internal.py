@@ -54,3 +54,48 @@ def test_kiep_pri_candidate_is_frozen():
     assert entry and entry[0]["forward_from_race_date"] == "20261205" and entry[0]["weights"] == w
     pre = json.loads((ROOT / spec["prereg"]).read_text())
     assert pre["candidate_id"] == c["candidate_id"] and pre["weights"] == w
+
+
+def test_kiep_pri_pos_s2_candidate_is_frozen():
+    import jra_index_evolution as E
+    spec = K.KIEP_S2_CANDIDATES[0]
+    c = K.kiep_s2_candidate(spec)
+    assert c["candidate_id"] == "CAND-EVO-e9df8fd29a"
+    assert c["formula_sha256"] == "7a18c3d334e682ad2393df6696e5cc8c1256473e3c428b492f3040986ce9b2e8"
+    reg = json.loads((ROOT / "runtime/jra_index_research/evolution_registry.json").read_text())
+    entry = [x for x in reg["candidates"] if x["candidate_id"] == c["candidate_id"]]
+    assert entry and entry[0]["forward_from_race_date"] == "20261212"
+    assert entry[0]["index_feature_drop"] == {"index": "PRI", "features": ["gate_quality", "dash_quality"]}
+    pre = json.loads((ROOT / spec["prereg"]).read_text())
+    assert pre["candidate_id"] == c["candidate_id"] and pre["formula_sha256"] == c["formula_sha256"]
+    # the drop is PRI-local in every profile; HPI/SSI keep gate/dash
+    m = E._mapping(ROOT)
+    d = E.apply(m, c)
+    for prof, per in d["index_profiles"].items():
+        assert "gate_quality" not in (per.get("PRI") or {}) and "dash_quality" not in (per.get("PRI") or {})
+        assert per.get("HPI") == m["index_profiles"][prof].get("HPI")
+    assert E.zai_weights_for(c) == B.ZAI_WIN_WEIGHTS["v1.2"]
+    assert E.zai_weights_for({"stage": "S2_INDEX_FORMULA"}) == B.ZAI_WIN_WEIGHTS["v1.1"]
+
+
+def test_combo_variant_mapping_drops_together():
+    m = {"index_profiles": {"P": {"PRI": {"gate_quality": 0.2, "dash_quality": 0.1, "x": 0.3}}}}
+    d = K.variant_mapping(m, "PRI", ("gate_quality", "dash_quality"))
+    assert d["index_profiles"]["P"]["PRI"] == {"x": 0.3}
+
+
+def test_rejected_s3_shape_is_not_reregistered(tmp_path, monkeypatch):
+    import jra_index_research as R
+    reg = {"profile": "t", "candidates": [
+        {"candidate_id": "OLD", "status": "REJECTED", "change": {"type": "ABLATE", "removed": "BWI"},
+         "parent_formula_sha256": "P"}]}
+    p = tmp_path / "reg.json"
+    p.write_text(json.dumps(reg))
+    monkeypatch.setattr(R, "registry_path", lambda root: p)
+    monkeypatch.setattr(R, "MIN_TRAIN_RACES", 1)
+    monkeypatch.setattr(R, "generate_candidates", lambda rows, window: [
+        {"candidate_id": "NEW", "change": {"type": "ABLATE", "removed": "BWI"}, "parent_formula_sha256": "P"},
+        {"candidate_id": "NEW2", "change": {"type": "ABLATE", "removed": "PRI"}, "parent_formula_sha256": "P"}])
+    out = R.register_shadow(tmp_path, [{"race_id": "KM-JRA-TKY-20261011-R01"}, {"race_id": "KM-JRA-TKY-20261206-R01"}])
+    ids = [c["candidate_id"] for c in out["candidates"]]
+    assert "NEW" not in ids and "NEW2" in ids
