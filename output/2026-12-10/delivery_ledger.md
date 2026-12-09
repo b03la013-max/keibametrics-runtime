@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-10（21:07時点）
+# 地方版 配送台帳 2026-12-10（21:15時点）
 
 - 管理Race 36／発走済み 0
-- PAPER：凍結 4・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 11・Push検証 4・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -13,7 +13,7 @@
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| FNB_01 | 14:45 | DISCOVERED |  | … | - | - | - |  |
+| FNB_01 | 14:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | FNB_02 | 15:15 | DISCOVERED |  | … | - | - | - |  |
 | FNB_03 | 15:45 | DISCOVERED |  | … | - | - | - |  |
 | FNB_04 | 16:20 | DISCOVERED |  | … | - | - | - |  |
@@ -25,8 +25,8 @@
 | FNB_10 | 19:35 | DISCOVERED |  | … | - | - | - |  |
 | FNB_11 | 20:15 | DISCOVERED |  | … | - | - | - |  |
 | FNB_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
-| NGY_01 | 14:05 | DISCOVERED |  | … | - | - | - |  |
-| NGY_02 | 14:40 | DISCOVERED |  | … | - | - | - |  |
+| NGY_01 | 14:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_02 | 14:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_03 | 15:20 | DISCOVERED |  | … | - | - | - |  |
 | NGY_04 | 15:55 | DISCOVERED |  | … | - | - | - |  |
 | NGY_05 | 16:30 | DISCOVERED |  | … | - | - | - |  |
@@ -37,14 +37,14 @@
 | NGY_10 | 19:25 | DISCOVERED |  | … | - | - | - |  |
 | NGY_11 | 20:00 | DISCOVERED |  | … | - | - | - |  |
 | NGY_12 | 20:35 | DISCOVERED |  | … | - | - | - |  |
-| SON_01 | 10:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_02 | 11:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_03 | 11:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_04 | 12:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_05 | 12:40 | DISCOVERED |  | … | - | - | - |  |
-| SON_06 | 13:10 | DISCOVERED |  | … | - | - | - |  |
-| SON_07 | 13:45 | DISCOVERED |  | … | - | - | - |  |
-| SON_08 | 14:20 | DISCOVERED |  | … | - | - | - |  |
+| SON_01 | 10:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_02 | 11:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_04 | 12:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_05 | 12:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_06 | 13:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_07 | 13:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_08 | 14:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_09 | 14:55 | DISCOVERED |  | … | - | - | - |  |
 | SON_10 | 15:30 | DISCOVERED |  | … | - | - | - |  |
 | SON_11 | 16:05 | DISCOVERED |  | … | - | - | - |  |
