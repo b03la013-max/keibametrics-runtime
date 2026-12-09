@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-10（21:24時点）
+# 地方版 配送台帳 2026-12-10（21:45時点）
 
 - 管理Race 36／発走済み 0
-- PAPER：凍結 18・Push検証 11・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 26・Push検証 18・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -14,12 +14,12 @@
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
 | FNB_01 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| FNB_02 | 15:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| FNB_03 | 15:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| FNB_04 | 16:20 | DISCOVERED |  | … | - | - | - |  |
-| FNB_05 | 16:50 | DISCOVERED |  | … | - | - | - |  |
-| FNB_06 | 17:20 | DISCOVERED |  | … | - | - | - |  |
-| FNB_07 | 17:50 | DISCOVERED |  | … | - | - | - |  |
+| FNB_02 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| FNB_03 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| FNB_04 | 16:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| FNB_05 | 16:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| FNB_06 | 17:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| FNB_07 | 17:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | FNB_08 | 18:25 | DISCOVERED |  | … | - | - | - |  |
 | FNB_09 | 18:55 | DISCOVERED |  | … | - | - | - |  |
 | FNB_10 | 19:35 | DISCOVERED |  | … | - | - | - |  |
@@ -27,11 +27,11 @@
 | FNB_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
 | NGY_01 | 14:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_02 | 14:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_03 | 15:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_04 | 15:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_05 | 16:30 | DISCOVERED |  | … | - | - | - |  |
-| NGY_06 | 17:05 | DISCOVERED |  | … | - | - | - |  |
-| NGY_07 | 17:40 | DISCOVERED |  | … | - | - | - |  |
+| NGY_03 | 15:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_04 | 15:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_05 | 16:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_06 | 17:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_07 | 17:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_08 | 18:15 | DISCOVERED |  | … | - | - | - |  |
 | NGY_09 | 18:45 | DISCOVERED |  | … | - | - | - |  |
 | NGY_10 | 19:25 | DISCOVERED |  | … | - | - | - |  |
@@ -45,9 +45,9 @@
 | SON_06 | 13:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_07 | 13:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_08 | 14:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SON_09 | 14:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_10 | 15:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_11 | 16:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_12 | 16:40 | DISCOVERED |  | … | - | - | - |  |
+| SON_09 | 14:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_10 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_11 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_12 | 16:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
