@@ -56,6 +56,7 @@
 | 役割の組の外の券・未採択の組の理由コード（`tickets.removed_ext`、`review.role_receipt_audit` の outside_reasons・not_selected_reasons） | 監査記録（記録のみ・券面不変。207 券面で SHA 一致を確認） | Owner 2026-12-07 決定10、12/02 司令部3 BAN-ROLE-RECEIPT-AUDIT-r1（PR #578 の構造監査） |
 | 厳密な役割の組の境界（`tickets.strict_structure`：P3 の旗が空で券面の組み立てが全馬で代わるとき UNRESOLVED、厳密な組が非空なら PASS-STRUCTURE-ONLY。正式 PASS ではない） | 監査記録（記録のみ。G-FREEZE・券面・30点上限・券面SHA は不変。保存済み 207R では P3 空・厳密な組が空のレースは 0R） | ばんえい司令部3 2026-12-07 非開催日検収 §4（Drive q-1121、合成 fixture で G-FREEZE の誤 PASS を再現）。正式なゲートへの接続は Owner 判断 |
 | 集合差と勝ち順位不変の記録（`tickets.strict_structure` の set_mismatch・strict_only・compiler_only、`registry.compare` の winner_rank_invariant と improvement_status の「勝ち順位不変（今の条件では昇格できない構造）」表示） | 監査記録（記録・表示のみ。昇格判定・G-FREEZE・券面・30点上限・券面SHA は不変。目的別の評価区分は OD-BAN-20261208-OBJECTIVE-CLASS で Owner 判断待ち） | ばんえい司令部3 2026-12-08 非開催日検収 §2-2・§3（Drive q-1147） |
+| 厳密な前向き比較の検収（`registry.strict_forward_reasons`／`strict_forward_summary`：事前登録〔queue の commit 時刻、無ければ registry 登録〕≤ 凍結 < 発走 をオフセット付き日時で、候補・本番の設定の指紋一致も求める。`compare` に strict_forward_n・legacy_forward_n・legacy_reasons、improvement_status に表。counts_forward・昇格判定は不変） | 監査記録（記録のみ。昇格判定・券面・30点上限は不変） | ばんえい司令部3 2026-12-09 非開催日研究 §3（Drive q-1149）。合成12例で現行の厳密期待との相違7例を再現。12/06 までの実記録で AXIS2 96R のうち STRICT 48R・LEGACY 48R（11/30 より前の影に凍結時刻・指紋が無い）。厳密な数え方への切り替えは OD-BAN-20261209-STRICT-FORWARD（Owner 判断） |
 
 ## 1. 情報の取り出し
 

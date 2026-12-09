@@ -216,6 +216,60 @@ def counts_forward(x, row, cand_sha, registered, queued_at=None):
     return not (registered and post and post <= registered)
 
 
+def _ts_strict(v):
+    """厳密な前向き比較用：UTC オフセット付きの日時だけを受け付ける（無い・読めない・オフセット無しは None）。"""
+    try:
+        t = datetime.fromisoformat(str(v))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else None
+
+
+def strict_forward_reasons(x, row, expected_sha, prereg_at):
+    """司令部3 2026-12-09（Drive q-1149）§3 の厳密な前向き比較の検収（記録のみ。counts_forward・昇格判定は変えない）。
+    counts_forward は凍結・発走の時刻が両方あるときだけ文字列で比べ、config_sha が一致すれば凍結が無くても数える。
+    ここでは「事前登録（queue の commit 時刻、無ければ registry 登録）≤ 凍結 < 発走」をオフセット付きの日時として比べ、
+    期待する設定の指紋と行の指紋の一致も求める。満たさない理由のリストを返す（空なら STRICT）。
+    Git 履歴・原本署名との結合はここでは証明しない（STRICT は時刻と指紋の整合だけを意味する）。"""
+    why = []
+    post, fz, pr = _ts_strict(x.get('post')), _ts_strict(row.get('frozen_at')), _ts_strict(prereg_at)
+    if post is None:
+        why.append('no_post')
+    if fz is None:
+        why.append('no_frozen_at')
+    if pr is None:
+        why.append('no_preregistration')
+    if expected_sha is None:
+        why.append('no_expected_sha')
+    elif not row.get('config_sha'):
+        why.append('no_row_sha')
+    elif row['config_sha'] != expected_sha:
+        why.append('sha_mismatch')
+    if fz is not None and post is not None and not fz < post:
+        why.append('frozen_not_before_post')
+    if fz is not None and pr is not None and fz < pr:
+        why.append('frozen_before_preregistration')
+    return why
+
+
+def strict_forward_summary(P3, cand, base_cfg):
+    """compare に入ったレース（従来の counts_forward で数えたもの）を STRICT と LEGACY（時刻・指紋の証跡が足りない）に分ける。"""
+    import challengers
+    from collections import Counter
+    cand_sha = challengers.config_sha(cand.get('config')) if cand and 'config' in cand else None
+    base_sha = challengers.config_sha(base_cfg) if base_cfg is not None else None
+    prereg = (cand or {}).get('queued_at') or (cand or {}).get('registered')
+    n_strict, reasons = 0, Counter()
+    for b, c, x in P3:
+        w = ['cand:' + r for r in strict_forward_reasons(x, c, cand_sha, prereg)]
+        w += ['base:' + r for r in strict_forward_reasons(x, b, base_sha, prereg) if r not in ('frozen_before_preregistration',)]
+        if w:
+            reasons.update(set(w))
+        else:
+            n_strict += 1
+    return {'strict_forward_n': n_strict, 'legacy_forward_n': len(P3) - n_strict, 'legacy_reasons': dict(sorted(reasons.items()))}
+
+
 def meeting_id(code):
     """楽天の開催コード（16桁、例 2026112103041701）→ 開催期間の id（'0417'）。無い・形が違えば None。"""
     code = str(code or '')
@@ -281,6 +335,7 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     # 司令部3 2026-12-08（Drive q-1147）§3：勝ち順位を変えない候補（SECOND_SPLIT・券面だけの候補など）は d が全件0で upper=0、
     # 今の昇格条件（upper<0）を構造的に満たせない。判定は変えず、その事実を記録・表示するだけ（OD-BAN-20261208-OBJECTIVE-CLASS）。
     res['winner_rank_invariant'] = all(x == 0 for x in d)
+    res.update(strict_forward_summary(P3, cand, base_cfg))     # 司令部3 2026-12-09 §3：記録のみ（promote は従来の数え方のまま）
     res.update(sp, promote_without_spread=base_ok)               # 100R 等の従来の条件だけの判定（比較用に残す）
     res['promote'] = bool(base_ok and sp['spread_ok'])           # Owner 2026-12-07 決定8：2開催期間以上かつ水分帯2つ以上
     return res
@@ -502,6 +557,16 @@ def _status_md(root, reg, table):
               f"{d.get('registered') or ''}{'（影の凍結より後）' if d.get('registered_after_first_shadow') else ''} | "
               f"{d.get('first_shadow_frozen_at') or ''} | {d.get('forward_from') or ''} | {d.get('shadow_rows_without_frozen_at') or 0} |"
               for cid, d in rows]
+    sf = [(cid, t) for cid, t in sorted(table.items()) if isinstance(t, dict) and 'strict_forward_n' in t]
+    if sf:
+        L += ['', '## 厳密な前向き比較の検収（司令部3 2026-12-09 §3、記録のみ）', '',
+              '上の R（従来の数え方、昇格判定に使う）のうち、事前登録（queue の commit 時刻、無ければ registry 登録）≤ 凍結 < 発走 を'
+              'オフセット付きの日時で満たし、候補・本番とも設定の指紋が一致するレースを STRICT、足りないものを LEGACY とする。'
+              '昇格判定は変えない（厳密な数え方への切り替えは Owner 判断 OD-BAN-20261209-STRICT-FORWARD）。'
+              'STRICT は時刻と指紋の整合だけで、Git 履歴・原本署名の認証ではない。', '',
+              '| 候補 | R | STRICT | LEGACY | LEGACY の理由（件数） |', '|---|---|---|---|---|']
+        L += [f"| {cid} | {t.get('n', 0)} | {t['strict_forward_n']} | {t['legacy_forward_n']} | "
+              f"{'、'.join(f'{r} {v}' for r, v in (t.get('legacy_reasons') or {}).items()) or '—'} |" for cid, t in sf]
     k = reg.get('kcp') or {}
     if k.get('component_auc'):
         L += ['', '## KCP-BAN 指数の成分の識別力（毎晩更新）', '',
