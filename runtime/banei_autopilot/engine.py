@@ -38,6 +38,9 @@ SECOND_EVAL = None       # production None; shadow SECOND_SPLIT（2026-12-07 開
                          # レース内の順位（同値は平均順位）の重み付き和が小さいほど上。人気の無い馬がいるレースは本番どおり（複勝順位）。
                          # 1着候補ごとの2着の順位は「この順位から1着候補を除いたもの」（Harville・Henery 型は勝ちの強さの比なので並びを変えない。
                          # 1着候補との脚質・重量差の交互作用は 105R で見つからなかった＝IMPROVEMENT_LOG の開催の無い日の作業台帳）。
+SECOND_P3_SAME_COUNT = False   # production False; shadow SECOND_SPLIT_EQ（2026-12-09 開催の無い日の作業）: SECOND_EVAL の3着の列で P3 を作るとき、
+                         # P3 の旗の頭数（BUY＋MONITOR）を本番（複勝順位6位以内 ∪ 穴順位6位以内）と同じにそろえる。BUY は third_rank 6位以内のまま、
+                         # MONITOR は穴順位の上から、本番の頭数に届くまで（SECOND_SPLIT の 3着∈P3 の増加が頭数の増加によるかを分ける同数の対照）。
 NEP_RULE = None          # production None; shadow NEP_TRIM（2026-12-08 開催の無い日の作業 (l)、来ない馬の識別＝逆方向の予測）:
                          # {'comment_neg': True} のとき、厩舎・公式コメントが否定的（cci<0 または BWL 信号 comment_weak）の馬を
                          # 勝ち・複勝・穴の順位の最下位へ移し、空いた役割（W/P2/P3）を次の馬へ回す（同じ人数・同じ30点上限）。
@@ -326,6 +329,8 @@ def _rank(rows, race):
         r['role_p3'] = 'BUY' if p3k <= min(6, n) else 'MONITOR' if r['hole_rank'] <= 6 else None
         # 強制降格 (5-2): 3項目以上で本命禁止
         r['no_honmei'] = r['adf_hits'] >= 3 or (r['bta_evidence'] == 'UNCONFIRMED' and race.get('young'))
+    if split and SECOND_P3_SAME_COUNT:                              # shadow only (production False)
+        _p3_same_count(rows)
     _rules(rows, race)
 
 
@@ -365,6 +370,19 @@ def _avg_rank(rows, val):
 
 SECOND_SOURCES = {'place': lambda r: -r['place_rank'], 'pop': lambda r: -(r['pop'] or 99),
                   'picks': lambda r: r.get('kintaro_picks') or 0}
+
+
+def _p3_same_count(rows):
+    """SECOND_P3_SAME_COUNT（影のみ）: P3 の旗の頭数を本番（複勝順位6位以内 ∪ 穴順位6位以内）と同じにする。
+    BUY（third_rank 6位以内）は残し、MONITOR を穴順位の上から本番の頭数に届くまで付け直す（BUY だけで超えるときは BUY のみ）。"""
+    target = sum(1 for r in rows if r['place_rank'] <= 6 or r['hole_rank'] <= 6)
+    buy = sum(1 for r in rows if r['role_p3'] == 'BUY')
+    room = max(0, target - buy)
+    for r in sorted(rows, key=lambda r: r['hole_rank']):
+        if r['role_p3'] == 'BUY':
+            continue
+        r['role_p3'] = 'MONITOR' if room > 0 and r['hole_rank'] <= 6 else None
+        room -= r['role_p3'] == 'MONITOR'
 
 
 def _second_third(rows):

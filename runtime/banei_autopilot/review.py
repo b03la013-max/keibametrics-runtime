@@ -473,8 +473,9 @@ def compression_md(rv):
     return L
 
 
-def race_card_md(rv):
-    """1レースずつの反省カード（機械の部分）。夜間の反省会がこの下に考察と改善の行動を書く（R*.analysis.md）。"""
+def race_card_md(rv, recent=None):
+    """1レースずつの反省カード（機械の部分）。夜間の反省会がこの下に考察と改善の行動を書く（R*.analysis.md）。
+    recent＝recent_same_condition の結果（渡されたときだけ「同じ条件の直近の成績」を載せる）。"""
     f, c = rv['finishers'], rv.get('condition') or {}
     L = [f"# R{int(rv['key'])} {c.get('race_name', '')}", '',
          f"- 条件: クラス {c.get('class')}・世代 {c.get('age') or '-'}・水分帯 {c.get('moisture_band')}・頭数 {rv['field']}・時間帯 {c.get('slot')}",
@@ -487,6 +488,7 @@ def race_card_md(rv):
         L.append(f"| {k} | {x['no']} | {x['mark'] or ''} | {x['pop']} | {x['win_rank']} | {x['place_rank']} | {x['hole_rank']} | "
                  f"{'○' if x['in_role'] else '×'} | {'○' if x.get('in_trio_tickets') else '×'} | {'○' if x.get('in_exact_tickets') else '×'} |")
     L += compression_md(rv)
+    L += recent_condition_md(recent)
     L += ['', '## P0・P1・P2']
     for lv in PRIMARY_ORDER:
         ids = [p['id'] + '：' + p['what'] for p in rv['proposals'] if p['level'] == lv]
@@ -515,6 +517,8 @@ def condition_ledger(revs):
             continue
         keys = [('class', c['class']), ('age', c.get('age') or '-'), ('moisture_band', c.get('moisture_band')),
                 ('field_band', c.get('field_band')), ('slot', c.get('slot')), ('class×moisture', f"{c['class']}×{c.get('moisture_band')}")]
+        if x.get('structure'):
+            keys.append(('structure', x['structure']))          # レースの型（一強・二強・三強・混戦、intel.race_structure）
         f = x['finishers']
         for dim, v in keys:
             d = out.setdefault(dim, {}).setdefault(str(v), _cell())
@@ -534,13 +538,94 @@ def condition_ledger(revs):
 
 
 def condition_ledger_md(led):
-    nm = {'class': 'クラス', 'age': '世代', 'moisture_band': '水分帯', 'field_band': '頭数', 'slot': '時間帯', 'class×moisture': 'クラス×水分帯'}
+    nm = COND_NAMES
     L = ['## 個別条件の成績（R・勝ち馬∈W・2着∈P2・3着∈P3・三連複的中・三連単的中・◎1着・PFS）']
     for dim, cells in led.items():
         L.append(f"- {nm.get(dim, dim)}: " + '／'.join(
             f"{k} {d['races']}R・{d['winner_in_W']}・{d['second_in_P2']}・{d['third_in_P3']}・{d['trio_hit']}・{d['exact_hit']}・{d['honmei_win']}・{d['pfs']}%"
             for k, d in sorted(cells.items(), key=lambda kv: -kv[1]['races'])))
     return '\n'.join(L) + '\n'
+
+COND_NAMES = {'class': 'クラス', 'age': '世代', 'moisture_band': '水分帯', 'field_band': '頭数', 'slot': '時間帯',
+              'class×moisture': 'クラス×水分帯', 'structure': 'レースの型'}
+STRUCT_NAMES = {'ONE': '一強', 'TWO': '二強', 'THREE': '三強', 'MIXED': '混戦'}
+CARD_RECENT_N = 20          # 反省カードの「同じ条件の直近の成績」で数える直近のレース数
+CARD_WEAK_PFS = 80.0        # その条件のこれまでの累計 PFS がこれ未満なら「弱い条件」としてカードに出す（記録のみ・券面は変えない）
+CARD_WEAK_MIN_RACES = 5     # 累計がこの R 数に満たない条件は弱いと決めない
+CARD_DIMS = ('class', 'age', 'moisture_band', 'field_band', 'structure', 'class×moisture')
+
+
+def condition_values(x):
+    """反省1件の条件の値（condition_ledger と同じ鍵）。世代なしは '-'。"""
+    c = x.get('condition') or {}
+    if not c:
+        return {}
+    v = {'class': c.get('class'), 'age': c.get('age') or '-', 'moisture_band': c.get('moisture_band'),
+         'field_band': c.get('field_band'), 'class×moisture': f"{c.get('class')}×{c.get('moisture_band')}"}
+    if x.get('structure'):
+        v['structure'] = x['structure']
+    return {k: str(val) for k, val in v.items() if val is not None}
+
+
+def recent_same_condition(history, rv, n=CARD_RECENT_N):
+    """(c) 弱い条件の「同じ条件の直近の成績」。history はそのレースより前の反省だけ（発走順・結果既知の過去のみ）。
+    条件ごとに累計（そのレースより前の全部）と直近 n R の 勝ち馬∈W・2着∈P2・3着∈P3・三連複的中・PFS を出し、
+    累計 PFS が CARD_WEAK_PFS 未満（CARD_WEAK_MIN_RACES R 以上）の条件だけを weak とする。券面・指数は変えない。"""
+    cur = condition_values(rv)
+    out = []
+    for dim in CARD_DIMS:
+        val = cur.get(dim)
+        if val is None:
+            continue
+        same = [x for x in history if condition_values(x).get(dim) == val]
+        if not same:
+            continue
+        def cell(xs):
+            d = _cell()
+            for x in xs:
+                f = x.get('finishers') or {}
+                d['races'] += 1
+                d['winner_in_W'] += bool((f.get('1') or {}).get('in_role'))
+                d['second_in_P2'] += bool((f.get('2') or {}).get('in_role'))
+                d['third_in_P3'] += bool((f.get('3') or {}).get('in_role'))
+                d['trio_hit'] += bool(x.get('trio_hit'))
+                d['exact_hit'] += bool(x.get('exact_hit'))
+                d['honmei_win'] += x.get('honmei_finish') == 1
+                d['stake'] += x.get('stake') or 0
+                d['return'] += x.get('return') or 0
+            d['pfs'] = _pct(d['return'], d['stake']) if d['stake'] else None
+            return d
+        tot, rec = cell(same), cell(same[-n:])
+        weak = tot['races'] >= CARD_WEAK_MIN_RACES and tot['pfs'] is not None and tot['pfs'] < CARD_WEAK_PFS
+        out.append({'dim': dim, 'value': val, 'weak': weak, 'total': tot, 'recent': rec})
+    return out
+
+
+def recent_condition_md(items):
+    if items is None:
+        return []
+    weak = [x for x in items if x['weak']]
+    L = ['', f'## 同じ条件の直近の成績（弱い条件＝これまでの累計 PFS {CARD_WEAK_PFS:g}% 未満、このレースより前だけ）']
+    if not weak:
+        return L + ['- 弱い条件に該当なし']
+    for x in weak:
+        t, r = x['total'], x['recent']
+        v = STRUCT_NAMES.get(x['value'], x['value']) if x['dim'] == 'structure' else x['value']
+        L.append(f"- {COND_NAMES.get(x['dim'], x['dim'])} {v}：直近 {r['races']}R 勝ち馬∈W {r['winner_in_W']}・2着∈P2 {r['second_in_P2']}"
+                 f"・3着∈P3 {r['third_in_P3']}・三連複 {r['trio_hit']}・PFS {r['pfs']}%（累計 {t['races']}R・PFS {t['pfs']}%）")
+    return L
+
+
+def history_reviews(root, before_day):
+    """output_ban/ の日付フォルダのうち before_day より前の反省（R*.review.json）を発走順に。"""
+    out = []
+    root = Path(root)
+    if not root.exists():
+        return out
+    for d in sorted(p for p in root.iterdir() if p.is_dir() and p.name < str(before_day)):
+        out += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]
+    return [x for x in out if x]
+
 
 def race_review(out, key, r):
     """レースの反省（Blue）に、KAG-BAN の結果後の Red（発走前の指摘が当たっていたか）を足す。"""
@@ -1358,12 +1443,13 @@ def daily(out, q):
     rd = out / 'review'
     rd.mkdir(exist_ok=True)
     revs = []
+    hist = history_reviews(out.parent, q.get('day') or out.name)
     for key, r in sorted(q['races'].items()):
         if r.get('state') == 'SETTLED':
             rv = race_review(out, key, r)
             if rv:
                 (rd / f'R{key}.review.json').write_text(json.dumps(rv, ensure_ascii=False, indent=1))
-                (rd / f'R{key}.card.md').write_text(race_card_md(rv))
+                (rd / f'R{key}.card.md').write_text(race_card_md(rv, recent_same_condition(hist + revs, rv)))
                 revs.append(rv)
     pending = [k for k, r in q['races'].items()       # ABANDONED＝主催者の中止告知（Owner 2026-12-07 決定3）は待たない
                if r.get('state') not in ('SETTLED', 'MISSED_DEADLINE', 'NO_PREDICTION', 'ABANDONED')]
