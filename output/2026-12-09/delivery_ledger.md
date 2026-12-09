@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-09（16:24時点）
+# 地方版 配送台帳 2026-12-09（16:26時点）
 
-- 管理Race 48／発走済み 29
+- 管理Race 48／発走済み 30
 - PAPER：凍結 48・Push検証 48・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 35・Signed FINAL 35（NO-BET 0）・発走前送信 35・読み戻し一致 35
 - 発走前PAPER配送なしで発走：なし
@@ -59,7 +59,7 @@
 | SON_08 | 14:20 | POSTRESULT_DIAGNOSTIC | 13:39 | ○ | SIGNED_FINAL | 13:39 | ○ |  |
 | SON_09 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:13 | ○ | SIGNED_FINAL | 14:14 | ○ |  |
 | SON_10 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:48 | ○ | SIGNED_FINAL | 14:48 | ○ |  |
-| SON_11 | 16:05 | PRESTART_PUSH_VERIFIED | 15:26 | ○ | SIGNED_FINAL | 15:27 | ○ |  |
+| SON_11 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:26 | ○ | SIGNED_FINAL | 15:27 | ○ |  |
 | SON_12 | 16:40 | PRESTART_PUSH_VERIFIED | 15:58 | ○ | SIGNED_FINAL | 16:00 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
