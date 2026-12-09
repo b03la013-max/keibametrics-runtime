@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-09（19:04時点）
+# 地方版 配送台帳 2026-12-09（19:05時点）
 
 - 管理Race 48／発走済み 42
-- PAPER：凍結 48・Push検証 48・送信 44（発走前 44）・読み戻し一致 44（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 48・Push検証 47・送信 44（発走前 44）・読み戻し一致 44（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 44・Signed FINAL 44（NO-BET 0）・発走前送信 44・読み戻し一致 44
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -47,7 +47,7 @@
 | NGY_08 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:21 | ○ | SIGNED_FINAL | 17:23 | ○ |  |
 | NGY_09 | 18:35 | POSTRESULT_DIAGNOSTIC | 17:50 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
 | NGY_10 | 19:10 | PRESTART_PUSH_VERIFIED | 18:29 | ○ | SIGNED_FINAL | 18:29 | ○ |  |
-| NGY_11 | 19:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_11 | 19:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_12 | 20:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_01 | 10:35 | POSTRESULT_DIAGNOSTIC | 09:53 | ○ | SIGNED_FINAL | 09:54 | ○ |  |
 | SON_02 | 11:05 | POSTRESULT_DIAGNOSTIC | 10:24 | ○ | SIGNED_FINAL | 10:25 | ○ |  |
