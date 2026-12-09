@@ -231,6 +231,11 @@ def evaluate(root):
         rep['budget_series'] = budget_series.report(root)
     except Exception as exc:
         rep['budget_series_error'] = f'{type(exc).__name__}:{str(exc)[:120]}'
+    try:   # stacked automatic adoptions measured apart (司令部20 12/09 P0-03, evidence only)
+        from runtime.local_autopilot import stack_audit
+        rep['stack_audit'] = stack_audit.report(root)
+    except Exception as exc:
+        rep['stack_audit_error'] = f'{type(exc).__name__}:{str(exc)[:120]}'
     try:   # SCTP 三連複保護層 (Owner 2026-11-28)
         from runtime.local_autopilot import sctp
         rep['sctp'] = sctp.report(root)
@@ -273,6 +278,9 @@ def md(rep):
     if rep.get('sctp'):
         from runtime.local_autopilot import sctp
         L.append(sctp.md(rep['sctp']))
+    if rep.get('stack_audit'):
+        from runtime.local_autopilot import stack_audit
+        L.append(stack_audit.md(rep['stack_audit']))
     return '\n'.join(L) + '\n'
 
 
