@@ -131,9 +131,24 @@ def apply(mapping, cand):
     m = copy.deepcopy(mapping)
     if cand["stage"] == "S1_CONVERSION":
         m["category_scale"] = dict(cand["category_scale"])
+    elif cand["stage"] == "S2_INDEX_FORMULA" and cand.get("index_feature_drop"):
+        # KIEP manual S2 (2026-12-09): drop the named inputs of one index in every profile; the
+        # Production consumer re-normalises over the remaining weights (no fitted coefficient).
+        drop = cand["index_feature_drop"]
+        for per in m["index_profiles"].values():
+            w = per.get(drop["index"])
+            if w:
+                for f in drop["features"]:
+                    w.pop(f, None)
     elif cand["stage"] == "S2_INDEX_FORMULA":
         m["index_profiles"][cand["profile"]][cand["index"]] = dict(cand["feature_weights"])
     return m
+
+
+def zai_weights_for(cand):
+    """ZAI-WIN weights a candidate is frozen with (both arms). Auto S1/S2 candidates were registered
+    against v1.1; a KIEP manual candidate names its own parent version (e.g. v1.2)."""
+    return B.ZAI_WIN_WEIGHTS[cand.get("zai_version") or "v1.1"]
 
 
 # ------------------------------------------------------------------ generators (S1, S2)
@@ -264,7 +279,8 @@ def register(root, rows, forward):
     for c in gen_s1(train, mapping) + gen_s2(train, mapping):
         same = [x for x in reg["candidates"] if x["type"] == c["type"]]
         active = [x for x in same if x["status"] in ACTIVE]
-        stage_active = [x for x in reg["candidates"] if x["stage"] == c["stage"] and x["status"] in ACTIVE]
+        stage_active = [x for x in reg["candidates"] if x["stage"] == c["stage"] and x["status"] in ACTIVE
+                        and not x.get("kiep_manual")]
         parent = max(same, key=lambda x: x["generation"]) if same else None
         reason = None
         if parent and parent["train_window"][1] >= window[1]:
@@ -305,18 +321,21 @@ def freeze(root, date8, reg):
         side = features_sidecar(root, rid)
         if not side or not fz:
             continue
-        champ = None
+        champ = {}
         for c in reg["candidates"]:
             if c["status"] not in ACTIVE or date8 < c["forward_from_race_date"] or c["registered_at"] >= fz:
                 continue
             out = root / OUT / "forward" / c["candidate_id"] / f"{rid}.pre.json"
             if out.exists():
                 continue
-            champ = champ or ranking(base_values(side, mapping))
+            zv = c.get("zai_version") or "v1.1"
+            w = zai_weights_for(c)
+            if zv not in champ:
+                champ[zv] = ranking(base_values(side, mapping), w)
             body = {"candidate_id": c["candidate_id"], "race_id": rid, "final_sha256": R.file_sha(Path(fp)),
                     "final_freeze_timestamp": fz, "candidate_registered_at": c["registered_at"], "frozen_at": _now(),
-                    "ranking": ranking(base_values(side, apply(mapping, c))), "champion_ranking": champ,
-                    "champion": "Production mapping + ZAI-WIN v1.1 on the same frozen bands"}
+                    "ranking": ranking(base_values(side, apply(mapping, c)), w), "champion_ranking": champ[zv],
+                    "champion": f"Production mapping + ZAI-WIN {zv} on the same frozen bands"}
             body["sha256"] = _sha(body)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")

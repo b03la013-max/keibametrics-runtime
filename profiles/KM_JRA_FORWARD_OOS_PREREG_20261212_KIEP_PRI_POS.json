@@ -1,0 +1,44 @@
+{
+  "profile": "KM-JRA-FORWARD-OOS-PREREG-KIEP-PRI-POS-v1",
+  "registered_at": "2026-12-09T11:28:17.723707+00:00",
+  "task": "KIEP-JRA weekly 2026-12-09 (Owner 2026-11-26 21:43 永続実施; 2026-11-28 23:3x 改善・本番採用は自動)",
+  "production_effect": "NONE until the adoption rule below is met",
+  "candidate_id": "CAND-EVO-e9df8fd29a",
+  "slot": "runtime/jra_index_research/evolution_registry.json (S2_INDEX_FORMULA, kiep_manual: not counted in the auto-generator stage cap)",
+  "version_name": "JRA-PRI-KIEP-POS1 (ZAI-WIN v1.2 weights)",
+  "formula_sha256": "7a18c3d334e682ad2393df6696e5cc8c1256473e3c428b492f3040986ce9b2e8",
+  "parent": {
+    "mapping": "mapping/jra_base_index_evidence_mapping_v1.0_20260921.json",
+    "mapping_sha256": "36da938736c8a58c8e24a24d06dae08bfaa2756fb2b371b11a31010cdc64beaa",
+    "zai_win": "v1.2 (formula_sha256 e025ac268f08145abcdfef9e6e1c37e24ac88ad6c1fa6110f965b6af9c3d724a)"
+  },
+  "change": "PRI without gate_quality and dash_quality in every profile (ESTABLISHED / LOW_CAREER / NEWCOMER); the remaining PRI inputs keep their mapping weights and are re-normalised by the Production consumer's coverage rule. No fitted coefficient. ZAI-WIN weights stay v1.2; every other index and ZAI-PLACE unchanged. If adopted, PRI gets a new version name (PRI-KIEP-POS1) and formula SHA; it is never published under the old PRI version.",
+  "tracker": "runtime/analysis/jra_index_evolution.py (freeze before each race's FINAL freeze from the frozen pre-race bands, both arms with ZAI-WIN v1.2; evaluate, promotion packet, strata, production_champion_check)",
+  "registration_code": "runtime/analysis/jra_kiep_internal.py KIEP_S2_CANDIDATES / register_s2",
+  "first_eligible_card": "2026-12-12",
+  "selection": {
+    "fixed_split": {"train": "2026-10-11..2026-11-08 (236R)", "validation": "2026-11-14..2026-11-23 (117R)", "holdout": "2026-11-28..2026-11-30 (52R)", "later": "2026-12-05..2026-12-06 (60R)"},
+    "how_chosen": "2026-12-02: dropping gate_quality alone (-0.031) and dash_quality alone (-0.027) from PRI were both negative on train and validation, and both inputs are shared with HPI and SSI (KIEP-05 overlap). 2026-12-09: the joint drop was fixed in COMBOS before it was computed. The 11/28-30 holdout had already been seen for the single drops, so the 12/05-06 races (60R, not used to choose any registered variant) are the first unseen check of the joint drop.",
+    "known_result_context_only": {
+      "zai_win_top3_mean_rank_change": {"train": -0.072, "validation": -0.063, "holdout": -0.045, "later_20261205_06": -0.050, "all_465R": -0.064, "ci95_all": [-0.094, -0.034]},
+      "by_surface": {"ダ_213R": -0.060, "芝_252R": -0.068},
+      "zai_win_winner_rank": -0.082,
+      "zai_win_auc": 0.0064,
+      "pri_alone_top3_mean_rank": -0.186,
+      "reproduced_on_frozen_bands_472R": -0.063,
+      "caveat": "v1.2 weights were fitted on races up to 2026-11-14, so the early splits are partly in-sample for the parent; only forward races from 2026-12-12 decide"
+    }
+  },
+  "relation_to_existing": {
+    "CAND-ZAIW-93232ad53f (KIEP_PRI_ABLATE, from 2026-12-05)": "removes PRI from ZAI-WIN entirely; this candidate keeps PRI but removes its inputs that duplicate HPI/SSI. Both are compared with Production on the same races; neither coefficient nor start date of the existing candidate is changed.",
+    "if_both_meet_the_adoption_rule": "adopt only the one whose primary CI upper bound is lower on the day both are eligible; the other keeps running against the new Production and needs the rule again before any later adoption"
+  },
+  "primary": "paired top-3 mean rank (Challenger - Champion on the same frozen bands: Production mapping + ZAI-WIN v1.2), lower is better; 95% bootstrap CI",
+  "secondary": ["winner in top 3", "surface and venue x surface strata"],
+  "stages": [30, 100, 300],
+  "adoption_rule": ">= 100 forward races AND primary CI upper < 0 AND winner-in-top-3 not worse by more than 2 points AND no surface with >= 30 races worse by more than 0.3 rank AND production_champion_check ready; then adopted automatically as PRI-KIEP-POS1 with its own formula SHA (KM_JRA_AUTO_ADOPTION_LEDGER.json), earlier predictions never rewritten",
+  "reject": ">= 30 forward races with primary CI lower > 0 -> REJECTED (closed, never re-registered as is)",
+  "rollback_after_adoption": ">= 30 races after adoption AND (paired primary CI entirely worse than the previous PRI recomputed on the same races OR max-payout-excluded PFS >= 10 points below it when computable) -> revert to the previous PRI by PR",
+  "power_note": "known-result effect -0.064 with per-race sd ~0.33 gives a CI half-width ~0.065 at 100R; the 100R review may be undecided, ~150R expected",
+  "forbidden": "no change to the dropped features, the parent, the forward start date or the rule after registration"
+}
