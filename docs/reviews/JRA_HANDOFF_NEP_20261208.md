@@ -1,7 +1,7 @@
 # 引き継ぎ：逆方向予測（来ない馬の識別、NEP）の研究（2026-12-08）
 
 出典：ChatGPT「KeibaMetrics Family｜逆方向予測・除外識別能力・資金効率改善研究指令」（基準日 2026-12-08）と、その元になった記事 pegion_HOLE 氏「僕の考える最強の競馬AI」（https://zenn.dev/ageonsen/articles/15417dfc88eaa5）。Owner 上濵さん 2026-12-08 13:11 に渡され、Claude が中央版の担当分として登録。
-状態：IN_PROGRESS（2026-12-09 平日の改善実装：C・C'・C''・E の比較版を記録のみで実装・事前登録 `profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_NEP.json`、記録 `runtime/analysis/jra_nep_forward_oos.py` → `runtime/jra_nep_forward_oos/`、2026-12-12 の開催から。成果 `docs/reviews/JRA_NEP_RESEARCH_20261209.md`。PR は週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261209.md` に記載。
+状態：IN_PROGRESS（2026-12-09 平日の改善実装：C・C'・C''・E の比較版を記録のみで実装・事前登録 `profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_NEP.json`、記録 `runtime/analysis/jra_nep_forward_oos.py` → `runtime/jra_nep_forward_oos/`、2026-12-12 の開催から。成果 `docs/reviews/JRA_NEP_RESEARCH_20261209.md`。PR #669、週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261209.md`。
 次にやること：D（逆方向の独立した情報による規則 NEP-W/P2/P3/ALL）を 12/12 より前の開催だけで作り、E(D) と一緒に `PREREG_<次の開催日>_NEP_D` で追加する。B は既存の role candidate の記録と重複するため作らない）
 ## 記事の要点（2026-12-08 13:2x、上濵さんの Mac の内蔵ブラウザで本文を取得して精読。要約のみ、原文は転載しない）
 1. 出発点は市場：各馬の勝率はまずオッズ（控除率と逆数）から推定する。オッズの推定はそれなりに正しく、本命・大穴の偏り（本命の過小評価・大穴の過大評価）を Power Model などで補正する研究がある。
