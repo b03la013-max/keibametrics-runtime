@@ -128,6 +128,19 @@ def result_orders(res):
 CHAIN = ('HORSE', 'ROLE_W', 'ROLE_P2', 'ROLE_P3', 'TRIO', 'HEAD', 'ORDERED_PAIR', 'THIRD')
 
 
+def pair_via(tk, w, s):
+    """1-2着の組をどの券で持っていたか（Drive 精読 n347 の ban 接続、証拠のみ）。
+    EXACTA=馬単券に w-s／TRIFECTA_ONLY=三連単の頭2頭のみ／TRIO_ONLY=三連複に2頭とも入るのみ／None=無し。
+    pair_in_tickets は三連単・三連複を合わせた被覆なので、馬単券の的中（exacta_ticket_hit）とは別に数える。"""
+    if any(len(x) == 2 and x[0] == w and x[1] == s for x in tk.get('exacta') or []):
+        return 'EXACTA'
+    if any(len(x) == 3 and x[0] == w and x[1] == s for x in tk.get('exact') or []):
+        return 'TRIFECTA_ONLY'
+    if any({w, s} <= set(x) for x in tk.get('trio') or []):
+        return 'TRIO_ONLY'
+    return None
+
+
 def compression_loss(fin, order3, tk):
     """着順の組が役割の全組合せ（W×P2×P3）にあったのに、30点への圧縮で券面から外れたか（証拠のみ）。"""
     w_, s_, t_ = order3
@@ -607,6 +620,8 @@ def _race_review_core(out, key, r):
               'pair_in_tickets': any(len(x) == 3 and x[0] == w_ and x[1] == s_ for x in tk['exact'])
               or any({w_, s_} <= set(x) for x in tk['trio']),
               'trio_bought': trio_ret > 0, 'exact_bought': ex_ret > 0, 'profit': (res['return'] or 0) > (res['stake'] or 0)}
+    funnel['pair_via'] = pair_via(tk, w_, s_)
+    funnel['exacta_ticket_hit'] = funnel['pair_via'] == 'EXACTA' if tk.get('exacta') else None
     # 圧縮で消えた勝ち筋（Coverage Preservation の点検、証拠のみ）: 着順の組が役割の全組合せ（Universe）には
     # あったのに、30点への圧縮で券面から外れたか。役割の段階で無ければ圧縮の責任ではない。
     funnel.update(compression_loss(fin, (w_, s_, t_), tk))
@@ -1211,6 +1226,8 @@ def summarize(revs, missed):
             'extreme_hub': sum(1 for x in revs if (x.get('exposure') or {}).get('extreme_hub')),
             'hub_failed': sum(1 for x in revs if (x.get('exposure') or {}).get('hub_failed')),
             'cross_pair_third': sum(1 for x in revs if (x.get('exposure') or {}).get('cross_pair_third')),
+            'pair_via': dict(Counter((x.get('funnel') or {}).get('pair_via') for x in revs
+                                     if (x.get('funnel') or {}).get('pair_in_tickets'))),
             'winner_off_ticket': sum(1 for x in revs if ((x.get('exposure') or {}).get('winner_off_ticket') or {}).get('winner_on_ticket') is False),
             'winner_off_ticket_stake': sum(((x.get('exposure') or {}).get('winner_off_ticket') or {}).get('wasted_stake') or 0 for x in revs),
             'coverage': coverage_summary(revs), 'longshot_lane': longshot_lane_trend(revs),
@@ -1238,6 +1255,7 @@ def _md(title, s, revs=None):
          f" → 三連単 {s['funnel']['exact_bought']} → 収支プラス {s['funnel']['profit']}／的中したが投資割れ {s['hit_but_loss']}"
          f"／一極集中 {s['extreme_hub']}・最多出現馬が3着外 {s['hub_failed']}"
          f"／勝ち馬が券面に無いまま買った {s.get('winner_off_ticket', 0)}R（{s.get('winner_off_ticket_stake', 0):,}円）",
+         f"- 1-2着の組を持っていた券（EXACTA 馬単券／TRIFECTA_ONLY 三連単のみ／TRIO_ONLY 三連複のみ）: {s.get('pair_via') or {}}",
          f"- 圧縮で消えた勝ち筋: 着順の組が役割の全組合せにあった {s['funnel'].get('in_universe', 0)}R のうち、"
          f"30点に収める段階（組み立て・圧縮。内訳は次の行の NOT_FORMED／REMOVED）で三連複から外れた {s['funnel'].get('compressed_out_trio', 0)}R・三連単から外れた {s['funnel'].get('compressed_out_exact', 0)}R",
          f"- 着順の組の経路（SELECTED 買った／REMOVED 圧縮で削除／NOT_FORMED 組み立てで作られず／OUT_OF_ROLE 役割外）: "
