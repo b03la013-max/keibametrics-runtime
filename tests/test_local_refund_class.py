@@ -47,3 +47,15 @@ def test_excl_family_drops_bottom_horses_and_refills():
     flat = {h for _, s in out for h in s}
     assert 9 not in flat and 8 not in flat and 7 not in flat   # bottom 3 excluding the market head 10
     assert out == [('TRIO', [1, 2, 3]), ('TRIO', [1, 2, 4])]   # 60-point base, 1-2-9 replaced from the signed MEC
+
+
+def test_due_check10_window():
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    now = datetime(2026, 12, 9, 15, 12, tzinfo=timezone(timedelta(hours=9)))
+    base = {'rid': 'x', 'formal': {'status': 'SIGNED_FINAL'}, 'check10': None, 'status': 'FORMAL'}
+    q = {'races': {'NGY_03': {**base, 'post_current': '2026-12-09T15:20:00+09:00'},      # T-8: due
+                   'A_01': {**base, 'post_current': '2026-12-09T15:40:00+09:00'},        # T-28: not yet
+                   'A_02': {**base, 'post_current': '2026-12-09T15:15:00+09:00'},        # T-3: too late
+                   'A_03': {**base, 'post_current': '2026-12-09T15:19:00+09:00', 'check10': {'decision': 'X'}}}}
+    assert run.due_check10(q, now) == ['NGY_03']

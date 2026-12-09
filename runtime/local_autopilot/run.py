@@ -970,6 +970,20 @@ def _transient(exc):
     return False
 
 
+def due_check10(q, now):
+    """Races whose T-10 final check is due now and not yet done (signed formal, inside T-10 .. T-(cutoff+1))."""
+    out = []
+    for key, r in q['races'].items():
+        if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or r.get('check10') or not r.get('rid'):
+            continue
+        if (r.get('formal') or {}).get('status') != 'SIGNED_FINAL':
+            continue
+        mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
+        if CUTOFF_MIN + 1 < mins <= CHECK10_MIN:
+            out.append(key)
+    return out
+
+
 def check10(reader, r, key, out):
     """T-10 checkpoint: compare with Revision 1; on a material change re-run the existing formal pipeline
     (Revision 2 in formal/rev2/, Revision 1 kept) only if it can finish before the cutoff."""
@@ -1422,9 +1436,20 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
         jobs.sort()
         if jobs:
             log('TICK', day, 'jobs', len(jobs), [f'{k}:{e}' for _, _, k, e in jobs[:6]])
-        for _, _, key, edition in jobs:
+        jobs, tried10 = list(jobs), set()
+        while jobs:
+            # a long tick can span a whole T-10 window (名古屋3R 12/09: tick 15:10–15:16, window T-10..T-4 missed;
+            # ChatGPT 12/09 P0-01): re-check before every job and run a T-10 check that has come due first
+            due = due_check10(q, now_jst()) if FORMAL else []
+            due = [k for k in due if k not in tried10 and (k, 'CHECK10') not in {(k_, e_) for _, _, k_, e_ in jobs}]
+            if due:
+                log('CHECK10_PREEMPT', due)
+                jobs[:0] = [(0.9, 0, k, 'CHECK10') for k in due]
+            _, _, key, edition = jobs.pop(0)
+            if edition == 'CHECK10':
+                tried10.add(key)   # at most one attempt per race per tick (no preemption loop on a failure)
             if time.monotonic() - started > budget_seconds:
-                log('BUDGET_STOP remaining', len(jobs))
+                log('BUDGET_STOP remaining', len(jobs) + 1)
                 break
             r = q['races'][key]
             if r.get('status') == 'ABANDONED' and edition in ('朝版', '直前版', 'FORMAL', 'CHECK10', 'KRS'):
