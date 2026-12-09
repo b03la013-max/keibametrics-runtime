@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-09（14:20時点）
+# 地方版 配送台帳 2026-12-09（14:21時点）
 
 - 管理Race 48／発走済み 16
 - PAPER：凍結 48・Push検証 48・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -31,7 +31,7 @@
 | MIZ_04 | 12:20 | POSTRESULT_DIAGNOSTIC | 11:38 | ○ | SIGNED_FINAL | 11:39 | ○ |  |
 | MIZ_05 | 12:50 | POSTRESULT_DIAGNOSTIC | 12:06 | ○ | SIGNED_FINAL | 12:07 | ○ |  |
 | MIZ_06 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:45 | ○ | SIGNED_FINAL | 12:46 | ○ |  |
-| MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED | 13:16 | ○ | SIGNED_FINAL | 13:17 | ○ |  |
+| MIZ_07 | 14:00 | POSTRESULT_DIAGNOSTIC | 13:16 | ○ | SIGNED_FINAL | 13:17 | ○ |  |
 | MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED | 13:52 | ○ | SIGNED_FINAL | 13:53 | ○ |  |
 | MIZ_09 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_10 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
