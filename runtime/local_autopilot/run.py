@@ -771,6 +771,15 @@ def auto_promotion_daily(q, out):
             _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': venue_improve.md(sw, [])})
     except Exception as exc:
         log('VENUE_IMPROVE_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # 4 groups index x points on the same races (ChatGPT 12/10 P0-02: G018 and B6_ALL30 started the same day)
+        from runtime.local_autopilot import formal_mix
+        f4 = formal_mix.factor4(ROOT)
+        dump(out / 'review' / 'factor4.json', f4)
+        (out / 'review' / 'factor4.md').write_text(formal_mix.factor4_md(f4))
+        text += formal_mix.factor4_md(f4)
+        log('FACTOR4', f4.get('races'), f4.get('effects_pt'))
+    except Exception as exc:
+        log('FACTOR4_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # independent statistical challenger: model for tomorrow + walk-forward comparison (ChatGPT 12/03)
         from runtime.local_autopilot import stat_rank
         m = stat_rank.nightly(ROOT, out.name)

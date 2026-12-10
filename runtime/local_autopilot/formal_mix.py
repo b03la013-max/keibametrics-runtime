@@ -428,9 +428,18 @@ def races(root, since=None):
                 summ['_jracls'] = {g: jt.ensure(fd, key, qr, g) for g in jr}
             except (OSError, ValueError, KeyError):
                 pass
-        for name, t in variants(summ, gen).items():
+        vv = variants(summ, gen)
+        for name, t in vv.items():
             i, p, h = sm.settle(t, res['payouts'], ns)
             row[name] = (i, p, h, len(t))
+        try:   # factor rows: the B6_ALL30 cut applied to each index variant (ChatGPT 12/10 P0-02, 4 groups)
+            for name in FACTOR_INDEX:
+                if name in vv:
+                    t = budget_cut30(summ, vv[name])
+                    i, p, h = sm.settle(t, res['payouts'], ns)
+                    row['B6x' + name] = (i, p, h, len(t))
+        except Exception:
+            pass
         # REV1_MIX (evidence only, Owner 2026-11-23 22:22): what the delivered policy would have paid had the
         # Revision 1 tickets been kept (only races with a signed Revision 2; otherwise identical by definition)
         try:
@@ -445,6 +454,39 @@ def races(root, since=None):
         except Exception:
             pass
         out.append(row)
+    return out
+
+
+FACTOR_INDEX = ('R54_60', 'GEN:IDXABL:drop=27')   # index layer: 60-point base and G018 (ASI removed)
+
+
+def budget_cut30(summary, tickets):
+    """The live B6_ALL30 cut (budget_series._half, tier then ranking) applied to replayed (bet_type, selection) tickets."""
+    from runtime.local_autopilot import budget_series
+    tier = {(x['bet_type'], tuple(int(y) for y in x['selection'])): x.get('mec_tier')
+            for x in summary.get('signed_final_tickets') or []}
+    d = [{'bet_type': b, 'selection': list(s_), 'mec_tier': tier.get((b, tuple(s_)))} for b, s_ in tickets]
+    cut = budget_series._half(d, [int(x) for x in summary['ranking']], 30)
+    return [(x['bet_type'], [int(y) for y in x['selection']]) for x in cut]
+
+
+def factor4(root, since=None):
+    """Four groups on the same races: A index R54_60 x 60, B G018 x 60, C R54_60 x 30, D G018 x 30 (live from 12/10).
+    Separates the index effect (B-A, D-C) from the 30-point effect (C-A, D-B). Replay of frozen tickets."""
+    names = {'A_R54x60': 'R54_60', 'B_G018x60': 'GEN:IDXABL:drop=27',
+             'C_R54x30': 'B6xR54_60', 'D_G018x30': 'B6xGEN:IDXABL:drop=27'}
+    rows = [r for r in races(root, since) if all(v in r for v in names.values())]
+    days = sorted({r['day'] for r in rows})
+    out = {'races': len(rows), 'from': days[0] if days else None, 'to': days[-1] if days else None}
+    for lab, n in names.items():
+        inv = sum(r[n][0] for r in rows); pay = sum(r[n][1] for r in rows)
+        top = max((r[n][1] for r in rows), default=0)
+        out[lab] = {'invest': inv, 'payout': pay, 'pfs': round(100 * pay / inv, 2) if inv else None,
+                    'pfs_ex_top1': round(100 * (pay - top) / inv, 2) if inv else None,
+                    'hit_races': sum(1 for r in rows if r[n][2])}
+    g = lambda k: out[k]['pfs'] or 0
+    out['effects_pt'] = {'index_at_60': round(g('B_G018x60') - g('A_R54x60'), 2), 'index_at_30': round(g('D_G018x30') - g('C_R54x30'), 2),
+                         'cut30_on_R54': round(g('C_R54x30') - g('A_R54x60'), 2), 'cut30_on_G018': round(g('D_G018x30') - g('B_G018x60'), 2)}
     return out
 
 
@@ -495,3 +537,18 @@ def evaluate(root, since=None):
                      'top1_payout_share': round(100 * top / pay, 1) if pay else None,
                      'pfs_ci95': sm.boot_ci([(x[0], x[1]) for x in v]) if v else None}
     return {'profile': PROFILE, 'races': len(rs), 'variants': agg, 'production_change': 'NONE (evidence only)'}
+
+
+def factor4_md(f):
+    if not f.get('races'):
+        return '## 4群比較（指数 × 点数）\n\n- 対象レースなし\n'
+    L = ['## 4群比較（指数 × 点数、同じレース・凍結券の再生）', '',
+         f"- 対象 {f['races']}R（{f['from']}〜{f['to']}）。A=60点方式×60点／B=G018（ASI除去）×60点／C=60点方式×30点／D=G018×30点（12/10からの配信）", '',
+         '| 群 | 投資 | 払戻 | 回収率 | 最大払戻除外 | 的中R |', '|---|---|---|---|---|---|']
+    for k in ('A_R54x60', 'B_G018x60', 'C_R54x30', 'D_G018x30'):
+        v = f[k]
+        L.append(f"| {k} | {v['invest']:,} | {v['payout']:,} | {v['pfs']}% | {v['pfs_ex_top1']}% | {v['hit_races']} |")
+    e = f['effects_pt']
+    L += ['', f"- ASI除去の効果：60点で {e['index_at_60']:+}pt／30点で {e['index_at_30']:+}pt",
+          f"- 30点化の効果：60点方式で {e['cut30_on_R54']:+}pt／G018で {e['cut30_on_G018']:+}pt（記述統計。採否は auto_promote・auto_policy の事前登録条件）", '']
+    return '\n'.join(L)

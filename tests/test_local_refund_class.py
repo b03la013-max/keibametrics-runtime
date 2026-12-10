@@ -59,3 +59,13 @@ def test_due_check10_window():
                    'A_02': {**base, 'post_current': '2026-12-09T15:15:00+09:00'},        # T-3: too late
                    'A_03': {**base, 'post_current': '2026-12-09T15:19:00+09:00', 'check10': {'decision': 'X'}}}}
     assert run.due_check10(q, now) == ['NGY_03']
+
+
+def test_budget_cut30_keeps_live_order():
+    from runtime.local_autopilot import formal_mix as fm
+    summ = {'ranking': [str(i) for i in range(1, 13)],
+            'signed_final_tickets': [{'bet_type': 'TRIFECTA', 'selection': [a, b, c], 'mec_tier': 'TAIL' if c > 6 else 'CORE'}
+                                     for a in range(1, 4) for b in range(1, 6) for c in range(1, 12) if len({a, b, c}) == 3]}
+    t = [(x['bet_type'], x['selection']) for x in summ['signed_final_tickets']][:60]
+    cut = fm.budget_cut30(summ, t)
+    assert len(cut) == 30 and all(c <= 6 for _, (_, _, c) in cut[:20])   # CORE tier first

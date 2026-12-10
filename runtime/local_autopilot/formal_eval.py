@@ -211,9 +211,9 @@ def evaluate_day(day_dir):
 
 def md(o):
     a = o['aggregate']
-    L = [f"# 地方版 正式評価 {o['race_date']}（KRS改善/悪化・60点上限）", '', f"- 対象 {a['races']}R／KRS判定 {a['krs_verdicts']}"]
+    L = [f"# 地方版 正式評価 {o['race_date']}（KRS改善/悪化・配信券）", '', f"- 対象 {a['races']}R／KRS判定 {a['krs_verdicts']}"]
     dv = o.get('delivered_variant') or '現行方式'
-    for mode, label in (('LIVE_R54', f'実運用（配信した60点＝{dv}。キー名 LIVE_R54/R54_60 は互換のため据え置き）'), ('REPLAY_CAP_ONLY', '上限のみ再生（既知結果・OOSではない）')):
+    for mode, label in (('LIVE_R54', f'実運用（配信した券＝{dv}。上限60点の後に予算方式で絞った券。キー名 LIVE_R54/R54_60 は互換のため据え置き）'), ('REPLAY_CAP_ONLY', '上限のみ再生（既知結果・OOSではない）')):
         if mode in a:
             m = a[mode]
             L.append(f"- {label} {m['races']}R：全MEC {m['invest_full']:,}円→{m['payout_full']:,}円（{m['pfs_full']}%）／"
@@ -227,7 +227,7 @@ def md(o):
               '| 方式 | 投資 | 払戻 | 回収率 | 的中Race | 最大1R依存 |', '|---|---|---|---|---|---|']
         for k in ('C05', 'C10', 'C20', 'C30', 'R54_60', 'MEC_FULL'):
             v = sc[k]
-            L.append(f"| {'配信60点（' + dv + '）' if k == 'R54_60' else k} | {v['invest']:,} | {v['payout']:,} | {v['pfs']}% | {v.get('hit_races', '-')} | "
+            L.append(f"| {'配信券（' + dv + '）' if k == 'R54_60' else k} | {v['invest']:,} | {v['payout']:,} | {v['pfs']}% | {v.get('hit_races', '-')} | "
                      f"{v.get('top1_payout_share', '-')} |")
         for k in ('R54_60', 'MEC_FULL'):
             v = sc[k]
