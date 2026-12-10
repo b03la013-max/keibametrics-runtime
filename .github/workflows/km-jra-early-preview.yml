@@ -38,6 +38,7 @@ on:
     paths:
       - 'runtime/analysis/jra_early_preview.py'
       - 'tests/test_jra_early_preview.py'
+      - 'tests/test_jra_early_preview_workflow.py'
       - '.github/workflows/km-jra-early-preview.yml'
   schedule:
     # Backstop for the Rev1 comparison: Sat / Sun 21:10 JST (after the day's FINALs exist).
@@ -50,19 +51,25 @@ concurrency:
 
 jobs:
   preview:
-    runs-on: ubuntu-latest
+    # LIVE needs the official JRA site, which answers GitHub-hosted runners with HTTP 403 (2026-12-10 live frame
+    # run: CARD_NOT_AVAILABLE HTTPError 403 twice). Route LIVE to the Owner's Mac exactly like the race-day
+    # autopilot (KM_JRA_RUNNER=mac); replay / compare / PR tests stay on ubuntu-latest.
+    runs-on: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'live' && vars.KM_JRA_RUNNER == 'mac') && fromJSON('["self-hosted","km-jra"]') || 'ubuntu-latest' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - if: runner.environment != 'self-hosted'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - if: runner.environment == 'self-hosted'
+        uses: ./.github/actions/km-python
       - name: Install
         run: python -m pip install --disable-pip-version-check -q -r runtime/jra_source_runtime/requirements.txt cryptography==45.0.7 pytest
       - name: Tests
-        run: python -m pytest -q tests/test_jra_early_preview.py
+        run: python -m pytest -q tests/test_jra_early_preview.py tests/test_jra_early_preview_workflow.py
       - name: Early preview
         if: github.event_name != 'pull_request'
         env:
