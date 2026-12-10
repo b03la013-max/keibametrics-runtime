@@ -1,13 +1,13 @@
 # 2026-12-10 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 36R：PAPER で使える 24R（256頭・勝ちイベント 24・3着内イベント 72）、KRS で使える 25R。
-- 使えない理由（PAPER）：NO_RESULT 11、MARKET_MISSING 8／（KRS）：KRS_NO_OUTPUT 7、NO_RESULT 11
+- 凍結 36R：PAPER で使える 25R（269頭・勝ちイベント 25・3着内イベント 75）、KRS で使える 26R。
+- 使えない理由（PAPER）：NO_RESULT 10、MARKET_MISSING 7／（KRS）：KRS_NO_OUTPUT 6、NO_RESULT 10
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/7（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | FNB/L | 3 | 0 | 0 | 0 | 0 | NO_RESULT 3、MARKET_MISSING 3 | KRS_NO_OUTPUT 3、NO_RESULT 3 | UNCALIBRATED |
-| FNB/M | 3 | 1 | 12 | 1 | 1 | NO_RESULT 2、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 2 | UNCALIBRATED |
+| FNB/M | 3 | 2 | 25 | 2 | 2 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | FNB/S | 6 | 5 | 56 | 5 | 5 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | NGY/M | 12 | 7 | 77 | 7 | 7 | NO_RESULT 5、MARKET_MISSING 3 | KRS_NO_OUTPUT 3、NO_RESULT 5 | UNCALIBRATED |
 | SON/L | 1 | 1 | 6 | 1 | 1 | — | — | UNCALIBRATED |
@@ -18,14 +18,14 @@
 
 # 〜2026-12-10 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 979R：PAPER で使える 911R（9778頭・勝ちイベント 911・3着内イベント 2733）、KRS で使える 829R。
-- 使えない理由（PAPER）：NO_RESULT 28、MARKET_MISSING 58／（KRS）：KRS_NO_OUTPUT 137、NO_RESULT 28
+- 凍結 979R：PAPER で使える 912R（9791頭・勝ちイベント 912・3着内イベント 2736）、KRS で使える 830R。
+- 使えない理由（PAPER）：NO_RESULT 27、MARKET_MISSING 57／（KRS）：KRS_NO_OUTPUT 136、NO_RESULT 27
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | FNB/L | 6 | 3 | 42 | 3 | 3 | NO_RESULT 3、MARKET_MISSING 3 | KRS_NO_OUTPUT 3、NO_RESULT 3 | UNCALIBRATED |
-| FNB/M | 11 | 9 | 110 | 9 | 9 | NO_RESULT 2、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 2 | UNCALIBRATED |
+| FNB/M | 11 | 10 | 123 | 10 | 10 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | FNB/S | 31 | 30 | 350 | 30 | 30 | NO_RESULT 1 | NO_RESULT 1 | ELIGIBLE |
 | KAW/L | 1 | 1 | 13 | 1 | 0 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KAW/M | 4 | 4 | 44 | 4 | 0 | — | KRS_NO_OUTPUT 4 | UNCALIBRATED |
