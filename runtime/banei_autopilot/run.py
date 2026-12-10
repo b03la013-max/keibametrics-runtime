@@ -233,7 +233,7 @@ def predict(reader, q, key, out, hist, rev=1):
     dump(out / f'R{key}{sfx}.json', pub)
     (out / f'R{key}{sfx}.md').write_text(text + '\n')
     dump(out / f'R{key}{sfx}.shadow.json', {'frozen_at': frozen, 'prereg': challengers.PREREG['registered_at'],
-                                            'candidates': shadow})
+                                            'candidates': shadow, **freeze_receipt(q['day'], key, rev, card, moisture, feeds, r['no'])})
     try:                                                  # KAG-BAN: 発走前の Red 機械反証（本番は変えない）
         import governance
         dump(out / f'R{key}{sfx}.gov.json', governance.pre_race(pub))
@@ -244,6 +244,26 @@ def predict(reader, q, key, out, hist, rev=1):
     r.update(state='PREDICTION_COMPLETE', frozen_at=frozen, ticket_sha256=sha, points=total,
              formality=tk['formality'], moisture=moisture)
     log(out, 'PREDICTED', key, total, 'pts', tk['formality'], 'feeds', feeds_present)
+
+
+def freeze_receipt(day, key, rev, card, moisture, feeds, no):
+    """司令部3 2026-12-10（Drive q-1151）§5：影の凍結に、レース・有効Rev・算式の版・発走前入力の指紋を結びつける（記録のみ）。
+    BASE と候補は同じ shadow.json から読むので、対の照合（registry.pair_receipt_reasons）にそのまま使える。
+    失敗しても予想は止めない（指紋が None になり、照合では未認証として数える）。"""
+    import hashlib
+    rec = {'race_id': f'{day}:{key}', 'revision': rev, 'formula_sha': None, 'input_sha': None}
+    try:
+        import formula_ledger
+        rec['formula_sha'] = formula_ledger.build()['formula_sha']
+    except Exception:
+        pass
+    try:
+        sub = {k: (v.get(str(no)) if isinstance(v, dict) else v) for k, v in (feeds or {}).items()}
+        body = json.dumps({'card': card, 'moisture': moisture, 'feeds': sub}, sort_keys=True, ensure_ascii=False, default=str)
+        rec['input_sha'] = hashlib.sha256(body.encode()).hexdigest()
+    except Exception:
+        pass
+    return rec
 
 
 def ticket_sha(tk):

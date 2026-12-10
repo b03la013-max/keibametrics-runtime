@@ -252,6 +252,37 @@ def strict_forward_reasons(x, row, expected_sha, prereg_at):
     return why
 
 
+def pair_receipt_reasons(b, c, x, seen=None):
+    """司令部3 2026-12-10（Drive q-1151）§5：strict_forward_reasons は BASE 行と候補行を別々に検査し、対としての
+    同一レース・同一有効Rev・同一凍結・同一算式版・同一入力・重複を照合しない。その対の結びつきを検査する（記録のみ）。
+    満たさない理由のリストを返す（空なら対の Receipt が整合）。seen は呼び出し側で持つ（同じレース×候補の重複検出）。
+    原本の実在・Git 履歴・署名の認証は外部の責務で、ここでは証明しない。"""
+    why = []
+    rid = f"{x.get('day')}:{x.get('key')}" if x.get('day') and x.get('key') else None
+    if rid is None:
+        why.append('no_race_id')
+    if seen is not None and rid is not None:
+        if rid in seen:
+            why.append('duplicate')
+        seen.add(rid)
+    for f, miss, diff in (('race_id', 'no_race_binding', 'race_mismatch'), ('shadow_revision', 'no_rev_binding', 'rev_mismatch'),
+                          ('formula_sha', 'no_formula_sha', 'formula_mismatch'), ('input_sha', 'no_input_sha', 'input_mismatch')):
+        vb, vc = b.get(f), c.get(f)
+        if vb is None or vc is None:
+            why.append(miss)
+        elif vb != vc:
+            why.append(diff)
+    if rid is not None and b.get('race_id') is not None and c.get('race_id') == b.get('race_id') and b['race_id'] != rid:
+        why.append('race_mismatch')
+    if x.get('revision') is not None and b.get('shadow_revision') is not None and c.get('shadow_revision') == b.get('shadow_revision') \
+            and b['shadow_revision'] != x['revision']:
+        why.append('rev_mismatch')
+    fb, fc = _ts_strict(b.get('frozen_at')), _ts_strict(c.get('frozen_at'))
+    if fb is not None and fc is not None and fb != fc:
+        why.append('frozen_mismatch')
+    return why
+
+
 def strict_forward_summary(P3, cand, base_cfg):
     """compare に入ったレース（従来の counts_forward で数えたもの）を STRICT と LEGACY（時刻・指紋の証跡が足りない）に分ける。"""
     import challengers
@@ -260,6 +291,7 @@ def strict_forward_summary(P3, cand, base_cfg):
     base_sha = challengers.config_sha(base_cfg) if base_cfg is not None else None
     prereg = (cand or {}).get('queued_at') or (cand or {}).get('registered')
     n_strict, reasons = 0, Counter()
+    n_receipt, r_reasons, seen = 0, Counter(), set()
     for b, c, x in P3:
         w = ['cand:' + r for r in strict_forward_reasons(x, c, cand_sha, prereg)]
         w += ['base:' + r for r in strict_forward_reasons(x, b, base_sha, prereg) if r not in ('frozen_before_preregistration',)]
@@ -267,7 +299,13 @@ def strict_forward_summary(P3, cand, base_cfg):
             reasons.update(set(w))
         else:
             n_strict += 1
-    return {'strict_forward_n': n_strict, 'legacy_forward_n': len(P3) - n_strict, 'legacy_reasons': dict(sorted(reasons.items()))}
+            pr = pair_receipt_reasons(b, c, x, seen)          # 司令部3 2026-12-10：STRICT のうち対の Receipt まで整合したもの（記録のみ）
+            if pr:
+                r_reasons.update(set(pr))
+            else:
+                n_receipt += 1
+    return {'strict_forward_n': n_strict, 'legacy_forward_n': len(P3) - n_strict, 'legacy_reasons': dict(sorted(reasons.items())),
+            'pair_receipt_n': n_receipt, 'pair_receipt_reasons': dict(sorted(r_reasons.items()))}
 
 
 def meeting_id(code):
@@ -567,6 +605,14 @@ def _status_md(root, reg, table):
               '| 候補 | R | STRICT | LEGACY | LEGACY の理由（件数） |', '|---|---|---|---|---|']
         L += [f"| {cid} | {t.get('n', 0)} | {t['strict_forward_n']} | {t['legacy_forward_n']} | "
               f"{'、'.join(f'{r} {v}' for r, v in (t.get('legacy_reasons') or {}).items()) or '—'} |" for cid, t in sf]
+        pr = [(cid, t) for cid, t in sf if 'pair_receipt_n' in t]
+        if pr:
+            L += ['', '### 対の Receipt（司令部3 2026-12-10 §5、記録のみ）', '',
+                  'STRICT のうち、BASE と候補の対が同じレース・同じ有効Rev・同じ凍結時刻・同じ算式の版・同じ発走前入力の指紋で結ばれ、'
+                  '重複がないもの。原本・Git 履歴・署名の認証ではない。2026-12-10 以前の影には算式・入力の指紋が無いため未認証になる。', '',
+                  '| 候補 | STRICT | 対の Receipt 整合 | 未認証の理由（件数） |', '|---|---|---|---|']
+            L += [f"| {cid} | {t['strict_forward_n']} | {t['pair_receipt_n']} | "
+                  f"{'、'.join(f'{r} {v}' for r, v in (t.get('pair_receipt_reasons') or {}).items()) or '—'} |" for cid, t in pr]
     k = reg.get('kcp') or {}
     if k.get('component_auc'):
         L += ['', '## KCP-BAN 指数の成分の識別力（毎晩更新）', '',
