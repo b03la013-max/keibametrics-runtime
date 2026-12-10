@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-11（21:07時点）
+# 地方版 配送台帳 2026-12-11（21:15時点）
 
 - 管理Race 47／発走済み 0
-- PAPER：凍結 3・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 10・Push検証 3・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -36,9 +36,9 @@
 | KNZ_09 | 19:25 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_10 | 20:00 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_11 | 20:35 | DISCOVERED |  | … | - | - | - |  |
-| NGY_01 | 12:25 | DISCOVERED |  | … | - | - | - |  |
-| NGY_02 | 12:55 | DISCOVERED |  | … | - | - | - |  |
-| NGY_03 | 13:25 | DISCOVERED |  | … | - | - | - |  |
+| NGY_01 | 12:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_02 | 12:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_03 | 13:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_04 | 14:00 | DISCOVERED |  | … | - | - | - |  |
 | NGY_05 | 14:30 | DISCOVERED |  | … | - | - | - |  |
 | NGY_06 | 15:05 | DISCOVERED |  | … | - | - | - |  |
@@ -48,13 +48,13 @@
 | NGY_10 | 17:30 | DISCOVERED |  | … | - | - | - |  |
 | NGY_11 | 18:05 | DISCOVERED |  | … | - | - | - |  |
 | NGY_12 | 18:40 | DISCOVERED |  | … | - | - | - |  |
-| SON_01 | 10:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_02 | 11:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_03 | 11:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_04 | 12:10 | DISCOVERED |  | … | - | - | - |  |
-| SON_05 | 12:40 | DISCOVERED |  | … | - | - | - |  |
-| SON_06 | 13:10 | DISCOVERED |  | … | - | - | - |  |
-| SON_07 | 13:45 | DISCOVERED |  | … | - | - | - |  |
+| SON_01 | 10:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_02 | 11:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_04 | 12:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_05 | 12:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_06 | 13:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_07 | 13:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_08 | 14:20 | DISCOVERED |  | … | - | - | - |  |
 | SON_09 | 14:55 | DISCOVERED |  | … | - | - | - |  |
 | SON_10 | 15:30 | DISCOVERED |  | … | - | - | - |  |
