@@ -829,6 +829,8 @@ def shadow_metrics(out, key, eff, res, rec):
                      if 'exacta' in c else {}),
                   'stake': c['points'] * 100, 'return': tr + ex + ea,
                   'config_sha': c.get('config_sha'), 'frozen_at': sh.get('frozen_at'),
+                  'race_id': sh.get('race_id'), 'shadow_revision': sh.get('revision'),          # 司令部3 2026-12-10 対の Receipt（記録のみ）
+                  'formula_sha': sh.get('formula_sha'), 'input_sha': sh.get('input_sha'),
                   'differs': bool(base) and (c['trio'] != base.get('trio') or c['exact'] != base.get('exact')
                                              or wo != base.get('win_order'))}
     return m
