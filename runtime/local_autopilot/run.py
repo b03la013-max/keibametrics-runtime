@@ -1338,7 +1338,7 @@ def report(q, out):
                 d = json.loads(pj.read_text())
                 tp = d['prediction']['ranking'][0]
                 top = f"◎{tp['no']} {tp['name']}"
-                bets = '<br>'.join(f"{x['k']} {x['b']}" for x in d['prediction']['tickets'][:2])
+                bets = paper_bets_cell(d['prediction']['tickets'])
             reason = r['last_error'] or ''
             st = r.get('settlement')
             result = (f"{'-'.join(map(str, st['order'][:3]))} 払戻{st['payout']:,}円" if st else '')
@@ -1353,6 +1353,20 @@ def report(q, out):
 
 
 # ----------------------------------------------------------------------- tick
+def paper_bets_cell(tickets):
+    """README の買い目欄（PAPER）。全行を点数つきで出し、末尾に合計点数を書く。
+    以前は先頭2行だけを出しており、三連複5点を含む8点の精算が README では3点に見えた
+    （ChatGPT 12/10 全36R反省 P0-03 船橋5R）。表示のみで、券面・精算は変えない。"""
+    rows = [x for x in (tickets or []) if x.get('k')]
+    if not rows:
+        return ''
+    pts = [x.get('pt') if isinstance(x.get('pt'), int) else None for x in rows]
+    cells = [f"{x['k']} {x.get('b', '')}" + (f"（{n}点）" if n is not None else '') for x, n in zip(rows, pts)]
+    if all(n is not None for n in pts):
+        cells.append(f"計{sum(pts)}点")
+    return '<br>'.join(cells)
+
+
 def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results=True):
     now = now or now_jst()
     day = day or now.date().isoformat()
