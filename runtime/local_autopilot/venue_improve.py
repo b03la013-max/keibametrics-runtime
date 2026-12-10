@@ -90,6 +90,13 @@ def race_ledger(root, day):
         diag = race_diag.day(root, day)
     except Exception:
         diag = {'races': {}}
+    try:   # a budget series in effect cuts the delivered 60 points; the replay of the 60 points alone is not the
+        # delivered ticket (12/10: 30R flagged P0 only because B6_ALL30 started that day)
+        from runtime.local_autopilot import auto_policy
+        bp = auto_policy.active(auto_policy.load(root), 'budget', day)
+        budget_on = bool(bp) and bp.get('series') == 'B6_ALL30'
+    except Exception:
+        budget_on = False
     cands = auto_promote.candidates(root)
     vst = load(root)
     fam_of = {}
@@ -110,6 +117,8 @@ def race_ledger(root, day):
         e = fe.get(key) or {}
         off = (e.get('check10_vs_rev1') or {}).get('rev2' if e.get('revision') == 2 else 'rev1')
         x = (mix.get(key) or {}).get(dv)
+        if budget_on:   # the live budget cut (B6_ALL30) applies after the 60 points: compare like with like
+            x = (mix.get(key) or {}).get('B6x' + dv)
         if off:
             live = {'invest': off['invest'], 'payout': off['payout'], 'pfs': off.get('pfs'), 'source': 'formal_eval'}
         elif x:

@@ -83,3 +83,27 @@ def test_undelivered_rev2_is_shadowed(tmp_path):
     assert list(moved) == ['KOC_01'] and (d / 'formal' / 'rev2_shadow' / 'KOC_01.summary.json').exists()
     assert not (d / 'formal' / 'rev2' / 'KOC_01.summary.json').exists()
     assert (d / 'formal' / 'rev2' / 'KOC_02.summary.json').exists()
+
+
+def test_budget_cut_is_not_a_replay_mismatch(tmp_path, monkeypatch):
+    """12/10: B6_ALL30 cut the delivered 60 points to 30 from that day; comparing the official 30-point settlement with
+    the 60-point replay flagged 30R as P0. With the budget in effect the ledger compares with the B6x replay."""
+    from runtime.local_autopilot import formal_mix, race_diag
+    day = '2026-12-10'
+    d = tmp_path / day
+    (d / 'review').mkdir(parents=True)
+    (d / 'review' / 'KOC_01.review.json').write_text(json.dumps({'race_no': 1}))
+    (d / 'review' / 'formal_eval.json').write_text(json.dumps({'races': [
+        {'race': 'KOC_01', 'revision': 1, 'check10_vs_rev1': {'rev1': {'invest': 3000, 'payout': 870, 'pfs': 29.0}}}]}))
+    champ = auto_promote.CHAMPION
+    rows = [{'day': day, 'key': 'KOC_01', champ: (6000, 870, True, 60), 'B6x' + champ: (3000, 870, True, 30)}]
+    monkeypatch.setattr(formal_mix, 'races', lambda root, since=None: rows)
+    monkeypatch.setattr(race_diag, 'day', lambda root, day: {'races': {}})
+    led = vi.race_ledger(tmp_path, day)
+    assert led['replay_mismatches'] == ['KOC_01']          # no budget policy: the 60-point replay differs
+    (tmp_path / 'auto_policy.json').write_text(json.dumps(
+        {'budget': {'series': 'B6_ALL30', 'effective_from': day, 'adopted_on': '2026-12-09'}}))
+    led = vi.race_ledger(tmp_path, day)
+    assert led['replay_mismatches'] == []
+    rows[0]['B6x' + champ] = (3000, 0, False, 30)          # a real difference under the budget is still flagged
+    assert vi.race_ledger(tmp_path, day)['replay_mismatches'] == ['KOC_01']
