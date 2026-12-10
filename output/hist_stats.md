@@ -1,6 +1,6 @@
 # 地方 統計表（HISTORICAL_BACKFILL_LEARNING (not Forward OOS)）
 
-出典 RAKUTEN_RESULT_PAGE ／ 期間 ['2026-11-01', '2026-12-10'] ／ 1517R・16383出走。30出走未満は参考値。popularity / odds are FINAL (post-race); at prediction time compare with the pre-race odds snapshot
+出典 RAKUTEN_RESULT_PAGE ／ 期間 ['2026-11-01', '2026-12-10'] ／ 1523R・16452出走。30出走未満は参考値。popularity / odds are FINAL (post-race); at prediction time compare with the pre-race odds snapshot
 
 ## 人気別 着順の内訳（場×距離帯）
 
@@ -13,20 +13,20 @@
 | FNB | L | 4 | 8※ | 2 | 1 | 0 | 37.5% (14%–69%) | 188% | 70% |
 | FNB | L | 5 | 8※ | 0 | 0 | 2 | 25.0% (7%–59%) | 0% | 78% |
 | FNB | L | 6-9 | 32 | 0 | 4 | 4 | 25.0% (13%–42%) | 0% | 122% |
-| FNB | M | 1 | 31 | 13 | 6 | 6 | 80.7% (64%–91%) | 77% | 90% |
-| FNB | M | 10+ | 106 | 0 | 0 | 3 | 2.8% (1%–8%) | 0% | 40% |
-| FNB | M | 2 | 31 | 6 | 8 | 4 | 58.1% (41%–74%) | 73% | 88% |
-| FNB | M | 3 | 31 | 5 | 4 | 4 | 41.9% (26%–59%) | 113% | 86% |
-| FNB | M | 4 | 31 | 2 | 4 | 3 | 29.0% (16%–47%) | 41% | 55% |
-| FNB | M | 5 | 31 | 0 | 4 | 3 | 22.6% (11%–40%) | 0% | 61% |
-| FNB | M | 6-9 | 118 | 5 | 5 | 8 | 15.2% (10%–23%) | 121% | 66% |
-| FNB | S | 1 | 63 | 30 | 8 | 6 | 69.8% (58%–80%) | 91% | 83% |
-| FNB | S | 10+ | 151 | 0 | 1 | 4 | 3.3% (1%–8%) | 0% | 39% |
-| FNB | S | 2 | 63 | 11 | 15 | 8 | 54.0% (42%–66%) | 61% | 79% |
-| FNB | S | 3 | 63 | 4 | 12 | 5 | 33.3% (23%–46%) | 39% | 58% |
-| FNB | S | 4 | 63 | 7 | 6 | 8 | 33.3% (23%–46%) | 100% | 75% |
-| FNB | S | 5 | 63 | 4 | 9 | 7 | 31.8% (22%–44%) | 59% | 79% |
-| FNB | S | 6-9 | 249 | 7 | 12 | 25 | 17.7% (13%–23%) | 100% | 81% |
+| FNB | M | 1 | 33 | 15 | 6 | 6 | 81.8% (66%–91%) | 82% | 92% |
+| FNB | M | 10+ | 113 | 0 | 0 | 3 | 2.6% (1%–8%) | 0% | 37% |
+| FNB | M | 2 | 33 | 6 | 8 | 6 | 60.6% (44%–75%) | 68% | 91% |
+| FNB | M | 3 | 33 | 5 | 5 | 4 | 42.4% (27%–59%) | 106% | 84% |
+| FNB | M | 4 | 33 | 2 | 4 | 3 | 27.3% (15%–44%) | 38% | 51% |
+| FNB | M | 5 | 33 | 0 | 4 | 3 | 21.2% (11%–38%) | 0% | 58% |
+| FNB | M | 6-9 | 126 | 5 | 6 | 8 | 15.1% (10%–22%) | 114% | 67% |
+| FNB | S | 1 | 67 | 31 | 11 | 6 | 71.6% (60%–81%) | 90% | 86% |
+| FNB | S | 10+ | 159 | 0 | 1 | 4 | 3.1% (1%–7%) | 0% | 37% |
+| FNB | S | 2 | 67 | 12 | 15 | 11 | 56.7% (45%–68%) | 69% | 82% |
+| FNB | S | 3 | 67 | 6 | 12 | 6 | 35.8% (25%–48%) | 55% | 62% |
+| FNB | S | 4 | 67 | 7 | 7 | 8 | 32.8% (23%–45%) | 94% | 73% |
+| FNB | S | 5 | 67 | 4 | 9 | 7 | 29.8% (20%–42%) | 55% | 74% |
+| FNB | S | 6-9 | 265 | 7 | 12 | 25 | 16.6% (13%–22%) | 94% | 76% |
 | KAW | L | 1 | 6※ | 1 | 0 | 1 | 33.3% (10%–70%) | 30% | 37% |
 | KAW | L | 10+ | 26※ | 0 | 2 | 1 | 11.5% (4%–29%) | 0% | 158% |
 | KAW | L | 2 | 6※ | 2 | 1 | 0 | 50.0% (19%–81%) | 135% | 92% |
@@ -285,12 +285,11 @@
 |---|---|---|---|---|
 | venue=MON / distance=1200 / going=DAMP / field_band=F12+ / frame=5 | 34 | 5.9% | 0.30 | 0% |
 | venue=KNZ / distance=1500 / going=WET / field_band=F9-11 / frame=1 | 33 | 18.2% | 0.50 | 17% |
-| venue=FNB / distance=1200 / going=WET / field_band=F12+ / frame=6 | 34 | 11.8% | 0.56 | 7% |
 | venue=KSM / distance=1400 / going=DRY / field_band=F9-11 / frame=4 | 34 | 17.6% | 0.63 | 12% |
 | venue=MON / distance=1000 / going=DAMP / field_band=F12+ / frame=5 | 44 | 18.2% | 0.63 | 34% |
 | venue=URW / distance=1400 / going=DRY / field_band=F12+ / frame=5 | 32 | 15.6% | 0.64 | 91% |
+| venue=FNB / distance=1200 / going=WET / field_band=F12+ / frame=6 | 36 | 13.9% | 0.64 | 14% |
 | venue=NGY / distance=1500 / going=DAMP / field_band=F12+ / frame=4 | 39 | 41.0% | 1.51 | 89% |
-| venue=FNB / distance=1200 / going=WET / field_band=F12+ / frame=7 | 34 | 20.6% | 0.66 | 14% |
 | venue=NGY / distance=1500 / going=WET / field_band=F9-11 / frame=4 | 30 | 33.3% | 1.48 | 0% |
 | venue=NGY / distance=1500 / going=WET / field_band=F9-11 / frame=2 | 30 | 16.7% | 0.68 | 34% |
 | venue=NGY / distance=1500 / going=DAMP / field_band=F12+ / frame=8 | 78 | 39.7% | 1.46 | 34% |
@@ -298,6 +297,7 @@
 | venue=SAG / distance=1400 / going=DAMP / field_band=F9-11 / frame=8 | 66 | 39.4% | 1.43 | 24% |
 | venue=NGY / distance=1500 / going=DRY / field_band=F12+ / frame=5 | 36 | 16.7% | 0.70 | 31% |
 | venue=SAG / distance=1400 / going=DAMP / field_band=F9-11 / frame=1 | 33 | 24.2% | 0.70 | 25% |
+| venue=FNB / distance=1200 / going=WET / field_band=F12+ / frame=7 | 36 | 22.2% | 0.71 | 13% |
 | venue=NGY / distance=1500 / going=DAMP / field_band=F12+ / frame=5 | 78 | 15.4% | 0.71 | 90% |
 | venue=KNZ / distance=1400 / going=WET / field_band=F9-11 / frame=4 | 36 | 19.4% | 0.71 | 24% |
 | venue=KAW / distance=1400 / going=WET / field_band=F12+ / frame=7 | 32 | 31.2% | 1.37 | 38% |
@@ -319,6 +319,7 @@
 | venue=SON / band=M / distance_change=SHORTER | 42 | 26.2% | 0.84 | 45% |
 | venue=OHI / band=M / distance_change=SHORTER | 48 | 14.6% | 0.84 | 41% |
 | venue=MON / band=S / distance_change=SHORTER | 31 | 25.8% | 1.19 | 46% |
+| venue=FNB / band=S / distance_change=LONGER | 48 | 20.8% | 0.84 | 190% |
 | venue=OHI / band=S / distance_change=SAME | 161 | 19.2% | 0.85 | 87% |
 | venue=KSM / band=M / distance_change=LONGER | 109 | 23.8% | 0.85 | 18% |
 | venue=KOC / band=M / distance_change=SHORTER | 69 | 31.9% | 1.16 | 95% |
@@ -326,31 +327,30 @@
 | venue=MIZ / band=S / distance_change=LONGER | 77 | 22.1% | 0.88 | 23% |
 | venue=NGY / band=M / distance_change=LONGER | 152 | 19.1% | 0.88 | 29% |
 | venue=NGY / band=M / distance_change=SHORTER | 101 | 33.7% | 1.11 | 156% |
-| venue=MOR / band=S / distance_change=SAME | 43 | 20.9% | 0.90 | 25% |
-| venue=KNZ / band=M / distance_change=LONGER | 166 | 25.9% | 0.91 | 32% |
+| venue=FNB / band=M / distance_change=LONGER | 49 | 20.4% | 1.11 | 7% |
 
 ## 出走間隔：A/E の偏りが大きい区分（30出走以上、上位20）
 
 | 条件 | 出走 | 3着内率 | A/E | 単回収 |
 |---|---|---|---|---|
 | venue=URW / days_since_last=<=14d | 38 | 21.1% | 1.39 | 27% |
-| venue=FNB / days_since_last=36-90d | 63 | 30.2% | 1.22 | 221% |
 | venue=URW / days_since_last=15-35d | 164 | 23.2% | 1.19 | 56% |
 | venue=MOR / days_since_last=<=14d | 76 | 21.1% | 0.86 | 30% |
+| venue=FNB / days_since_last=<=14d | 65 | 10.8% | 0.89 | 63% |
 | venue=OHI / days_since_last=15-35d | 185 | 21.1% | 0.91 | 104% |
 | venue=KOC / days_since_last=15-35d | 140 | 24.3% | 1.09 | 18% |
 | venue=MON / days_since_last=<=14d | 120 | 22.5% | 1.08 | 60% |
 | venue=KAW / days_since_last=<=14d | 33 | 24.2% | 1.08 | 35% |
-| venue=FNB / days_since_last=<=14d | 61 | 11.5% | 0.94 | 67% |
 | venue=KSM / days_since_last=<=14d | 270 | 28.1% | 1.07 | 72% |
 | venue=KNZ / days_since_last=15-35d | 198 | 37.4% | 1.06 | 37% |
+| venue=FNB / days_since_last=36-90d | 96 | 27.1% | 1.06 | 156% |
 | venue=SON / days_since_last=<=14d | 373 | 20.6% | 0.95 | 51% |
-| venue=FNB / days_since_last=15-35d | 253 | 25.3% | 0.95 | 75% |
 | venue=NGY / days_since_last=15-35d | 373 | 30.0% | 1.04 | 55% |
 | venue=SON / days_since_last=15-35d | 594 | 29.3% | 1.04 | 96% |
 | venue=KOC / days_since_last=<=14d | 589 | 25.5% | 1.04 | 67% |
 | venue=KSM / days_since_last=15-35d | 308 | 27.0% | 0.96 | 34% |
 | venue=KNZ / days_since_last=<=14d | 493 | 28.2% | 0.97 | 41% |
+| venue=FNB / days_since_last=15-35d | 272 | 26.1% | 0.97 | 72% |
 | venue=SAG / days_since_last=<=14d | 752 | 23.0% | 1.03 | 46% |
 | venue=NGY / days_since_last=<=14d | 550 | 22.6% | 1.02 | 51% |
 
