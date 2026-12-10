@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-10（18:47時点）
+# 地方版 配送台帳 2026-12-10（18:48時点）
 
 - 管理Race 36／発走済み 29
 - PAPER：凍結 36・Push検証 36・送信 31（発走前 31）・読み戻し一致 31（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -20,7 +20,7 @@
 | FNB_05 | 16:50 | POSTRESULT_DIAGNOSTIC | 16:06 | ○ | SIGNED_FINAL | 16:08 | ○ |  |
 | FNB_06 | 17:20 | POSTRESULT_DIAGNOSTIC | 16:35 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
 | FNB_07 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:05 | ○ | SIGNED_FINAL | 17:07 | ○ |  |
-| FNB_08 | 18:25 | PRESTART_PUSH_VERIFIED | 17:44 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
+| FNB_08 | 18:25 | POSTRESULT_DIAGNOSTIC | 17:44 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
 | FNB_09 | 18:55 | PRESTART_PUSH_VERIFIED | 18:12 | ○ | SIGNED_FINAL | 18:12 | ○ |  |
 | FNB_10 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_11 | 20:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
