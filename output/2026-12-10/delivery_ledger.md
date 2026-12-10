@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-10（18:24時点）
+# 地方版 配送台帳 2026-12-10（18:36時点）
 
-- 管理Race 36／発走済み 27
+- 管理Race 36／発走済み 28
 - PAPER：凍結 36・Push検証 36・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 30・Signed FINAL 30（NO-BET 0）・発走前送信 30・読み戻し一致 30
 - 発走前PAPER配送なしで発走：なし
@@ -8,7 +8,7 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 28／重要変更 24／Revision 2署名 1
+- 10分前チェック：確認 29／重要変更 24／Revision 2署名 1
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -32,7 +32,7 @@
 | NGY_05 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:48 | ○ | SIGNED_FINAL | 15:49 | ○ |  |
 | NGY_06 | 17:05 | POSTRESULT_DIAGNOSTIC | 16:21 | ○ | SIGNED_FINAL | 16:22 | ○ |  |
 | NGY_07 | 17:40 | POSTRESULT_DIAGNOSTIC | 16:56 | ○ | SIGNED_FINAL | 16:57 | ○ |  |
-| NGY_08 | 18:15 | PRESTART_PUSH_VERIFIED | 17:31 | ○ | SIGNED_FINAL | 17:32 | ○ |  |
+| NGY_08 | 18:15 | POSTRESULT_DIAGNOSTIC | 17:31 | ○ | SIGNED_FINAL | 17:32 | ○ |  |
 | NGY_09 | 18:45 | PRESTART_PUSH_VERIFIED | 18:01 | ○ | SIGNED_FINAL | 18:02 | ○ |  |
 | NGY_10 | 19:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_11 | 20:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
