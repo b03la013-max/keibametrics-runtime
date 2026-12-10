@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-10（18:48時点）
+# 地方版 配送台帳 2026-12-10（18:51時点）
 
 - 管理Race 36／発走済み 29
-- PAPER：凍結 36・Push検証 36・送信 31（発走前 31）・読み戻し一致 31（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 35・送信 31（発走前 31）・読み戻し一致 31（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 31・Signed FINAL 31（NO-BET 0）・発走前送信 31・読み戻し一致 31
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -22,7 +22,7 @@
 | FNB_07 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:05 | ○ | SIGNED_FINAL | 17:07 | ○ |  |
 | FNB_08 | 18:25 | POSTRESULT_DIAGNOSTIC | 17:44 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
 | FNB_09 | 18:55 | PRESTART_PUSH_VERIFIED | 18:12 | ○ | SIGNED_FINAL | 18:12 | ○ |  |
-| FNB_10 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| FNB_10 | 19:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | FNB_11 | 20:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_01 | 14:05 | POSTRESULT_DIAGNOSTIC | 13:22 | ○ | SIGNED_FINAL | 13:23 | ○ |  |
