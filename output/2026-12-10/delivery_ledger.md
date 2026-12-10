@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-10（18:09時点）
+# 地方版 配送台帳 2026-12-10（18:11時点）
 
 - 管理Race 36／発走済み 26
-- PAPER：凍結 36・Push検証 36・送信 29（発走前 29）・読み戻し一致 29（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 35・送信 29（発走前 29）・読み戻し一致 29（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 29・Signed FINAL 29（NO-BET 0）・発走前送信 29・読み戻し一致 29
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -19,9 +19,9 @@
 | FNB_04 | 16:20 | POSTRESULT_DIAGNOSTIC | 15:37 | ○ | SIGNED_FINAL | 15:38 | ○ |  |
 | FNB_05 | 16:50 | POSTRESULT_DIAGNOSTIC | 16:06 | ○ | SIGNED_FINAL | 16:08 | ○ |  |
 | FNB_06 | 17:20 | POSTRESULT_DIAGNOSTIC | 16:35 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
-| FNB_07 | 17:50 | PRESTART_PUSH_VERIFIED | 17:05 | ○ | SIGNED_FINAL | 17:07 | ○ |  |
+| FNB_07 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:05 | ○ | SIGNED_FINAL | 17:07 | ○ |  |
 | FNB_08 | 18:25 | PRESTART_PUSH_VERIFIED | 17:44 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
-| FNB_09 | 18:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| FNB_09 | 18:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | FNB_10 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_11 | 20:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | FNB_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
