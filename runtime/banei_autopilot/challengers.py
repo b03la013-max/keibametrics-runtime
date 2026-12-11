@@ -119,7 +119,7 @@ def run_all(race, rebuild, candidates=None, production=None):
 # 生の入力（会員向けの新聞・指数の値）を使わないので、TPI より前の段階を変える候補（SBO_SHARE・BSI_W・CUTS・nopos 等）は
 # 計算できない（REPLAYABLE に無い設定は None を返す）。結果を見たあとの値なので、前向きの比較・昇格には数えない。
 REPLAYABLE = {'patch': {'MARKET_W', 'MARKET_W_PLACE', 'MARKET_W_CLOSE', 'MARKET_CLOSE_STRUCTS', 'PICKS_W', 'TRACKFIT_W', 'SCORE',
-                       'NO_HONMEI_MAJORITY_IGNORE', 'SECOND_EVAL', 'NEP_RULE', 'SECOND_P3_SAME_COUNT'},
+                       'NO_HONMEI_MAJORITY_IGNORE', 'SECOND_EVAL', 'NEP_RULE', 'SECOND_P3_SAME_COUNT', 'COMP_W'},
               'tpatch': None}                                   # tpatch（券面の規則）はすべて再計算できる
 
 
@@ -137,7 +137,9 @@ def replay(rec, cfg):
     rows = copy.deepcopy(ev0['rows'])
     race = {'moisture': rec.get('moisture'), 'pace': rec.get('pace'),
             'young': bool(rows) and all((r.get('age') or 0) == 2 for r in rows)}
+    cw0 = dict(engine.COMP_W)                  # 凍結時の重み（本番は 11/21 から全成分 1.0 のまま）
     with applied(cfg), _patched(engine, {'_rules': lambda rows, race: None}):
+        retune_tpi(rows, cw0, engine.COMP_W)
         engine._rank(rows, race)
         for r in rows:                     # _rank は本命禁止を ADF・障害未確認から作り直すので、凍結時の 5-2・MOP・POF を戻す
             if r.get('force_down') or r.get('mop') or r.get('pof'):
@@ -145,6 +147,24 @@ def replay(rec, cfg):
         ev = dict(ev0, rows=rows, **engine._race_level(rows, race))
         tk = tickets.compile_race(ev)
     return ev, tk
+
+
+# 2026-12-11 (e)：TPI の各項は行にそのまま凍結されている（engine.evaluate の rows：bta＝bta_adj、mpa・brs・wda・
+# front_bonus・jbr・adf・bwl・cci・cpu）ので、COMP_W を変える候補は「TPI ＋ Σ(新しい重み−凍結時の重み)×項」で
+# 計算し直せる（BSI は TPI の中に残るので生の値は要らない）。TPI が無い馬（BSI なし）は中立のまま。
+COMP_ROW_KEY = {'bta': 'bta', 'mpa': 'mpa', 'brs': 'brs', 'wda': 'wda', 'front': 'front_bonus', 'jbr': 'jbr',
+                'adf': 'adf', 'bwl': 'bwl', 'cci': 'cci', 'cpu': 'cpu'}
+
+
+def retune_tpi(rows, cw_old, cw_new):
+    if cw_old == cw_new:
+        return rows
+    for r in rows:
+        if r.get('tpi') is None:
+            continue
+        d = sum((cw_new.get(k, 1.0) - cw_old.get(k, 1.0)) * (r.get(col) or 0) for k, col in COMP_ROW_KEY.items())
+        r['tpi'] = round(r['tpi'] + d, 2)
+    return rows
 
 
 def _pay(tk, pay):
