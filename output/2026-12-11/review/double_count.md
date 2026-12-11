@@ -5,7 +5,7 @@
 | 組 | 計測R | 未計測R | 中央値 | 平均 | 重なり大R |
 |---|---|---|---|---|---|
 | VMI-KBA | 0 | 47 | — | — | 0 |
-| VMI-TMI | 9 | 38 | 0.6725 | 0.6762 | 3 |
+| VMI-TMI | 10 | 37 | 0.7327 | 0.6971 | 4 |
 | KBA-TMI | 0 | 47 | — | — | 0 |
 
 ## 同一事実の多重票（OFOI・全指数の組）
@@ -18,3 +18,4 @@
 | FNB_01 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | SON_06 | 直前版 | HIGH_OVERLAP_VMI_TMI |
 | SON_08 | 直前版 | HIGH_OVERLAP_VMI_TMI |
+| SON_09 | 直前版 | HIGH_OVERLAP_VMI_TMI |
