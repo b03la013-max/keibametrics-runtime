@@ -231,7 +231,7 @@
    "post_initial": "2026-12-11T15:15:00+09:00",
    "post_current": "2026-12-11T15:15:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -281,11 +281,69 @@
       "status": "NOT_CAPTURED"
      },
      "market_snapshot_id": "RKT:202612111914090502:WIN:20261210213721:ef8f62bff40b"
+    },
+    {
+     "edition": "直前版",
+     "rev": "FNB_02.r2",
+     "stage_timing": {
+      "fetch_s": 0.189,
+      "compute_s": 0.349,
+      "shadow_s": 0.063,
+      "render_write_s": 0.428,
+      "total_s": 1.028,
+      "margin_to_cutoff_s": 2435.0,
+      "source_age_at_save_s": 0.8,
+      "slowest_stage": "render_write_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "275a28fb37c007d40ee1f6c70729583d966fbd58b24f52d44aab6ad08bc01b3b",
+     "ticket_sha256": "1121371679437f297d0d3a9879848e5eac4f951bbbb9577e905097614fe27b37",
+     "source_fetched_at": "2026-12-11T14:31:24.184548+09:00",
+     "saved_at": "2026-12-11T14:31:25.011664+09:00",
+     "frozen_at": "2026-12-11T14:31:25.011664+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-11T14:31:25.011664+09:00",
+      "FROZEN": "2026-12-11T14:31:25.011664+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 6,
+     "quad": 3,
+     "aki_form": "2-2-6",
+     "sbo": {
+      "status": "NO_INDEX",
+      "fetched_at": "2026-12-11T14:31:24.527959+09:00",
+      "sha256": "2aecd783033f358169766c0d14f7fcc4e5d57b8f8d32d7209c837ed9807a91b6",
+      "coverage": 0,
+      "active": 9
+     },
+     "keibabook": {
+      "status": "USED",
+      "captured_at": "2026-12-11T00:20:23.199Z",
+      "sha256": "51bb7129e4aa3b312e8fc3828a059e805e219100f6ad0a24a396884fc37f8ea8",
+      "coverage": 9,
+      "signals": {
+       "cci": 9,
+       "tri": 9,
+       "tm": 9,
+       "pace": 9,
+       "rt": 0,
+       "cpu": 0
+      }
+     },
+     "market_snapshot_id": "RKT:202612111914090502:WIN:20261211143124:275a28fb37c0"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-10T21:37:21.945695+09:00",
+   "source_fetched_at": "2026-12-11T14:31:24.184548+09:00",
    "active_runners": 9,
    "scratched": [],
    "push_verified_at": "2026-12-10T21:43:35+09:00"
@@ -1156,6 +1214,79 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-11T14:30:11.026031+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-11T14:30:11.300161+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "5"
+      ],
+      "out": [
+       "4"
+      ]
+     }
+    },
+    "rank_up": [
+     "3",
+     "5"
+    ],
+    "rank_down": [
+     "7",
+     "2",
+     "4"
+    ],
+    "rev1_source_raw_sha256": "0de226e14882381ad73ce5114fb322c98761d205115098ae63e33741cec91fa3",
+    "new_source_raw_sha256": "29a9b0a0e4972f31a05cebf4913f186a33dec237c600c845056ddc11dbcef69a",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      11.0,
+      11.3
+     ],
+     "precipitation_1h_mm": [
+      0.5,
+      0.0
+     ],
+     "precipitation_24h_mm": [
+      32.5,
+      32.0
+     ],
+     "wind_speed_ms": [
+      3.8,
+      4.3
+     ],
+     "humidity_pct": [
+      87,
+      82
+     ]
+    },
+    "finished_at": "2026-12-11T14:31:23.995546+09:00"
    }
   },
   "KNZ_02": {
@@ -7077,7 +7208,7 @@
    "FNB": "2026-12-11T14:17:18.352589+09:00"
   },
   "first_prediction_at": "2026-12-10T21:05:11.646927+09:00",
-  "requests": 192,
+  "requests": 194,
   "wait_seconds": 4218.365727186203,
   "all_first_editions_at": "2026-12-10T22:08:06.413614+09:00",
   "rediscovered_at": "2026-12-11T06:00:10.777070+09:00"
