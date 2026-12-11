@@ -215,13 +215,14 @@ def predict(reader, q, key, out, hist, rev=1):
     ev['ruleset_version'] = reg['production']['version']
     shadow = challengers.run_all(race, rebuild, reg['candidates'], prod_cfg)
     feeds_present = [k for k, v in feeds.items() if v]
+    feeds_present_race = race_feeds_present(feeds, r['no'])   # 司令部3 12/11 §3(D)：当該Rに供給があった feed（記録のみ）
     if not feeds['kintaro'].get(str(r['no'])):                 # barrier evidence missing -> not FORMAL (spec 5-3)
         tk['formality'] = 'REFERENCE-RENDERED'
     label = f"帯広{r['no']}R {r['post'][11:16]}発走"
     text, total = render.render(label, ev, tk, paper=False)
     frozen = now_jst().isoformat()
     sha = ticket_sha(tk)
-    rec = {'race': r, 'header': hdr, 'moisture': moisture, 'pace': race['pace'], 'derive_cuts': derive.CUTS, 'sbo': sbo_meta, 'feeds_present': feeds_present, 'frozen_at': frozen,
+    rec = {'race': r, 'header': hdr, 'moisture': moisture, 'pace': race['pace'], 'derive_cuts': derive.CUTS, 'sbo': sbo_meta, 'feeds_present': feeds_present, 'feeds_present_race': feeds_present_race, 'frozen_at': frozen,
            'ticket_sha256': sha, 'evaluation': ev, 'tickets': tk, 'text': text}
     # full ledger (SBO / キンタロー derived numbers) stays private on the Mac; the public file keeps composites only
     cache = Path(os.environ.get('KM_BAN_CACHE', out.parent / '.cache'))
@@ -233,7 +234,8 @@ def predict(reader, q, key, out, hist, rev=1):
     dump(out / f'R{key}{sfx}.json', pub)
     (out / f'R{key}{sfx}.md').write_text(text + '\n')
     dump(out / f'R{key}{sfx}.shadow.json', {'frozen_at': frozen, 'prereg': challengers.PREREG['registered_at'],
-                                            'candidates': shadow, **freeze_receipt(q['day'], key, rev, card, moisture, feeds, r['no'])})
+                                            'candidates': shadow, **freeze_receipt(q['day'], key, rev, card, moisture, feeds, r['no'],
+                                                                           horses=horses, race_name=name)})
     try:                                                  # KAG-BAN: 発走前の Red 機械反証（本番は変えない）
         import governance
         dump(out / f'R{key}{sfx}.gov.json', governance.pre_race(pub))
@@ -246,7 +248,18 @@ def predict(reader, q, key, out, hist, rev=1):
     log(out, 'PREDICTED', key, total, 'pts', tk['formality'], 'feeds', feeds_present)
 
 
-def freeze_receipt(day, key, rev, card, moisture, feeds, no):
+def race_feeds_present(feeds, no):
+    """feeds_present は日単位の辞書が空でないかで決まり、別Rにだけ供給された feed も「あり」になる（司令部3 12/11 §3(D)）。
+    当該R（str(no)）の値が空でない feed だけを返す。レース別でない値（dict 以外）は空でなければ「あり」。"""
+    out = []
+    for k, v in (feeds or {}).items():
+        x = v.get(str(no)) if isinstance(v, dict) else v
+        if x:
+            out.append(k)
+    return out
+
+
+def freeze_receipt(day, key, rev, card, moisture, feeds, no, horses=None, race_name=None):
     """司令部3 2026-12-10（Drive q-1151）§5：影の凍結に、レース・有効Rev・算式の版・発走前入力の指紋を結びつける（記録のみ）。
     BASE と候補は同じ shadow.json から読むので、対の照合（registry.pair_receipt_reasons）にそのまま使える。
     失敗しても予想は止めない（指紋が None になり、照合では未認証として数える）。"""
@@ -263,6 +276,24 @@ def freeze_receipt(day, key, rev, card, moisture, feeds, no):
         rec['input_sha'] = hashlib.sha256(body.encode()).hexdigest()
     except Exception:
         pass
+    # 司令部3 2026-12-11（Drive q-1153）§3(A)(B)：指紋の作用域を広げる（記録のみ。formula_sha・input_sha の意味と対の照合は不変）。
+    #  constants_all_sha … engine・derive・tickets の全定数（formula_sha に漏れる SECOND_EVAL 等を含む）
+    #  implementation_sha … engine・derive・tickets・source・challengers のソース
+    #  derived_input_sha … source.build_horses の出力（NAR 履歴・騎手集計・race_name の差を含む派生入力。本番の設定で作ったもの）
+    rec.update(constants_all_sha=None, implementation_sha=None, derived_input_sha=None, race_name=race_name,
+               feeds_present_race=race_feeds_present(feeds, no))
+    try:
+        import formula_ledger
+        b = formula_ledger.build()
+        rec['constants_all_sha'], rec['implementation_sha'] = b['constants_all_sha'], b['implementation_sha']
+    except Exception:
+        pass
+    if horses is not None:
+        try:
+            body = json.dumps(horses, sort_keys=True, ensure_ascii=False, default=str)
+            rec['derived_input_sha'] = hashlib.sha256(body.encode()).hexdigest()
+        except Exception:
+            pass
     return rec
 
 

@@ -52,10 +52,50 @@ def constants():
     return out
 
 
+def all_constants():
+    """司令部3 2026-12-11（Drive q-1153）§3(A)：formula_sha は constants() の列挙分だけを覆い、SECOND_EVAL・SECOND_P3_SAME_COUNT・
+    NEP_RULE・MARKET_W_PLACE・MARKET_W_CLOSE・SINGLE_MODE・SINGLE_BUDGET・FORCE_TRIO_AXIS_STRUCTS 等が漏れる。
+    engine・derive・tickets の大文字の定数をすべて読む（関数は除く。JSON にできない値は repr）。formula_sha の意味は変えない。"""
+    out = {}
+    for mod in (engine, derive, tickets):
+        for n in sorted(vars(mod)):
+            if not n.isupper() or n.startswith('_'):
+                continue
+            v = getattr(mod, n)
+            if callable(v) or inspect.ismodule(v):
+                continue
+            try:
+                json.dumps(v)
+                out[f'{mod.__name__}.{n}'] = v
+            except TypeError:
+                out[f'{mod.__name__}.{n}'] = repr(v)
+    return out
+
+
+IMPLEMENTATION_MODULES = ('engine', 'derive', 'tickets', 'source', 'challengers')
+
+
+def implementation_sha():
+    """同 §3(A)(B)：コードだけが変わっても formula_sha は同じになり得る。予想に効く実装一式（engine・derive・tickets・source・
+    challengers）のソースの SHA256 をまとめて1つにする（記録のみ）。読めないモジュールは名前だけ残す。"""
+    import importlib
+    parts = {}
+    for name in IMPLEMENTATION_MODULES:
+        try:
+            parts[name] = hashlib.sha256(inspect.getsource(importlib.import_module(name)).encode()).hexdigest()
+        except Exception:
+            parts[name] = None
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest(), parts
+
+
 def build():
     c = constants()
     code = {m.__name__: hashlib.sha256(inspect.getsource(m).encode()).hexdigest()[:16] for m in (engine, derive, tickets)}
     body = {'profile': 'KIEP-BAN-FORMULA-LEDGER-v1', 'ruleset': engine.RULESET, 'components': COMPONENTS,
             'constants': c, 'implementation_sha16': code}
     body['formula_sha'] = hashlib.sha256(json.dumps(c, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    allc = all_constants()
+    body['constants_all_sha'] = hashlib.sha256(json.dumps(allc, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    body['constants_outside_formula_sha'] = sorted(set(allc) - set(c))
+    body['implementation_sha'], body['implementation_parts'] = implementation_sha()
     return body
