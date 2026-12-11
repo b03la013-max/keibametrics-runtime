@@ -11,6 +11,11 @@ as a ranking / spread here, never as probabilities or EV.
 Thresholds are fixed before any measurement (2026-12-03): LOW_DISCRIMINATION when SSR-W(top1) - SSR-W(top2) <
 LOW_GAP; NEUTRAL_HEAVY when ruled_neutral / required >= NEUTRAL_HEAVY. Missing receipts stay missing (never 0).
 No index, weight, KRS, Role, MEC, 60-point cap or ticket is changed; using the flag for anything is an Owner decision.
+
+2026-12-12 (Drive 精読 ChatGPT 司令部20 12/11 P0-03, 船橋11R): the receipt is read from the DELIVERED revision
+(checkpoint10.effective_dir, the same folder formal_eval uses) and horses in result.non_starters are dropped before
+ranking (kept in 'excluded_non_starters'). Before this, the Rev1 receipt still ranked the scratched No.8 first, so
+the winner showed KRS rank 2 here against rank 1 in formal_eval. Record only.
 """
 from __future__ import annotations
 
@@ -59,9 +64,12 @@ def _neutral_share(full29):
     return round(neu / req, 4)
 
 
-def race_measure(ssr, neutral_share=None, order=None):
-    """ssr: {no: SSR-W}. order: finishing order (horse numbers) or None before settlement."""
-    o = {'runners': len(ssr), 'top1': None, 'top2': None, 'gap': None, 'norm_entropy': None,
+def race_measure(ssr, neutral_share=None, order=None, non_starters=None):
+    """ssr: {no: SSR-W}. order: finishing order (horse numbers) or None before settlement.
+    non_starters: horse numbers that did not start (result.non_starters); dropped before ranking."""
+    ns = sorted({int(h) for h in (non_starters or []) if str(h).lstrip('-').isdigit()} & set(ssr))
+    ssr = {h: v for h, v in ssr.items() if h not in ns}
+    o = {'runners': len(ssr), 'excluded_non_starters': ns, 'top1': None, 'top2': None, 'gap': None, 'norm_entropy': None,
          'neutral_share': neutral_share, 'flags': [], 'winner': None, 'winner_ssr_rank': None, 'krs_top_won': None}
     if neutral_share is not None and neutral_share >= NEUTRAL_HEAVY:
         o['flags'].append('NEUTRAL_HEAVY')
@@ -109,8 +117,17 @@ def day(day_dir):
         if not KEY_RE.match(key):
             continue
         res = _j(dd / f'{key}.result.json') or {}
-        o = race_measure(_ssr_w(_j(f)), _neutral_share(_j(fd / f'{key}.full29.json')), res.get('order'))
-        o['race'] = key
+        src, rev = f, 1
+        try:
+            from runtime.local_autopilot.checkpoint10 import effective_dir
+            ed = Path(effective_dir(dd, key))
+            if ed != fd and (ed / f'{key}.krs_run_receipt.json').exists():
+                src, rev = ed / f'{key}.krs_run_receipt.json', 2
+        except Exception:
+            pass
+        o = race_measure(_ssr_w(_j(src)), _neutral_share(_j(src.parent / f'{key}.full29.json')), res.get('order'),
+                         res.get('non_starters'))
+        o['race'], o['receipt_revision'] = key, rev
         races.append(o)
     m = [r for r in races if r['status'] == 'MEASURED']
     low = [r for r in m if 'LOW_DISCRIMINATION' in r['flags']]
@@ -148,7 +165,7 @@ def md(o):
          '| レース | 頭数 | KRS1位 | 2位 | 差 | 中立割合 | 勝ち馬のKRS順位 | 該当 |', '|---|---|---|---|---|---|---|---|']
     for r in o['races']:
         L.append(f"| {r['race']} | {r['runners']} | {f(r['top1'])} | {f(r['top2'])} | {f(r['gap'])} | "
-                 f"{f(r['neutral_share'])} | {f(r['winner_ssr_rank'])} | {' '.join(r['flags']) or '—'} |")
+                 f"{f(r['neutral_share'])} | {f(r['winner_ssr_rank'])} | {' '.join(r['flags']) or '—'}{(' 除外' + ','.join(map(str, r.get('excluded_non_starters')))) if r.get('excluded_non_starters') else ''} |")
     return '\n'.join(L) + '\n'
 
 
