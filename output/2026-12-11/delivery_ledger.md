@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-11（20:29時点）
+# 地方版 配送台帳 2026-12-11（20:35時点）
 
-- 管理Race 47／発走済み 45
+- 管理Race 47／発走済み 46
 - PAPER：凍結 47・Push検証 47・送信 47（発走前 47）・読み戻し一致 47（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 47・Signed FINAL 47（NO-BET 0）・発走前送信 47・読み戻し一致 47
 - 発走前PAPER配送なしで発走：なし
@@ -23,7 +23,7 @@
 | FNB_08 | 18:30 | POSTRESULT_DIAGNOSTIC | 17:47 | ○ | SIGNED_FINAL | 17:47 | ○ |  |
 | FNB_09 | 19:05 | POSTRESULT_DIAGNOSTIC | 18:23 | ○ | SIGNED_FINAL | 18:24 | ○ |  |
 | FNB_10 | 19:40 | POSTRESULT_DIAGNOSTIC | 18:58 | ○ | SIGNED_FINAL | 18:59 | ○ |  |
-| FNB_11 | 20:15 | PRESTART_PUSH_VERIFIED | 19:33 | ○ | SIGNED_FINAL | 20:06 | ○ |  |
+| FNB_11 | 20:15 | POSTRESULT_DIAGNOSTIC | 19:33 | ○ | SIGNED_FINAL | 20:06 | ○ |  |
 | FNB_12 | 20:50 | PRESTART_PUSH_VERIFIED | 20:08 | ○ | SIGNED_FINAL | 20:09 | ○ |  |
 | KNZ_01 | 14:40 | POSTRESULT_DIAGNOSTIC | 13:56 | ○ | SIGNED_FINAL | 13:57 | ○ |  |
 | KNZ_02 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:36 | ○ | SIGNED_FINAL | 14:37 | ○ |  |
