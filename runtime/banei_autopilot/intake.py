@@ -9,7 +9,7 @@
   ZERO    … 0 になってはいけない値が 0（馬体重・負担重量・SBO 指数・BSI）
   BAD     … 取りうる値の外（障害の証拠のラベル・競馬ブックの印の文字）
 レース単位：
-  FEED_ABSENT … feeds_present に無い
+  FEED_ABSENT … feeds_present_race（当該Rの供給、2026-12-11〜）に無い。古い記録は日単位の feeds_present で判定
   ALL_BLANK   … 全馬が同じ空の値（例：キンタローの推奨の数が全馬 0・競馬ブックの印が全馬空・CCI が全馬 0）
                  ＝読み取りが空振りした疑い（個々の馬では正しく空でありうるので、全馬そろったときだけ数える）
   SBO_COUNT   … SBO の頭数が出馬表の頭数（最大の馬番＝取消を含む）と違う
@@ -49,7 +49,8 @@ def audit_race(rec, private=False):
     rows = ((rec or {}).get('evaluation') or {}).get('rows') or []
     if not rows:
         return None
-    feeds = set(rec.get('feeds_present') or [])
+    # 司令部3 12/11 §3(D)：日単位の feeds_present は別Rだけの供給も「あり」にする。当該Rの記録があればそちらを使う（古い記録は従来どおり）
+    feeds = set(rec['feeds_present_race'] if rec.get('feeds_present_race') is not None else (rec.get('feeds_present') or []))
     src = {s: {'missing': 0, 'zero': 0, 'bad': 0, 'race_flags': []} for s in SOURCES}
     fields = dict(FIELDS, **(PRIVATE_FIELDS if private else {}))
     by_field = {}

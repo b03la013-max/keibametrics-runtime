@@ -104,7 +104,8 @@ def test_freeze_receipt_is_deterministic_and_never_raises():
     assert a['input_sha'] == b['input_sha'] != c['input_sha']             # 他のレースの入力は指紋に入らない
     assert a['formula_sha'] and len(a['formula_sha']) == 64
     bad = run.freeze_receipt('d', 'k', 2, object(), None, {'x': object()}, 3)
-    assert bad['race_id'] == 'd:k' and set(bad) == {'race_id', 'revision', 'formula_sha', 'input_sha'}
+    assert bad['race_id'] == 'd:k' and {'race_id', 'revision', 'formula_sha', 'input_sha'} <= set(bad)
+    assert bad['derived_input_sha'] is None     # 12/11 q-1153 で作用域の項目を追加（記録のみ）
 
 
 def test_status_md_shows_pair_receipt_table(tmp_path):
