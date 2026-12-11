@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-12（21:25時点）
+# 地方版 配送台帳 2026-12-12（21:38時点）
 
 - 管理Race 24／発走済み 0
-- PAPER：凍結 21・Push検証 13・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 24・Push検証 21・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -19,12 +19,12 @@
 | KOC_04 | 16:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_05 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_06 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KOC_07 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_08 | 18:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_09 | 19:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_10 | 19:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_11 | 20:20 | DISCOVERED |  | … | - | - | - |  |
-| KOC_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| KOC_07 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_08 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_11 | 20:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_01 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_02 | 15:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_03 | 15:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -32,10 +32,10 @@
 | SAG_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_07 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_08 | 18:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_09 | 19:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_10 | 19:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| SAG_08 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_09 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_10 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_12 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
