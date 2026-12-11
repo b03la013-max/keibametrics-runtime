@@ -19,6 +19,16 @@ def test_race_id_mapping_matches_official_venues():
     assert ids == {"KM-JRA-TKY-20261115-R11", "KM-JRA-KYO-20261115-R01", "KM-JRA-FKS-20261115-R12"}
 
 
+def test_keibabook_venue_codes_use_production_race_ids():
+    """2026-12-11: 中京 (Keibabook '02') was mapped to CKY while BB/TSL/the
+    autopilot use CHK, so pre-TSL 中京 packs split into BB-only CHK and
+    KB-only CKY files. Every Keibabook venue must map to a production code."""
+    from jra_external_pack_builder import VENUE_BY_BB, VENUE_BY_KEIBABOOK
+    assert set(VENUE_BY_KEIBABOOK.values()) == set(VENUE_BY_BB.values())
+    bands = {"date": "2026-12-12", "res": {"02": [["202604020301", "1NSN"]]}}
+    assert [rid for rid, _, _ in keibabook_races(bands)] == ["KM-JRA-CHK-20261212-R01"]
+
+
 def test_bands_to_registered_features_and_no_raw_text():
     p = build_packs(None, None, ingested_at="2026-11-14T22:40:00Z", keibabook=BANDS)["KM-JRA-TKY-20261115-R11"]
     f = p["runner_features"]
