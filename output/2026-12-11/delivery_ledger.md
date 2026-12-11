@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-11（18:59時点）
+# 地方版 配送台帳 2026-12-11（19:01時点）
 
 - 管理Race 47／発走済み 40
 - PAPER：凍結 47・Push検証 47・送信 43（発走前 43）・読み戻し一致 43（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -47,7 +47,7 @@
 | NGY_09 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:15 | ○ | SIGNED_FINAL | 16:15 | ○ |  |
 | NGY_10 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:51 | ○ | SIGNED_FINAL | 16:51 | ○ |  |
 | NGY_11 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:24 | ○ | SIGNED_FINAL | 17:24 | ○ |  |
-| NGY_12 | 18:40 | PRESTART_PUSH_VERIFIED | 17:57 | ○ | SIGNED_FINAL | 17:57 | ○ |  |
+| NGY_12 | 18:40 | POSTRESULT_DIAGNOSTIC | 17:57 | ○ | SIGNED_FINAL | 17:57 | ○ |  |
 | SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:57 | ○ | SIGNED_FINAL | 09:58 | ○ |  |
 | SON_02 | 11:10 | POSTRESULT_DIAGNOSTIC | 10:25 | ○ | SIGNED_FINAL | 10:27 | ○ |  |
 | SON_03 | 11:40 | POSTRESULT_DIAGNOSTIC | 10:56 | ○ | SIGNED_FINAL | 10:57 | ○ |  |
