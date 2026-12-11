@@ -1,14 +1,15 @@
 # 2026-12-11 モデル比較の適格性（MODEL-COMPARISON-ELIGIBLE・証拠のみ）
 
-- 精算済み 21R のうち適格 20R。比較から外す理由：CORE_INDEX_FLAT 1R、INDEX_FLAT_MANY 1R
+- 精算済み 22R のうち適格 20R。比較から外す理由：CORE_INDEX_FLAT 2R、INDEX_FLAT_MANY 2R
 - 基準：中核指数（HPI-L/CFIg-L/RFIg-L/SRI-L/T3I-L/F3S-L）のどれかが全頭同値、能力系指数の全頭同値が5本以上、指数の未解決・保留、KRS 未実行、凍結と精算の不一致。券面・正式集計・昇格判定は変えない。
 
 | 区分 | R | PFS平均 | ◎単勝的中率 |
 |---|---|---|---|
-| 精算済み全体 | 21 | 22.7524 | 0.2381 |
+| 精算済み全体 | 22 | 24.3818 | 0.2727 |
 | 適格のみ | 20 | 19.82 | 0.25 |
-| 不適格のみ | 1 | 81.4 | 0.0 |
+| 不適格のみ | 2 | 70.0 | 0.5 |
 
 | レース | 理由 | 全頭同値の指数 |
 |---|---|---|
 | FNB_02 | CORE_INDEX_FLAT INDEX_FLAT_MANY | HPI-L CFIg-L RFIg-L NCI EVI/CEV HCS |
+| FNB_03 | CORE_INDEX_FLAT INDEX_FLAT_MANY | HPI-L CFIg-L RFIg-L NCI EVI/CEV HCS |
