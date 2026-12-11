@@ -118,7 +118,8 @@ def mkt_logp(odds, hs):
 
 
 class Race:
-    __slots__ = ('day', 'key', 'hs', 'X', 'mk', 'lp', 'ctx', 'cls', 'top', 'static', 'paper', 'payouts', 'ns', 'delivered')
+    __slots__ = ('day', 'key', 'hs', 'X', 'mk', 'lp', 'ctx', 'cls', 'top', 'static', 'paper', 'payouts', 'ns', 'delivered',
+                 'live')
 
 
 def build(day, key, full29, odds, paper):
@@ -127,7 +128,7 @@ def build(day, key, full29, odds, paper):
     r.hs, r.X, r.mk = stat_rank.features(full29, odds)
     r.lp = mkt_logp(odds, r.hs)
     r.ctx, r.cls = race_ctx(paper, r.hs)
-    r.top, r.static, r.paper, r.payouts, r.ns, r.delivered = [], None, None, {}, set(), None
+    r.top, r.static, r.paper, r.payouts, r.ns, r.delivered, r.live = [], None, None, {}, set(), None, None
     return r
 
 
@@ -157,7 +158,11 @@ def dataset(root, before=None, since=None):
             eff = dd / 'formal' / 'rev2'
             sm_ = _load((eff if (eff / f'{key}.result.json').exists() else dd / 'formal') / f'{key}.summary.json') or {}
             if not sm_.get('no_bet'):
-                r.delivered = [(t['bet_type'], [int(x) for x in t['selection']]) for t in sm_.get('tickets') or []]
+                tk = lambda L: [(t['bet_type'], [int(x) for x in t['selection']]) for t in L or []]
+                # same budget as A/B (60 points): the delivered tickets before the budget cut (B6_ALL30 from 12/10,
+                # ChatGPT 12/11 P0-06); the tickets actually delivered stay as DELIVERED_LIVE
+                r.live = tk(sm_.get('tickets'))
+                r.delivered = tk(sm_.get('tickets_before_budget')) or r.live
             out.append(r)
     return out
 
@@ -614,7 +619,8 @@ def evaluate(root, since=None, until=None, frozen_only=False, races=None, models
             order = list(np.argsort(-p))
             row[arm] = {'ll': -math.log(max(1e-12, p[wi])), 'brier': float(((p - y) ** 2).sum()),
                         'rank': order.index(wi) + 1, 'top3': len({r.hs[i] for i in order[:3]} & set(r.top))}
-        for name, t in (('DELIVERED', r.delivered), ('TICKET_A', out['tickets']['A']), ('TICKET_B', out['tickets']['B'])):
+        for name, t in (('DELIVERED', r.delivered), ('DELIVERED_LIVE', r.live or r.delivered),
+                        ('TICKET_A', out['tickets']['A']), ('TICKET_B', out['tickets']['B'])):
             i, pay, h = _settle(t, r)
             row[name] = (i, pay, h, len(t))
         rows.append(row)
@@ -633,7 +639,7 @@ def aggregate(rows):
                         'winner_top1': round(100 * sum(a['rank'] == 1 for a in v) / len(v), 1),
                         'mean_winner_rank': round(sum(a['rank'] for a in v) / len(v), 2),
                         'top3_capture': round(sum(a['top3'] for a in v) / len(v), 2)}
-    for name in ('DELIVERED', 'TICKET_A', 'TICKET_B'):
+    for name in ('DELIVERED', 'DELIVERED_LIVE', 'TICKET_A', 'TICKET_B'):
         v = [x[name] for x in rows if name in x]
         if not v:
             continue
@@ -683,7 +689,7 @@ def nightly(root, today):
 
 PREREG_FIRST_DAY = '2026-12-05'
 J = {'STATIC': '正式 Static', 'PAPER': 'PAPER', 'MKT_RAW': '市場（1/オッズ）', 'MKT': '市場（β較正）', 'A': 'モデルA（29指数EN）',
-     'B': 'モデルB（A＋市場 Benter）', 'DELIVERED': '配信60点', 'TICKET_A': 'A の馬単18＋三連単42', 'TICKET_B': 'B の馬単18＋三連単42'}
+     'B': 'モデルB（A＋市場 Benter）', 'DELIVERED': '配信券（予算で絞る前の60点）', 'DELIVERED_LIVE': '実際の配信券（参考）', 'TICKET_A': 'A の馬単18＋三連単42', 'TICKET_B': 'B の馬単18＋三連単42'}
 
 
 def md(ev, title='独立統計モデル A/B（記録のみ・発走前凍結）'):
@@ -695,7 +701,7 @@ def md(ev, title='独立統計モデル A/B（記録のみ・発走前凍結）'
             x = a[arm]
             L.append(f"| {J[arm]} | {x['win_logloss']} | {x['brier']} | {x['winner_top1']}% | {x['mean_winner_rank']} | {x['top3_capture']} |")
     L += ['', '| 券面（同じレース・同点数） | PFS | 最大払戻除く | 的中R | 的中でも赤字 | 点/R |', '|---|---|---|---|---|---|']
-    for name in ('DELIVERED', 'TICKET_A', 'TICKET_B'):
+    for name in ('DELIVERED', 'DELIVERED_LIVE', 'TICKET_A', 'TICKET_B'):
         if name in a:
             x = a[name]
             L.append(f"| {J[name]} | {x['pfs']}% | {x['pfs_ex_top1']}% | {x['hit_races']} | {x['hit_but_loss']} | {x['points_per_race']} |")
