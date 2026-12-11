@@ -43,7 +43,7 @@ RULES = {
     "external_index_support": "KM-JRA-TSL-MARK-BAND-v1",
 }
 # Keibabook book_race_id: YYYY KK VV DD RR (KK = meeting, VV = Keibabook venue code)
-VENUE_BY_KEIBABOOK = {"00": "KYO", "01": "HSN", "02": "CKY", "03": "KKR", "04": "TKY",
+VENUE_BY_KEIBABOOK = {"00": "KYO", "01": "HSN", "02": "CHK", "03": "KKR", "04": "TKY",
                       "05": "NKY", "06": "FKS", "07": "NGT", "08": "SPP", "09": "HKD"}
 KEIBABOOK_RULES = {
     "workout_capability": "JRA-WORKOUT-CAPABILITY-COMMENT-v1",
