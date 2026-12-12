@@ -43,7 +43,7 @@ owner_decision: 2026-12-12 上濵さん（JRA-VAN データラボ契約・追加
 - P0 公開リポジトリの漏えい防止: JRA-VAN 由来データ（馬名・馬番・買い目・オッズ・個別指数・結果）が公開リポジトリのコミット・Actions ログ・Artifacts・Cache・Issue/PR に入るのを検知して止める仕組み（.gitignore だけに頼らない）。
 - P0 自宅 Windows の隔離（確認済みの事実）:
   - Windows の取得係は private evidence リポジトリにだけ登録。公開リポジトリからは指示できない。
-  - 公開リポジトリの self-hosted 利用（Mac km-jra）は workflow_dispatch に限られ、pull_request は ubuntu-latest。ただし fork PR はワークフロー自体を書き換えられるため、Owner に「外部の協力者からの fork PR ワークフローはすべて承認制」設定を依頼済み。
+  - 公開リポジトリの self-hosted 利用（Mac km-jra）は workflow_dispatch に限られ、pull_request は ubuntu-latest。ただし fork PR はワークフロー自体を書き換えられるため、Owner が「外部の協力者からの fork PR ワークフローはすべて承認制」に設定済み（2026-12-12 23:23 Owner 報告。こちらからは API で確認できず）。AI 学習オフ設定（Claude・ChatGPT）も Owner 実施済み。
   - 取得係のジョブは JRA-VAN 用の専用ラベルに寄せる（ラベル追加は Owner の画面操作が要る。手順を用意）。
 - 自動採用の権限の分け方（変えない・広げない）:
   - 自動採用してよい: 取得エラー修復、Windows 自動復旧、Mapping 不具合修正、計算漏れ・精算バグ修正。
