@@ -240,7 +240,7 @@ def market_ranking(f, root=ROOT):
     rq = root / 'runtime/requests' / f"{f['race_id']}-LIVE-R1-FORMAL.json"
     if not rq.exists():
         return None
-    m = (json.loads(rq.read_text()).get('source_snapshot') or {}).get('jra_official_market_observation') or {}
+    m = _load_slim_snapshot(rq).get('jra_official_market_observation') or {}
     try:
         if m.get('status') != 'PASS' or dt.datetime.fromisoformat(m['captured_at']) > dt.datetime.fromisoformat(f['prediction_cutoff']):
             return None
@@ -446,11 +446,30 @@ def _dt(x):
     return dt.datetime.fromisoformat(str(x).replace('Z', '+00:00'))
 
 
+# Only these source_snapshot keys are read by the replay arms. The request files are ~7MB each (mostly `sources`),
+# and every arm used to re-parse the whole file for every race (≈20 arms × 3.4GB), which made the replay exceed the
+# 20-minute workflow timeout. Parse each file once and keep only the keys used (same values, same cutoff check).
+_SNAPSHOT_KEYS = ('source_freeze_at', 'jra_official_race_card_detail', 'jma_weather_evidence',
+                  'jra_official_equipment_declarations', 'jra_calendar_race_context', 'jra_official_market_observation')
+_SNAPSHOT_CACHE = {}
+
+
+def _load_slim_snapshot(rq):
+    st = rq.stat()
+    key = (str(rq), st.st_mtime_ns, st.st_size)
+    hit = _SNAPSHOT_CACHE.get(key)
+    if hit is None:
+        full = json.loads(rq.read_text()).get('source_snapshot') or {}
+        hit = {k: full[k] for k in _SNAPSHOT_KEYS if k in full}
+        _SNAPSHOT_CACHE[key] = hit
+    return hit
+
+
 def _request_snapshot(f, root=ROOT):
     rq = root / 'runtime/requests' / f"{f['race_id']}-LIVE-R1-FORMAL.json"
     if not rq.exists():
         return None
-    ss = json.loads(rq.read_text()).get('source_snapshot') or {}
+    ss = _load_slim_snapshot(rq)
     try:
         if _dt(ss['source_freeze_at']) > _dt(f['prediction_cutoff']):
             return None
@@ -2016,7 +2035,7 @@ def peer_runs_index(root=ROOT):
         rows = []
         for p in sorted(glob.glob(str(root / 'runtime/requests/KM-JRA-*-LIVE-R1-FORMAL.json'))):
             try:
-                ss = json.loads(Path(p).read_text()).get('source_snapshot') or {}
+                ss = _load_slim_snapshot(Path(p))
                 fz = _dt(ss['source_freeze_at'])
             except (KeyError, TypeError, ValueError, OSError):
                 continue
@@ -2152,7 +2171,7 @@ def blinker_history_index(root=ROOT):
         idx = {}
         for p in sorted(glob.glob(str(root / 'runtime/requests/KM-JRA-*-LIVE-R1-FORMAL.json'))):
             try:
-                ss = json.loads(Path(p).read_text()).get('source_snapshot') or {}
+                ss = _load_slim_snapshot(Path(p))
                 fz = _dt(ss['source_freeze_at'])
             except (KeyError, TypeError, ValueError, OSError):
                 continue
