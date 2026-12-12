@@ -3,7 +3,7 @@
 | R | 発走 | 状態 | 点数 | 区分 | 配信 | 直前見直し | PFS | 最初の断線 |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 14:00 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 |  |  |
-| 2 | 14:35 | DISCOVERED |  |  |  |  |  |  |
+| 2 | 14:35 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
 | 3 | 15:10 | DISCOVERED |  |  |  |  |  |  |
 | 4 | 15:50 | DISCOVERED |  |  |  |  |  |  |
 | 5 | 16:20 | DISCOVERED |  |  |  |  |  |  |
