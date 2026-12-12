@@ -75,6 +75,28 @@ def config_of(c):
     return {k: c[k] for k in ('patch', 'tpatch', 'cuts', 'nopos') if c.get(k)}
 
 
+def effective_config(c, production=None):
+    """候補の実効設定（2026-12-12 帯広反省会 P0、MKT50 昇格の直後に発見）。
+    候補の config は「本番からの差分」として本番の設定の上に重ねる（patch・tpatch・cuts はキーごとに候補が上書き、nopos は
+    どちらかが真なら真）。以前は候補の config をコード既定値からの絶対設定として当てていたため、本番が MKT50（MARKET_W=0.5）に
+    昇格すると、人気を混ぜない候補（KCP_ABLATE_*・SINGLE_*・NEP_TRIM 等）はすべて「候補の狙い＋本番の変更を外す」の比較になり、
+    その候補が昇格すると本番の変更が黙って消える状態だった。本番が {} の間は結果が変わらない（過去の指紋もそのまま）。
+    戻し用の PREV（guard_of のある候補）は昇格前の本番そのものなので絶対設定のまま。"""
+    c = c or {}
+    cfg = c.get('config') if 'config' in c else config_of(c)
+    cfg = copy.deepcopy(cfg or {})
+    prod = production or {}
+    if c.get('guard_of') or c.get('absolute') or not prod:
+        return cfg
+    out = copy.deepcopy(prod)
+    for k in ('patch', 'tpatch', 'cuts'):
+        if cfg.get(k):
+            out[k] = dict(out.get(k) or {}, **cfg[k])
+    if cfg.get('nopos'):
+        out['nopos'] = True
+    return out
+
+
 @contextlib.contextmanager
 def applied(cfg):
     """Apply a full config (engine / tickets / derive.CUTS / nopos) for the duration of the block."""
@@ -97,7 +119,7 @@ def run_all(race, rebuild, candidates=None, production=None):
     for cid, c in cands.items():
         if c.get('status') in ('REJECTED', 'RETIRED'):
             continue
-        cfg = c.get('config') if 'config' in c else config_of(c)
+        cfg = effective_config(c, production)              # 本番の上に候補の差分を重ねる（2026-12-12 P0）
         if cid == 'BASE':
             cfg = production or {}
         try:
