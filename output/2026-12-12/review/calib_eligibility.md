@@ -1,22 +1,22 @@
 # 2026-12-12 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 24R：PAPER で使える 22R（221頭・勝ちイベント 22・3着内イベント 66）、KRS で使える 22R。
-- 使えない理由（PAPER）：NO_RESULT 2／（KRS）：NO_RESULT 2
+- 凍結 24R：PAPER で使える 23R（235頭・勝ちイベント 23・3着内イベント 69）、KRS で使える 23R。
+- 使えない理由（PAPER）：NO_RESULT 1／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | KOC/M | 12 | 11 | 114 | 11 | 11 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | SAG/L | 1 | 1 | 7 | 1 | 1 | — | — | UNCALIBRATED |
-| SAG/M | 9 | 8 | 78 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| SAG/M | 9 | 9 | 92 | 9 | 9 | — | — | UNCALIBRATED |
 | SAG/S | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-12 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1050R：PAPER で使える 990R（10598頭・勝ちイベント 990・3着内イベント 2970）、KRS で使える 909R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 19
+- 凍結 1050R：PAPER で使える 991R（10612頭・勝ちイベント 991・3着内イベント 2973）、KRS で使える 910R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -45,7 +45,7 @@
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 46 | 46 | 572 | 46 | 41 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 10 | 10 | 99 | 10 | 9 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 107 | 97 | 1017 | 97 | 76 | NO_RESULT 8、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 8 | ELIGIBLE |
+| SAG/M | 107 | 98 | 1031 | 98 | 77 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
 | SAG/S | 8 | 7 | 78 | 7 | 6 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 12 | 12 | 114 | 12 | 12 | — | — | UNCALIBRATED |
 | SON/M | 117 | 100 | 1038 | 100 | 117 | MARKET_MISSING 17 | — | ELIGIBLE |
