@@ -1,12 +1,12 @@
 # 2026-12-12 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 24R：PAPER で使える 19R（190頭・勝ちイベント 19・3着内イベント 57）、KRS で使える 19R。
-- 使えない理由（PAPER）：NO_RESULT 5、MARKET_MISSING 1／（KRS）：KRS_NO_OUTPUT 1、NO_RESULT 5
+- 凍結 24R：PAPER で使える 20R（201頭・勝ちイベント 20・3着内イベント 60）、KRS で使える 20R。
+- 使えない理由（PAPER）：NO_RESULT 4／（KRS）：NO_RESULT 4
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| KOC/M | 12 | 9 | 92 | 9 | 9 | NO_RESULT 3、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 3 | UNCALIBRATED |
+| KOC/M | 12 | 10 | 103 | 10 | 10 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
 | SAG/L | 1 | 1 | 7 | 1 | 1 | — | — | UNCALIBRATED |
 | SAG/M | 9 | 7 | 69 | 7 | 7 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
 | SAG/S | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
@@ -15,8 +15,8 @@
 
 # 〜2026-12-12 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1050R：PAPER で使える 987R（10567頭・勝ちイベント 987・3着内イベント 2961）、KRS で使える 906R。
-- 使えない理由（PAPER）：NO_RESULT 22、MARKET_MISSING 53／（KRS）：KRS_NO_OUTPUT 131、NO_RESULT 22
+- 凍結 1050R：PAPER で使える 988R（10578頭・勝ちイベント 988・3着内イベント 2964）、KRS で使える 907R。
+- 使えない理由（PAPER）：NO_RESULT 21、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 21
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -31,7 +31,7 @@
 | KNZ/M | 106 | 106 | 962 | 106 | 82 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 3 | 3 | 27 | 3 | 2 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
-| KOC/M | 104 | 88 | 893 | 88 | 65 | NO_RESULT 12、MARKET_MISSING 11 | KRS_NO_OUTPUT 32、NO_RESULT 12 | ELIGIBLE |
+| KOC/M | 104 | 89 | 904 | 89 | 66 | NO_RESULT 11、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 11 | ELIGIBLE |
 | KSM/L | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 | KSM/M | 68 | 58 | 592 | 58 | 68 | MARKET_MISSING 10 | — | ELIGIBLE |
 | KSM/S | 2 | 0 | 0 | 0 | 2 | MARKET_MISSING 2 | — | UNCALIBRATED |
