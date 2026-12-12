@@ -1289,7 +1289,7 @@
    "post_initial": "2026-12-12T17:10:00+09:00",
    "post_current": "2026-12-12T17:10:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "editions": [
     {
      "edition": "朝版",
@@ -1500,6 +1500,73 @@
     "new_source_raw_sha256": "ce518d83aca9364a98ff2ff712e1899f515d39f5d081e9932eab155f3b0afd7b",
     "weather_change_since_t45": null,
     "finished_at": "2026-12-12T17:01:08.961711+09:00"
+   },
+   "result_attempts": 1,
+   "settlement": {
+    "order": [
+     9,
+     5,
+     10,
+     2,
+     8,
+     7,
+     1,
+     11,
+     4,
+     3,
+     6
+    ],
+    "invest": 800,
+    "refund": 0,
+    "effective_invest": 800,
+    "payout": 0,
+    "win_hit": 0,
+    "top_in3": 0,
+    "top3_capture": 0,
+    "ordered_pair": 0,
+    "exact_triple": 0,
+    "settled_at": "2026-12-12T17:33:17.211876+09:00",
+    "revision": "KOC_05.r2",
+    "ticket_sha256": "a06a2144ddce216839c1edca1718babb437068dbfda58e879e421cc83340c3b6",
+    "diagnosis": {
+     "winner_rank": 5,
+     "second_rank": 9,
+     "third_rank": 4,
+     "first_failure": "WINNER_DISCOVERED_LOW",
+     "scope": "RANK_ONLY_NOT_TICKET_FACE"
+    },
+    "non_starters": [],
+    "non_starters_inferred": []
+   },
+   "formal_result_attempts": 1,
+   "formal_settlement": {
+    "invest": 3000,
+    "refund": 0,
+    "effective_invest": 3000,
+    "payout": 0,
+    "pfs": 0.0,
+    "win_hit": 0,
+    "diagnosis": {
+     "winner_rank": 6,
+     "second_rank": 11,
+     "third_rank": 2,
+     "first_failure": "WINNER_DISCOVERED_LOW",
+     "scope": "RANK_ONLY_NOT_TICKET_FACE"
+    },
+    "signed_final_settlement": {
+     "invest": 14400,
+     "refund": 0,
+     "effective_invest": 14400,
+     "payout": 126730,
+     "pfs": 880.1
+    },
+    "result_receipt_sha256": "77bbbc37f4edae803b836e92407d2a16fb6c74c0209007c675026c249adcac68",
+    "result_receipt_verified": true,
+    "runtime_pfs": 880.069444,
+    "first_material_failure": "PREDICTION_ROLE_W",
+    "first_material_failure_runtime_full_mec": "PREDICTION_ROLE_W",
+    "learning_state_id": "KM-LOCAL-KCH-20261212-R05-RKT-LEARNING-NEXT",
+    "learning_production_change_authorized": false
    }
   },
   "KOC_06": {
@@ -1703,7 +1770,7 @@
    "post_initial": "2026-12-12T18:15:00+09:00",
    "post_current": "2026-12-12T18:15:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -1755,11 +1822,60 @@
       "sha256": "850869347a7b5e99733cd99377b178986c0594e4e8ca48763b42ae56af000712"
      },
      "market_snapshot_id": "RKT:202612123129110507:WIN:20261211211838:b0e0a9d4a32f"
+    },
+    {
+     "edition": "直前版",
+     "rev": "KOC_07.r2",
+     "stage_timing": {
+      "fetch_s": 61.221,
+      "compute_s": 0.314,
+      "shadow_s": 0.057,
+      "render_write_s": 0.044,
+      "total_s": 61.637,
+      "margin_to_cutoff_s": 2383.2,
+      "source_age_at_save_s": 0.4,
+      "slowest_stage": "fetch_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "a609f6add910d8a91258f2ea69b0d244912db5be64dd10db85518418a888efb3",
+     "ticket_sha256": "ece751e080f49b65cc9b776ca1ff2436d125e450c881fd67b41892c24ee4f92a",
+     "source_fetched_at": "2026-12-12T17:32:16.362333+09:00",
+     "saved_at": "2026-12-12T17:32:16.771143+09:00",
+     "frozen_at": "2026-12-12T17:32:16.771143+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-12T17:32:16.771143+09:00",
+      "FROZEN": "2026-12-12T17:32:16.771143+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 2,
+     "quad": 3,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-12T17:32:16.662296+09:00",
+      "sha256": "72de50586fc77c230649054adda29b6ad0a6fea171c3f775ed16cda10f349702",
+      "coverage": 9,
+      "active": 9
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-12T00:17:05.247Z",
+      "sha256": "6ee496954d4e69dcca3e723a57e26d8281663ab30f5e507c4369fa7e7ef135e8"
+     },
+     "market_snapshot_id": "RKT:202612123129110507:WIN:20261212173216:a609f6add910"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-11T21:18:38.877524+09:00",
+   "source_fetched_at": "2026-12-12T17:32:16.362333+09:00",
    "active_runners": 9,
    "scratched": [],
    "push_verified_at": "2026-12-11T21:25:53+09:00"
@@ -4523,12 +4639,12 @@
   "plan_complete_at": "2026-12-11T21:03:23.505047+09:00",
   "first_tick_at": "2026-12-11T21:01:20.967405+09:00",
   "calloff_probe": {
-   "SAG": "2026-12-12T17:10:52.002116+09:00",
+   "SAG": "2026-12-12T17:31:14.918518+09:00",
    "KOC": "2026-12-12T17:27:43.111912+09:00"
   },
   "first_prediction_at": "2026-12-11T21:04:25.166687+09:00",
-  "requests": 120,
-  "wait_seconds": 2811.2933151721954,
+  "requests": 123,
+  "wait_seconds": 2932.241991519928,
   "all_first_editions_at": "2026-12-11T21:38:10.376273+09:00",
   "rediscovered_at": "2026-12-12T06:00:20.895380+09:00"
  }
