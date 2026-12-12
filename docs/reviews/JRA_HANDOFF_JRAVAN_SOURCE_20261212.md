@@ -8,7 +8,7 @@ owner_decision: 2026-12-12 上濵さん（JRA-VAN データラボ契約・追加
 - 代替として JRA-VAN データラボ（月額 2,090 円）を契約。追加の費用（クラウドサーバー等）はかけない方針。
 
 ## 現状（2026-12-12 23 時に確認済み）
-- 取得係: 自宅 Windows 10 Pro 64bit（DESKTOP-TGPCDKA）。private evidence リポジトリの自己ホスト実行（ラベル: self-hosted, Windows, X64）。
+- 取得係: 自宅 Windows 10 Pro 64bit。private evidence リポジトリの自己ホスト実行（ラベル: self-hosted, Windows, X64）。
   - 今は run.cmd を手動起動して待機中（サービス化・自動起動は未設定）。
 - JV-Link 5.0.0（64bit）導入済み・利用キー設定済み（キーは PC 内のみ。GitHub secret JRAVAN_SERVICE_KEY は1個目＝失効扱いのキーで不要）。
 - 試験ワークフロー: private `.github/workflows/jravan_pc_fetch.yml` + `tools/jvlink_probe.py`（件数のみ出力）。
