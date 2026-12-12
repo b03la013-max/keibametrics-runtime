@@ -1,22 +1,22 @@
 # 2026-12-12 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 24R：PAPER で使える 12R（117頭・勝ちイベント 12・3着内イベント 36）、KRS で使える 12R。
-- 使えない理由（PAPER）：NO_RESULT 12、MARKET_MISSING 8／（KRS）：KRS_NO_OUTPUT 8、NO_RESULT 12
+- 凍結 24R：PAPER で使える 13R（127頭・勝ちイベント 13・3着内イベント 39）、KRS で使える 13R。
+- 使えない理由（PAPER）：NO_RESULT 11、MARKET_MISSING 7／（KRS）：KRS_NO_OUTPUT 7、NO_RESULT 11
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | KOC/M | 12 | 6 | 61 | 6 | 6 | NO_RESULT 6、MARKET_MISSING 4 | KRS_NO_OUTPUT 4、NO_RESULT 6 | UNCALIBRATED |
 | SAG/L | 1 | 1 | 7 | 1 | 1 | — | — | UNCALIBRATED |
-| SAG/M | 9 | 3 | 27 | 3 | 3 | NO_RESULT 6、MARKET_MISSING 4 | KRS_NO_OUTPUT 4、NO_RESULT 6 | UNCALIBRATED |
+| SAG/M | 9 | 4 | 37 | 4 | 4 | NO_RESULT 5、MARKET_MISSING 3 | KRS_NO_OUTPUT 3、NO_RESULT 5 | UNCALIBRATED |
 | SAG/S | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-12 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1050R：PAPER で使える 980R（10494頭・勝ちイベント 980・3着内イベント 2940）、KRS で使える 899R。
-- 使えない理由（PAPER）：NO_RESULT 29、MARKET_MISSING 60／（KRS）：KRS_NO_OUTPUT 138、NO_RESULT 29
+- 凍結 1050R：PAPER で使える 981R（10504頭・勝ちイベント 981・3着内イベント 2943）、KRS で使える 900R。
+- 使えない理由（PAPER）：NO_RESULT 28、MARKET_MISSING 59／（KRS）：KRS_NO_OUTPUT 137、NO_RESULT 28
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -45,7 +45,7 @@
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 46 | 46 | 572 | 46 | 41 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 10 | 10 | 99 | 10 | 9 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 107 | 92 | 966 | 92 | 71 | NO_RESULT 13、MARKET_MISSING 11 | KRS_NO_OUTPUT 31、NO_RESULT 13 | ELIGIBLE |
+| SAG/M | 107 | 93 | 976 | 93 | 72 | NO_RESULT 12、MARKET_MISSING 10 | KRS_NO_OUTPUT 30、NO_RESULT 12 | ELIGIBLE |
 | SAG/S | 8 | 7 | 78 | 7 | 6 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 12 | 12 | 114 | 12 | 12 | — | — | UNCALIBRATED |
 | SON/M | 117 | 100 | 1038 | 100 | 117 | MARKET_MISSING 17 | — | ELIGIBLE |
