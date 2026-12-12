@@ -159,7 +159,17 @@ def _agg(rows, name):
             'hit_races': sum(1 for x in v if x[2]), 'points_per_race': round(sum(x[3] for x in v) / len(v), 1) if v else 0}
 
 
-def compare(rows, cand, champ):
+def budget_series_on(root, day):
+    """'B6_ALL30' when that point-reducing series is delivered on `day` (auto_policy), else None."""
+    try:
+        from runtime.local_autopilot import auto_policy
+        a = auto_policy.active(auto_policy.load(root), 'budget', day)
+        return a.get('series') if a else None
+    except Exception:
+        return None
+
+
+def compare(rows, cand, champ, budget=None):
     c, h = _agg(rows, cand), _agg(rows, champ)
     venues = {}
     for v in sorted({r['key'].split('_')[0] for r in rows}):
@@ -174,8 +184,20 @@ def compare(rows, cand, champ):
           'pfs': c['pfs'] > h['pfs'], 'pfs_ex_top1': c['pfs_ex_top1'] > h['pfs_ex_top1'],
           'hits': c['hit_races'] >= h['hit_races'], 'venues_better': len(better) >= MIN_VENUES,
           'no_venue_much_worse': not much_worse}
-    return {'candidate': c, 'champion': h, 'venues': venues, 'venues_better': better, 'venues_much_worse': much_worse,
-            'checks': ok, 'passes': all(ok.values())}
+    out = {'candidate': c, 'champion': h, 'venues': venues, 'venues_better': better, 'venues_much_worse': much_worse}
+    if budget == 'B6_ALL30':
+        # what is delivered is the 30-point cut, so the candidate must also win there (ChatGPT 12/12 P0-02:
+        # C29 won at 60 points over 107R but lost 20.8 pt at 30 points over 915R)
+        br = [r for r in rows if 'B6x' + cand in r and 'B6x' + champ in r]
+        if br:
+            bc, bh = _agg(br, 'B6x' + cand), _agg(br, 'B6x' + champ)
+            ok['delivered_budget_pfs'] = bc['pfs'] > bh['pfs']
+            ok['delivered_budget_pfs_ex_top1'] = bc['pfs_ex_top1'] > bh['pfs_ex_top1']
+            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh}
+        else:
+            ok['delivered_budget_rows'] = False
+    out.update(checks=ok, passes=all(ok.values()))
+    return out
 
 
 def _rows(root, since):
@@ -224,10 +246,11 @@ def decide(root, today, rows_fn=None):
             start = max(first_day, st.get('blocked_until', {}).get(cid, '0000-00-00'), a['effective_from'] if a else '')
             rows = [r for r in rows_fn(root, datetime.fromisoformat(start + 'T00:00:00+09:00'))
                     if variant in r and champ_variant in r]
-            cmpd = compare(rows, variant, champ_variant)
+            cmpd = compare(rows, variant, champ_variant, budget=budget_series_on(root, nxt))
             rec.setdefault('evaluated', {})[cid] = {'races': len(rows), 'passes': cmpd['passes'], 'checks': cmpd['checks'],
                                                     'candidate': cmpd['candidate'], 'champion': cmpd['champion'],
-                                                    'venues': cmpd['venues'], 'against': champ_variant}
+                                                    'venues': cmpd['venues'], 'against': champ_variant,
+                                                    'delivered_budget': cmpd.get('delivered_budget')}
             try:   # B5 n254/n255: evidence only (bootstrap p, power at 100R); never read by the rules below
                 from runtime.local_autopilot import multiplicity
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)

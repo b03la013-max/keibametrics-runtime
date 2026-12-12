@@ -1782,6 +1782,24 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
     return 0
 
 
+def check10_wait(q, now, within_min=10):
+    """Seconds to wait before the next T-10 window opens, if it opens within `within_min` (0 = a window is open now);
+    None otherwise. The loop runs the local T-10 check BEFORE the ばんえい pass, which can take ~10 min under the
+    shared 61 s 楽天 spacing (佐賀11R 12/12: 19:59-20:09 inside the ばんえい pass, window 20:00-20:06 missed)."""
+    if due_check10(q, now):
+        return 0
+    best = None
+    for r in q['races'].values():
+        if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or r.get('check10') or not r.get('rid'):
+            continue
+        if (r.get('formal') or {}).get('status') != 'SIGNED_FINAL':
+            continue
+        opens = (datetime.fromisoformat(r['post_current']) - now).total_seconds() - CHECK10_MIN * 60
+        if 0 < opens <= within_min * 60:
+            best = opens if best is None else min(best, opens)
+    return None if best is None else int(best) + 5
+
+
 def pending_soon(day=None, minutes=12):
     """Seconds-free check used by the loop to decide whether to keep ticking."""
     now = now_jst()
@@ -1850,7 +1868,16 @@ def main():
     ap.add_argument('--budget', type=int, default=480)
     ap.add_argument('--pending', action='store_true', help='exit 0 if work is due within 12 min, else 1')
     ap.add_argument('--resettle', action='store_true', help='recompute settlements offline from stored results')
+    ap.add_argument('--check10-wait', type=int, metavar='MIN',
+                    help='print seconds until a T-10 window opens within MIN minutes (0 = open now); nothing otherwise')
     a = ap.parse_args()
+    if a.check10_wait is not None:
+        now = now_jst()
+        q = load_queue(ROOT / (a.date or now.date().isoformat()))
+        w = check10_wait(q, now, a.check10_wait) if q else None
+        if w is not None:
+            print(w)
+        sys.exit(0)
     if a.resettle:
         sys.exit(resettle(a.date))
     if a.pending:

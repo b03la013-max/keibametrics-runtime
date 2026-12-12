@@ -263,7 +263,7 @@ def _agg(rows, name):
     return auto_promote._agg(rows, name)
 
 
-def compare(rows, cand, champ):
+def compare(rows, cand, champ, budget=None):
     c, h = _agg(rows, cand), _agg(rows, champ)
     half = len(rows) // 2
     a1, b1 = _agg(rows[:half], cand), _agg(rows[:half], champ)
@@ -271,7 +271,18 @@ def compare(rows, cand, champ):
     checks = {'races': len(rows) >= MIN_RACES, 'same_budget': abs(c['points_per_race'] - h['points_per_race']) <= 0.5,
               'pfs': c['pfs'] > h['pfs'], 'pfs_ex_top1': c['pfs_ex_top1'] > h['pfs_ex_top1'],
               'hits': c['hit_races'] >= h['hit_races'], 'both_halves': a1['pfs'] > b1['pfs'] and a2['pfs'] > b2['pfs']}
-    return {'candidate': c, 'champion': h, 'checks': checks, 'passes': all(checks.values())}
+    out = {'candidate': c, 'champion': h}
+    if budget == 'B6_ALL30':   # delivered 30-point cut must also be better (ChatGPT 12/12 P0-02, as auto_promote)
+        br = [r for r in rows if 'B6x' + cand in r and 'B6x' + champ in r]
+        if br:
+            bc, bh = _agg(br, 'B6x' + cand), _agg(br, 'B6x' + champ)
+            checks['delivered_budget_pfs'] = bc['pfs'] > bh['pfs']
+            checks['delivered_budget_pfs_ex_top1'] = bc['pfs_ex_top1'] > bh['pfs_ex_top1']
+            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh}
+        else:
+            checks['delivered_budget_rows'] = False
+    out.update(checks=checks, passes=all(checks.values()))
+    return out
 
 
 def decide(root, today, rows=None):
@@ -311,7 +322,7 @@ def decide(root, today, rows=None):
                     continue
                 start = max(FIRST_ELIGIBLE, fd, vs['blocked'].get(cid, ''), a['effective_from'] if a else '')
                 rs = [r for r in vr if r['day'] >= start and variant in r and champ in r]
-                cmpd = compare(rs, variant, champ)
+                cmpd = compare(rs, variant, champ, budget=auto_promote.budget_series_on(root, nxt))
                 if len(rs) >= MIN_RACES // 2:
                     rec.setdefault('evaluated', {})[cid] = {'races': len(rs), 'pfs': cmpd['candidate']['pfs'],
                                                             'champion_pfs': cmpd['champion']['pfs'], 'passes': cmpd['passes']}

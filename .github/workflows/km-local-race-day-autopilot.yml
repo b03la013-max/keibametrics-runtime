@@ -152,6 +152,14 @@ jobs:
           while :; do
             D="${RACE_DATE:-$(TZ=Asia/Tokyo date +%F)}"
             python -m runtime.local_autopilot.run --date "$D" --budget 420 || echo "tick exit $?"
+            # A LOCAL T-10 window opening within 10 min is served before the ばんえい pass (that pass can take ~10 min
+            # under the shared 61 s spacing; 佐賀11R 12/12 missed its window inside it). At most one wait per loop.
+            W10=$(python -m runtime.local_autopilot.run --date "$D" --check10-wait 10 2>/dev/null || true)
+            if [ -n "$W10" ]; then
+              echo "CHECK10_WAIT ${W10}s before the ばんえい pass"
+              sleep "$W10"
+              python -m runtime.local_autopilot.run --date "$D" --budget 420 || echo "tick exit $?"
+            fi
             # ばんえい（帯広）v4.0-BAN: one pass per loop on the same worker / same 楽天 throttle state (non-fatal)
             KM_BAN_OUT="$GITHUB_WORKSPACE/data/output_ban" KM_BAN_SOURCE_STATE="$KM_LOCAL_AUTOPILOT_OUT/source_state.json" \
               KM_BAN_NAR_DIR="$HOME/actions-runner/km_ban/nar" KM_BAN_FEED_DIR="$HOME/actions-runner/km_ban/feed" KM_BAN_CACHE="$HOME/.km_ban_cache" \

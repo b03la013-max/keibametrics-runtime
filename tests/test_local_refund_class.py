@@ -69,3 +69,28 @@ def test_budget_cut30_keeps_live_order():
     t = [(x['bet_type'], x['selection']) for x in summ['signed_final_tickets']][:60]
     cut = fm.budget_cut30(summ, t)
     assert len(cut) == 30 and all(c <= 6 for _, (_, _, c) in cut[:20])   # CORE tier first
+
+
+def test_check10_wait_before_banei_pass():
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    now = datetime(2026, 12, 12, 19, 59, 3, tzinfo=timezone(timedelta(hours=9)))
+    base = {'rid': 'x', 'formal': {'status': 'SIGNED_FINAL'}, 'check10': None, 'status': 'FORMAL'}
+    q = {'races': {'SAG_11': {**base, 'post_current': '2026-12-12T20:10:00+09:00'}}}
+    assert run.check10_wait(q, now, 10) == 62            # window opens 20:00:00 -> wait 57 s + 5
+    q['races']['SAG_11']['post_current'] = '2026-12-12T20:30:00+09:00'
+    assert run.check10_wait(q, now, 10) is None          # opens in 21 min: no wait
+    q['races']['SAG_11']['post_current'] = '2026-12-12T20:07:00+09:00'
+    assert run.check10_wait(q, now, 10) == 0             # open now
+
+
+def test_promotion_requires_delivered_budget_win():
+    from runtime.local_autopilot import auto_promote as ap
+    rows = []
+    for i in range(120):   # candidate wins at 60 points, loses at the delivered 30-point cut
+        rows.append({'key': f"{['OHI', 'FNB', 'KAW'][i % 3]}_{i:02d}", 'day': '2026-12-10',
+                     'C': (6000, 7000 + (i % 7) * 100, True, 60), 'H': (6000, 6000, True, 60),
+                     'B6xC': (3000, 2000, True, 30), 'B6xH': (3000, 3300, True, 30)})
+    assert ap.compare(rows, 'C', 'H')['passes'] is True
+    r = ap.compare(rows, 'C', 'H', budget='B6_ALL30')
+    assert r['passes'] is False and r['checks']['delivered_budget_pfs'] is False
