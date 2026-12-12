@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-12（18:54時点）
+# 地方版 配送台帳 2026-12-12（18:56時点）
 
 - 管理Race 24／発走済み 16
 - PAPER：凍結 24・Push検証 24・送信 19（発走前 19）・読み戻し一致 19（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -8,7 +8,7 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 16／重要変更 13／Revision 2署名 0
+- 10分前チェック：確認 17／重要変更 14／Revision 2署名 0
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -32,7 +32,7 @@
 | SAG_05 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:18 | ○ | SIGNED_FINAL | 16:19 | ○ |  |
 | SAG_06 | 17:35 | POSTRESULT_DIAGNOSTIC | 16:52 | ○ | SIGNED_FINAL | 16:54 | ○ |  |
 | SAG_07 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:22 | ○ | SIGNED_FINAL | 17:24 | ○ |  |
-| SAG_08 | 18:35 | PRESTART_PUSH_VERIFIED | 17:51 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
+| SAG_08 | 18:35 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
 | SAG_09 | 19:05 | PRESTART_PUSH_VERIFIED | 18:22 | ○ | SIGNED_FINAL | 18:23 | ○ |  |
 | SAG_10 | 19:35 | PRESTART_PUSH_VERIFIED | 18:52 | ○ | SIGNED_FINAL | 18:54 | ○ |  |
 | SAG_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
