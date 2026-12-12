@@ -104,6 +104,20 @@ Candidates
 - DRIVE20 (Drive 精読 J2 2026-12-07, 未検証の主張1件、全場): DEBUT_SPRINT_EXTEND_P3 (2戦目の馬で、初戦が 1400m 以下で
   6着以下、今回が初戦より 200m 以上の延長。父の距離の中央値は凍結出馬表に無いので見ない ADAPT)。該当の P3 外を Static
   上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE21 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): FRONT_HELD_COLLAPSE_P3 (前走が『前崩れ』のレース〔発走前に凍結
+  済みの他の出馬表の近走から同じ前走の馬を集め、3着以内の馬が2頭以上見え、その全員が最終コーナーで頭数の半分より後ろ〕で、
+  当該馬は最終コーナー 頭数の 40% 以内にいて6着以内に踏ん張った)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は
+  該当しない P3 外を発走前市場順に同数。
+- DRIVE22 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): FIRST_DIRT_UPPER_TURF_P3 (今回がダートの 2勝クラス以上で、
+  近走がすべて芝、前走のクラスが今回以上＝芝の上位クラスからの初ダート。初ダートの不確実性で減点しない ADAPT)。該当の P3 外を
+  Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE23 (Drive 精読 J2 2026-12-08, 未検証の主張1件、全場): BLINKER_FIRST_P3 (今回の公式出馬表でブリンカー着用の申告があり、
+  前走〔recent_runs[0] と日付・場が一致する、発走前に凍結済みの出馬表〕では申告が無く、保存済みの出馬表でこの馬の着用申告を
+  見たことが無い＝観測できる範囲の初ブリンカー)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を
+  発走前市場順に同数。jra_feature_challenger の BLINKER（着用申告すべて）とは別案で、初回だけを見る。
+- DRIVE24 (Drive 精読 J2 2026-12-08, 資料内の主張1件・未検証、全場): FIRST_LONG_LAYOFF_P3 (今回が 180日以上の休養明けで、
+  見える近走の間隔はすべて 180日未満＝観測できる範囲で初の長期休養明け。未経験条件は UNKNOWN で中立とし CAUTION にしない、を
+  役割版に読み替える ADAPT)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -1969,6 +1983,309 @@ CANDIDATES.update({
     'DEBUT_SPRINT_EXTEND_P3': _drive20_arm(False, 'DEBUT_SPRINT_EXTEND_P3'),
     'DEBUT_SPRINT_EXTEND_MARKET_CONTROL': _drive20_arm(True, 'DEBUT_SPRINT_EXTEND_MARKET_CONTROL'),
 })
+
+# DRIVE21 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 03時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE21.json).
+# 記録のみ（指数・重み・正式券面は不変）。動画内の主張で未検証（前崩れの展開で先行して踏ん張った馬は次走で評価を上げる）.
+#  n298 FRONT_HELD_COLLAPSE_P3: 凍結出馬表には前走の他馬の位置が無いので、prediction_cutoff 以前に凍結された他レースの
+#       出馬表の近走から同じ前走（日付・場・芝ダ・距離・クラス表記・頭数）の馬を集めて前走のレース単位の形を判定する（ADAPT）.
+COLLAPSE_MIN_TOP3_SEEN = 2
+COLLAPSE_BACK_FRAC = 0.5
+HELD_FRONT_FRAC = 0.4
+HELD_MAX_FINISH = 6
+
+
+def _run_key(x):
+    return (x.get('date'), x.get('venue'), x.get('surface'), x.get('distance_m'), x.get('race_class_text'), x.get('field_size'))
+
+
+def _last_corner(x):
+    pp = [v for v in (x.get('passing_positions') or []) if v is not None]
+    return pp[-1] if pp else None
+
+
+_PEER_CACHE = {}
+
+
+def peer_runs_index(root=ROOT):
+    """[(freeze_at, run_key, horse_id, finish, last_corner)] from every stored formal request snapshot (cached per root)."""
+    key = str(root)
+    if key not in _PEER_CACHE:
+        rows = []
+        for p in sorted(glob.glob(str(root / 'runtime/requests/KM-JRA-*-LIVE-R1-FORMAL.json'))):
+            try:
+                ss = json.loads(Path(p).read_text()).get('source_snapshot') or {}
+                fz = _dt(ss['source_freeze_at'])
+            except (KeyError, TypeError, ValueError, OSError):
+                continue
+            for r in ((ss.get('jra_official_race_card_detail') or {}).get('runners') or []):
+                hid = r.get('horse_profile_token') or r.get('horse_name')
+                for x in r.get('recent_runs') or []:
+                    rows.append((fz, _run_key(x), hid, _num(x.get('finish')), _last_corner(x)))
+        _PEER_CACHE[key] = rows
+    return _PEER_CACHE[key]
+
+
+def prior_race_collapsed(run_key, cutoff, peers):
+    """True when >=2 top-3 finishers of the prior race are visible (snapshots frozen at or before cutoff) and all of them
+    were behind half the field at the last corner."""
+    n = run_key[5]
+    if not n:
+        return False
+    seen = {}
+    for fz, k, hid, fin, lc in peers:
+        if k == run_key and fz <= cutoff and fin is not None and lc is not None:
+            seen[hid] = (fin, lc)
+    top = [lc for fin, lc in seen.values() if fin <= 3]
+    return len(top) >= COLLAPSE_MIN_TOP3_SEEN and all(lc > COLLAPSE_BACK_FRAC * n for lc in top)
+
+
+def front_held_collapse(r, cutoff, peers):
+    runs = r.get('recent_runs') or []
+    if not runs:
+        return False
+    last = runs[0]
+    n, lc, fin = _field(last), _last_corner(last), _num(last.get('finish'))
+    if not n or lc is None or fin is None or lc > HELD_FRONT_FRAC * n or fin > HELD_MAX_FINISH:
+        return False
+    return prior_race_collapsed(_run_key(last), cutoff, peers)
+
+
+def _drive21_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    try:
+        cutoff = _dt(f['prediction_cutoff'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    peers = peer_runs_index()
+    _, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if front_held_collapse(r, cutoff, peers)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive21_arm(control, tag):
+    def fn(f):
+        picks = _drive21_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FRONT_HELD_COLLAPSE_P3': _drive21_arm(False, 'FRONT_HELD_COLLAPSE_P3'),
+    'FRONT_HELD_COLLAPSE_MARKET_CONTROL': _drive21_arm(True, 'FRONT_HELD_COLLAPSE_MARKET_CONTROL'),
+})
+
+# DRIVE22 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 06時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE22.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（初距離・初ダートは不確実性として ZAI-WIN を自動減点しない、
+# 芝上位クラスの初ダートは1着候補を再監査する）.
+#  n145 後半 FIRST_DIRT_UPPER_TURF_P3: 今回ダートで今回のクラスが 2勝クラス以上（C2/C3/OPEN）、近走がすべて芝、前走のクラスが
+#       今回以上。『1着候補の再監査』は役割版として P3 外の該当馬を3列目に残す形に読み替える（ADAPT）。DRIVE01 の
+#       P3_FIRST_DIRT_BIG_OUTER_FRONT（馬体重・外枠・先行の条件つき）とは別案で、クラスだけで判定する.
+FIRST_DIRT_MIN_CLASS = 2
+
+
+def first_dirt_upper_turf(ctx, r):
+    runs = r.get('recent_runs') or []
+    if ctx.get('surface') != 'ダ' or not runs or any(x.get('surface') != '芝' for x in runs):
+        return False
+    c_now = CLASS_RANK.get(class_code(ctx.get('race_class')))
+    c_prev = CLASS_RANK.get(class_code(runs[0].get('race_class_text')))
+    return c_now is not None and c_prev is not None and c_now >= FIRST_DIRT_MIN_CLASS and c_prev >= c_now
+
+
+def _drive22_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if first_dirt_upper_turf(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive22_arm(control, tag):
+    def fn(f):
+        picks = _drive22_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FIRST_DIRT_UPPER_TURF_P3': _drive22_arm(False, 'FIRST_DIRT_UPPER_TURF_P3'),
+    'FIRST_DIRT_UPPER_TURF_MARKET_CONTROL': _drive22_arm(True, 'FIRST_DIRT_UPPER_TURF_MARKET_CONTROL'),
+})
+
+
+# DRIVE23 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 09時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE23.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（初ブリンカーは一変の材料）.
+#  n115 BLINKER_FIRST_P3: 出馬表の装着申告は取得済みだが過去の装着履歴のアダプターが無い。prediction_cutoff 以前に凍結された
+#       保存済みの公式出馬表（LIVE-R1-FORMAL）の装着申告を馬ごとに集め、前走の出馬表で申告なし・それ以前にも申告を見ていない
+#       馬だけを『初ブリンカー』とする（保存範囲外の過去の装着は見えないので、前走の出馬表が保存されている馬に限る ADAPT）.
+_BLINKER_CACHE = {}
+
+
+def blinker_history_index(root=ROOT):
+    """{horse_token: [(freeze_at, race_date, venue_name, blinker_declared)]} from every stored formal request snapshot."""
+    key = str(root)
+    if key not in _BLINKER_CACHE:
+        idx = {}
+        for p in sorted(glob.glob(str(root / 'runtime/requests/KM-JRA-*-LIVE-R1-FORMAL.json'))):
+            try:
+                ss = json.loads(Path(p).read_text()).get('source_snapshot') or {}
+                fz = _dt(ss['source_freeze_at'])
+            except (KeyError, TypeError, ValueError, OSError):
+                continue
+            card = ss.get('jra_official_race_card_detail') or {}
+            eq = ss.get('jra_official_equipment_declarations') or {}
+            if not eq.get('complete'):
+                continue
+            ctx = card.get('race_context') or {}
+            decl = eq.get('runners') or {}
+            for r in card.get('runners') or []:
+                hid = r.get('horse_profile_token') or r.get('horse_name')
+                d = decl.get(str(r.get('horse_no')))
+                if hid and d and isinstance(d.get('blinker_declared'), bool):
+                    idx.setdefault(hid, []).append((fz, ctx.get('race_date'), ctx.get('venue_name'), d['blinker_declared']))
+        _BLINKER_CACHE[key] = idx
+    return _BLINKER_CACHE[key]
+
+
+def equipment_declarations(f, root=ROOT):
+    """{horse_no: blinker_declared} from the official equipment declarations frozen before the cutoff, else None."""
+    eq = (_request_snapshot(f, root) or {}).get('jra_official_equipment_declarations') or {}
+    if not eq.get('complete'):
+        return None
+    return {str(k): v.get('blinker_declared') for k, v in (eq.get('runners') or {}).items()}
+
+
+def blinker_first(r, declared_now, cutoff, hist, race_date=None):
+    """Blinker declared now; the previous run's stored card (same date and venue, frozen by cutoff) had no declaration,
+    and no stored card of an earlier race (frozen by cutoff) ever showed a declaration for this horse. Cards of the
+    current race day (the current card itself) are not history."""
+    runs = r.get('recent_runs') or []
+    if declared_now is not True or not runs:
+        return False
+    rows = [h for h in hist.get(r.get('horse_profile_token') or r.get('horse_name')) or []
+            if h[0] <= cutoff and (race_date is None or (h[1] or '') < race_date)]
+    if any(h[3] for h in rows):
+        return False
+    last = runs[0]
+    return any(h[1] == last.get('date') and h[2] == last.get('venue') and h[3] is False for h in rows)
+
+
+def _drive23_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    eq = equipment_declarations(f)
+    if rc_ is None or mk is None or eq is None:
+        return None
+    try:
+        cutoff = _dt(f['prediction_cutoff'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    hist = blinker_history_index()
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if blinker_first(r, eq.get(k), cutoff, hist, ctx.get('race_date'))}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive23_arm(control, tag):
+    def fn(f):
+        picks = _drive23_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'BLINKER_FIRST_P3': _drive23_arm(False, 'BLINKER_FIRST_P3'),
+    'BLINKER_FIRST_MARKET_CONTROL': _drive23_arm(True, 'BLINKER_FIRST_MARKET_CONTROL'),
+})
+
+
+# DRIVE24 (地方/ばんえい Drive 精読タスク J2, 2026-12-08 15時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE24.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の主張で未検証（未経験条件〔初コース・初距離・初の長期休養明け〕は UNKNOWN で
+# 中立とし CAUTION にしない）.
+#  n135 FIRST_LONG_LAYOFF_P3: 三つのうち『初の長期休養明け』を扱う（初距離・初ダートは DRIVE22・DRIVE01 で別案）。今回の
+#       race_date と前走の日付の差が 180日以上、見える近走（recent_runs、最大5走程度）の間の間隔がすべて 180日未満。休養明けを
+#       減点しない＝P3 外の該当馬を3列目に残す形に読み替える（ADAPT）。近走が1走だけの馬は過去の間隔が見えないので対象外.
+LONG_LAYOFF_DAYS = 180
+
+
+def _days(a, b):
+    from datetime import date
+    try:
+        return (date.fromisoformat(str(a)[:10]) - date.fromisoformat(str(b)[:10])).days
+    except (TypeError, ValueError):
+        return None
+
+
+def first_long_layoff(ctx, r):
+    runs = r.get('recent_runs') or []
+    if len(runs) < 2:
+        return False
+    gap = _days(ctx.get('race_date'), runs[0].get('date'))
+    if gap is None or gap < LONG_LAYOFF_DAYS:
+        return False
+    prev = [_days(runs[i].get('date'), runs[i + 1].get('date')) for i in range(len(runs) - 1)]
+    return all(g is not None and 0 <= g < LONG_LAYOFF_DAYS for g in prev)
+
+
+def _drive24_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    ctx, runners = rc_
+    taken = set(_live(f, 'P3'))
+    band = {k for k, r in runners.items() if first_long_layoff(ctx, r)}
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE14_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in mk if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive24_arm(control, tag):
+    def fn(f):
+        picks = _drive24_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FIRST_LONG_LAYOFF_P3': _drive24_arm(False, 'FIRST_LONG_LAYOFF_P3'),
+    'FIRST_LONG_LAYOFF_MARKET_CONTROL': _drive24_arm(True, 'FIRST_LONG_LAYOFF_MARKET_CONTROL'),
+})
+
 
 def _settle(f, official):
     s = settle_final(f, official)
