@@ -22,3 +22,21 @@ def test_classes_and_metrics():
     assert [c["class"] for c in cl] == ["SELECTIVE_RULE", "TECHNICAL", "PENDING"]
     m = N.metrics(cl)
     assert m["technical_no_bet_pct"] == 33.3 and m["selective_no_bet_pct"] == 33.3 and m["prediction_completion_pct"] == 33.3
+
+
+def test_day_plan_unavailable_counts_every_pack_race_as_technical(tmp_path):
+    for r in ("KM-JRA-CHK-20991231-R01", "KM-JRA-CHK-20991231-R02", "KM-JRA-HSN-20991231-R01"):
+        (tmp_path / f"{r}.json").write_text("{}")
+    row = {"race_id": "2099-12-31:ALL", "state": "OFFICIAL_DAY_PLAN_UNAVAILABLE"}
+    c = N.classify_race(row)
+    assert c["class"] == "TECHNICAL"
+    cl = N.expand_day_plan_unavailable("2099-12-31", [c], pack_dir=tmp_path)
+    assert len(cl) == 3 and all(x["class"] == "TECHNICAL" for x in cl)
+    m = N.metrics(cl)
+    assert m["prediction_completion_pct"] == 0.0 and m["technical_no_bet_pct"] == 100.0
+
+
+def test_day_plan_unavailable_without_packs_stays_technical(tmp_path):
+    c = N.classify_race({"race_id": "2099-12-31:ALL", "state": "OFFICIAL_DAY_PLAN_UNAVAILABLE"})
+    cl = N.expand_day_plan_unavailable("2099-12-31", [c], pack_dir=tmp_path)
+    assert len(cl) == 1 and cl[0]["class"] == "TECHNICAL" and "RACE_COUNT_UNKNOWN" in cl[0]["reasons"]

@@ -1,0 +1,77 @@
+{
+ "profile": "KM-JRA-KAG-POSTRESULT-v1",
+ "race_date": "2026-12-12",
+ "production_effect": "NONE",
+ "independence": "LEVEL-1",
+ "inherits": "Adversarial Governance BLUE / RED / PURPLE v1.0-CANDIDATE (2026-09, Candidate)",
+ "summary": {
+  "races": 0,
+  "challenges": 0,
+  "by_code": {},
+  "by_layer": {},
+  "p0": 0,
+  "shadow_proposals": [],
+  "races_in_day": 36,
+  "production_finals": 0,
+  "alt_route_predictions": 30,
+  "settled": 0
+ },
+ "races": [],
+ "session_review": {
+  "by": "session (daily review 2026-12-12, scheduled; same-AI role-separated self-audit, LEVEL-1)",
+  "independence": "LEVEL-1 (no ChatGPT review for 2026-12-12 in private jra/review/chatgpt/)",
+  "red_added_by_session": [
+   {
+    "layer": "RED-1",
+    "code": "OFFICIAL_403_WHOLE_DAY_NO_PRODUCTION_FINAL",
+    "severity": "P0",
+    "races": 36,
+    "evidence": "runtime/jra_race_day_status/2026-12-12.json: single row 2026-12-12:ALL state OFFICIAL_DAY_PLAN_UNAVAILABLE, OFFICIAL_CALENDAR HTTP 403 (AkamaiGHost) at 08:21 and again 14:23 (run 48935848891); jra_official_daily all 6 URLs 403; status 12-07..12-11 identical",
+    "blue": "ACCEPT",
+    "purple": "EXISTING-RULE-ABSORBED (docs/reviews/JRA_HANDOFF_NON_OFFICIAL_SOURCE_20261212.md items 1-2, Mon/Wed task; 403 is not circumvented)"
+   },
+   {
+    "layer": "RED-1",
+    "code": "RESULT_SOURCE_MISSING_ALT_ROUTE_UNSETTLED",
+    "severity": "P0",
+    "races": 30,
+    "evidence": "private jra/2026-12-12/alt_predictions/settlement.json: 30R 81,000円 all 結果未取得; results backfill 15:34 HTTP_403 (state.json refusals); no keibabook レース結果 capture exists for JRA",
+    "blue": "ACCEPT",
+    "purple": "REGRESSION-ONLY (handoff item 6 added: capture keibabook レース結果 with only:['レース結果'] and settle alt FINALs; until then results stay UNKNOWN, never estimated)"
+   },
+   {
+    "layer": "RED-1",
+    "code": "ALT_ROUTE_STARTED_AFTER_R02",
+    "severity": "P0",
+    "races": 6,
+    "evidence": "alt route began after Owner instruction 10:4x; first alt race HSN-R03 10:45; R01/R02 at 3 venues never predicted. 403 had been continuous since 2026-12-10 08:20, i.e. 2 days before the race day",
+    "blue": "ACCEPT",
+    "purple": "EXISTING-RULE-ABSORBED (handoff items 1-4; reminder trig 12/13 代替版予想の確認 08:50 JST exists)"
+   },
+   {
+    "layer": "RED-5",
+    "code": "NOBET_METRIC_MASKED_TECHNICAL_DAY",
+    "severity": "P1",
+    "evidence": "jra_nobet_shadow classify 2026-12-12 before fix: races 1, OTHER_NO_BET 1, prediction_completion_pct 100.0",
+    "blue": "ACCEPT",
+    "purple": "REGRESSION-ONLY (fixed: UNAVAILABLE is TECHNICAL; day-level row expanded to 36 races from packs -> completion 0.0%, TECHNICAL 100%)"
+   },
+   {
+    "layer": "RED-5",
+    "code": "ALT_ROUTE_NOT_COMPARABLE_TO_PRODUCTION",
+    "severity": "P2",
+    "evidence": "alt_predict.py: weighted z of market/TM/AI/TSL/ped/work, fixed 27 points; no Static rank, AKI, ASI, KRS, MP shadows",
+    "blue": "PARTIAL (Owner decision 10:5x counts it as formal; it must be aggregated separately by source type)",
+    "purple": "NO-CHANGE (Owner decision; handoff item 4 requires source-type field)"
+   },
+   {
+    "layer": "RED-5",
+    "code": "NO_CONCLUSION_FROM_ZERO_RESULTS",
+    "severity": "P2",
+    "evidence": "0 settled races today; forward OOS / role candidates / MP / ASI / concentration have no new rows",
+    "blue": "ACCEPT",
+    "purple": "NO-CHANGE (no new challenger today; no adoption or rollback evaluated on new data)"
+   }
+  ]
+ }
+}
