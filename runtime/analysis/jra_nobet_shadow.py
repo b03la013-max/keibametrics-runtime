@@ -42,7 +42,11 @@ import jra_role_candidate_replay as R  # noqa: E402
 
 PROFILE = "KM-JRA-NOBET-SHADOW-v1"
 OUT = ROOT / "runtime/jra_nobet_shadow"
-TECHNICAL_STATES = ("SOURCE_FAILED", "MISSED", "CUTOFF", "ERROR", "BLOCKED", "SCOPE_HOLD")
+TECHNICAL_STATES = ("SOURCE_FAILED", "MISSED", "CUTOFF", "ERROR", "BLOCKED", "SCOPE_HOLD", "UNAVAILABLE")
+# 2026-12-12: the whole-day pseudo row (race_id "<D>:ALL", state OFFICIAL_DAY_PLAN_UNAVAILABLE, jra.go.jp 403)
+# used to count as 1 OTHER_NO_BET race -> prediction_completion 100%. It is a TECHNICAL loss of every race.
+DAY_PLAN_UNAVAILABLE_STATES = ("OFFICIAL_DAY_PLAN_UNAVAILABLE", "OFFICIAL_CALENDAR_UNAVAILABLE")
+
 
 
 def sha(o):
@@ -102,12 +106,32 @@ def metrics(classes):
             "bet_coverage_pct": pct(c["BET"])}
 
 
+def expand_day_plan_unavailable(date, classes, pack_dir=None):
+    """Replace a day-level '<D>:ALL' unavailable row by one TECHNICAL row per race known from the
+    supplemental packs (KB/BB schedule), so the denominator is the real race count."""
+    day_rows = [c for c in classes if str(c["race_id"]).endswith(":ALL")
+                and any(x in str(c.get("state")) for x in DAY_PLAN_UNAVAILABLE_STATES)]
+    if not day_rows:
+        return classes
+    pack_dir = Path(pack_dir) if pack_dir else ROOT / "runtime/jra_supplemental_packs"
+    d8 = date.replace("-", "")
+    rids = sorted({p.stem for p in pack_dir.glob(f"KM-JRA-*-{d8}-R*.json")})
+    known = {c["race_id"] for c in classes}
+    rest = [c for c in classes if c not in day_rows]
+    reason = str(day_rows[0].get("state"))
+    if not rids:
+        return rest + [{"race_id": c["race_id"], "class": "TECHNICAL", "state": c.get("state"),
+                        "reasons": [reason, "RACE_COUNT_UNKNOWN"]} for c in day_rows]
+    return rest + [{"race_id": rid, "class": "TECHNICAL", "state": reason, "reasons": [reason],
+                    "race_source": "SUPPLEMENTAL_PACK"} for rid in rids if rid not in known]
+
+
 def cmd_classify(a):
     st = _status(a.date)
     if not st:
         print(json.dumps({"date": a.date, "status": "NO_RACE_DAY_STATUS"}))
         return
-    classes = [classify_race(r) for r in st["races"]]
+    classes = expand_day_plan_unavailable(a.date, [classify_race(r) for r in st["races"]])
     out = {"profile": PROFILE, "date": a.date, "metrics": metrics(classes), "races": classes}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"classes_{a.date}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
