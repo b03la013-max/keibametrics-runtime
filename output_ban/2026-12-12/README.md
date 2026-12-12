@@ -8,7 +8,7 @@
 | 4 | 15:50 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 変更なし | 0.0 | PAIR-P3-TERMINAL |
 | 5 | 16:20 | SETTLED | 30 | ISSUE-DECLARED-FORMAL | 済 | 変更なし | 0.0 | ROLE |
 | 6 | 16:50 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 0.0 | HEAD-P2-TERMINAL |
-| 7 | 17:25 | PREDICTION_COMPLETE | 27 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
+| 7 | 17:25 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 |  |  |
 | 8 | 17:55 | DISCOVERED |  |  |  |  |  |  |
 | 9 | 18:25 | DISCOVERED |  |  |  |  |  |  |
 | 10 | 18:55 | DISCOVERED |  |  |  |  |  |  |
