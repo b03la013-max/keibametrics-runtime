@@ -6,6 +6,7 @@ formula_sha は算式に効く定数すべての SHA256。registry.step が毎�
 import hashlib
 import inspect
 import json
+import re
 
 import derive
 import engine
@@ -64,12 +65,31 @@ def all_constants():
             v = getattr(mod, n)
             if callable(v) or inspect.ismodule(v):
                 continue
-            try:
-                json.dumps(v)
-                out[f'{mod.__name__}.{n}'] = v
-            except TypeError:
-                out[f'{mod.__name__}.{n}'] = repr(v)
+            out[f'{mod.__name__}.{n}'] = stable_value(v)
     return out
+
+
+def stable_value(v):
+    """ばんえい司令部3 2026-12-12（Drive q-1157）§4：constants_all_sha が同じ実装（implementation_sha 同一）でも
+    レース・Rev ごとに変わっていた。原因は engine.SECOND_SOURCES（lambda の辞書）を repr で指紋にしていたこと
+    （repr に関数のメモリ番地 0x… が入り、tick の別プロセスごとに変わる）。関数はソース、集合は並べた一覧、
+    その他の JSON にできない値は番地を除いた repr にして、同じ定数なら同じ指紋になるようにする（記録のみ）。"""
+    if isinstance(v, dict):
+        return {str(k): stable_value(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [stable_value(x) for x in v]
+    if isinstance(v, (set, frozenset)):
+        return sorted((stable_value(x) for x in v), key=lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False))
+    if callable(v):
+        try:
+            return 'callable:' + ' '.join(inspect.getsource(v).split())
+        except (OSError, TypeError):
+            return 'callable:' + getattr(v, '__qualname__', type(v).__name__)
+    try:
+        json.dumps(v)
+        return v
+    except TypeError:
+        return re.sub(r' at 0x[0-9a-fA-F]+', '', repr(v))
 
 
 IMPLEMENTATION_MODULES = ('engine', 'derive', 'tickets', 'source', 'challengers')
