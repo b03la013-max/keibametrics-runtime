@@ -1,0 +1,52 @@
+{
+ "rules_at": "2026-12-04T23:30:00+09:00",
+ "independence": "LEVEL-1（機械検査、Claude のコード）",
+ "frozen_at": "2026-12-12T16:10:41.927440+09:00",
+ "ticket_sha256": "2895dd3377d17b11744bf82779c405e9887b4e065e30aff8111053c42a7d5528",
+ "challenges": [
+  {
+   "id": "P2_LOW_DISCRIMINATION",
+   "layer": "RED-2",
+   "severity": "P2",
+   "what": "1着の点の1位と2位の差が1未満（区別がついていないのに◎を1頭に決めている）",
+   "evidence": {
+    "gap": 0.83
+   },
+   "blue_response": "PARTIAL",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "C1_MULTI_W_SINGLE_HEAD",
+   "layer": "RED-4",
+   "severity": "P1",
+   "what": "1着候補が2頭以上なのに三連単の頭が1頭だけ（判断の複数を資金で1頭にまとめている）",
+   "evidence": {
+    "w": [
+     2,
+     4,
+     5,
+     10
+    ],
+    "heads": [
+     4
+    ]
+   },
+   "blue_response": "EXISTING",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "C3_HUB_ALL_TRIO",
+   "layer": "RED-4",
+   "severity": "P2",
+   "what": "三連複がすべて◎を含む（◎が3着外なら全滅）",
+   "evidence": {
+    "honmei": 4,
+    "trio": 15
+   },
+   "blue_response": "EXISTING",
+   "purple": "SHADOW"
+  }
+ ],
+ "production_changed": false,
+ "note": "発走前の機械反証。本番を変える裁定はしない（Rev2・取消の反映は既存の直前見直しが担う）"
+}
