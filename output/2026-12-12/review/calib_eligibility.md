@@ -1,12 +1,12 @@
 # 2026-12-12 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 24R：PAPER で使える 13R（127頭・勝ちイベント 13・3着内イベント 39）、KRS で使える 13R。
-- 使えない理由（PAPER）：NO_RESULT 11、MARKET_MISSING 7／（KRS）：KRS_NO_OUTPUT 7、NO_RESULT 11
+- 凍結 24R：PAPER で使える 14R（136頭・勝ちイベント 14・3着内イベント 42）、KRS で使える 14R。
+- 使えない理由（PAPER）：NO_RESULT 10、MARKET_MISSING 6／（KRS）：KRS_NO_OUTPUT 6、NO_RESULT 10
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| KOC/M | 12 | 6 | 61 | 6 | 6 | NO_RESULT 6、MARKET_MISSING 4 | KRS_NO_OUTPUT 4、NO_RESULT 6 | UNCALIBRATED |
+| KOC/M | 12 | 7 | 70 | 7 | 7 | NO_RESULT 5、MARKET_MISSING 3 | KRS_NO_OUTPUT 3、NO_RESULT 5 | UNCALIBRATED |
 | SAG/L | 1 | 1 | 7 | 1 | 1 | — | — | UNCALIBRATED |
 | SAG/M | 9 | 4 | 37 | 4 | 4 | NO_RESULT 5、MARKET_MISSING 3 | KRS_NO_OUTPUT 3、NO_RESULT 5 | UNCALIBRATED |
 | SAG/S | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
@@ -15,8 +15,8 @@
 
 # 〜2026-12-12 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1050R：PAPER で使える 981R（10504頭・勝ちイベント 981・3着内イベント 2943）、KRS で使える 900R。
-- 使えない理由（PAPER）：NO_RESULT 28、MARKET_MISSING 59／（KRS）：KRS_NO_OUTPUT 137、NO_RESULT 28
+- 凍結 1050R：PAPER で使える 982R（10513頭・勝ちイベント 982・3着内イベント 2946）、KRS で使える 901R。
+- 使えない理由（PAPER）：NO_RESULT 27、MARKET_MISSING 58／（KRS）：KRS_NO_OUTPUT 136、NO_RESULT 27
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -31,7 +31,7 @@
 | KNZ/M | 106 | 106 | 962 | 106 | 82 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 3 | 3 | 27 | 3 | 2 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
-| KOC/M | 104 | 85 | 862 | 85 | 62 | NO_RESULT 15、MARKET_MISSING 14 | KRS_NO_OUTPUT 35、NO_RESULT 15 | ELIGIBLE |
+| KOC/M | 104 | 86 | 871 | 86 | 63 | NO_RESULT 14、MARKET_MISSING 13 | KRS_NO_OUTPUT 34、NO_RESULT 14 | ELIGIBLE |
 | KSM/L | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 | KSM/M | 68 | 58 | 592 | 58 | 68 | MARKET_MISSING 10 | — | ELIGIBLE |
 | KSM/S | 2 | 0 | 0 | 0 | 2 | MARKET_MISSING 2 | — | UNCALIBRATED |
