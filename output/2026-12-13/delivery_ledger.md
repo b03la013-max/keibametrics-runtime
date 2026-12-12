@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-13（21:40時点）
+# 地方版 配送台帳 2026-12-13（21:49時点）
 
 - 管理Race 32／発走済み 0
-- PAPER：凍結 18・Push検証 11・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 26・Push検証 18・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -18,30 +18,30 @@
 | KNZ_03 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_04 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_05 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_06 | 17:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_07 | 17:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_08 | 18:15 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_09 | 18:55 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_06 | 17:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_07 | 17:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_08 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_09 | 18:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_01 | 14:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_02 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_03 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KOC_04 | 16:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_05 | 17:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_06 | 17:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_07 | 18:10 | DISCOVERED |  | … | - | - | - |  |
-| KOC_08 | 18:45 | DISCOVERED |  | … | - | - | - |  |
-| KOC_09 | 19:20 | DISCOVERED |  | … | - | - | - |  |
+| KOC_04 | 16:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_05 | 17:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_07 | 18:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_08 | 18:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_09 | 19:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_10 | 19:50 | DISCOVERED |  | … | - | - | - |  |
 | KOC_11 | 20:20 | DISCOVERED |  | … | - | - | - |  |
 | KOC_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
 | SAG_01 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_02 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_03 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_04 | 16:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_05 | 17:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_06 | 18:05 | DISCOVERED |  | … | - | - | - |  |
-| SAG_07 | 18:40 | DISCOVERED |  | … | - | - | - |  |
-| SAG_08 | 19:10 | DISCOVERED |  | … | - | - | - |  |
+| SAG_04 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_05 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_06 | 18:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_07 | 18:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_08 | 19:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_09 | 19:40 | DISCOVERED |  | … | - | - | - |  |
 | SAG_10 | 20:10 | DISCOVERED |  | … | - | - | - |  |
 | SAG_11 | 20:40 | DISCOVERED |  | … | - | - | - |  |
