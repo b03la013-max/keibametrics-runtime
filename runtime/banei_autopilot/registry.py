@@ -287,7 +287,7 @@ def strict_forward_summary(P3, cand, base_cfg):
     """compare に入ったレース（従来の counts_forward で数えたもの）を STRICT と LEGACY（時刻・指紋の証跡が足りない）に分ける。"""
     import challengers
     from collections import Counter
-    cand_sha = challengers.config_sha(cand.get('config')) if cand and 'config' in cand else None
+    cand_sha = challengers.config_sha(challengers.effective_config(cand, base_cfg)) if cand and 'config' in cand else None
     base_sha = challengers.config_sha(base_cfg) if base_cfg is not None else None
     prereg = (cand or {}).get('queued_at') or (cand or {}).get('registered')
     n_strict, reasons = 0, Counter()
@@ -325,7 +325,7 @@ def spread(revs_used):
 def _pairs(revs, cid, since, cand=None, base_cfg=None, with_rev=False):
     import challengers
     out = []
-    cand_sha = challengers.config_sha((cand or {}).get('config')) if cand and 'config' in cand else None
+    cand_sha = challengers.config_sha(challengers.effective_config(cand, base_cfg)) if cand and 'config' in cand else None
     base_sha = challengers.config_sha(base_cfg) if base_cfg is not None else None
     reg_at = (cand or {}).get('registered')
     for x in revs:
@@ -480,7 +480,9 @@ def step(root, log=lambda *a: None):
         ver = prev['version'].split('+')[0] + f"+{cid}@{datetime.now(JST):%Y%m%d}"
         reg['candidates']['PREV'] = {'what': f"昇格前の本番（{prev['version']}）", 'config': prev.get('config') or {},
                                      'status': 'SHADOW', 'registered': _now(), 'guard_of': cid}
-        reg['production'] = {'id': cid, 'version': ver, 'config': c['config'], 'since': datetime.now(JST).strftime('%Y-%m-%d'),
+        import challengers
+        new_cfg = challengers.effective_config(c, prev.get('config') or {})   # 本番の上に候補の差分（PREV は絶対設定）
+        reg['production'] = {'id': cid, 'version': ver, 'config': new_cfg, 'since': datetime.now(JST).strftime('%Y-%m-%d'),
                              'promoted_from': prev['version'], 'evidence': table[cid]}
         c['status'] = 'PRODUCTION'
         if cid == 'PREV':                                         # 戻す（ロールバック）
