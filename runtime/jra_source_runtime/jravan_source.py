@@ -345,7 +345,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     series, why = aki_external_series(o1, [p[1] for p in o1_pairs], we, d8, ra["surface"], ra["going"],
                                       {u["runner_id"] for u in active}, collected)
     aki_status = dict(profile=AKI_EXTERNAL_PROFILE, target_interval_seconds=AKI_TARGET_INTERVAL_SECONDS,
-                      status="CANDIDATE_NOT_CONSUMED_PENDING_AUTHORITY" if series else "UNAVAILABLE", reason=why)
+                      status="PASS" if series else "UNAVAILABLE", reason=why)
     if series:
         aki_status.update(observation_count=len(series),
                           interval_seconds=(_ts(series[-1]["observed_at"]) - _ts(series[0]["observed_at"])).total_seconds())
@@ -385,11 +385,10 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
                                       odds_announced=(o1[-1]["announced"] if o1 else None),
                                       weight_announced=(wh[-1]["announced"] if wh else None)))
     if series:
-        # 現行の正式 AKI コンパイラ（Owner 登録の指紋つき）は観測の権限に JRA_OFFICIAL だけを認める。
-        # JRA-VAN の観測を正式 AKI へ渡すには Current Authority の再登録が要るため、それまでは候補として保存だけする
-        # （正式 AKI は読まない＝現行どおり EXTERNAL_VARIATION_UNOBSERVABLE）。
-        art["jravan_aki_external_observations_candidate"] = series
-        art["jravan_aki_external_observations_candidate_sha256"] = sha_obj(series)
+        # Current Authority R56：AKI コンパイラは観測の権限が SOURCE の提供元と一致するものだけを受け付ける
+        # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
+        art["aki_external_observations"] = series
+        art["aki_external_observations_sha256"] = sha_obj(series)
     for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
               "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
         art[k + "_sha256"] = art[k]["sha256"]

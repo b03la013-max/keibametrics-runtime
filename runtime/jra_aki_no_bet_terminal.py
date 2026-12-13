@@ -10,8 +10,7 @@ import json
 
 from jra_aki_capital_preflight import AKICapitalError, sha
 from jra_aki_v21 import materialize, _select, _time
-from jra_aki_dispatch import apply_authorized_v21
-from jra_aki_v21_features import compile_features
+from jra_aki_versions import apply_authorized_v21, compile_features as _compile_for
 
 PROFILE = "KM-JRA-PRODUCTION-AKI-SELECTION-NO-BET-TERMINAL-v1-20261012"
 STAGE = "PRODUCTION_AKI_COLUMN_SELECTION"
@@ -46,7 +45,7 @@ def diagnose(request, source, *, authority, root="."):
     activation = authority["family_scoped_authority"]["JRA"]["aki_v21_activation"]
     components = json.loads((Path(root) / activation["components"]["path"]).read_text())
     columns = json.loads((Path(root) / activation["columns"]["path"]).read_text())
-    enriched = compile_features(request, source, components["feature_compiler_policy"])
+    enriched = _compile_for(request, source, components["feature_compiler_policy"], authority=authority)
     _, calculation = materialize(enriched, components,
                                  registry_hash=activation["components"]["sha256"])
     axes = calculation["axes"]
@@ -123,7 +122,7 @@ def record_selection_failure(report, request, source, authority, *, root="."):
             "source_snapshot_sha256", "runners", "static_prediction")}
     src = {k: deepcopy(source[k]) for k in ("family_id", "race_id", "prediction_cutoff",
             "source_snapshot_sha256", "source_freeze_at")}
-    for k in ("conflicts", "aki_external_observations"):
+    for k in ("conflicts", "aki_external_observations", "provider"):
         if k in source:
             src[k] = deepcopy(source[k])
     report["aki_selection_failure"] = {

@@ -7,15 +7,15 @@ from pathlib import Path
 import hashlib
 import json
 
-from jra_aki_v21_features import compile_features
+from jra_aki_versions import compile_features as _compile_for, is_r56, dispatch_module
 from jra_aki_v21 import sha
 
 
 def _newcomer_categories(request, source, enriched, components, authority, root):
     """Explain the distinct, already-enacted PAPER observation-channel policy."""
-    from jra_aki_dispatch import apply_authorized_v21,_observed
+    D=dispatch_module(authority); apply_authorized_v21,_observed=D.apply_authorized_v21,D._observed
     activation=authority['family_scoped_authority']['JRA']['newcomer_aki_paper_activation']
-    if hashlib.sha256((root/'runtime/jra_aki_dispatch.py').read_bytes()).hexdigest()!=activation['runtime_sha256']:
+    if hashlib.sha256((root/('runtime/jra_aki_dispatch_r56.py' if is_r56(authority) else 'runtime/jra_aki_dispatch.py')).read_bytes()).hexdigest()!=activation['runtime_sha256']:
         raise ValueError('ROLE_AUDIT_NEWCOMER_CODE_MISMATCH')
     policy=json.loads((root/activation['policy_path']).read_text())
     if sha(policy)!=activation['policy_sha256']:
@@ -46,8 +46,9 @@ def _newcomer_categories(request, source, enriched, components, authority, root)
 def build_role_exclusion_audit(request, authority, root):
     root=Path(root)
     activation=authority['family_scoped_authority']['JRA']['aki_v21_activation']
-    for path,key in [('runtime/jra_aki_v21.py','runtime_sha256'),
-                     ('runtime/jra_aki_v21_features.py','feature_compiler_sha256')]:
+    r56=is_r56(authority)
+    for path,key in [('runtime/jra_aki_v21_r56.py' if r56 else 'runtime/jra_aki_v21.py','runtime_sha256'),
+                     ('runtime/jra_aki_v21_features_r56.py' if r56 else 'runtime/jra_aki_v21_features.py','feature_compiler_sha256')]:
         if hashlib.sha256((root/path).read_bytes()).hexdigest()!=activation[key]:
             raise ValueError('ROLE_AUDIT_AUTHORITY_CODE_MISMATCH:'+path)
     registries={}
@@ -60,8 +61,8 @@ def build_role_exclusion_audit(request, authority, root):
     if sha(source)!=request['source_snapshot_sha256']:
         raise ValueError('ROLE_AUDIT_SOURCE_HASH_MISMATCH')
     source={**source,'source_snapshot_sha256':request['source_snapshot_sha256']}
-    enriched=compile_features(request,source,
-                              registries['components']['feature_compiler_policy'])
+    enriched=_compile_for(request,source,
+                              registries['components']['feature_compiler_policy'],authority=authority)
     if request['aki_column_selection'].get('newcomer_policy'):
         _newcomer_categories(request,source,enriched,registries['components'],authority,root)
     compiled=enriched['aki_selection_features']['runners']
