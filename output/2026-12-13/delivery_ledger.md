@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-13（18:47時点）
+# 地方版 配送台帳 2026-12-13（19:07時点）
 
-- 管理Race 32／発走済み 23
-- PAPER：凍結 32・Push検証 31・送信 25（発走前 25）・読み戻し一致 25（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 32／発走済み 24
+- PAPER：凍結 32・Push検証 31・送信 26（発走前 26）・読み戻し一致 26（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 26・Signed FINAL 26（NO-BET 0）・発走前送信 26・読み戻し一致 26
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 24／重要変更 22／Revision 2署名 1
+- 10分前チェック：確認 25／重要変更 22／Revision 2署名 1
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -30,7 +30,7 @@
 | KOC_06 | 17:35 | POSTRESULT_DIAGNOSTIC | 17:08 | ○ | SIGNED_FINAL | 17:01 | ○ |  |
 | KOC_07 | 18:10 | POSTRESULT_DIAGNOSTIC | 17:36 | ○ | SIGNED_FINAL | 17:38 | ○ |  |
 | KOC_08 | 18:45 | PRESTART_PUSH_VERIFIED | 18:15 | ○ | SIGNED_FINAL | 18:17 | ○ |  |
-| KOC_09 | 19:20 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 18:47 | ○ |  |
+| KOC_09 | 19:20 | PRESTART_PUSH_VERIFIED | 18:55 | ○ | SIGNED_FINAL | 18:47 | ○ |  |
 | KOC_10 | 19:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -40,9 +40,9 @@
 | SAG_04 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:20 | ○ | SIGNED_FINAL | 16:23 | ○ |  |
 | SAG_05 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:52 | ○ | SIGNED_FINAL | 16:54 | ○ |  |
 | SAG_06 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:26 | ○ | SIGNED_FINAL | 17:29 | ○ |  |
-| SAG_07 | 18:40 | PRESTART_PUSH_VERIFIED | 18:02 | ○ | SIGNED_FINAL | 18:32 | ○ |  |
+| SAG_07 | 18:40 | POSTRESULT_DIAGNOSTIC | 18:02 | ○ | SIGNED_FINAL | 18:32 | ○ |  |
 | SAG_08 | 19:10 | PRESTART_PUSH_VERIFIED | 18:38 | ○ | SIGNED_FINAL | 18:42 | ○ |  |
-| SAG_09 | 19:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_09 | 19:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_10 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_11 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
