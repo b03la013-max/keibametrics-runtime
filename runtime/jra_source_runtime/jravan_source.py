@@ -1,0 +1,322 @@
+"""JRA-VAN Data Lab.（JV-Link）の元レコードから、本番 SOURCE と同じ形の成果物を組む（情報源別の検証経路）。
+
+JRA 公式 HTML の経路（jra_race_card_detail ほか）と並ぶもう一つの経路。HTML の代わりに JV-Data の元レコード
+（Shift_JIS 固定長）を受け取り、このモジュール自身が読み直して値を作る。受け取った値をそのまま信用しない：
+  * 各レコードの sha256 を照合し、元レコード（gzip+base64）を sources に残す（あとで誰でも読み直せる）。
+  * 対象レース（年月日・場・回・日・R）と出走馬（馬番・血統登録番号）をレコードから照合する。
+  * 取得時刻 <= 予測の締切、当日レコードに確定成績が入っていないこと（未来情報の混入防止）を確かめる。
+  * 過去走は対象日より前のものだけ。別レースの値を写さない（空の形から組む）。
+JV-Data は JRA-VAN 規約により契約者本人の私的利用に限る。生成物は非公開の保管場所にだけ置く（公開リポジトリには置かない）。
+"""
+from __future__ import annotations
+
+import base64
+import datetime as dt
+import gzip
+import hashlib
+from typing import Any, Dict, List, Tuple
+
+try:
+    from .source_acquisition import sha_obj
+except ImportError:  # pragma: no cover
+    from source_acquisition import sha_obj
+
+PROFILE = "KM-JRA-JRAVAN-SOURCE-v1"
+PROVIDER = "JRAVAN-DATALAB"
+VENUE = {"01": ("SAP", "札幌"), "02": ("HKD", "函館"), "03": ("FKS", "福島"), "04": ("NIG", "新潟"), "05": ("TKY", "東京"),
+         "06": ("NKY", "中山"), "07": ("CHK", "中京"), "08": ("KYO", "京都"), "09": ("HSN", "阪神"), "10": ("KKR", "小倉")}
+GOING = {"1": "良", "2": "稍重", "3": "重", "4": "不良"}
+WEATHER = {"1": "晴", "2": "曇", "3": "雨", "4": "小雨", "5": "雪", "6": "小雪"}
+CLASS = {"701": "新馬", "702": "未出走", "703": "未勝利", "005": "1勝クラス", "010": "2勝クラス", "016": "3勝クラス", "999": "オープン"}
+SEX = {"1": "牡", "2": "牝", "3": "セ"}
+RESULT_KUBUN = {"7", "A", "B"}  # SE データ区分：7=成績(月曜) A/B=地方・海外。当日の出走表に混ざってはならない
+JST = dt.timezone(dt.timedelta(hours=9))
+
+
+class JravanSourceError(ValueError):
+    pass
+
+
+def F(b: bytes, pos: int, n: int) -> str:
+    return b[pos - 1:pos - 1 + n].decode("cp932", errors="replace").replace("　", " ").strip()
+
+
+def I(b: bytes, pos: int, n: int):
+    s = F(b, pos, n)
+    return int(s) if s.isdigit() else None
+
+
+def surface_of(track: str):
+    t = int(track) if str(track).isdigit() else 0
+    return "芝" if 10 <= t <= 22 else "ダ" if 23 <= t <= 29 else "障" if t >= 51 else None
+
+
+def race_key(b: bytes) -> str:
+    return F(b, 12, 4) + F(b, 16, 4) + F(b, 20, 2) + F(b, 22, 2) + F(b, 24, 2) + F(b, 26, 2)
+
+
+def race_id_of(key: str) -> str:
+    return f"KM-JRA-{VENUE[key[8:10]][0]}-{key[:8]}-R{int(key[14:16]):02d}"
+
+
+def _ts(x) -> dt.datetime:
+    return dt.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+
+
+def decode_records(entries: List[Dict[str, Any]], kind: str) -> List[bytes]:
+    out = []
+    for e in entries or []:
+        raw = base64.b64decode(e["b64"], validate=True)
+        if hashlib.sha256(raw).hexdigest() != e.get("sha256"):
+            raise JravanSourceError(f"JRAVAN_RECORD_HASH_INVALID:{kind}")
+        if raw[:2].decode("ascii", "replace") != kind[-2:]:
+            raise JravanSourceError(f"JRAVAN_RECORD_TYPE_MISMATCH:{kind}")
+        out.append(raw)
+    return out
+
+
+def parse_ra(b: bytes) -> Dict[str, Any]:
+    cls = next((CLASS.get(F(b, p, 3), F(b, p, 3)) for p in (623, 626, 629, 632, 635) if F(b, p, 3) not in ("", "000")), None)
+    surf = surface_of(F(b, 706, 2))
+    return dict(key=race_key(b), data_kubun=F(b, 3, 1), name=F(b, 33, 60) or F(b, 573, 20), grade=F(b, 615, 1), race_class=cls,
+                weight_rule=F(b, 622, 1), distance_m=I(b, 698, 4), track_code=F(b, 706, 2), surface=surf, post_time=F(b, 874, 4),
+                registered=I(b, 882, 2), starters=I(b, 884, 2), weather=WEATHER.get(F(b, 888, 1)),
+                going=GOING.get(F(b, 889, 1) if surf == "芝" else F(b, 890, 1)), meeting_no=I(b, 22, 2), meeting_day=I(b, 24, 2))
+
+
+def parse_se(b: bytes) -> Dict[str, Any]:
+    t = F(b, 339, 4)
+    tm = None
+    if t.isdigit() and int(t) > 0:
+        tm = f"{int(t[0])}:{t[1:3]}.{t[3]}" if t[0] != "0" else f"{int(t[1:3])}.{t[3]}"
+    td = F(b, 532, 4)
+    f3 = I(b, 391, 3)
+    return dict(key=race_key(b), data_kubun=F(b, 3, 1), frame_no=I(b, 28, 1), horse_no=I(b, 29, 2), horse_id=F(b, 31, 10),
+                horse_name=F(b, 41, 36), sex=SEX.get(F(b, 79, 1)), age=I(b, 83, 2), trainer_code=F(b, 86, 5), trainer=F(b, 91, 8),
+                assigned_weight=(I(b, 289, 3) or 0) / 10 or None, blinker=F(b, 295, 1), jockey_code=F(b, 297, 5), jockey=F(b, 307, 8),
+                body_weight=I(b, 325, 3), body_sign=F(b, 328, 1), body_diff=I(b, 329, 3), abnormal=F(b, 332, 1),
+                finish=I(b, 335, 2) or None, time=tm, margin=(int(td[1:]) / 10 if td[1:].isdigit() else None) if td else None,
+                passing_positions=[x for x in (I(b, 352, 2), I(b, 354, 2), I(b, 356, 2), I(b, 358, 2)) if x],
+                win_odds=(I(b, 360, 4) or 0) / 10 or None, popularity_rank=I(b, 364, 2) or None, final3f=(f3 / 10 if f3 else None))
+
+
+def parse_o1(b: bytes) -> Dict[str, Any]:
+    out = dict(key=race_key(b), announced=F(b, 28, 8), kubun=F(b, 3, 1), win={}, place={})
+    for i in range(28):
+        p = 44 + i * 8
+        no = I(b, p, 2)
+        if no:
+            o = F(b, p + 2, 4)
+            out["win"][no] = (int(o) / 10, I(b, p + 6, 2)) if o.isdigit() and int(o) > 0 else (None, None)
+    return out
+
+
+def parse_wh(b: bytes) -> Dict[str, Any]:
+    out = dict(key=race_key(b), announced=F(b, 28, 8), rows={})
+    for i in range(18):
+        p = 36 + i * 45
+        no = I(b, p, 2)
+        if no:
+            out["rows"][no] = (I(b, p + 38, 3), F(b, p + 41, 1), I(b, p + 42, 3))
+    return out
+
+
+def parse_um(b: bytes) -> Dict[str, Any]:
+    nm = lambda i: F(b, 205 + i * 46 + 10, 36)  # noqa: E731
+    return dict(horse_id=F(b, 12, 10), sire=nm(0), dam=nm(1), damsire=nm(4))
+
+
+def parse_person(b: bytes, kind: str, year: str) -> Dict[str, Any]:
+    base = 1016 if kind == "jockey" else 705
+
+    def flat(idx):
+        off = base + idx * 1052
+        c = [I(b, off + 44 + i * 6, 6) or 0 for i in range(6)]
+        st = sum(c)
+        return F(b, off, 4), dict(starts=st, wins=c[0], seconds=c[1], thirds=c[2],
+                                  win_rate=round(c[0] / st, 3) if st else None,
+                                  quinella_rate=round((c[0] + c[1]) / st, 3) if st else None,
+                                  top3_rate=round(sum(c[:3]) / st, 3) if st else None)
+    y0, cur = flat(0)
+    _, car = flat(2)
+    return dict(kind=kind, code=F(b, 12, 5), name=F(b, 42, 34), current_year_flat=cur if y0 == year else None,
+                career_flat=car, official=False, provider=PROVIDER)
+
+
+def _source_entry(kind: str, raws: List[bytes], fetched_at: str, cutoff: dt.datetime) -> Dict[str, Any]:
+    blob = b"".join(raws)
+    snap = dict(source_id="JRAVAN-" + kind, provider=PROVIDER, authority="JRAVAN_DATALAB", official=False,
+                record_count=len(raws), record_length=(len(raws[0]) if raws and len({len(r) for r in raws}) == 1 else None),
+                raw_sha256=hashlib.sha256(blob).hexdigest(),
+                raw_gzip_b64=base64.b64encode(gzip.compress(blob, mtime=0)).decode(), fetched_at=fetched_at,
+                cutoff_relation="PRE_CUTOFF" if _ts(fetched_at) <= cutoff else "POST_CUTOFF", content_type="application/x-jvdata-sjis")
+    snap["snapshot_sha256"] = sha_obj({k: v for k, v in snap.items() if k != "raw_gzip_b64"})
+    return snap
+
+
+def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, Any]:
+    cutoff = _ts(prediction_cutoff)
+    collected = _ts(bundle["collected_at"])
+    errors: List[str] = []
+    if collected > cutoff:
+        raise JravanSourceError("JRAVAN_COLLECTED_AFTER_CUTOFF")
+    recs = bundle["records"]
+    ra_raw = decode_records(recs.get("RA"), "RA")
+    if len(ra_raw) != 1:
+        raise JravanSourceError("JRAVAN_TARGET_RA_EXACTLY_ONE_REQUIRED")
+    ra = parse_ra(ra_raw[0])
+    rid = race_id_of(ra["key"])
+    if rid != bundle.get("race_id"):
+        raise JravanSourceError("JRAVAN_RACE_IDENTITY_MISMATCH")
+    d8 = ra["key"][:8]
+    d10 = f"{d8[:4]}-{d8[4:6]}-{d8[6:]}"
+    post = dt.datetime.strptime(d8 + ra["post_time"], "%Y%m%d%H%M").replace(tzinfo=JST)
+    if not cutoff < post:
+        raise JravanSourceError("JRAVAN_CUTOFF_NOT_BEFORE_POST")
+    se_raw = decode_records(recs.get("SE"), "SE")
+    today = [parse_se(b) for b in se_raw]
+    if any(x["key"] != ra["key"] for x in today):
+        raise JravanSourceError("JRAVAN_RUNNER_RACE_MISMATCH")
+    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] for x in today):
+        raise JravanSourceError("JRAVAN_FUTURE_RESULT_IN_CARD")
+    nos = [x["horse_no"] for x in today]
+    if len(set(nos)) != len(nos) or not nos:
+        raise JravanSourceError("JRAVAN_RUNNER_NUMBERS_INVALID")
+    # 取消・除外（AV）と騎手変更（JC）
+    scratched = set()
+    for b in decode_records(recs.get("AV"), "AV"):
+        if race_key(b) == ra["key"]:
+            scratched.add(I(b, 36, 2))
+    for x in today:
+        if x["abnormal"] not in ("", "0"):
+            scratched.add(x["horse_no"])
+    # オッズ・馬体重（締切前の発表だけ）
+    o1 = [parse_o1(b) for b in decode_records(recs.get("O1"), "O1")]
+    o1 = [x for x in o1 if x["key"] == ra["key"]]
+    wh = [parse_wh(b) for b in decode_records(recs.get("WH"), "WH")]
+    wh = [x for x in wh if x["key"] == ra["key"]]
+    odds = o1[-1]["win"] if o1 else {}
+    weights = wh[-1]["rows"] if wh else {}
+    # 過去走（対象日より前だけ）
+    past_ra = {r["key"]: r for r in (parse_ra(b) for b in decode_records(recs.get("PAST_RA"), "PAST_RA"))}
+    past = {}
+    for b in decode_records(recs.get("PAST_SE"), "PAST_SE"):
+        s = parse_se(b)
+        if s["key"][:8] >= d8:
+            raise JravanSourceError("JRAVAN_PAST_RUN_NOT_BEFORE_TARGET")
+        past.setdefault(s["horse_id"], []).append(s)
+    um = {u["horse_id"]: u for u in (parse_um(b) for b in decode_records(recs.get("UM"), "UM"))}
+    year = d8[:4]
+    ks = {p["code"]: p for p in (parse_person(b, "jockey", year) for b in decode_records(recs.get("KS"), "KS"))}
+    ch = {p["code"]: p for p in (parse_person(b, "trainer", year) for b in decode_records(recs.get("CH"), "CH"))}
+
+    def run_row(s):
+        r = past_ra.get(s["key"]) or {}
+        return dict(date=f"{s['key'][:4]}-{s['key'][4:6]}-{s['key'][6:8]}", venue=VENUE.get(s["key"][8:10], ("", ""))[1],
+                    finish=s["finish"], field_size=r.get("starters"), popularity_rank=s["popularity_rank"],
+                    assigned_weight=s["assigned_weight"], distance_m=r.get("distance_m"), surface=r.get("surface"), time=s["time"],
+                    going=r.get("going"), body_weight=s["body_weight"], final3f=s["final3f"], margin=s["margin"],
+                    passing_positions=s["passing_positions"], passing_positions_parser="JRAVAN-SE-CORNER-v1", jockey=s["jockey"],
+                    race_class_text=r.get("race_class"), race_name=r.get("name"), provider=PROVIDER, jv_key=s["key"])
+
+    detail, universe, hist, persons, market = [], [], {}, {}, []
+    for x in sorted(today, key=lambda z: z["horse_no"]):
+        no = x["horse_no"]
+        runs = [run_row(s) for s in sorted(past.get(x["horse_id"], []), key=lambda z: z["key"], reverse=True)
+                if s["data_kubun"] in RESULT_KUBUN]
+        status = "CANCELLED" if no in scratched else "ACTIVE"
+        ped = um.get(x["horse_id"]) or {}
+        wo, pop = odds.get(no, (None, None))
+        bw = weights.get(no)
+        car = dict(starts=len(runs), wins=sum(r["finish"] == 1 for r in runs), seconds=sum(r["finish"] == 2 for r in runs),
+                   thirds=sum(r["finish"] == 3 for r in runs))
+        car["others"] = car["starts"] - car["wins"] - car["seconds"] - car["thirds"]
+        rid_s = str(no)
+        detail.append(dict(runner_id=rid_s, horse_no=no, frame_no=x["frame_no"], horse_name=x["horse_name"], horse_id=x["horse_id"],
+                           sex=x["sex"], age=x["age"], assigned_weight=x["assigned_weight"], jockey=x["jockey"], trainer=x["trainer"],
+                           sire=ped.get("sire"), dam=ped.get("dam"), damsire=ped.get("damsire"), status=status, career_record=car,
+                           recent_runs=runs[:4], win_odds=wo, popularity_rank=pop,
+                           current_body_weight=bw[0] if bw else None,
+                           current_body_weight_change=(None if not bw or bw[2] is None else (bw[2] if bw[1] != "-" else -bw[2])),
+                           provider=PROVIDER))
+        universe.append(dict(runner_id=rid_s, horse_no=no, frame_no=x["frame_no"], name=x["horse_name"], canonical_name=x["horse_name"],
+                             age=x["age"], sex=x["sex"], assigned_weight=x["assigned_weight"], jockey=x["jockey"], status=status,
+                             body_weight=detail[-1]["current_body_weight"], body_weight_change=detail[-1]["current_body_weight_change"],
+                             source=PROVIDER))
+        hist[rid_s] = dict(runner_id=rid_s, horse_name=x["horse_name"], run_count=len(runs), runs=runs, provider=PROVIDER,
+                           pedigree=dict(sire=ped.get("sire"), dam=ped.get("dam"), damsire=ped.get("damsire"), source="JRAVAN-UM"))
+        pj, pt = ks.get(x["jockey_code"]), ch.get(x["trainer_code"])
+        persons[rid_s] = dict(current_jockey=x["jockey"], current_trainer=x["trainer"], jockey=pj, trainer=pt,
+                              jockey_matched=bool(pj), trainer_matched=bool(pt), provider=PROVIDER)
+        market.append(dict(runner_id=rid_s, horse_no=no, horse_name=x["horse_name"], win_odds=wo, popularity_rank=pop))
+        if not ped:
+            errors.append(f"JRAVAN_PEDIGREE_MISSING:{no}")
+        if not pj or not pt:
+            errors.append(f"JRAVAN_PERSON_MISSING:{no}")
+    active = [u for u in universe if u["status"] == "ACTIVE"]
+    if len(active) < 2:
+        raise JravanSourceError("JRAVAN_ACTIVE_RUNNERS_INSUFFICIENT")
+    ven_id, ven_name = VENUE[ra["key"][8:10]]
+    ctx = dict(profile=PROFILE + "-RACE-CONTEXT", race_date=d10, race_no=int(ra["key"][14:16]), venue_id=ven_id, venue_name=ven_name,
+               surface=ra["surface"], distance_m=ra["distance_m"], going=ra["going"], weather=ra["weather"], race_class=ra["race_class"],
+               weight_rule=ra["weight_rule"], meeting_no=ra["meeting_no"], meeting_day=ra["meeting_day"],
+               scheduled_post_at=post.isoformat(), start_time=f"{post:%H:%M}", context_source="JRAVAN-RA", official=False)
+    ctx["sha256"] = sha_obj(ctx)
+    fetched = bundle["collected_at"]
+    sources = [_source_entry(k, decode_records(recs.get(k), k), fetched, cutoff)
+               for k in ("RA", "SE", "O1", "WH", "AV", "PAST_RA", "PAST_SE", "UM", "KS", "CH") if recs.get(k)]
+
+    def comp(profile, **kw):
+        c = dict(profile=profile, provider=PROVIDER, official=False, production_fact_authority=True, errors=[], **kw)
+        c["sha256"] = sha_obj({k: v for k, v in c.items() if k != "sha256"})
+        return c
+    uni = comp(PROFILE + "-RUNNER-UNIVERSE", runner_count=len(universe), runners=universe, universe_type="DECLARED")
+    uni["runner_universe_sha256"] = sha_obj(universe)
+    art = dict(schema="KM-JRA-SOURCE-ARTIFACT-v1", profile=PROFILE, family_id="JRA", race_id=rid, provider=PROVIDER,
+               prediction_cutoff=prediction_cutoff, source_freeze_at=fetched, knowledge_cutoff=prediction_cutoff,
+               source_race_context=dict(family_id="JRA", race_date=d10, race_no=ctx["race_no"], venue_id=ven_id),
+               jra_race_context=ctx, jra_race_context_sha256=ctx["sha256"],
+               jra_official_race_card_detail=comp(PROFILE + "-CARD", runner_count=len(detail), runners=detail, race_context=None,
+                                                  race_environment=dict(weather=ra["weather"], going=ra["going"], going_surface=ra["surface"])),
+               jra_official_horse_history=comp(PROFILE + "-HISTORY", runner_count=len(hist), runners=hist, status="PASS"),
+               jra_official_person_stats=comp(PROFILE + "-PERSON", runner_count=len(persons), runners=persons, status="PASS"),
+               jra_official_market_observation=comp(PROFILE + "-MARKET", runner_count=len(market), observed_runner_count=len(market),
+                                                    runners=market, captured_at=fetched, announced=(o1[-1]["announced"] if o1 else None),
+                                                    observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
+               official_runner_universe=uni, jra_official_runner_universe=uni, jra_declared_runner_universe=uni,
+               aki_external_observation_status=dict(status="NOT_OBSERVED_JRAVAN"),
+               sources=sources, errors=errors, warnings=[], conflicts=[], stale_sources=[], post_cutoff_sources=[],
+               missing_required_sources=[], jma_weather_required=False,
+               jravan_provenance=dict(provider=PROVIDER, jvlink=bundle.get("jvlink_version"), adapter=PROFILE,
+                                      collected_at=fetched, record_counts={k: len(v or []) for k, v in recs.items()},
+                                      odds_announced=(o1[-1]["announced"] if o1 else None),
+                                      weight_announced=(wh[-1]["announced"] if wh else None)))
+    for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
+              "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
+        art[k + "_sha256"] = art[k]["sha256"]
+    art["formal_ready"] = not any(e.startswith("JRAVAN_PERSON_MISSING") for e in errors)
+    raw_bundle = [{"source_id": s["source_id"], "raw_sha256": s["raw_sha256"], "snapshot_sha256": s["snapshot_sha256"],
+                   "fetched_at": s["fetched_at"]} for s in sources]
+    art["raw_source_bundle_sha256"] = sha_obj(raw_bundle)
+    art["source_snapshot_sha256"] = sha_obj({k: v for k, v in art.items() if k != "source_snapshot_sha256"})
+    return art
+
+
+def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
+    """保存された元レコードを読み直し、出走馬と成績の値が一致するかを確かめる（HTML 経路の再解析と同じ考え方）。"""
+    errs = []
+    srcs = {s["source_id"]: s for s in art.get("sources") or []}
+    try:
+        se = gzip.decompress(base64.b64decode(srcs["JRAVAN-SE"]["raw_gzip_b64"]))
+        if hashlib.sha256(se).hexdigest() != srcs["JRAVAN-SE"]["raw_sha256"]:
+            errs.append("SE_RAW_HASH")
+        n = srcs["JRAVAN-SE"].get("record_length") or 555
+        rows = [parse_se(se[i:i + n]) for i in range(0, len(se), n) if se[i:i + 2] == b"SE"]
+        card = {r["horse_no"]: r for r in art["jra_official_race_card_detail"]["runners"]}
+        for r in rows:
+            c = card.get(r["horse_no"])
+            if not c or c["horse_id"] != r["horse_id"] or c["assigned_weight"] != r["assigned_weight"]:
+                errs.append(f"SE_REPARSE_MISMATCH:{r['horse_no']}")
+    except Exception as e:  # noqa: BLE001
+        errs.append(f"RAW_REPARSE_ERROR:{type(e).__name__}")
+    return (not errs), errs

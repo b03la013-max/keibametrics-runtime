@@ -70,6 +70,7 @@ def signed_receipt(race_id:str,status:str,artifact:Dict[str,Any],errors=None):
         "jra_current_environment_sha256":_sha_file("jra_current_environment.py"),
         "jra_registered_common_sha256":_sha_file("jra_registered_common.py"),
         "jra_same_day_results_sha256":_sha_file("jra_same_day_results.py"),
+        "jravan_source_sha256":_sha_file("jravan_source.py"),
       }
     }
     rb=_jdump(receipt)
@@ -130,6 +131,25 @@ def health():
             "receipt_signer_key_id":SIGNER,"receipt_public_key_b64":pub,
             "capabilities":["SOURCE_MANIFEST_JRA","SOURCE_ACQUIRE","SOURCE_VERIFY","SOURCE_RUNNER_UNIVERSE",
                             "SOURCE_JMA_WEATHER","SOURCE_JRA_AUXILIARY","SOURCE_JRA_POINT_IN_TIME_POPULATION_SEED","SOURCE_JRA_OFFICIAL_PDF_RUNNER_UNIVERSE","SOURCE_JRA_OFFICIAL_RACE_CONTEXT","SOURCE_JRA_OFFICIAL_RACE_CARD_DETAIL","SOURCE_JRA_OFFICIAL_HORSE_HISTORY","SOURCE_JRA_OFFICIAL_PERSON_STATS","SOURCE_REGISTERED_JRA_COMMON_WORKOUT","SOURCE_REGISTERED_JRA_COMMON_SPEED","SOURCE_JRA_OFFICIAL_SAME_DAY_RESULT_DETAIL","SOURCE_TSL_PUBLIC_SHADOW"]}
+
+def source_acquire_jravan(p:Dict[str,Any]):
+    """JRA-VAN（JV-Link）の元レコードからの SOURCE。元レコードをこの実行環境で読み直し、照合してから署名する。
+    JRA 公式 HTML の経路（source_acquire）は変えない。JV-Data は本人の私的利用のみ（非公開の環境からだけ呼ぶ）。"""
+    _validate_family(p)
+    from jravan_source import build_artifact, verify_artifact_raw, JravanSourceError
+    rid=str(p.get("race_id") or "")
+    try:
+        art=build_artifact(p["jravan_bundle"],str(p["prediction_cutoff"]))
+    except (JravanSourceError,KeyError) as e:
+        art={"race_id":rid,"family_id":"JRA","provider":"JRAVAN-DATALAB","formal_ready":False,"errors":[type(e).__name__+":"+str(e)]}
+        return signed_receipt(rid,"FAIL",art,art["errors"])
+    ok,errs=verify_artifact_raw(art)
+    if not ok:
+        art["errors"]=list(art.get("errors") or [])+errs; art["formal_ready"]=False
+        art["source_snapshot_sha256"]=sha_obj({k:v for k,v in art.items() if k!="source_snapshot_sha256"})
+    if art.get("race_id")!=rid:
+        art["formal_ready"]=False
+    return signed_receipt(rid,"PASS" if art.get("formal_ready") else "FAIL",art,art.get("errors"))
 
 @app.post("/source/manifest/jra")
 def source_manifest(p:Dict[str,Any]):
