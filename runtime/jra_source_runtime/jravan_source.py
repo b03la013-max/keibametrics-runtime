@@ -121,6 +121,76 @@ def parse_wh(b: bytes) -> Dict[str, Any]:
     return out
 
 
+def parse_we(b: bytes) -> Dict[str, Any]:
+    """天候馬場状態（WE, 42 バイト）。現在状態と変更前状態の両方を持つ。"""
+    return dict(date=F(b, 12, 8), venue=F(b, 20, 2), announced=F(b, 26, 8), change=F(b, 34, 1),
+                now={"芝": GOING.get(F(b, 36, 1)), "ダ": GOING.get(F(b, 37, 1))},
+                before={"芝": GOING.get(F(b, 39, 1)), "ダ": GOING.get(F(b, 40, 1))})
+
+
+def announced_at(d8: str, mmddhhmm: str) -> dt.datetime:
+    """発表月日時分（MMDDHHMM）を日時にする。年は対象レースの年（12/31→1/1 をまたぐ場合は前年）。"""
+    if len(mmddhhmm) != 8 or not mmddhhmm.isdigit():
+        raise JravanSourceError("JRAVAN_ANNOUNCED_INVALID")
+    y = int(d8[:4]) - (1 if mmddhhmm[:2] == "12" and d8[4:6] == "01" else 0)
+    return dt.datetime.strptime(f"{y}{mmddhhmm}", "%Y%m%d%H%M").replace(tzinfo=JST)
+
+
+def going_at(we: List[Dict[str, Any]], surface: str, t: dt.datetime, d8: str, fallback):
+    """時刻 t に有効だった馬場状態。t 以前の最新の発表、無ければ t 後の最初の変更の「変更前」、無ければ RA の値。"""
+    rows = sorted((announced_at(d8, w["announced"]), w) for w in we if w["now"].get(surface) or w["before"].get(surface))
+    past = [w for at, w in rows if at <= t and w["now"].get(surface)]
+    if past:
+        return past[-1]["now"][surface], "JRAVAN-WE-CURRENT"
+    later = [w for at, w in rows if at > t and w["before"].get(surface)]
+    if later:
+        return later[0]["before"][surface], "JRAVAN-WE-BEFORE"
+    return fallback, "JRAVAN-RA"
+
+
+AKI_EXTERNAL_PROFILE = "KM-JRA-AKI-EXTERNAL-TWO-POINT-OBSERVATION-JRAVAN-v1-20261213"
+AKI_TARGET_INTERVAL_SECONDS = 75   # 公式経路と同じ目標間隔（登録方針の最小は 60 秒）
+
+
+def aki_external_series(o1: List[Dict[str, Any]], o1_raw: List[bytes], we: List[Dict[str, Any]], d8: str, surface: str,
+                        ra_going, active: set, freeze: dt.datetime):
+    """締切前の O1（単勝オッズ）2 時点を正式 AKI の外部観測にする。最新の発表と、それより 75 秒以上前の最新の発表。
+    欠け・順序・時刻の不備があれば作らない（理由を返す）。現在の値で過去を埋めない。"""
+    rows = []
+    for x, raw in zip(o1, o1_raw):
+        at = announced_at(d8, x["announced"])
+        if at <= freeze:
+            rows.append((at, x, raw))
+    rows.sort(key=lambda z: z[0])
+    if not rows:
+        return None, "NO_PRE_FREEZE_O1"
+    last = rows[-1]
+    prev = [r for r in rows if (last[0] - r[0]).total_seconds() >= AKI_TARGET_INTERVAL_SECONDS]
+    if not prev:
+        return None, "NO_SECOND_O1_AT_INTERVAL"
+    series = []
+    for at, x, raw in (prev[-1], last):
+        odds = {}
+        for no, (v, _pop) in x["win"].items():
+            if str(no) in active:
+                if not isinstance(v, (int, float)) or not v > 0:
+                    return None, f"WIN_ODDS_MISSING:{no}"
+                odds[str(no)] = float(v)
+        if set(odds) != active:
+            return None, "RUNNER_SET_MISMATCH"
+        going, basis = going_at(we, surface, at, d8, ra_going)
+        if not going:
+            return None, "GOING_UNKNOWN"
+        rsha = hashlib.sha256(raw).hexdigest()
+        series.append({"observed_at": at.isoformat(), "production_fact_authority": True, "source_authority": "JRAVAN_DATALAB",
+                       "evidence_refs": ["JRAVAN-O1:" + rsha],
+                       "source_fact": {"source_id": "JRAVAN-O1", "record_sha256": rsha, "announced": x["announced"],
+                                       "data_kubun": x["kubun"], "fields": "O1 単勝オッズ（発表月日時分つき）", "going_basis": basis,
+                                       "runner_count": len(odds)},
+                       "win_odds": odds, "going": going})
+    return series, None
+
+
 def parse_um(b: bytes) -> Dict[str, Any]:
     nm = lambda i: F(b, 205 + i * 46 + 10, 36)  # noqa: E731
     return dict(horse_id=F(b, 12, 10), sire=nm(0), dam=nm(1), damsire=nm(4))
@@ -147,6 +217,7 @@ def _source_entry(kind: str, raws: List[bytes], fetched_at: str, cutoff: dt.date
     blob = b"".join(raws)
     snap = dict(source_id="JRAVAN-" + kind, provider=PROVIDER, authority="JRAVAN_DATALAB", official=False,
                 record_count=len(raws), record_length=(len(raws[0]) if raws and len({len(r) for r in raws}) == 1 else None),
+                record_lengths=[len(r) for r in raws],
                 raw_sha256=hashlib.sha256(blob).hexdigest(),
                 raw_gzip_b64=base64.b64encode(gzip.compress(blob, mtime=0)).decode(), fetched_at=fetched_at,
                 cutoff_relation="PRE_CUTOFF" if _ts(fetched_at) <= cutoff else "POST_CUTOFF", content_type="application/x-jvdata-sjis")
@@ -191,10 +262,25 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
         if x["abnormal"] not in ("", "0"):
             scratched.add(x["horse_no"])
     # オッズ・馬体重（締切前の発表だけ）
-    o1 = [parse_o1(b) for b in decode_records(recs.get("O1"), "O1")]
-    o1 = [x for x in o1 if x["key"] == ra["key"]]
+    if ra["registered"] and len(today) != ra["registered"]:
+        raise JravanSourceError("JRAVAN_SE_COUNT_NOT_EQUAL_RA_REGISTERED")
+    o1_pairs = [(parse_o1(b), b) for b in decode_records(recs.get("O1"), "O1")]
+    o1_pairs = sorted([p for p in o1_pairs if p[0]["key"] == ra["key"]], key=lambda p: announced_at(d8, p[0]["announced"]))
+    o1 = [p[0] for p in o1_pairs]
     wh = [parse_wh(b) for b in decode_records(recs.get("WH"), "WH")]
+    # WH は発表月日時分が 0 のことがある（JV-Link 速報）。その場合は取得時刻（<= 締切）だけで時点を担保する。
     wh = [x for x in wh if x["key"] == ra["key"]]
+    wh = sorted(wh, key=lambda x: (x["announced"] != "00000000", announced_at(d8, x["announced"]) if x["announced"] != "00000000" else 0))
+    we = [w for w in (parse_we(b) for b in decode_records(recs.get("WE"), "WE")) if w["date"] == d8 and w["venue"] == ra["key"][8:10]]
+    # 各発表の時刻検証：取得（凍結）時刻より後の発表は存在してはならない
+    for x in o1 + [w for w in wh if w["announced"] != "00000000"] + we:
+        if announced_at(d8, x["announced"]) > collected:
+            raise JravanSourceError("JRAVAN_ANNOUNCED_AFTER_COLLECTION")
+    # 固定情報（過去走・血統・人物成績）の作成日は対象日以前
+    for kind in ("PAST_RA", "PAST_SE", "UM", "KS", "CH"):
+        for b in decode_records(recs.get(kind), kind):
+            if F(b, 4, 8) > d8:
+                raise JravanSourceError(f"JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:{kind}")
     odds = o1[-1]["win"] if o1 else {}
     weights = wh[-1]["rows"] if wh else {}
     # 過去走（対象日より前だけ）
@@ -256,6 +342,13 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     active = [u for u in universe if u["status"] == "ACTIVE"]
     if len(active) < 2:
         raise JravanSourceError("JRAVAN_ACTIVE_RUNNERS_INSUFFICIENT")
+    series, why = aki_external_series(o1, [p[1] for p in o1_pairs], we, d8, ra["surface"], ra["going"],
+                                      {u["runner_id"] for u in active}, collected)
+    aki_status = dict(profile=AKI_EXTERNAL_PROFILE, target_interval_seconds=AKI_TARGET_INTERVAL_SECONDS,
+                      status="CANDIDATE_NOT_CONSUMED_PENDING_AUTHORITY" if series else "UNAVAILABLE", reason=why)
+    if series:
+        aki_status.update(observation_count=len(series),
+                          interval_seconds=(_ts(series[-1]["observed_at"]) - _ts(series[0]["observed_at"])).total_seconds())
     ven_id, ven_name = VENUE[ra["key"][8:10]]
     ctx = dict(profile=PROFILE + "-RACE-CONTEXT", race_date=d10, race_no=int(ra["key"][14:16]), venue_id=ven_id, venue_name=ven_name,
                surface=ra["surface"], distance_m=ra["distance_m"], going=ra["going"], weather=ra["weather"], race_class=ra["race_class"],
@@ -264,7 +357,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     ctx["sha256"] = sha_obj(ctx)
     fetched = bundle["collected_at"]
     sources = [_source_entry(k, decode_records(recs.get(k), k), fetched, cutoff)
-               for k in ("RA", "SE", "O1", "WH", "AV", "PAST_RA", "PAST_SE", "UM", "KS", "CH") if recs.get(k)]
+               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH") if recs.get(k)]
 
     def comp(profile, **kw):
         c = dict(profile=profile, provider=PROVIDER, official=False, production_fact_authority=True, errors=[], **kw)
@@ -284,13 +377,19 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
                                                     runners=market, captured_at=fetched, announced=(o1[-1]["announced"] if o1 else None),
                                                     observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
                official_runner_universe=uni, jra_official_runner_universe=uni, jra_declared_runner_universe=uni,
-               aki_external_observation_status=dict(status="NOT_OBSERVED_JRAVAN"),
+               aki_external_observation_status=aki_status,
                sources=sources, errors=errors, warnings=[], conflicts=[], stale_sources=[], post_cutoff_sources=[],
                missing_required_sources=[], jma_weather_required=False,
                jravan_provenance=dict(provider=PROVIDER, jvlink=bundle.get("jvlink_version"), adapter=PROFILE,
-                                      collected_at=fetched, record_counts={k: len(v or []) for k, v in recs.items()},
+                                      collected_at=fetched, record_counts={k: len(v) for k, v in recs.items() if v},
                                       odds_announced=(o1[-1]["announced"] if o1 else None),
                                       weight_announced=(wh[-1]["announced"] if wh else None)))
+    if series:
+        # 現行の正式 AKI コンパイラ（Owner 登録の指紋つき）は観測の権限に JRA_OFFICIAL だけを認める。
+        # JRA-VAN の観測を正式 AKI へ渡すには Current Authority の再登録が要るため、それまでは候補として保存だけする
+        # （正式 AKI は読まない＝現行どおり EXTERNAL_VARIATION_UNOBSERVABLE）。
+        art["jravan_aki_external_observations_candidate"] = series
+        art["jravan_aki_external_observations_candidate_sha256"] = sha_obj(series)
     for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
               "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
         art[k + "_sha256"] = art[k]["sha256"]
@@ -303,10 +402,40 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
 
 
 def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """保存された元レコードを読み直し、出走馬と成績の値が一致するかを確かめる（HTML 経路の再解析と同じ考え方）。"""
-    errs = []
+    """保存された元レコードだけから SOURCE を作り直し、署名対象の全項目が一致するかを確かめる。
+    record_lengths を持たない旧形式は、出走馬（SE）の照合だけを行う（後方互換、2026-12-13 午前の記録）。"""
+    errs: List[str] = []
     srcs = {s["source_id"]: s for s in art.get("sources") or []}
     try:
+        if all(isinstance(s.get("record_lengths"), list) for s in srcs.values()) and srcs:
+            records = {}
+            for sid, s in srcs.items():
+                blob = gzip.decompress(base64.b64decode(s["raw_gzip_b64"]))
+                if hashlib.sha256(blob).hexdigest() != s["raw_sha256"]:
+                    errs.append(f"RAW_HASH:{sid}")
+                    continue
+                if sum(s["record_lengths"]) != len(blob):
+                    errs.append(f"RAW_LENGTHS:{sid}")
+                    continue
+                out, pos = [], 0
+                for n in s["record_lengths"]:
+                    r = blob[pos:pos + n]; pos += n
+                    out.append({"b64": base64.b64encode(r).decode(), "sha256": hashlib.sha256(r).hexdigest()})
+                records[sid.replace("JRAVAN-", "", 1)] = out
+            if errs:
+                return False, errs
+            prov = art.get("jravan_provenance") or {}
+            bundle = {"race_id": art["race_id"], "collected_at": art["source_freeze_at"], "records": records,
+                      "jvlink_version": prov.get("jvlink")}
+            rebuilt = build_artifact(bundle, art["prediction_cutoff"])
+            for k, v in rebuilt.items():
+                if k in ("errors", "formal_ready", "source_snapshot_sha256"):
+                    continue
+                if art.get(k) != v:
+                    errs.append(f"REGENERATION_MISMATCH:{k}")
+            if [e for e in rebuilt.get("errors") or []] != [e for e in art.get("errors") or [] if not e.startswith(("REGENERATION_", "RAW_"))]:
+                errs.append("REGENERATION_MISMATCH:errors")
+            return (not errs), errs
         se = gzip.decompress(base64.b64decode(srcs["JRAVAN-SE"]["raw_gzip_b64"]))
         if hashlib.sha256(se).hexdigest() != srcs["JRAVAN-SE"]["raw_sha256"]:
             errs.append("SE_RAW_HASH")
@@ -317,6 +446,7 @@ def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
             c = card.get(r["horse_no"])
             if not c or c["horse_id"] != r["horse_id"] or c["assigned_weight"] != r["assigned_weight"]:
                 errs.append(f"SE_REPARSE_MISMATCH:{r['horse_no']}")
+        errs.append("LEGACY_PARTIAL_REPARSE_ONLY")
     except Exception as e:  # noqa: BLE001
-        errs.append(f"RAW_REPARSE_ERROR:{type(e).__name__}")
+        errs.append(f"RAW_REPARSE_ERROR:{type(e).__name__}:{str(e)[:120]}")
     return (not errs), errs
