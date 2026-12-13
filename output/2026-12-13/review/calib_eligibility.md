@@ -1,7 +1,7 @@
 # 2026-12-13 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 32R：PAPER で使える 29R（275頭・勝ちイベント 29・3着内イベント 87）、KRS で使える 29R。
-- 使えない理由（PAPER）：NO_RESULT 3／（KRS）：NO_RESULT 3
+- 凍結 32R：PAPER で使える 30R（289頭・勝ちイベント 30・3着内イベント 90）、KRS で使える 30R。
+- 使えない理由（PAPER）：NO_RESULT 2／（KRS）：NO_RESULT 2
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/6（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -11,14 +11,14 @@
 | KNZ/S | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
 | KOC/M | 12 | 10 | 93 | 10 | 10 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
 | SAG/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
-| SAG/M | 9 | 8 | 75 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| SAG/M | 9 | 9 | 89 | 9 | 9 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-13 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1082R：PAPER で使える 1021R（10899頭・勝ちイベント 1021・3着内イベント 3063）、KRS で使える 940R。
-- 使えない理由（PAPER）：NO_RESULT 20、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 20
+- 凍結 1082R：PAPER で使える 1022R（10913頭・勝ちイベント 1022・3着内イベント 3066）、KRS で使える 941R。
+- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 19
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -47,7 +47,7 @@
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 46 | 46 | 572 | 46 | 41 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 12 | 12 | 123 | 12 | 11 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 116 | 106 | 1106 | 106 | 85 | NO_RESULT 8、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 8 | ELIGIBLE |
+| SAG/M | 116 | 107 | 1120 | 107 | 86 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
 | SAG/S | 8 | 7 | 78 | 7 | 6 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 12 | 12 | 114 | 12 | 12 | — | — | UNCALIBRATED |
 | SON/M | 117 | 100 | 1038 | 100 | 117 | MARKET_MISSING 17 | — | ELIGIBLE |
