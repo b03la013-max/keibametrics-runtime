@@ -18,5 +18,13 @@
   "候補 C・D（JRA-VAN 単独の選定）は研究中・未登録"
  ],
  "evidence": "2026-12-05・06 で 891/891 頭の終い 1F 一致（868 頭は同日同コース 1 本、23 頭は終い 1F で 1 本に確定）",
- "production_effect": "JRA-VAN 経路の SOURCE（非公開）にだけ適用。公開リポジトリには JRA-VAN・競馬ブックの値を置かない"
+ "production_effect": "JRA-VAN 経路の SOURCE（非公開）にだけ適用。公開リポジトリには JRA-VAN・競馬ブックの値を置かない",
+ "implementation_check_20261213": {
+  "by": "ChatGPT 独立検収の指摘（12/13 21:46、Owner が渡した）への対応。登録条件の明確化（緩和ではない）",
+  "total_time": "坂路は 4F 合計、ウッドは 10F〜2F の各合計のいずれかと、競馬ブックの全体時計（最初の時計）が一致すること。どちらかに全体時計が無い場合は終い 1F のみで照合し、total_checked=false を記録",
+  "horse_identity": "競馬ブックの馬番と馬名が、JRA-VAN 出走表の同じ馬番の馬名と一致すること（不一致は NAME_MISMATCH で使わない）",
+  "duplicates": "同じ馬番の識別が 2 つ以上あれば SOURCE を作らない（KB_WORKOUT_DUPLICATE_IDENTIFICATION）",
+  "time": "競馬ブックの取得時刻は予測締切以前、かつ SOURCE の凍結時刻（束の取得時刻）以前",
+  "regression_20261205_06": "識別 891 → 1 対 1 照合 891、全体時計まで照合 891、馬名一致 924/924"
+ }
 }
