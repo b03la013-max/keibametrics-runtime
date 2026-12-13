@@ -224,3 +224,17 @@ def test_full_regeneration_detects_any_derived_change():
         node[path[-1]] = 12345
         ok, errs = J.verify_artifact_raw(t)
         assert not ok and any(e.startswith("REGENERATION_MISMATCH") for e in errs), path
+
+
+def test_unannounced_initial_we_state_is_before_every_announcement():
+    init = rec("WE", 42, {3: "1", 12: "2099", 16: "0101", 20: "06", 22: "01", 24: "01", 26: "00000000", 34: "1",
+                          35: "1", 36: "3", 37: "1"})
+    b = bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.5, 3: 9.9}), o1("01011445", {1: 2.4, 2: 3.1, 3: 9.0})]), WE=ent([init]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    assert [x["going"] for x in art["aki_external_observations"]] == ["重", "重"]
+    assert J.verify_artifact_raw(art)[0]
+
+
+def test_malformed_announcement_is_a_source_error_not_a_crash():
+    with pytest.raises(J.JravanSourceError, match="ANNOUNCED_INVALID"):
+        J.build_artifact(bundle(O1=ent([o1("01019999", {1: 2.0, 2: 3.0, 3: 9.0})])), "2099-01-01T15:00:00+09:00")
