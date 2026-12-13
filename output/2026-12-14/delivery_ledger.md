@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-14（22:05時点）
+# 地方版 配送台帳 2026-12-14（22:13時点）
 
 - 管理Race 35／発走済み 0
-- PAPER：凍結 18・Push検証 11・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 26・Push検証 18・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -14,12 +14,12 @@
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
 | KAW_01 | 15:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KAW_02 | 15:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_03 | 16:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_04 | 16:30 | DISCOVERED |  | … | - | - | - |  |
-| KAW_05 | 17:00 | DISCOVERED |  | … | - | - | - |  |
-| KAW_06 | 17:30 | DISCOVERED |  | … | - | - | - |  |
-| KAW_07 | 18:00 | DISCOVERED |  | … | - | - | - |  |
+| KAW_02 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_03 | 16:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_04 | 16:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_05 | 17:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_06 | 17:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_07 | 18:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_08 | 18:30 | DISCOVERED |  | … | - | - | - |  |
 | KAW_09 | 19:05 | DISCOVERED |  | … | - | - | - |  |
 | KAW_10 | 19:40 | DISCOVERED |  | … | - | - | - |  |
@@ -27,11 +27,11 @@
 | KAW_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_01 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_02 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_03 | 15:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_04 | 16:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_05 | 16:55 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_06 | 17:35 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_07 | 18:10 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_03 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_04 | 16:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_05 | 16:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_06 | 17:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_07 | 18:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_08 | 18:50 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_09 | 19:30 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_10 | 20:05 | DISCOVERED |  | … | - | - | - |  |
@@ -44,9 +44,9 @@
 | MIZ_06 | 13:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_09 | 15:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_10 | 15:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_11 | 16:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_12 | 16:50 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_09 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_10 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_11 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_12 | 16:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
