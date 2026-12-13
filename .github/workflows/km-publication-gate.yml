@@ -1,0 +1,19 @@
+name: KeibaMetrics publication gate
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: 公開前の情報保護ゲート
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE=${{ github.event.pull_request.base.sha }}; HEAD=${{ github.event.pull_request.head.sha }};
+          else BASE=${{ github.event.before }}; HEAD=${{ github.sha }}; fi
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=$(git rev-parse "$HEAD^"); fi
+          python3 scripts/publication_gate.py "$BASE" "$HEAD"
