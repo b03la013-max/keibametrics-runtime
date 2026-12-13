@@ -264,7 +264,9 @@ def test_training_latest_valid_workout_within_60_days_feeds_registered_band():
                        hc("2095100002", "20981226", "0710", "000")]),
             "WC": ent([wc("2095100002", "20981220", "0800", "115"), wc("2095100001", "20981218", "0800", "118", tresen="0")])}
     art = J.build_artifact(bundle(**recs), "2099-01-01T15:00:00+09:00")
-    w = {r["runner_id"]: r for r in art["jra_registered_common"]["workout"]["runners"]}
+    assert "jra_registered_common" not in art                          # 選定規則の登録まで指数には渡さない
+    assert art["jravan_training_observation"]["status"] == "OBSERVATION_ONLY"
+    w = {r["runner_id"]: r for r in art["jravan_training_observation"]["workout"]["runners"]}
     assert set(w) == {"1", "2", "3"}                                  # 全出走馬（ACTIVE）の行
     assert (w["1"]["course"], w["1"]["final1f"]) == ("栗東坂路", 12.1)   # 60 日より前（10/28）は使わない・最新
     assert (w["2"]["course"], w["2"]["final1f"]) == ("栗東CW", 11.5)     # 測定不良（000）は飛ばして次の最新
@@ -283,7 +285,8 @@ def test_training_on_or_after_race_day_is_rejected():
 
 
 def test_no_training_records_keeps_previous_artifact_shape():
-    assert "jra_registered_common" not in J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00")
+    a = J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00")
+    assert "jra_registered_common" not in a and "jravan_training_observation" not in a
 
 
 def test_hurdle_past_runs_use_official_surface_representation_r2_and_r1_records_regenerate():

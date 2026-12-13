@@ -524,11 +524,16 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         art["jravan_changes"] = dict(profile=PROFILE + "-CHANGES", provider=PROVIDER, **changes)
         art["jravan_changes_sha256"] = sha_obj(art["jravan_changes"])
     if training_raw:
-        # 調教（坂路 HC・ウッド WC）：登録済みの共通調教の形で入れる（式・帯は変えない。選定は登録済みの規則と同じ）
+        # 調教（坂路 HC・ウッド WC）：観測として SOURCE に残すが、指数（workout_speed）にはまだ渡さない。
+        # 登録済みの帯（JRA-WORKOUT-FINAL1F-BAND-v1）は「最終追い切り」の終い 1F を前提にしている。JRA-VAN の HC/WC は
+        # 追い切り以外（軽めの調整）も含み、「最新の 1 本」を選ぶと前提と違う値になる（2026-12-06 の確認で 465 頭中 302 頭が CAUTION）。
+        # 追い切りの選定規則を登録するまで、正式計算の入力にしない（式・規則の無断変更をしない）。
         hid = {d["runner_id"]: d["horse_id"] for d in detail}
         rc = training_workout(training_raw, d8, [dict(u, horse_id=hid[u["runner_id"]]) for u in universe])
-        art["jra_registered_common"] = rc
-        art["jra_registered_common_sha256"] = sha_obj(rc)
+        rc.update(status="OBSERVATION_ONLY", production_fact_authority=False,
+                  hold_reason="WORKOUT_SELECTION_RULE_NOT_REGISTERED（追い切りの選定規則が未登録）")
+        art["jravan_training_observation"] = rc
+        art["jravan_training_observation_sha256"] = sha_obj(rc)
     for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
               "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
         art[k + "_sha256"] = art[k]["sha256"]
