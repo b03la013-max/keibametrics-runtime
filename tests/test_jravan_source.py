@@ -247,3 +247,82 @@ def test_regeneration_ignores_gzip_header_os_byte_only():
         g = bytearray(base64.b64decode(s["raw_gzip_b64"])); g[9] = 3 if g[9] != 3 else 255
         s["raw_gzip_b64"] = base64.b64encode(bytes(g)).decode()
     assert J.verify_artifact_raw(art)[0]
+
+
+def hc(hid, date, time, lap, tresen="1", made=None):
+    return rec("HC", 60, {3: "1", 4: made or date, 12: tresen, 13: date, 21: time, 25: hid, 35: "0520", 56: lap})
+
+
+def wc(hid, date, time, lap, tresen="1", made=None):
+    return rec("WC", 105, {3: "1", 4: made or date, 12: tresen, 13: date, 21: time, 25: hid, 35: "2", 101: lap})
+
+
+def test_training_latest_valid_workout_within_60_days_feeds_registered_band():
+    import jra_source_to_evidence_features as SF  # noqa: F401  (帯の規則は既存の登録済み関数)
+    from jra_evidence_feature_normalizer_production import workout_final_1f_band
+    recs = {"HC": ent([hc("2095100001", "20981225", "0700", "121"), hc("2095100001", "20981028", "0700", "110"),
+                       hc("2095100002", "20981226", "0710", "000")]),
+            "WC": ent([wc("2095100002", "20981220", "0800", "115"), wc("2095100001", "20981218", "0800", "118", tresen="0")])}
+    art = J.build_artifact(bundle(**recs), "2099-01-01T15:00:00+09:00")
+    w = {r["runner_id"]: r for r in art["jra_registered_common"]["workout"]["runners"]}
+    assert set(w) == {"1", "2", "3"}                                  # 全出走馬（ACTIVE）の行
+    assert (w["1"]["course"], w["1"]["final1f"]) == ("栗東坂路", 12.1)   # 60 日より前（10/28）は使わない・最新
+    assert (w["2"]["course"], w["2"]["final1f"]) == ("栗東CW", 11.5)     # 測定不良（000）は飛ばして次の最新
+    assert w["3"]["final1f"] is None                                     # 調教なし
+    assert workout_final_1f_band(w["1"]["final1f"], w["1"]["course"]) == "EXCEPTIONAL"
+    assert workout_final_1f_band(11.8, "美浦W") == "NEUTRAL"             # 既存の帯：CW・坂路以外は中立のまま
+    ok, errs = J.verify_artifact_raw(art)
+    assert ok, errs
+
+
+def test_training_on_or_after_race_day_is_rejected():
+    with pytest.raises(J.JravanSourceError, match="TRAINING_NOT_BEFORE_TARGET"):
+        J.build_artifact(bundle(HC=ent([hc("2095100001", "20990101", "0600", "121")])), "2099-01-01T15:00:00+09:00")
+    with pytest.raises(J.JravanSourceError, match="TRAINING_MADE_AFTER_TARGET"):
+        J.build_artifact(bundle(HC=ent([hc("2095100001", "20981230", "0600", "121", made="20990102")])), "2099-01-01T15:00:00+09:00")
+
+
+def test_no_training_records_keeps_previous_artifact_shape():
+    assert "jra_registered_common" not in J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00")
+
+
+def test_hurdle_past_runs_use_official_surface_representation_r2_and_r1_records_regenerate():
+    past_key = {**KEY, 16: "1201", 12: "2098", 26: "05"}
+    h = rec("RA", 1272, {3: "7", **past_key, 632: "999", 698: "3000", 706: "52", 874: "1530", 884: "03", 889: "2", 890: "3"})
+    b = bundle(PAST_RA=ent([h]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    run = art["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]
+    assert (run["surface"], run["going"]) == ("芝ダ", "稍重/重")
+    assert art["jravan_provenance"]["adapter_revision"] == "R2"
+    assert J.verify_artifact_raw(art)[0]
+    old = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R1")     # 12/13 以前の記録（R1）は R1 で再生成して一致
+    assert old["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]["surface"] == "障"
+    assert "adapter_revision" not in old["jravan_provenance"] and J.verify_artifact_raw(old)[0]
+
+
+def jc(no, after_code, announced="01011200", before_code="01001"):
+    return rec("JC", 161, {3: "1", **KEY, 28: announced, 36: f"{no:02d}", 74: "570", 77: after_code, 82: "変更後騎手",
+                           117: "570", 120: before_code, 125: "変更前騎手"})
+
+
+def tc(after, before="1500", announced="01011100"):
+    return rec("TC", 45, {3: "1", **KEY, 28: announced, 36: after, 40: before})
+
+
+def test_jockey_change_must_be_reflected_in_card():
+    ok = J.build_artifact(bundle(SE=ent([se(1, "2095100001", jockey="01002"), se(2, "2095100002"), se(3, "2095100003")]),
+                                 JC=ent([jc(1, "01002")])), "2099-01-01T15:00:00+09:00")
+    assert ok["jravan_changes"]["jockey"][0]["jockey_code_after"] == "01002" and J.verify_artifact_raw(ok)[0]
+    with pytest.raises(J.JravanSourceError, match="JOCKEY_CHANGE_NOT_REFLECTED"):
+        J.build_artifact(bundle(JC=ent([jc(1, "01009")])), "2099-01-01T15:00:00+09:00")
+    with pytest.raises(J.JravanSourceError, match="ANNOUNCED_AFTER_COLLECTION"):
+        J.build_artifact(bundle(JC=ent([jc(1, "01001", announced="01011455")])), "2099-01-01T15:00:00+09:00")
+    und = J.build_artifact(bundle(JC=ent([jc(1, "00000")])), "2099-01-01T15:00:00+09:00")
+    assert not und["formal_ready"] and "JRAVAN_JOCKEY_UNDECIDED:1" in und["errors"]
+
+
+def test_post_time_change_must_be_reflected_in_ra():
+    art = J.build_artifact(bundle(TC=ent([tc("1530")])), "2099-01-01T15:00:00+09:00")
+    assert art["jravan_changes"]["post_time"][0]["post_time_after"] == "1530"
+    with pytest.raises(J.JravanSourceError, match="POST_TIME_CHANGE_NOT_REFLECTED"):
+        J.build_artifact(bundle(TC=ent([tc("1545")])), "2099-01-01T15:00:00+09:00")
