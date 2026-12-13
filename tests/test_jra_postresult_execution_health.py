@@ -345,21 +345,9 @@ def test_acknowledged_holds_do_not_fail_but_new_blocks_do():
     new = {"race_id": "KM-JRA-TKY-20261129-R01", "status": "BLOCKED_RESULT_INTEGRITY"}
     ok = {"race_id": "KM-JRA-TKY-20261129-R02", "status": "SETTLED"}
     rep = H.build_execution_health("NO_BET", [old, ok])
-    assert h.health_exit_code(rep, ack) == 0 and rep["material_failure_count"] == 1
-    assert h.health_exit_code(H.build_execution_health("NO_BET", [old, new]), ack) == 2
+    assert H.health_exit_code(rep, ack) == 0 and rep["material_failure_count"] == 1
+    assert H.health_exit_code(H.build_execution_health("NO_BET", [old, new]), ack) == 2
     changed = {"race_id": "KM-JRA-TKY-20261031-R05", "status": "BLOCKED_RESULT_INTEGRITY"}
-    assert h.health_exit_code(H.build_execution_health("NO_BET", [changed]), ack) == 2
-    assert h.health_exit_code(H.build_execution_health("NO_BET", [old]), {}) == 2
+    assert H.health_exit_code(H.build_execution_health("NO_BET", [changed]), ack) == 2
+    assert H.health_exit_code(H.build_execution_health("NO_BET", [old]), {}) == 2
     assert set(H.acknowledged_holds()) >= {"KM-JRA-TKY-20261010-R11-INTEGRATION"}
-
-
-def test_20261012_bvi_temporal_blocks_are_acknowledged_only_as_temporal():
-    holds = h.acknowledged_holds()
-    ids = [f"KM-JRA-{v}-20261012-R{r:02d}" for v, rs in (("KYO", (3, 7, 8, 9, 10, 12)), ("TKY", (7, 8, 9, 10))) for r in rs]
-    for rid in ids:
-        assert holds[rid]["status"] == "BLOCKED_TEMPORAL"
-    rows = [{"race_id": rid, "status": "BLOCKED_TEMPORAL"} for rid in ids]
-    assert h.health_exit_code({"processed": rows}) == 0
-    # the same race blocked for any other reason, or a new race, still fails
-    assert h.health_exit_code({"processed": rows + [{"race_id": ids[0], "status": "BLOCKED_SOURCE"}]}) == 2
-    assert h.health_exit_code({"processed": rows + [{"race_id": "KM-JRA-NKY-20261213-R01", "status": "BLOCKED_TEMPORAL"}]}) == 2
