@@ -10,7 +10,79 @@
   "by_code": {},
   "by_layer": {},
   "p0": 0,
-  "shadow_proposals": []
+  "shadow_proposals": [],
+  "session_red": 7
  },
- "races": []
+ "races": [],
+ "session_review": {
+  "by": "session (daily review 2026-12-13, scheduled; same-AI role-separated self-audit, LEVEL-1)",
+  "independence": "LEVEL-1 (no ChatGPT review for 2026-12-13 in private jra/review/chatgpt/)",
+  "red_added_by_session": [
+   {
+    "layer": "RED-1",
+    "code": "OFFICIAL_403_WHOLE_DAY_NO_PRODUCTION_FINAL",
+    "severity": "P0",
+    "races": 36,
+    "evidence": "runtime/jra_race_day_status/2026-12-13.json single row OFFICIAL_DAY_PLAN_UNAVAILABLE (OFFICIAL_CALENDAR 403, AkamaiGHost, 08:22); jra_official_daily 6 URLs 403; 4th day since 12-10",
+    "blue": "ACCEPT",
+    "purple": "EXISTING-RULE-ABSORBED (JRA_HANDOFF_NON_OFFICIAL_SOURCE_20261212 OPEN; JRA-VAN signed shadow route started 12/13)"
+   },
+   {
+    "layer": "RED-1",
+    "code": "ALT_ROUTE_TSL_NOT_USED_WHILE_IN_MAIN",
+    "severity": "P0",
+    "races": 16,
+    "evidence": "C-route text shows TSL× in all 36R; git history: TSL- present in origin/main pack before send time for 16R (batches 12:26/13:36/14:36); TSL published 09:01 (tsl_polls.jsonl)",
+    "blue": "ACCEPT (cause = stale local checkout is inferred, not proven)",
+    "purple": "REGRESSION-ONLY (runtime/analysis/jra_alt_input_freshness.py + test; handoff JRA_HANDOFF_ALT_INPUT_FRESHNESS_20261213)"
+   },
+   {
+    "layer": "RED-1",
+    "code": "SIGNED_SHADOW_NOT_COMPLETED",
+    "severity": "P0",
+    "races": 15,
+    "evidence": "private settlement.json shadow: NOT_COMPLETED 15 (SKIPPED_DEADLINE 4, AKI_SINGLE_HEAD_FORBIDDEN / AKI_NO_BET_TERMINAL / STATIC_SHADOW_REFUSED / FAILED), R56 eligible 4, technical PAPER 6; R01-R03 x3 venues not attempted",
+    "blue": "ACCEPT",
+    "purple": "EXISTING-RULE-ABSORBED (REFLECTION_20261213: start once, no code change during 12/19)"
+   },
+   {
+    "layer": "RED-2",
+    "code": "C_WINNER_OUTSIDE_W",
+    "severity": "P1",
+    "races": 13,
+    "evidence": "C order: winner rank 4-6 in 9R, 7+ in 4R (36R); 中山 rank4-6 5R",
+    "blue": "PARTIAL (C is market 0.35 + TM 0.25 weighted z; not production Static)",
+    "purple": "NO-CHANGE (do not build venue challengers from C-route; ledger records C_ prefixed types only)"
+   },
+   {
+    "layer": "RED-2",
+    "code": "SHADOW_STATIC_WINNER_CAPTURE_LOWER_THAN_C",
+    "severity": "P2",
+    "races": 23,
+    "evidence": "same 23R with shadow ranking: winner top3 C 16/23 vs Shadow Static 9/23; day was favourite-heavy (1st-pop won 12/36, pop<=3 won 24/36)",
+    "blue": "PARTIAL (one day, shadow ran with template/verification bypass v0.1/v0.2 for 9R)",
+    "purple": "SHADOW-candidate deferred: record in ledger; evaluate only on signed-shadow forward races (>=30R) before any proposal"
+   },
+   {
+    "layer": "RED-4",
+    "code": "C_HIT_BUT_LOSS",
+    "severity": "P2",
+    "races": 13,
+    "evidence": "13R hit with payout < 2,700 (27 points flat), e.g. HSN-R01 830円, CHK-R04 1,090円",
+    "blue": "ACCEPT",
+    "purple": "NO-CHANGE (C ticket shape is Owner-decided; no change to 60-point cap/fund policy)"
+   },
+   {
+    "layer": "RED-5",
+    "code": "DO_NOT_MIX_C_AND_PRODUCTION",
+    "severity": "P2",
+    "evidence": "C PFS 75.0% (97,200→72,890), R56 shadow 94.2% on 4R; production forward OOS no new races",
+    "blue": "ACCEPT",
+    "purple": "NO-CHANGE (aggregated separately by predictor field)"
+   }
+  ],
+  "chatgpt": "none for 2026-12-13",
+  "adoptions": [],
+  "rollbacks": []
+ }
 }
