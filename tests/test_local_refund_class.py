@@ -94,3 +94,17 @@ def test_promotion_requires_delivered_budget_win():
     assert ap.compare(rows, 'C', 'H')['passes'] is True
     r = ap.compare(rows, 'C', 'H', budget='B6_ALL30')
     assert r['passes'] is False and r['checks']['delivered_budget_pfs'] is False
+
+
+def test_probation_demotes_on_delivered_budget(tmp_path, monkeypatch):
+    import json
+    from runtime.local_autopilot import auto_promote as ap
+    (tmp_path / 'auto_promotion.json').write_text(json.dumps({'active': {'candidate': 'C29-KRS-CAP-60', 'variant': 'V',
+                                                                          'effective_from': '2026-12-01'}}))
+    monkeypatch.setattr(ap, 'budget_series_on', lambda root, day: 'B6_ALL30')
+    monkeypatch.setattr(ap, 'candidates', lambda root: {})
+    rows = [{'key': f"{['OHI', 'FNB', 'KAW'][i % 3]}_{i:02d}", 'day': '2026-12-05',
+             'V': (6000, 7000 + (i % 5) * 10, True, 60), ap.CHAMPION: (6000, 6000, True, 60),
+             'B6xV': (3000, 2000 + (i % 5) * 10, True, 30), 'B6x' + ap.CHAMPION: (3000, 3300, True, 30)} for i in range(110)]
+    rec = ap.decide(tmp_path, '2026-12-13', rows_fn=lambda root, since: rows)
+    assert rec['action'] == 'DEMOTE' and rec.get('probation_delivered_budget_worse')

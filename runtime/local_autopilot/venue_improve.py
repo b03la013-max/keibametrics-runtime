@@ -304,9 +304,11 @@ def decide(root, today, rows=None):
         champ = global_variant
         if a:
             rs = [r for r in vr if r['day'] >= a['effective_from'] and a['variant'] in r and global_variant in r]
-            cmpd = compare(rs, a['variant'], global_variant)
+            cmpd = compare(rs, a['variant'], global_variant, budget=auto_promote.budget_series_on(root, today))
             rec.update(action='PROBATION', candidate=a['candidate'], races=len(rs))
-            if len(rs) >= MIN_RACES and cmpd['candidate']['pfs_ex_top1'] < cmpd['champion']['pfs_ex_top1']:
+            db = cmpd.get('delivered_budget')   # also judged at the delivered 30-point cut (ChatGPT 12/13 P0-08)
+            if len(rs) >= MIN_RACES and (cmpd['candidate']['pfs_ex_top1'] < cmpd['champion']['pfs_ex_top1']
+                                         or (db and db['candidate']['pfs_ex_top1'] < db['champion']['pfs_ex_top1'])):
                 vs['active'] = None
                 vs['blocked'][a['candidate']] = nxt
                 rec.update(action='REVERT', effective_from=nxt)

@@ -216,11 +216,18 @@ def decide(root, today, rows_fn=None):
     if a:   # probation of the promoted variant against the original champion on its own races
         since = datetime.fromisoformat(a['effective_from'] + 'T00:00:00+09:00')
         rows = [r for r in rows_fn(root, since) if a['variant'] in r]
-        cmpd = compare(rows, a['variant'], CHAMPION)
+        cmpd = compare(rows, a['variant'], CHAMPION, budget=budget_series_on(root, today))
         rec.update(action='PROBATION', candidate=a['candidate'], races=len(rows), detail=cmpd)
-        ex_worse = cmpd['candidate']['pfs_ex_top1'] < cmpd['champion']['pfs_ex_top1']
-        demote_met = len(rows) >= MIN_RACES and (ex_worse if a.get('revert_rule') == 'PFS_EX_TOP1'
-                                                 else cmpd['candidate']['pfs'] < cmpd['champion']['pfs'] and ex_worse)
+
+        def _worse(c_, h_):
+            ex = c_['pfs_ex_top1'] < h_['pfs_ex_top1']
+            return ex if a.get('revert_rule') == 'PFS_EX_TOP1' else (c_['pfs'] < h_['pfs'] and ex)
+        demote_met = len(rows) >= MIN_RACES and _worse(cmpd['candidate'], cmpd['champion'])
+        db = cmpd.get('delivered_budget')
+        if db and len(rows) >= MIN_RACES and _worse(db['candidate'], db['champion']):
+            # also at the delivered 30-point cut (ChatGPT 12/13 P0-08: C29 helps at 60 points, loses after the cut)
+            demote_met = True
+            rec['probation_delivered_budget_worse'] = True
         # record only (Drive 精読 n331, ChatGPT 12/02 反省「detail.checks 全 true なのに PROBATION」): under probation
         # detail.checks is the promotion-style comparison for reference; the decision is demote_met alone
         rec['probation'] = {'demote_rule': ('PFS_EX_TOP1' if a.get('revert_rule') == 'PFS_EX_TOP1'
