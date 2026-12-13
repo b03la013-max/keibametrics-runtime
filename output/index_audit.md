@@ -1,35 +1,35 @@
 # 29指数の台帳と役割別の効き目（P0・証拠のみ）
 
-対象：正式予想 936R（署名済み29指数の有効版、結果確定）。AUC＝同じレースで「来た馬」が「来なかった馬」より高い値を持つ確率（0.5＝情報なし）。
+対象：正式予想 938R（署名済み29指数の有効版、結果確定）。AUC＝同じレースで「来た馬」が「来なかった馬」より高い値を持つ確率（0.5＝情報なし）。
 
 | 指数 | 全頭同値の率 | AUC 1着 | AUC 2着内 | AUC 3着内 | 最上位馬の勝率 | 最上位馬の3着内率 | 式の根拠 |
 |---|---|---|---|---|---|---|---|
-| CFIg-L | 0.014 | 0.764 | 0.74 | 0.73 | 0.321 | 0.624 | INITIAL_DESIGN (weights never fitted) |
-| TPI-L | 0.0 | 0.76 | 0.736 | 0.73 | 0.323 | 0.627 | INITIAL_DESIGN (weights never fitted) |
-| F3S-L | 0.0 | 0.754 | 0.728 | 0.723 | 0.315 | 0.612 | INITIAL_DESIGN (weights never fitted) |
-| HPI-L | 0.014 | 0.74 | 0.725 | 0.722 | 0.299 | 0.596 | INITIAL_DESIGN (weights never fitted) |
-| RFIg-L | 0.014 | 0.744 | 0.721 | 0.717 | 0.302 | 0.593 | INITIAL_DESIGN (weights never fitted) |
-| SRI-L | 0.0 | 0.737 | 0.716 | 0.716 | 0.307 | 0.605 | INITIAL_DESIGN (weights never fitted) |
-| ZAI-PLACE | 0.0 | 0.741 | 0.718 | 0.716 | 0.301 | 0.605 | INITIAL_DESIGN (weights never fitted) |
-| EVI/CEV | 0.014 | 0.746 | 0.719 | 0.715 | 0.301 | 0.598 | INITIAL_DESIGN (weights never fitted) |
-| ZAI-WIN | 0.0 | 0.733 | 0.714 | 0.713 | 0.293 | 0.597 | FORWARD_COMPARED: C17 (ZAI-PLACE for P2) |
-| HCS | 0.014 | 0.727 | 0.709 | 0.707 | 0.288 | 0.581 | INITIAL_DESIGN (weights never fitted) |
-| JTI-L | 0.002 | 0.728 | 0.706 | 0.695 | 0.286 | 0.567 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
-| WCI | 0.0 | 0.681 | 0.669 | 0.672 | 0.267 | 0.582 | INITIAL_DESIGN (weights never fitted) |
-| T3I-L | 0.0 | 0.644 | 0.633 | 0.639 | 0.175 | 0.441 | INITIAL_DESIGN (weights never fitted) |
-| CCI | 0.718 | 0.595 | 0.586 | 0.581 | 0.167 | 0.428 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
-| NCI | 0.014 | 0.582 | 0.585 | 0.581 | 0.178 | 0.417 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
+| CFIg-L | 0.014 | 0.763 | 0.74 | 0.73 | 0.32 | 0.625 | INITIAL_DESIGN (weights never fitted) |
+| TPI-L | 0.0 | 0.759 | 0.736 | 0.73 | 0.322 | 0.628 | INITIAL_DESIGN (weights never fitted) |
+| F3S-L | 0.0 | 0.753 | 0.728 | 0.723 | 0.314 | 0.613 | INITIAL_DESIGN (weights never fitted) |
+| HPI-L | 0.014 | 0.739 | 0.725 | 0.722 | 0.298 | 0.597 | INITIAL_DESIGN (weights never fitted) |
+| RFIg-L | 0.014 | 0.743 | 0.721 | 0.717 | 0.302 | 0.594 | INITIAL_DESIGN (weights never fitted) |
+| SRI-L | 0.0 | 0.736 | 0.716 | 0.716 | 0.306 | 0.606 | INITIAL_DESIGN (weights never fitted) |
+| ZAI-PLACE | 0.0 | 0.74 | 0.718 | 0.716 | 0.301 | 0.606 | INITIAL_DESIGN (weights never fitted) |
+| EVI/CEV | 0.014 | 0.745 | 0.719 | 0.715 | 0.301 | 0.599 | INITIAL_DESIGN (weights never fitted) |
+| ZAI-WIN | 0.0 | 0.732 | 0.714 | 0.713 | 0.292 | 0.598 | FORWARD_COMPARED: C17 (ZAI-PLACE for P2) |
+| HCS | 0.014 | 0.726 | 0.709 | 0.707 | 0.288 | 0.582 | INITIAL_DESIGN (weights never fitted) |
+| JTI-L | 0.002 | 0.728 | 0.706 | 0.696 | 0.285 | 0.568 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
+| WCI | 0.0 | 0.68 | 0.669 | 0.672 | 0.267 | 0.583 | INITIAL_DESIGN (weights never fitted) |
+| T3I-L | 0.0 | 0.643 | 0.633 | 0.639 | 0.175 | 0.44 | INITIAL_DESIGN (weights never fitted) |
+| CCI | 0.719 | 0.595 | 0.586 | 0.581 | 0.167 | 0.428 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
+| NCI | 0.014 | 0.581 | 0.584 | 0.581 | 0.177 | 0.417 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
 | TRI | 0.729 | 0.572 | 0.571 | 0.568 | 0.154 | 0.421 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
-| BWI-L | 0.0 | 0.513 | 0.527 | 0.546 | 0.087 | 0.291 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
-| BVIg-L | 0.176 | 0.534 | 0.531 | 0.531 | 0.112 | 0.313 | FORWARD_COMPARED: C21 (BVI-L-R2 tertile) |
-| ASI | 0.0 | 0.507 | 0.516 | 0.528 | 0.12 | 0.355 | INITIAL_DESIGN (weights never fitted) |
-| URP | 0.269 | 0.545 | 0.53 | 0.526 | 0.139 | 0.349 | INITIAL_DESIGN (weights never fitted) |
-| PRI | 0.011 | 0.551 | 0.534 | 0.524 | 0.145 | 0.308 | INITIAL_DESIGN (weights never fitted) |
-| CSI-L | 0.002 | 0.493 | 0.499 | 0.512 | 0.094 | 0.312 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
-| P2-AKI | 0.0 | 0.496 | 0.499 | 0.501 | 0.121 | 0.309 | INITIAL_DESIGN (weights never fitted) |
-| P3-AKI | 0.0 | 0.496 | 0.499 | 0.501 | 0.121 | 0.309 | INITIAL_DESIGN (weights never fitted) |
-| W-AKI | 0.0 | 0.51 | 0.502 | 0.501 | 0.122 | 0.329 | INITIAL_DESIGN (weights never fitted) |
-| RSI | 0.0 | 0.484 | 0.482 | 0.48 | 0.116 | 0.286 | INITIAL_DESIGN (weights never fitted) |
+| BWI-L | 0.0 | 0.513 | 0.527 | 0.546 | 0.086 | 0.291 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
+| BVIg-L | 0.176 | 0.534 | 0.531 | 0.531 | 0.111 | 0.312 | FORWARD_COMPARED: C21 (BVI-L-R2 tertile) |
+| ASI | 0.0 | 0.506 | 0.516 | 0.528 | 0.119 | 0.354 | INITIAL_DESIGN (weights never fitted) |
+| URP | 0.269 | 0.545 | 0.53 | 0.526 | 0.138 | 0.35 | INITIAL_DESIGN (weights never fitted) |
+| PRI | 0.011 | 0.551 | 0.534 | 0.524 | 0.144 | 0.307 | INITIAL_DESIGN (weights never fitted) |
+| CSI-L | 0.002 | 0.493 | 0.499 | 0.513 | 0.094 | 0.313 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
+| P2-AKI | 0.0 | 0.497 | 0.499 | 0.501 | 0.12 | 0.308 | INITIAL_DESIGN (weights never fitted) |
+| P3-AKI | 0.0 | 0.497 | 0.499 | 0.501 | 0.12 | 0.308 | INITIAL_DESIGN (weights never fitted) |
+| W-AKI | 0.0 | 0.51 | 0.501 | 0.501 | 0.122 | 0.328 | INITIAL_DESIGN (weights never fitted) |
+| RSI | 0.0 | 0.485 | 0.482 | 0.479 | 0.116 | 0.286 | INITIAL_DESIGN (weights never fitted) |
 | DRS | 0.269 | 0.455 | 0.47 | 0.474 | 0.102 | 0.284 | INITIAL_DESIGN (weights never fitted) |
-| DCR | 0.033 | 0.44 | 0.457 | 0.465 | 0.094 | 0.249 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
-| OPI-V | 0.011 | 0.408 | 0.414 | 0.435 | 0.039 | 0.2 | INITIAL_DESIGN (weights never fitted) |
+| DCR | 0.033 | 0.44 | 0.457 | 0.465 | 0.094 | 0.248 | EXTERNAL_MEASURED (from 2026-11-22) + INITIAL_DESIGN weights |
+| OPI-V | 0.011 | 0.408 | 0.414 | 0.435 | 0.039 | 0.199 | INITIAL_DESIGN (weights never fitted) |
