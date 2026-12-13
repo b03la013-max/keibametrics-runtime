@@ -51,6 +51,16 @@ def surface_of(track: str):
     return "芝" if 10 <= t <= 22 else "ダ" if 23 <= t <= 29 else "障" if t >= 51 else None
 
 
+# 障害戦の表現（R2）：JRA 公式の SOURCE と同じく、走路の芝・ダートで表す（52＝芝→ダート は「芝ダ」、55・56＝ダート、他は芝）。
+# 2026-12-13 の C1 照合で公式（芝／芝ダ、馬場は「芝/ダ」）との表現差を確認。R1（障）の記録は R1 のまま再生成する。
+ADAPTER_REVISION = "R2"
+HURDLE_SURFACE = {"52": "芝ダ", "55": "ダ", "56": "ダ"}
+
+
+def hurdle_surface(track: str):
+    return HURDLE_SURFACE.get(str(track), "芝")
+
+
 def race_key(b: bytes) -> str:
     return F(b, 12, 4) + F(b, 16, 4) + F(b, 20, 2) + F(b, 22, 2) + F(b, 24, 2) + F(b, 26, 2)
 
@@ -75,13 +85,22 @@ def decode_records(entries: List[Dict[str, Any]], kind: str) -> List[bytes]:
     return out
 
 
-def parse_ra(b: bytes) -> Dict[str, Any]:
+def parse_ra(b: bytes, rev: str = "R1") -> Dict[str, Any]:
     cls = next((CLASS.get(F(b, p, 3), F(b, p, 3)) for p in (623, 626, 629, 632, 635) if F(b, p, 3) not in ("", "000")), None)
     surf = surface_of(F(b, 706, 2))
+    if rev >= "R2" and surf == "障":
+        hs = hurdle_surface(F(b, 706, 2))
+        tg, dg = GOING.get(F(b, 889, 1)), GOING.get(F(b, 890, 1))
+        going = f"{tg}/{dg}" if hs == "芝ダ" else (dg if hs == "ダ" else tg)
+        return dict(_ra_common(b, cls), surface=hs, going=going)
+    return dict(_ra_common(b, cls), surface=surf, going=GOING.get(F(b, 889, 1) if surf == "芝" else F(b, 890, 1)))
+
+
+def _ra_common(b: bytes, cls) -> Dict[str, Any]:
     return dict(key=race_key(b), data_kubun=F(b, 3, 1), name=F(b, 33, 60) or F(b, 573, 20), grade=F(b, 615, 1), race_class=cls,
-                weight_rule=F(b, 622, 1), distance_m=I(b, 698, 4), track_code=F(b, 706, 2), surface=surf, post_time=F(b, 874, 4),
+                weight_rule=F(b, 622, 1), distance_m=I(b, 698, 4), track_code=F(b, 706, 2), post_time=F(b, 874, 4),
                 registered=I(b, 882, 2), starters=I(b, 884, 2), weather=WEATHER.get(F(b, 888, 1)),
-                going=GOING.get(F(b, 889, 1) if surf == "芝" else F(b, 890, 1)), meeting_no=I(b, 22, 2), meeting_day=I(b, 24, 2))
+                meeting_no=I(b, 22, 2), meeting_day=I(b, 24, 2))
 
 
 def parse_se(b: bytes) -> Dict[str, Any]:
@@ -291,7 +310,9 @@ def _source_entry(kind: str, raws: List[bytes], fetched_at: str, cutoff: dt.date
     return snap
 
 
-def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, Any]:
+def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
+    """revision：未指定は最新（ADAPTER_REVISION）。再生成（verify_artifact_raw）は記録された版で作り直す。"""
+    rev = revision or ADAPTER_REVISION
     cutoff = _ts(prediction_cutoff)
     collected = _ts(bundle["collected_at"])
     errors: List[str] = []
@@ -301,7 +322,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     ra_raw = decode_records(recs.get("RA"), "RA")
     if len(ra_raw) != 1:
         raise JravanSourceError("JRAVAN_TARGET_RA_EXACTLY_ONE_REQUIRED")
-    ra = parse_ra(ra_raw[0])
+    ra = parse_ra(ra_raw[0])   # 対象レースは R1 のまま（障害戦は「障」で範囲外として扱い続ける）
     rid = race_id_of(ra["key"])
     if rid != bundle.get("race_id"):
         raise JravanSourceError("JRAVAN_RACE_IDENTITY_MISMATCH")
@@ -352,7 +373,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     odds = o1[-1]["win"] if o1 else {}
     weights = wh[-1]["rows"] if wh else {}
     # 過去走（対象日より前だけ）
-    past_ra = {r["key"]: r for r in (parse_ra(b) for b in decode_records(recs.get("PAST_RA"), "PAST_RA"))}
+    past_ra = {r["key"]: r for r in (parse_ra(b, rev) for b in decode_records(recs.get("PAST_RA"), "PAST_RA"))}
     past = {}
     for b in decode_records(recs.get("PAST_SE"), "PAST_SE"):
         s = parse_se(b)
@@ -455,6 +476,8 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
                                       collected_at=fetched, record_counts={k: len(v) for k, v in recs.items() if v},
                                       odds_announced=(o1[-1]["announced"] if o1 else None),
                                       weight_announced=(wh[-1]["announced"] if wh else None)))
+    if rev != "R1":
+        art["jravan_provenance"]["adapter_revision"] = rev
     if series:
         # Current Authority R56：AKI コンパイラは観測の権限が SOURCE の提供元と一致するものだけを受け付ける
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
@@ -503,7 +526,7 @@ def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
             prov = art.get("jravan_provenance") or {}
             bundle = {"race_id": art["race_id"], "collected_at": art["source_freeze_at"], "records": records,
                       "jvlink_version": prov.get("jvlink")}
-            rebuilt = build_artifact(bundle, art["prediction_cutoff"])
+            rebuilt = build_artifact(bundle, art["prediction_cutoff"], prov.get("adapter_revision") or "R1")
             def strip_gzip(src):   # gzip の圧縮バイトは Python の版でヘッダ（OS 欄）が変わる。中身は raw_sha256 で照合済み
                 return [{k: v for k, v in x.items() if k != "raw_gzip_b64"} for x in src or []]
             for k, v in rebuilt.items():

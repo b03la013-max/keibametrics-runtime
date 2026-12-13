@@ -284,3 +284,17 @@ def test_training_on_or_after_race_day_is_rejected():
 
 def test_no_training_records_keeps_previous_artifact_shape():
     assert "jra_registered_common" not in J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00")
+
+
+def test_hurdle_past_runs_use_official_surface_representation_r2_and_r1_records_regenerate():
+    past_key = {**KEY, 16: "1201", 12: "2098", 26: "05"}
+    h = rec("RA", 1272, {3: "7", **past_key, 632: "999", 698: "3000", 706: "52", 874: "1530", 884: "03", 889: "2", 890: "3"})
+    b = bundle(PAST_RA=ent([h]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    run = art["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]
+    assert (run["surface"], run["going"]) == ("芝ダ", "稍重/重")
+    assert art["jravan_provenance"]["adapter_revision"] == "R2"
+    assert J.verify_artifact_raw(art)[0]
+    old = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R1")     # 12/13 以前の記録（R1）は R1 で再生成して一致
+    assert old["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]["surface"] == "障"
+    assert "adapter_revision" not in old["jravan_provenance"] and J.verify_artifact_raw(old)[0]
