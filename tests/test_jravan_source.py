@@ -156,3 +156,72 @@ def test_jravan_attestation_requires_private_repo_witness(monkeypatch, tmp_path)
     p.write_text(json.dumps(env, ensure_ascii=False))
     with pytest.raises(RuntimeError, match="CONTEXT_INVALID"):
         V.verify(p)
+
+
+def o1(announced, odds, key=KEY):
+    f = {3: "1", **key, 28: announced}
+    for i, (no, v) in enumerate(odds.items()):
+        p = 44 + i * 8
+        f[p] = f"{no:02d}{int(v * 10):04d}{i + 1:02d}"
+    return rec("O1", 962, f)
+
+
+def we(announced, turf_now, turf_before, change="3"):
+    return rec("WE", 42, {3: "1", 12: "2099", 16: "0101", 20: "06", 22: "01", 24: "01", 26: announced, 34: change,
+                          35: "1", 36: turf_now, 37: "1", 38: "1", 39: turf_before, 40: "1"})
+
+
+def test_aki_two_point_series_from_o1_history_with_going_from_we():
+    b = bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.5, 3: 9.9}), o1("01011445", {1: 2.4, 2: 3.1, 3: 9.0})]),
+               WE=ent([we("01011440", "2", "1")]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    s = art["jravan_aki_external_observations_candidate"]
+    assert "aki_external_observations" not in art   # 正式 AKI へは Authority 再登録まで渡さない
+    assert art["aki_external_observation_status"]["status"] == "CANDIDATE_NOT_CONSUMED_PENDING_AUTHORITY" and len(s) == 2
+    assert [x["observed_at"][11:16] for x in s] == ["14:30", "14:45"]
+    assert s[0]["going"] == "良" and s[1]["going"] == "稍重"           # 14:40 の変更の前後
+    assert s[0]["source_authority"] == "JRAVAN_DATALAB" and s[1]["win_odds"] == {"1": 2.4, "2": 3.1, "3": 9.0}
+    assert art["jra_official_market_observation"]["announced"] == "01011445"   # 最新の発表を市場値に
+    assert J.verify_artifact_raw(art)[0]
+
+
+def test_aki_needs_two_announcements_at_interval_and_all_runners():
+    one = J.build_artifact(bundle(O1=ent([o1("01011445", {1: 2.0, 2: 3.0, 3: 9.0})])), "2099-01-01T15:00:00+09:00")
+    assert "jravan_aki_external_observations_candidate" not in one
+    assert one["aki_external_observation_status"]["reason"] == "NO_SECOND_O1_AT_INTERVAL"
+    missing = J.build_artifact(bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.0}), o1("01011445", {1: 2.0, 2: 3.0, 3: 9.0})])),
+                               "2099-01-01T15:00:00+09:00")
+    assert "jravan_aki_external_observations_candidate" not in missing
+    assert missing["aki_external_observation_status"]["reason"] == "RUNNER_SET_MISMATCH"
+
+
+def test_rejects_announcement_after_collection():
+    with pytest.raises(J.JravanSourceError, match="ANNOUNCED_AFTER_COLLECTION"):
+        J.build_artifact(bundle(O1=ent([o1("01011455", {1: 2.0, 2: 3.0, 3: 9.0})])), "2099-01-01T15:00:00+09:00")
+
+
+def test_rejects_fixed_record_made_after_target_day():
+    past_key = {**KEY, 16: "1201", 12: "2098", 26: "05"}
+    late = bytearray(se(1, "2095100001", key=past_key, kubun="7", finish="02")); late[3:11] = b"20990102"
+    with pytest.raises(J.JravanSourceError, match="MADE_AFTER_TARGET"):
+        J.build_artifact(bundle(PAST_SE=ent([bytes(late)])), "2099-01-01T15:00:00+09:00")
+
+
+def test_runner_count_must_equal_ra_registered():
+    r = bytearray(ra()); r[881:883] = b"04"
+    with pytest.raises(J.JravanSourceError, match="SE_COUNT"):
+        J.build_artifact(bundle(RA=ent([bytes(r)])), "2099-01-01T15:00:00+09:00")
+
+
+def test_full_regeneration_detects_any_derived_change():
+    import copy
+    art = J.build_artifact(bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.5, 3: 9.9}), o1("01011445", {1: 2.4, 2: 3.1, 3: 9.0})])),
+                           "2099-01-01T15:00:00+09:00")
+    for path in (("jra_official_horse_history", "runners", "1", "run_count"), ("jravan_aki_external_observations_candidate", 0, "win_odds", "1"),
+                 ("jra_race_context", "distance_m")):
+        t = copy.deepcopy(art); node = t
+        for k in path[:-1]:
+            node = node[k]
+        node[path[-1]] = 12345
+        ok, errs = J.verify_artifact_raw(t)
+        assert not ok and any(e.startswith("REGENERATION_MISMATCH") for e in errs), path
