@@ -718,6 +718,26 @@ def _urgent_soon(q, now, within=3):
     return False
 
 
+def due_in(q, now):
+    """次のばんえいの締切のある仕事（予想の窓 T-35・直前見直しの窓 T-10）が開くまでの秒数（無ければ None）。
+    地方版と同じランナーで順番に回すため、ばんえいの番が10〜24分空くと直前見直しの窓（T-10〜T-6）を逃す
+    （2026-12-13 は12R中11Rで MISSED_WINDOW）。ワークフローがこの値で地方の処理の時間を区切る。"""
+    best = None
+    for r in q.get('races', {}).values():
+        post = datetime.fromisoformat(r['post'])
+        if now >= post - timedelta(minutes=CUTOFF + 1):
+            continue
+        if r['state'] == 'DISCOVERED':
+            at = post - timedelta(minutes=PRED_FROM)
+        elif r['state'] == 'PREDICTION_COMPLETE' and not r.get('check10'):
+            at = post - timedelta(minutes=CHECK10)
+        else:
+            continue
+        sec = max(0, int((at - now).total_seconds()))
+        best = sec if best is None else min(best, sec)
+    return best
+
+
 def done(q):
     return all(r['state'] in ('SETTLED', 'MISSED_DEADLINE', 'ABANDONED') for r in q['races'].values())
 
@@ -727,8 +747,17 @@ def main():
     ap.add_argument('--day', default=now_jst().strftime('%Y-%m-%d'))
     ap.add_argument('--loop', action='store_true')
     ap.add_argument('--until', default='23:50')
+    ap.add_argument('--due-in', action='store_true', help='次の締切のある仕事までの秒数を出すだけ（取得・書き込みなし）')
     a = ap.parse_args()
     out = Path(os.environ.get('KM_BAN_OUT', HERE / 'output')) / a.day
+    if a.due_in:
+        qp = out / 'queue.json'
+        try:
+            d = due_in(json.loads(qp.read_text()), now_jst()) if qp.exists() else None
+        except (OSError, ValueError, KeyError):
+            d = None
+        print(99999 if d is None else d)
+        return
     out.mkdir(parents=True, exist_ok=True)
     # share the LOCAL throttle state when both autopilots run in one worker (one >=61 s budget for 楽天)
     reader = RK.Reader(Path(os.environ.get('KM_BAN_SOURCE_STATE', out.parent / 'source_state.json')))
