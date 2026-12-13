@@ -392,3 +392,16 @@ def test_candidate_b_name_missing_is_not_matched_and_total_checked_is_distinct()
     w = {r["runner_id"]: r for r in J.build_artifact(b, "2099-01-01T15:00:00+09:00")["jra_registered_common"]["workout"]["runners"]}
     assert w["1"]["match_status"] == "NAME_MISSING" and w["1"]["final1f"] is None
     assert (w["2"]["match_status"], w["2"]["total_checked"]) == ("MATCHED_UNIQUE", True)
+
+
+def test_venue_codes_match_canonical_resolver():
+    """JRA-VAN の場コードの略号は、本番の正準（開催日リゾルバ・正式ランナーの対応表）と同じでなければならない。
+    以前は 01=SAP・04=NIG で、新潟は正式ランナーの UNSUPPORTED_JRA_VENUE、札幌は race_id が他の経路と不一致になった。"""
+    import jra_race_day_resolver as RD
+    import jravan_source as JS
+    canon = {"HSN", "NKY", "CHK", "SPP", "NGT", "KKR", "FKS", "HKD", "TKY", "KYO"}  # km-formal-request-runner.yml の許可集合
+    for code, (abbr, _ja) in JS.VENUE.items():
+        assert abbr in canon, (code, abbr)
+    table = next(v for v in vars(RD).values() if isinstance(v, dict) and isinstance(v.get("04"), tuple))
+    for code, (abbr, _ja) in JS.VENUE.items():
+        assert table[code][0] == abbr, (code, abbr, table[code])
