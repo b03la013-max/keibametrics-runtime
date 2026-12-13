@@ -329,3 +329,19 @@ def test_post_time_change_must_be_reflected_in_ra():
     assert art["jravan_changes"]["post_time"][0]["post_time_after"] == "1530"
     with pytest.raises(J.JravanSourceError, match="POST_TIME_CHANGE_NOT_REFLECTED"):
         J.build_artifact(bundle(TC=ent([tc("1545")])), "2099-01-01T15:00:00+09:00")
+
+
+def test_same_day_earlier_final_results_feed_official_shape():
+    k1 = {**KEY, 26: "01"}; k2 = {**KEY, 26: "02"}
+    ra1 = rec("RA", 1272, {3: "6", **k1, 632: "703", 698: "1800", 706: "23", 874: "1000", 884: "04", 889: "0", 890: "2"})
+    ra2 = rec("RA", 1272, {3: "3", **k2, 632: "703", 698: "1200", 706: "10", 874: "1030", 884: "04", 889: "1", 890: "0"})
+    se1 = [se(i, f"20951000{i:02d}", key=k1, kubun="6", finish=f"{i:02d}") for i in range(1, 5)]
+    se2 = [se(i, f"20951001{i:02d}", key=k2, kubun="3", finish=f"{i:02d}") for i in range(1, 5)]   # 3 着までの途中段階
+    art = J.build_artifact(bundle(SD_RA=ent([ra1, ra2]), SD_SE=ent(se1 + se2)), "2099-01-01T15:00:00+09:00")
+    sd = art["jra_official_same_day_results"]
+    assert list(sd["races"]) == ["1"] and sd["races"]["1"]["race_environment"]["surface"] == "ダート"
+    assert [r["finish"] for r in sd["races"]["1"]["runners"]] == [1, 2, 3, 4]
+    assert J.verify_artifact_raw(art)[0]
+    late = rec("RA", 1272, {3: "6", **KEY, 632: "703", 698: "1800", 706: "23", 874: "1000", 884: "04"})
+    with pytest.raises(J.JravanSourceError, match="SAME_DAY_NOT_EARLIER_RACE"):
+        J.build_artifact(bundle(SD_RA=ent([late]), SD_SE=ent([])), "2099-01-01T15:00:00+09:00")

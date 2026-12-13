@@ -282,6 +282,48 @@ def training_workout(raws: List[bytes], d8: str, runners: List[Dict[str, Any]]) 
     return dict(profile=TRAINING_PROFILE, authority="JRAVAN_DATALAB", provider=PROVIDER, status="PASS", workout=w)
 
 
+SAME_DAY_PROFILE = "KM-JRA-JRAVAN-SAME-DAY-RESULTS-v1"
+SAME_DAY_FINAL_KUBUN = {"5", "6", "7"}   # 速報成績（全馬着順確定・コーナー通過順つき）または成績。3 着まで・5 着までの途中段階は使わない
+
+
+def same_day_results(ra_raws: List[bytes], se_raws: List[bytes], target: Dict[str, Any]) -> Dict[str, Any]:
+    """同じ日・同じ場の、対象より前のレースの確定着順（JRA 公式経路の jra_official_same_day_results と同じ形）。
+    取得（凍結）時刻 <= 締切の束に入っていたこと自体が、発走前に存在した証拠。対象レース以降は構造的に入れない。"""
+    races: Dict[str, Any] = {}
+    tkey = target["key"]
+    ras = {}
+    for b in ra_raws:
+        r = parse_ra(b)
+        if r["key"][:8] != tkey[:8] or r["key"][8:10] != tkey[8:10]:
+            raise JravanSourceError("JRAVAN_SAME_DAY_OTHER_MEETING")
+        if int(r["key"][14:16]) >= int(tkey[14:16]):
+            raise JravanSourceError("JRAVAN_SAME_DAY_NOT_EARLIER_RACE")
+        ras[r["key"]] = r
+    by = {}
+    for b in se_raws:
+        s = parse_se(b)
+        if s["key"] not in ras:
+            raise JravanSourceError("JRAVAN_SAME_DAY_SE_WITHOUT_RA")
+        by.setdefault(s["key"], []).append(s)
+    for k, r in sorted(ras.items()):
+        rows = by.get(k) or []
+        if not rows or any(x["data_kubun"] not in SAME_DAY_FINAL_KUBUN for x in rows):
+            continue   # 確定前のレースは使わない
+        runners = [dict(runner_id=str(x["horse_no"]), horse_no=x["horse_no"], horse_name=x["horse_name"], finish=x["finish"],
+                        passing_positions=x["passing_positions"], final3f=x["final3f"])
+                   for x in sorted(rows, key=lambda z: (z["finish"] or 99, z["horse_no"])) if x["finish"]]
+        no = int(k[14:16])
+        races[str(no)] = dict(race_no=no, runner_count=len(runners), runners=runners, provider=PROVIDER, production_fact_authority=True,
+                              race_environment=dict(surface=("ダート" if r["surface"] == "ダ" else r["surface"]), going=r["going"],
+                                                    distance_m=r["distance_m"], weather=r["weather"],
+                                                    race_type=("OBSTACLE" if r["surface"] == "障" else "FLAT")))
+    out = dict(profile=SAME_DAY_PROFILE, provider=PROVIDER, official=False, production_fact_authority=True, result_derived=True,
+               target_race_no=int(tkey[14:16]), race_count=len(races), races=races, errors=[], warnings=[], status="PASS",
+               rule="同じ日・同じ場で対象より前のレースの確定着順だけ。対象レース以降は入れない")
+    out["sha256"] = sha_obj({k: v for k, v in out.items() if k != "sha256"})
+    return out
+
+
 def parse_person(b: bytes, kind: str, year: str) -> Dict[str, Any]:
     base = 1016 if kind == "jockey" else 705
 
@@ -486,7 +528,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     ctx["sha256"] = sha_obj(ctx)
     fetched = bundle["collected_at"]
     sources = [_source_entry(k, decode_records(recs.get(k), k), fetched, cutoff)
-               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH", "HC", "WC", "JC", "TC") if recs.get(k)]
+               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH", "HC", "WC", "JC", "TC", "SD_RA", "SD_SE") if recs.get(k)]
 
     def comp(profile, **kw):
         c = dict(profile=profile, provider=PROVIDER, official=False, production_fact_authority=True, errors=[], **kw)
@@ -520,6 +562,11 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
         art["aki_external_observations"] = series
         art["aki_external_observations_sha256"] = sha_obj(series)
+    sd_ra, sd_se = decode_records(recs.get("SD_RA"), "SD_RA"), decode_records(recs.get("SD_SE"), "SD_SE")
+    if sd_ra or sd_se:
+        sd = same_day_results(sd_ra, sd_se, ra)
+        art["jra_official_same_day_results"] = sd
+        art["jra_official_same_day_results_sha256"] = sd["sha256"]
     if changes["jockey"] or changes["post_time"]:
         art["jravan_changes"] = dict(profile=PROFILE + "-CHANGES", provider=PROVIDER, **changes)
         art["jravan_changes_sha256"] = sha_obj(art["jravan_changes"])

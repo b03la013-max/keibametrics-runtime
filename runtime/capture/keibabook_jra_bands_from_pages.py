@@ -76,14 +76,31 @@ def main():
         res.setdefault(r["id"][6:8], []).append([r["id"], cells])
         n += len(r["h"]); ws += sum(1 for h in r["h"] if h["wspd"])
     d8 = pages["date"]
+    # 後の取得でレースが欠けても（2026-12-13 14:53 の取得は中山 12R が無く、中山 12R の調教帯が落ちて TRI が全頭情報不足になった）、
+    # 同じ日の前の取得の帯を消さない：欠けたレースは前の取得から引き継ぎ、引き継いだことを記録する。
+    carried = []
+    outp = Path(a.out)
+    if outp.exists():
+        try:
+            prev = json.loads(outp.read_text())
+        except ValueError:
+            prev = {}
+        if prev.get("date") == f"{d8[:4]}-{d8[4:6]}-{d8[6:]}":
+            have = {x[0] for v in res.values() for x in v}
+            for ven, rows in (prev.get("res") or {}).items():
+                for x in rows:
+                    if x[0] not in have:
+                        res.setdefault(ven, []).append(x)
+                        carried.append({"id": x[0], "from": (prev.get("carried_from") or {}).get(x[0]) or prev.get("captured_at")})
     doc = {"date": f"{d8[:4]}-{d8[4:6]}-{d8[6:]}", "captured_at": pages.get("collected_at"),
+           "carried_from": {c["id"]: c["from"] for c in carried},
            "captured_via": "BUILT_IN_BROWSER_ASSISTED", "production_authority": False,
            "rules": ["JRA-WORKOUT-CAPABILITY-COMMENT-v1", "JRA-WORKOUT-FINAL1F-BAND-v1", "KM-JRA-STABLE-COMMENT-STATE-v1"],
            "legend": "no+wcap+wspd+stab; X=EXCEPTIONAL V=VERY_STRONG S=STRONG P=POSITIVE N=NEUTRAL C=CAUTION -=none",
            "n": n, "workout_speed_covered": ws, "res": res}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, ensure_ascii=False) + "\n")
-    print(json.dumps({"races": sum(len(v) for v in res.values()), "horses": n, "workout_speed_covered": ws,
+    print(json.dumps({"races": sum(len(v) for v in res.values()), "carried": len(carried), "horses": n, "workout_speed_covered": ws,
                       "stable_comment": sum(1 for r in c["races"] for _ in r["s"])}))
 
 
