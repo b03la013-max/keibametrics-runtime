@@ -1,0 +1,22 @@
+{
+ "profile": "KM-JRA-WORKOUT-JRAVAN-MATCHED-FINAL-v1",
+ "kind": "EVIDENCE_SOURCE_CONNECTION（情報源の接続。式・帯・閾値・重みは不変）",
+ "approved_by": "Owner 上濵さん 2026-12-13 21:12 JST（ChatGPT「調教候補B正式登録承認」指令を Owner が渡した）",
+ "feature": "workout_speed（既存の規則 JRA-WORKOUT-FINAL1F-BAND-v1 のまま）",
+ "rule": [
+  "承認済み情報源（競馬ブック調教欄、Owner 2026-11-15 正式利用承認）で特定された最終追い切り（(前回) を除く最後の行）",
+  "JRA-VAN の HC（坂路）・WC（ウッド）原本と、同じ馬・同じ調教日・同じトレセン・同じ種別・終い 1F 一致（坂路は 4F 合計も一致）で 1 本に決まる場合だけ接続",
+  "0 本・2 本以上は接続しない。最新・最速の時計での代用は禁止",
+  "競馬ブックの取得時刻・JRA-VAN の作成日はいずれも予測締切以前",
+  "識別の出所（ソース ID・内容ハッシュ・取得時刻）と JRA-VAN レコードの sha256 を Evidence に残す"
+ ],
+ "double_count": "同じ調教を独立の評価として二重に数えない：SOURCE の workout_speed が優先され、補助情報パックの同じ項目は使われない（既存の優先規則）",
+ "distinguish": "競馬ブックの情報が最初から無い馬（NOT_IDENTIFIED）と、取得済みなのに後続処理で落ちた場合（不具合として扱う）を区別して記録",
+ "scope_unchanged": [
+  "workout_capability・stable_readiness は競馬ブックのまま",
+  "坂路・ウッド以外の追い切りは対象外（現行のまま）",
+  "候補 C・D（JRA-VAN 単独の選定）は研究中・未登録"
+ ],
+ "evidence": "2026-12-05・06 で 891/891 頭の終い 1F 一致（868 頭は同日同コース 1 本、23 頭は終い 1F で 1 本に確定）",
+ "production_effect": "JRA-VAN 経路の SOURCE（非公開）にだけ適用。公開リポジトリには JRA-VAN・競馬ブックの値を置かない"
+}

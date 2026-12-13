@@ -324,6 +324,65 @@ def same_day_results(ra_raws: List[bytes], se_raws: List[bytes], target: Dict[st
     return out
 
 
+MATCHED_FINAL_PROFILE = "KM-JRA-WORKOUT-JRAVAN-MATCHED-FINAL-v1"   # Owner 2026-12-13 21:12 承認（ChatGPT 指令を Owner が渡した）
+KB_COURSE = {"坂": "HC", "ＣＷ": "WC", "Ｗ": "WC"}
+
+
+def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str, cutoff: dt.datetime,
+                           runners: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """候補 B：承認済み情報源（競馬ブック）で特定された最終追い切りを、JRA-VAN の HC/WC 原本に 1 対 1 で対応づける。
+    同じ馬・同じ日・同じトレセン・同じ種別・終い 1F 一致（全体時計があればそれも一致）で 1 本に決まる場合だけ接続する。
+    0 本・2 本以上は接続しない（最新・最速での代用はしない）。帯は既存の JRA-WORKOUT-FINAL1F-BAND-v1（下流、不変）。"""
+    recs = []
+    for b in raws:
+        t = parse_training(b)
+        if t["made"] > d8 or t["date"] >= d8:
+            raise JravanSourceError("JRAVAN_TRAINING_NOT_BEFORE_TARGET")
+        if t["data_kubun"] == "0":
+            continue
+        tot = F(b, 35, 4) if t["rec"] == "HC" else None
+        t["total"] = (int(tot) / 10) if tot and tot.isdigit() and tot != "0000" else None
+        t["sha256"] = hashlib.sha256(b).hexdigest()
+        recs.append(t)
+    by_no = {}
+    for x in ids:
+        if _ts(x["captured_at"]) > cutoff:
+            raise JravanSourceError("KB_WORKOUT_CAPTURED_AFTER_CUTOFF")
+        if x["date"] >= d8:
+            raise JravanSourceError("KB_WORKOUT_NOT_BEFORE_TARGET")
+        by_no[int(x["horse_no"])] = x
+    rows, stats = [], dict(identified=0, matched=0, no_record=0, ambiguous=0, not_hill_or_wood=0, not_identified=0)
+    for r in runners:
+        if r["status"] != "ACTIVE":
+            continue
+        row = dict(runner_id=r["runner_id"], horse_no=r["horse_no"], course=None, final1f=None, match_status="NOT_IDENTIFIED")
+        x = by_no.get(r["horse_no"])
+        if x is None:
+            stats["not_identified"] += 1
+        elif x["course"] not in KB_COURSE:
+            stats["not_hill_or_wood"] += 1; row["match_status"] = "NOT_HILL_OR_WOOD"
+        else:
+            stats["identified"] += 1
+            tre = "1" if x["tresen"] == "栗" else "0"
+            cand = [t for t in recs if t["horse_id"] == r["horse_id"] and t["rec"] == KB_COURSE[x["course"]] and t["date"] == x["date"]
+                    and t["tresen"] == tre and t["final1f"] == x["final1f"]
+                    and (x.get("total") is None or t["total"] is None or abs(t["total"] - x["total"]) < 1e-9)]
+            if len(cand) == 1:
+                t = cand[0]; stats["matched"] += 1
+                row.update(course=t["course"], final1f=t["final1f"], match_status="MATCHED_UNIQUE",
+                           workout_date=f"{t['date'][:4]}-{t['date'][4:6]}-{t['date'][6:]}",
+                           workout_time_raw=f"{t['rec']}:{t['date']}{t['time']}:1F={t['lap_raw']}", jravan_record_sha256=t["sha256"],
+                           identification=dict(source_id=x["source_id"], content_sha256=x["content_sha256"], captured_at=x["captured_at"]))
+            else:
+                key = "no_record" if not cand else "ambiguous"
+                stats[key] += 1; row["match_status"] = key.upper()
+        rows.append(row)
+    w = dict(profile=MATCHED_FINAL_PROFILE, provider=PROVIDER + "+KEIBABOOK_IDENTIFICATION", runners=rows, stats=stats,
+             rule="承認済み情報源で特定した最終追い切り × JRA-VAN 原本の 1 対 1 照合。照合できない馬は値なし（代用なし）")
+    w["source_snapshot_sha256"] = sha_obj({k: v for k, v in w.items() if k != "source_snapshot_sha256"})
+    return dict(profile=MATCHED_FINAL_PROFILE, authority="JRAVAN_DATALAB_MATCHED_TO_REGISTERED_IDENTIFICATION", status="PASS", workout=w)
+
+
 def parse_person(b: bytes, kind: str, year: str) -> Dict[str, Any]:
     base = 1016 if kind == "jockey" else 705
 
@@ -581,6 +640,14 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                   hold_reason="WORKOUT_SELECTION_RULE_NOT_REGISTERED（追い切りの選定規則が未登録）")
         art["jravan_training_observation"] = rc
         art["jravan_training_observation_sha256"] = sha_obj(rc)
+        ids = bundle.get("keibabook_final_workouts")
+        if ids is not None:
+            # 候補 B（正式登録 KM-JRA-WORKOUT-JRAVAN-MATCHED-FINAL-v1）：照合できた馬だけ既存の workout_speed の入力になる
+            mf = matched_final_workouts(training_raw, ids, d8, cutoff,
+                                        [dict(u, horse_id=hid[u["runner_id"]]) for u in universe])
+            art["jra_registered_common"] = mf
+            art["jra_registered_common_sha256"] = sha_obj(mf)
+            art["keibabook_final_workouts"] = ids   # 再生成用（識別情報のみ：日付・コース・時計・出所。本文は持たない）
     for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
               "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
         art[k + "_sha256"] = art[k]["sha256"]
@@ -618,6 +685,8 @@ def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
             prov = art.get("jravan_provenance") or {}
             bundle = {"race_id": art["race_id"], "collected_at": art["source_freeze_at"], "records": records,
                       "jvlink_version": prov.get("jvlink")}
+            if "keibabook_final_workouts" in art:
+                bundle["keibabook_final_workouts"] = art["keibabook_final_workouts"]
             rebuilt = build_artifact(bundle, art["prediction_cutoff"], prov.get("adapter_revision") or "R1")
             def strip_gzip(src):   # gzip の圧縮バイトは Python の版でヘッダ（OS 欄）が変わる。中身は raw_sha256 で照合済み
                 return [{k: v for k, v in x.items() if k != "raw_gzip_b64"} for x in src or []]

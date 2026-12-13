@@ -345,3 +345,25 @@ def test_same_day_earlier_final_results_feed_official_shape():
     late = rec("RA", 1272, {3: "6", **KEY, 632: "703", 698: "1800", 706: "23", 874: "1000", 884: "04"})
     with pytest.raises(J.JravanSourceError, match="SAME_DAY_NOT_EARLIER_RACE"):
         J.build_artifact(bundle(SD_RA=ent([late]), SD_SE=ent([])), "2099-01-01T15:00:00+09:00")
+
+
+def kbid(no, date, course, final1f, tresen="栗", total=None, at="2099-01-01T09:00:00+09:00"):
+    return dict(horse_no=no, date=date, tresen=tresen, course=course, final1f=final1f, total=total, source_id="KEIBABOOK-TEST",
+                content_sha256="0" * 64, captured_at=at)
+
+
+def test_candidate_b_matches_registered_final_workout_one_to_one():
+    hcs = [hc("2095100001", "20981226", "0700", "172"), hc("2095100001", "20981226", "0730", "127"),   # 同日 2 本（軽め・追い切り）
+           hc("2095100002", "20981227", "0700", "125"), hc("2095100003", "20981225", "0700", "130")]
+    ids = [kbid(1, "20981226", "坂", 12.7), kbid(2, "20981227", "坂", 12.9), kbid(3, "20981222", "ＣＷ", 11.5)]
+    b = bundle(HC=ent(hcs))
+    b["keibabook_final_workouts"] = ids
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    w = {r["runner_id"]: r for r in art["jra_registered_common"]["workout"]["runners"]}
+    assert (w["1"]["match_status"], w["1"]["final1f"], w["1"]["course"]) == ("MATCHED_UNIQUE", 12.7, "栗東坂路")
+    assert w["2"]["match_status"] == "NO_RECORD" and w["2"]["final1f"] is None   # 終い 1F 不一致：代用しない
+    assert w["3"]["match_status"] == "NO_RECORD" and w["3"]["final1f"] is None   # 記録なし：最新で代用しない
+    assert set(w) == {"1", "2", "3"} and J.verify_artifact_raw(art)[0]
+    late = bundle(HC=ent(hcs)); late["keibabook_final_workouts"] = [kbid(1, "20981226", "坂", 12.7, at="2099-01-01T15:30:00+09:00")]
+    with pytest.raises(J.JravanSourceError, match="CAPTURED_AFTER_CUTOFF"):
+        J.build_artifact(late, "2099-01-01T15:00:00+09:00")
