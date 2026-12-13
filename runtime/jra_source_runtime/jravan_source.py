@@ -328,8 +328,13 @@ MATCHED_FINAL_PROFILE = "KM-JRA-WORKOUT-JRAVAN-MATCHED-FINAL-v1"   # Owner 2026-
 KB_COURSE = {"坂": "HC", "ＣＷ": "WC", "Ｗ": "WC"}
 
 
+def _name(x) -> str:
+    import unicodedata
+    return "".join(unicodedata.normalize("NFKC", str(x or "")).split())
+
+
 def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str, cutoff: dt.datetime,
-                           runners: List[Dict[str, Any]]) -> Dict[str, Any]:
+                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None) -> Dict[str, Any]:
     """候補 B：承認済み情報源（競馬ブック）で特定された最終追い切りを、JRA-VAN の HC/WC 原本に 1 対 1 で対応づける。
     同じ馬・同じ日・同じトレセン・同じ種別・終い 1F 一致（全体時計があればそれも一致）で 1 本に決まる場合だけ接続する。
     0 本・2 本以上は接続しない（最新・最速での代用はしない）。帯は既存の JRA-WORKOUT-FINAL1F-BAND-v1（下流、不変）。"""
@@ -340,16 +345,19 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             raise JravanSourceError("JRAVAN_TRAINING_NOT_BEFORE_TARGET")
         if t["data_kubun"] == "0":
             continue
-        tot = F(b, 35, 4) if t["rec"] == "HC" else None
-        t["total"] = (int(tot) / 10) if tot and tot.isdigit() and tot != "0000" else None
+        # 合計時計：坂路は 4F（35）、ウッドは 10F〜2F の各合計（38・45・…・94）。測定不良（0000）・99.9 秒以上（9999）は除く
+        pos = (35,) if t["rec"] == "HC" else (38, 45, 52, 59, 66, 73, 80, 87, 94)
+        t["totals"] = [int(F(b, p, 4)) / 10 for p in pos if F(b, p, 4).isdigit() and F(b, p, 4) not in ("0000", "9999")]
         t["sha256"] = hashlib.sha256(b).hexdigest()
         recs.append(t)
     by_no = {}
     for x in ids:
-        if _ts(x["captured_at"]) > cutoff:
+        if _ts(x["captured_at"]) > cutoff or (freeze is not None and _ts(x["captured_at"]) > freeze):
             raise JravanSourceError("KB_WORKOUT_CAPTURED_AFTER_CUTOFF")
         if x["date"] >= d8:
             raise JravanSourceError("KB_WORKOUT_NOT_BEFORE_TARGET")
+        if int(x["horse_no"]) in by_no:
+            raise JravanSourceError("KB_WORKOUT_DUPLICATE_IDENTIFICATION")
         by_no[int(x["horse_no"])] = x
     rows, stats = [], dict(identified=0, matched=0, no_record=0, ambiguous=0, not_hill_or_wood=0, not_identified=0)
     for r in runners:
@@ -357,6 +365,9 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             continue
         row = dict(runner_id=r["runner_id"], horse_no=r["horse_no"], course=None, final1f=None, match_status="NOT_IDENTIFIED")
         x = by_no.get(r["horse_no"])
+        if x is not None and x.get("horse_name") and _name(x["horse_name"]) != _name(r.get("horse_name")):
+            stats["name_mismatch"] = stats.get("name_mismatch", 0) + 1   # 馬番と馬名が一致しない識別は使わない（枠順確定前の取得など）
+            row["match_status"] = "NAME_MISMATCH"; rows.append(row); continue
         if x is None:
             stats["not_identified"] += 1
         elif x["course"] not in KB_COURSE:
@@ -366,10 +377,11 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             tre = "1" if x["tresen"] == "栗" else "0"
             cand = [t for t in recs if t["horse_id"] == r["horse_id"] and t["rec"] == KB_COURSE[x["course"]] and t["date"] == x["date"]
                     and t["tresen"] == tre and t["final1f"] == x["final1f"]
-                    and (x.get("total") is None or t["total"] is None or abs(t["total"] - x["total"]) < 1e-9)]
+                    and (x.get("total") is None or not t["totals"] or any(abs(v - x["total"]) < 1e-9 for v in t["totals"]))]
             if len(cand) == 1:
                 t = cand[0]; stats["matched"] += 1
                 row.update(course=t["course"], final1f=t["final1f"], match_status="MATCHED_UNIQUE",
+                           total_checked=bool(x.get("total") is not None and t["totals"]),
                            workout_date=f"{t['date'][:4]}-{t['date'][4:6]}-{t['date'][6:]}",
                            workout_time_raw=f"{t['rec']}:{t['date']}{t['time']}:1F={t['lap_raw']}", jravan_record_sha256=t["sha256"],
                            identification=dict(source_id=x["source_id"], content_sha256=x["content_sha256"], captured_at=x["captured_at"]))
@@ -643,8 +655,10 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         ids = bundle.get("keibabook_final_workouts")
         if ids is not None:
             # 候補 B（正式登録 KM-JRA-WORKOUT-JRAVAN-MATCHED-FINAL-v1）：照合できた馬だけ既存の workout_speed の入力になる
+            nm = {d["runner_id"]: d["horse_name"] for d in detail}
             mf = matched_final_workouts(training_raw, ids, d8, cutoff,
-                                        [dict(u, horse_id=hid[u["runner_id"]]) for u in universe])
+                                        [dict(u, horse_id=hid[u["runner_id"]], horse_name=nm[u["runner_id"]]) for u in universe],
+                                        freeze=collected)
             art["jra_registered_common"] = mf
             art["jra_registered_common_sha256"] = sha_obj(mf)
             art["keibabook_final_workouts"] = ids   # 再生成用（識別情報のみ：日付・コース・時計・出所。本文は持たない）

@@ -367,3 +367,19 @@ def test_candidate_b_matches_registered_final_workout_one_to_one():
     late = bundle(HC=ent(hcs)); late["keibabook_final_workouts"] = [kbid(1, "20981226", "坂", 12.7, at="2099-01-01T15:30:00+09:00")]
     with pytest.raises(J.JravanSourceError, match="CAPTURED_AFTER_CUTOFF"):
         J.build_artifact(late, "2099-01-01T15:00:00+09:00")
+
+
+def test_candidate_b_guards_name_duplicates_and_freeze():
+    hcs = [hc("2095100001", "20981226", "0730", "127")]
+    b = bundle(HC=ent(hcs)); b["keibabook_final_workouts"] = [dict(kbid(1, "20981226", "坂", 12.7), horse_name="ベツノウマ")]
+    w = {r["runner_id"]: r for r in J.build_artifact(b, "2099-01-01T15:00:00+09:00")["jra_registered_common"]["workout"]["runners"]}
+    assert w["1"]["match_status"] == "NAME_MISMATCH" and w["1"]["final1f"] is None
+    d = bundle(HC=ent(hcs)); d["keibabook_final_workouts"] = [kbid(1, "20981226", "坂", 12.7), kbid(1, "20981226", "坂", 12.7)]
+    with pytest.raises(J.JravanSourceError, match="DUPLICATE_IDENTIFICATION"):
+        J.build_artifact(d, "2099-01-01T15:00:00+09:00")
+    f = bundle(HC=ent(hcs)); f["keibabook_final_workouts"] = [kbid(1, "20981226", "坂", 12.7, at="2099-01-01T14:55:00+09:00")]
+    with pytest.raises(J.JravanSourceError, match="CAPTURED_AFTER_CUTOFF"):   # 束の凍結（14:50）より後の取得
+        J.build_artifact(f, "2099-01-01T15:00:00+09:00")
+    t = bundle(HC=ent(hcs)); t["keibabook_final_workouts"] = [dict(kbid(1, "20981226", "坂", 12.7), total=55.5)]
+    w = {r["runner_id"]: r for r in J.build_artifact(t, "2099-01-01T15:00:00+09:00")["jra_registered_common"]["workout"]["runners"]}
+    assert w["1"]["match_status"] == "NO_RECORD"   # 坂路の 4F 合計（52.0）と不一致
