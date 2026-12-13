@@ -4,7 +4,11 @@
  "registered_before": "2026-12-19 の最初のレース（評価に使う開催の前に登録。結果を見て条件を変えない）",
  "kind": "SOURCE_PROVIDER_COMPATIBILITY（情報源の切替。予測式・重み・閾値・券面規則・資金方針は不変）",
  "owner_basis": "Owner 2026-12-12「Aにします」（JRA-VAN のデータは非公開のみ）／2026-12-13 ChatGPT 緊急P0指令（JRA-VAN 正式採用）を Owner が渡した",
- "scope": {"family": "JRA", "races": "平地（障害は対象外のまま）", "venues": "全場"},
+ "scope": {
+  "family": "JRA",
+  "races": "平地（障害は対象外のまま）",
+  "venues": "全場"
+ },
  "current_authority_required": "KM-FAMILY-CURRENT-AUTHORITY-20261213-R56 以降",
  "criteria_all_required": {
   "C1_source_equivalence": "JRA 公式経路で SOURCE が残っている過去開催（2026-12-06 の 36R ほか）について、JRA-VAN から同じ時点で作った SOURCE と、出走馬・馬番・枠・斤量・騎手・調教師・近走（着順・頭数・距離・馬場・タイム・着差・通過順）が一致率 100%（取得時点が異なる可変値＝オッズ・馬体重は対象外）。不一致は全件の理由を記録し、理由が JRA-VAN 側の誤りでないこと",
@@ -16,6 +20,26 @@
  },
  "decision": "C1〜C6 をすべて満たした開催日の翌開催日から、中央版の正式経路の SOURCE を JRA-VAN に切り替える（自動採用規定に従い、満たした時点で延期しない）。1 つでも満たさなければ適格 Shadow を継続し、満たさなかった条件と修復を記録する",
  "rollback": "正式採用後、1 開催日で C2 の技術的失敗が 10% を超える、または C5 で流出が見つかった場合は、その日のうちに Shadow へ戻す",
- "not_criteria": ["予測能力・PFS の向上（別の事前登録で扱う）", "JRA-VAN 全機能（WIN5・映像・データマイニング・長期コーパス・障害規格）の完成"],
- "production_effect": "NONE（この登録自体は判定条件のみ）"
+ "not_criteria": [
+  "予測能力・PFS の向上（別の事前登録で扱う）",
+  "JRA-VAN 全機能（WIN5・映像・データマイニング・長期コーパス・障害規格）の完成"
+ ],
+ "production_effect": "NONE（この登録自体は判定条件のみ）",
+ "c2_clarification_20261213": {
+  "registered_at": "2026-12-13T19:20:00+09:00（評価日 12/19 の前。緩和ではなく判定方法の明確化）",
+  "population": "評価日の全平地レース（障害は母集団外として件数だけ記録）。失敗・未実行のレースを母集団から除外しない",
+  "legitimate_terminal": [
+   "FULL_FORMAL_E2E_PASS（Signed FINAL 保存・読み戻し済み）",
+   "AKI_NO_BET_TERMINAL（AKI 規則による見送り）",
+   "Capital の PAPER／NO-BET のうち理由が規則（新馬規則・予算）で、情報の欠け（EXTERNAL_VARIATION_UNOBSERVABLE 等）ではないもの"
+  ],
+  "technical_failure": [
+   "締切までに正規の終端に到達しない（未実行・締切超過・例外）",
+   "情報の欠けによる PAPER（技術的 PAPER）",
+   "SOURCE・署名・OIDC・AKI・KRS 認証・ゲートの例外",
+   "FINAL 成果物の保存・読み戻しの失敗"
+  ],
+  "pass_rule": "(a) 技術的失敗の件数 ÷ 母集団 ≤ 5% かつ (b) 同じ原因（同じエラーコード）の技術的失敗が 2 件以上ない。(a)(b) の両方を満たして C2 合格。両方とも評価日の当日の記録だけで判定する",
+  "rehearsal_note": "過去データによるリハーサルは準備であり、C2 の判定には数えない"
+ }
 }
