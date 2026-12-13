@@ -175,9 +175,8 @@ def test_aki_two_point_series_from_o1_history_with_going_from_we():
     b = bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.5, 3: 9.9}), o1("01011445", {1: 2.4, 2: 3.1, 3: 9.0})]),
                WE=ent([we("01011440", "2", "1")]))
     art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
-    s = art["jravan_aki_external_observations_candidate"]
-    assert "aki_external_observations" not in art   # 正式 AKI へは Authority 再登録まで渡さない
-    assert art["aki_external_observation_status"]["status"] == "CANDIDATE_NOT_CONSUMED_PENDING_AUTHORITY" and len(s) == 2
+    s = art["aki_external_observations"]
+    assert art["aki_external_observation_status"]["status"] == "PASS" and len(s) == 2
     assert [x["observed_at"][11:16] for x in s] == ["14:30", "14:45"]
     assert s[0]["going"] == "良" and s[1]["going"] == "稍重"           # 14:40 の変更の前後
     assert s[0]["source_authority"] == "JRAVAN_DATALAB" and s[1]["win_odds"] == {"1": 2.4, "2": 3.1, "3": 9.0}
@@ -187,11 +186,11 @@ def test_aki_two_point_series_from_o1_history_with_going_from_we():
 
 def test_aki_needs_two_announcements_at_interval_and_all_runners():
     one = J.build_artifact(bundle(O1=ent([o1("01011445", {1: 2.0, 2: 3.0, 3: 9.0})])), "2099-01-01T15:00:00+09:00")
-    assert "jravan_aki_external_observations_candidate" not in one
+    assert "aki_external_observations" not in one
     assert one["aki_external_observation_status"]["reason"] == "NO_SECOND_O1_AT_INTERVAL"
     missing = J.build_artifact(bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.0}), o1("01011445", {1: 2.0, 2: 3.0, 3: 9.0})])),
                                "2099-01-01T15:00:00+09:00")
-    assert "jravan_aki_external_observations_candidate" not in missing
+    assert "aki_external_observations" not in missing
     assert missing["aki_external_observation_status"]["reason"] == "RUNNER_SET_MISMATCH"
 
 
@@ -217,7 +216,7 @@ def test_full_regeneration_detects_any_derived_change():
     import copy
     art = J.build_artifact(bundle(O1=ent([o1("01011430", {1: 2.0, 2: 3.5, 3: 9.9}), o1("01011445", {1: 2.4, 2: 3.1, 3: 9.0})])),
                            "2099-01-01T15:00:00+09:00")
-    for path in (("jra_official_horse_history", "runners", "1", "run_count"), ("jravan_aki_external_observations_candidate", 0, "win_odds", "1"),
+    for path in (("jra_official_horse_history", "runners", "1", "run_count"), ("aki_external_observations", 0, "win_odds", "1"),
                  ("jra_race_context", "distance_m")):
         t = copy.deepcopy(art); node = t
         for k in path[:-1]:
