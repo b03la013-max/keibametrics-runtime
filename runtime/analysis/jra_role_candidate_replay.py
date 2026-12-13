@@ -121,6 +121,9 @@ Candidates
 - DRIVE25 (Drive 精読 J2 2026-12-08, 資料内の主張1件・未検証、全場): FIRST_COURSE_P3 (今回の場×芝ダの組み合わせを、見える
   近走〔2走以上〕で一度も走っていない＝観測できる範囲で初コース。未経験条件は UNKNOWN で中立とし CAUTION にしない、を役割版に
   読み替える ADAPT)。該当の P3 外を Static 上位から最大2頭 P3 に残し、対照は該当しない P3 外を発走前市場順に同数。
+- DRIVE26 (Drive 精読 J1 2026-12-14, 04_結果・検証・PFS の 10/24 東京1R 精読所見 n190・未検証、全場): SOLO_W_HIGH_ASI_STATIC2
+  (正式 W が1頭かつ static_prediction.aki_jra_v21.axes.ASI >= 75 のとき Static 2位を W に PROTECTED で追加) と
+  SOLO_W_HIGH_ASI_MARKET_CONTROL (同じレースで W 外・Static2位以外の発走前市場上位1頭を W に追加)。W_PLUS_STATIC2 の部分集合.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2354,6 +2357,54 @@ def _drive25_arm(control, tag):
 CANDIDATES.update({
     'FIRST_COURSE_P3': _drive25_arm(False, 'FIRST_COURSE_P3'),
     'FIRST_COURSE_MARKET_CONTROL': _drive25_arm(True, 'FIRST_COURSE_MARKET_CONTROL'),
+})
+
+# DRIVE26 (地方/ばんえい Drive 精読タスク J1, 2026-12-14 03時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE26.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の所見で未検証.
+#  n190 SOLO_W_HIGH_ASI_STATIC2: 単独W×高ASI（>=75）は外れが集中する型という所見。W_PLUS_STATIC2（単独Wなら常に Static2位を足す）の
+#       高ASI の層だけを事前登録の別アームにする。ZAI_WIN 2位＝Static 2位（static ranking は ZAI_WIN 順）。対照は同じレースで
+#       W 外かつ Static2位でない発走前市場の最上位1頭（同数1頭）を足す.
+DRIVE26_ASI_MIN = 75.0
+
+
+def solo_w_asi(f):
+    """ASI of the frozen AKI v2.1 axes when the formal W set has one head, else None."""
+    if len(_live(f, 'W')) != 1:
+        return None
+    v = (((f.get('static_prediction') or {}).get('aki_jra_v21') or {}).get('axes') or {}).get('ASI')
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _drive26_picks(f, control):
+    asi = solo_w_asi(f)
+    if asi is None or asi < DRIVE26_ASI_MIN:
+        return None
+    W = _live(f, 'W')
+    rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
+    hit = next((r for r in rank if r not in W), None)
+    mk = market_ranking(f)
+    if hit is None or mk is None:
+        return None
+    ctl = next((r for r in mk if r not in W and r != hit), None)
+    if ctl is None:
+        return None
+    return [ctl] if control else [hit]
+
+
+def _drive26_arm(control, tag):
+    def fn(f):
+        picks = _drive26_picks(f, control)
+        return bool(picks) and _add_heads(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'SOLO_W_HIGH_ASI_STATIC2': _drive26_arm(False, 'SOLO_W_HIGH_ASI_STATIC2'),
+    'SOLO_W_HIGH_ASI_MARKET_CONTROL': _drive26_arm(True, 'SOLO_W_HIGH_ASI_MARKET_CONTROL'),
 })
 
 def _settle(f, official):

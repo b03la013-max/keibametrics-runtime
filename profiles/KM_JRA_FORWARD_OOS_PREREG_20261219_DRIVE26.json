@@ -1,0 +1,50 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE26",
+ "registered_at": "2026-12-14T03:40:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261212_DRIVE25.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。正式 W が1頭で、凍結 FINAL の static_prediction.aki_jra_v21.axes.ASI が 75 以上のレースだけ発火。平地の凍結 FINAL で券面があり、発走前の公式市場がそろうレースのみ"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n190": "Drive 中央フォルダ 04_結果・検証・PFS の jra-20261024-canonical-readback.html（10/24 東京1R：W={12}単独・ZAI_WIN 82.9・ASI 90 で馬単4点＋三連単9点、単独W×高ASI は q503 で外れが集中する型と同じ）。資料内の所見・未検証"
+ },
+ "adaptation": {
+  "n190": "所見の挑戦者案（単独Wかつ ASI>=75 のとき ZAI_WIN 2位を PROTECTED W に追加）をそのまま使う。中央の Static 順位は ZAI_WIN 順なので ZAI_WIN 2位＝Static 2位。既存の W_PLUS_STATIC2（単独Wなら常に足す）と重なるため、高ASI の層だけを別アームとして事前登録する（W_PLUS_STATIC2 の記録は変えない）。所見の『予算超過なら PAPER』は記録のみのため扱わず、券面は W_PLUS_STATIC2 と同じく Production MEC で再構築する。対照は所見の『市場1番人気』を、W 外かつ Static 2位でない発走前市場の最上位1頭に読み替える（同じ馬を足すと差が出ないため）"
+ },
+ "definitions": {
+  "solo_w_high_asi": "role_registry の W 列で LIVE の馬がちょうど1頭、かつ static_prediction.aki_jra_v21.axes.ASI >= 75（欠損・数値でない場合は発火しない）"
+ },
+ "inputs_rule": "凍結 FINAL と、prediction_cutoff 以前に凍結された request snapshot の jra_official_market_observation だけ。発走後の値は読まない",
+ "fire_rule": "候補と対照は同じレースで発火する（単独W×ASI>=75、Static 2位が W 外にあり、市場がそろい、対照に W 外・Static2位以外の馬がいる）",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する",
+ "known_result_context": "参考値は PR 本文に記す（結果を知った上の再計算、Forward OOS ではない）",
+ "budget_note": "W を1頭足すので点数は増える（W_PLUS_STATIC2 と同じ）。対照も同じレースで1頭足すため、差は選んだ馬の違いによる。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "SOLO_W_HIGH_ASI_STATIC2",
+   "gap": "n190",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "正式 W が1頭かつ ASI>=75 のとき、Static 2位（W 外の Static 最上位）を PROTECTED W に追加し、正式の組・3着構造を写す",
+   "metric": "W 内勝ち率、EXACTA/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で W 内勝ち率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで W 内勝ち率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "SOLO_W_HIGH_ASI_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで、W 外かつ Static 2位でない発走前公式市場の最上位1頭を PROTECTED W に追加する",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
