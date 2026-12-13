@@ -109,3 +109,50 @@ def test_app_signs_pass_and_verifies(monkeypatch):
     # 人物マスタが無いので formal_ready は False（署名つきの FAIL）
     assert env["receipt"]["status"] == "FAIL"
     assert "jravan_source_sha256" in env["receipt"]["runtime_hashes"]
+
+
+def _signed_env(monkeypatch, trust, provider_override=None):
+    pytest.importorskip("fastapi")
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from cryptography.hazmat.primitives import serialization
+    raw = Ed25519PrivateKey.generate().private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
+                                                    serialization.NoEncryption())
+    import app as A
+    monkeypatch.setattr(A, "PRIVATE_B64", base64.b64encode(raw).decode())
+    b = bundle()
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    if provider_override is not None:
+        art["provider"] = provider_override
+    env = A.signed_receipt(art["race_id"], "PASS", art)
+    env["receipt_public_key_b64"] = A._public_b64()
+    env["signer_trust_class"] = trust
+    return env
+
+
+def test_envelope_trust_class_is_bound_to_provider(monkeypatch):
+    from verify_source_envelope import verify_payload
+    env = _signed_env(monkeypatch, "PRIVATE_GHA_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_WITNESS_JRAVAN")
+    assert verify_payload(env)["valid"] is True
+    # JRA-VAN の信頼区分を公式経路の成果物に付けても通らない
+    bad = _signed_env(monkeypatch, "PRIVATE_GHA_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_WITNESS_JRAVAN", provider_override="OFFICIAL")
+    with pytest.raises(ValueError, match="TRUST_CLASS_INVALID"):
+        verify_payload(bad)
+    # JRA-VAN の成果物に公式経路の信頼区分を付けても通らない
+    bad2 = _signed_env(monkeypatch, "GITHUB_ACTIONS_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_ATTESTATION")
+    with pytest.raises(ValueError, match="TRUST_CLASS_INVALID"):
+        verify_payload(bad2)
+
+
+def test_jravan_attestation_requires_private_repo_witness(monkeypatch, tmp_path):
+    import json
+    import verify_source_attestation as V
+    env = _signed_env(monkeypatch, "PRIVATE_GHA_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_WITNESS_JRAVAN")
+    env.update(github_repository="b03la013-max/keibametrics-private-evidence", github_sha="a" * 40, github_run_id="123")
+    p = tmp_path / "source_receipt_envelope.json"
+    p.write_text(json.dumps(env, ensure_ascii=False))
+    with pytest.raises(RuntimeError, match="OIDC_WITNESS_REQUIRED"):
+        V.verify(p)
+    env["github_repository"] = "someone/else"
+    p.write_text(json.dumps(env, ensure_ascii=False))
+    with pytest.raises(RuntimeError, match="CONTEXT_INVALID"):
+        V.verify(p)

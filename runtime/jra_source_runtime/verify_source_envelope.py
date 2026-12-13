@@ -26,7 +26,11 @@ def verify_payload(env):
         raise ValueError("SOURCE_ARTIFACT_SHA_MISMATCH")
     Ed25519PublicKey.from_public_bytes(base64.b64decode(pub_b64)).verify(base64.b64decode(sig_b64),rb)
     trust=str(env.get("signer_trust_class") or "")
-    if trust!="GITHUB_ACTIONS_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_ATTESTATION":
+    jravan=(art.get("provider")=="JRAVAN-DATALAB")
+    # JRA-VAN 経路（Owner 2026-12-13「非公開GitHubの使い捨て鍵」）：非公開リポジトリの使い捨て鍵＋GitHub OIDC 証人。
+    # JV-Data は公開リポジトリに置けないため、公開リポジトリの OIDC 証明は使えない。JRA 公式経路の信頼区分は変えない。
+    if trust!=("PRIVATE_GHA_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_WITNESS_JRAVAN" if jravan else
+               "GITHUB_ACTIONS_EPHEMERAL_ED25519_PLUS_GITHUB_OIDC_ATTESTATION"):
         raise ValueError("SOURCE_TRUST_CLASS_INVALID:"+trust)
     out={
       "valid":True,

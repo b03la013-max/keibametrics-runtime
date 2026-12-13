@@ -32,6 +32,10 @@ REF = "refs/heads/main"
 WORKFLOW = REPOSITORY + "/.github/workflows/km-jra-source-first-runner.yml"
 ISSUER = "https://token.actions.githubusercontent.com"
 BUNDLE_NAME = "source_attestation_bundle.json"
+# JRA-VAN 経路の信頼の根拠（Owner 2026-12-13 承認）：非公開の保管リポジトリの jravan_signed.yml が、
+# 使い捨て鍵で署名し GitHub OIDC 証人を付けたもの。元レコードの読み直しも必ず行う。
+JRAVAN_TRUST = {"repository": "b03la013-max/keibametrics-private-evidence", "repository_id": "1457469162"}
+JRAVAN_WORKFLOW = "jravan_signed.yml"
 # Current Authority R55 (Owner 2026-11-21 10:46): GitHub OIDC token witness works in a
 # private repository; the Sigstore bundle path stays for envelopes minted before R55.
 WITNESS_NAME = "source_oidc_witness.json"
@@ -212,6 +216,8 @@ def verify(envelope: Path | str, *, request: dict | None = None, deadline: float
         if (artifact.get("prediction_cutoff") != cutoff or not frozen_at
                 or _timestamp(frozen_at) > _timestamp(cutoff)):
             raise RuntimeError("JRA_SOURCE_ATTESTATION_SOURCE_FREEZE_INVALID")
+    if artifact.get("provider") == "JRAVAN-DATALAB":
+        return _verify_jravan(envelope, payload, source, artifact, frozen_at, deadline)
     revision, run = _source_context(source)
     witness = envelope.with_name(WITNESS_NAME)
     bundle = envelope.with_name(BUNDLE_NAME)
@@ -244,6 +250,33 @@ def verify(envelope: Path | str, *, request: dict | None = None, deadline: float
     if deadline is not None and witnessed > deadline:
         raise RuntimeError("JRA_SOURCE_ATTESTATION_SIGNED_AFTER_DEADLINE")
     return {**source, "attestation_verification": method, "attestation_verified_timestamp": timestamp}
+
+
+def _verify_jravan(envelope: Path, payload: dict, source: dict, artifact: dict, frozen_at, deadline) -> dict:
+    revision = str(source.get("github_sha") or "")
+    run = str(source.get("github_run_id") or "")
+    if source.get("github_repository") != JRAVAN_TRUST["repository"] or not (
+            re.fullmatch(r"[0-9a-f]{40}", revision) and re.fullmatch(r"[1-9][0-9]*", run)):
+        raise RuntimeError("JRAVAN_SOURCE_ENVELOPE_CONTEXT_INVALID")
+    witness = envelope.with_name(WITNESS_NAME)
+    if not witness.is_file() or witness.is_symlink():
+        raise RuntimeError("JRAVAN_SOURCE_OIDC_WITNESS_REQUIRED")
+    try:
+        proof = km_oidc_witness.verify(envelope, witness, workflow=JRAVAN_WORKFLOW, purpose=WITNESS_PURPOSE,
+                                       sha=revision, run_id=run, trust=JRAVAN_TRUST)
+    except (km_oidc_witness.WitnessError, OSError, ValueError, KeyError) as error:
+        raise RuntimeError("JRAVAN_SOURCE_OIDC_WITNESS_INVALID:" + str(error)[:300]) from None
+    from jravan_source import verify_artifact_raw
+    ok, errs = verify_artifact_raw(artifact)
+    if not ok:
+        raise RuntimeError("JRAVAN_SOURCE_RAW_REPARSE_FAILED:" + ",".join(errs)[:300])
+    witnessed = _timestamp(proof["witnessed_at"])
+    if frozen_at and witnessed < math.floor(_timestamp(frozen_at)):
+        raise RuntimeError("JRA_SOURCE_ATTESTATION_SIGNED_BEFORE_SOURCE_FREEZE")
+    if deadline is not None and witnessed > deadline:
+        raise RuntimeError("JRA_SOURCE_ATTESTATION_SIGNED_AFTER_DEADLINE")
+    return {**source, "attestation_verification": "JRAVAN_PRIVATE_GHA_OIDC_WITNESS:" + proof["key_source"],
+            "attestation_verified_timestamp": proof["witnessed_at"], "raw_reparse": "PASS"}
 
 
 if __name__ == "__main__":

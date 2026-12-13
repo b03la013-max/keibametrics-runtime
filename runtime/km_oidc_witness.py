@@ -157,7 +157,7 @@ def verify_token(witness: dict, digest: str, *, jwks: list[dict]) -> dict:
 
 def verify(artifact: Path, witness_path: Path, *, workflow: str, purpose: str | None = None,
            sha: str | None = None, run_id: str | None = None, not_before: float | None = None,
-           not_after: float | None = None, fetch=None) -> dict:
+           not_after: float | None = None, fetch=None, trust: dict | None = None) -> dict:
     """Return {'witnessed_at': ISO, 'key_source': ..., 'claims': {...}} or raise WitnessError."""
     wp = Path(witness_path)
     if wp.is_symlink() or not wp.is_file() or not 0 < wp.stat().st_size <= MAX_BYTES:
@@ -181,10 +181,12 @@ def verify(artifact: Path, witness_path: Path, *, workflow: str, purpose: str | 
     elif witness.get("jwk") and [k for k in published if k.get("kid") == kid][0].get("n") != witness["jwk"].get("n"):
         raise WitnessError("KM_OIDC_WITNESS_STORED_KEY_MISMATCH")
     c = verify_token(witness, digest, jwks=published)
-    expected_wf = f"{REPOSITORY}/.github/workflows/{workflow}@{REF}"
+    t = trust or {}
+    repo, repo_id = t.get("repository", REPOSITORY), str(t.get("repository_id", REPOSITORY_ID))
+    expected_wf = f"{repo}/.github/workflows/{workflow}@{REF}"
     checks = {
-        "repository": c.get("repository") == REPOSITORY,
-        "repository_id": str(c.get("repository_id")) == REPOSITORY_ID,
+        "repository": c.get("repository") == repo,
+        "repository_id": str(c.get("repository_id")) == repo_id,
         "repository_owner_id": str(c.get("repository_owner_id")) == OWNER_ID,
         "workflow_ref": c.get("workflow_ref") == expected_wf,
         "ref": c.get("ref") == REF,
