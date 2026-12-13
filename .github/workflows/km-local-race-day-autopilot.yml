@@ -151,15 +151,26 @@ jobs:
           }
           while :; do
             D="${RACE_DATE:-$(TZ=Asia/Tokyo date +%F)}"
-            python -m runtime.local_autopilot.run --date "$D" --budget 420 || echo "tick exit $?"
+            BANENV="KM_BAN_OUT=$GITHUB_WORKSPACE/data/output_ban"
+            # ばんえいの次の締切（予想 T-35・直前見直し T-10）までに地方の処理を切り上げる（12/13 は直前見直し 11/12R を逃した）
+            BD=$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --due-in 2>/dev/null || echo 99999)
+            LB=420
+            if [ "${BD:-99999}" -lt 570 ] 2>/dev/null; then LB=$(( BD > 210 ? BD - 150 : 60 )); echo "BAN_DUE ${BD}s -> LOCAL budget ${LB}s"; fi
+            python -m runtime.local_autopilot.run --date "$D" --budget "$LB" || echo "tick exit $?"
             # A LOCAL T-10 window opening within 10 min is served before the ばんえい pass (that pass can take ~10 min
-            # under the shared 61 s spacing; 佐賀11R 12/12 missed its window inside it). At most one wait per loop.
+            # under the shared 61 s spacing; 佐賀11R 12/12 missed its window inside it). At most one wait per loop,
+            # and never past the next ばんえい deadline.
             W10=$(python -m runtime.local_autopilot.run --date "$D" --check10-wait 10 2>/dev/null || true)
+            BD=$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --due-in 2>/dev/null || echo 99999)
+            if [ -n "$W10" ] && [ "${BD:-99999}" -lt $(( W10 + 240 )) ] 2>/dev/null; then echo "CHECK10_WAIT skipped: ばんえい due in ${BD}s"; W10=""; fi
             if [ -n "$W10" ]; then
               echo "CHECK10_WAIT ${W10}s before the ばんえい pass"
               sleep "$W10"
               python -m runtime.local_autopilot.run --date "$D" --budget 420 || echo "tick exit $?"
             fi
+            # ばんえいの窓が数分以内に開くなら、それまで待ってから回す（最大4分。窓 T-10〜T-6 の中で動かす）
+            BD=$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --due-in 2>/dev/null || echo 99999)
+            if [ "${BD:-99999}" -gt 0 ] && [ "${BD:-99999}" -le 240 ] 2>/dev/null; then echo "BAN_WAIT ${BD}s"; sleep "$BD"; fi
             # ばんえい（帯広）v4.0-BAN: one pass per loop on the same worker / same 楽天 throttle state (non-fatal)
             KM_BAN_OUT="$GITHUB_WORKSPACE/data/output_ban" KM_BAN_SOURCE_STATE="$KM_LOCAL_AUTOPILOT_OUT/source_state.json" \
               KM_BAN_NAR_DIR="$HOME/actions-runner/km_ban/nar" KM_BAN_FEED_DIR="$HOME/actions-runner/km_ban/feed" KM_BAN_CACHE="$HOME/.km_ban_cache" \
