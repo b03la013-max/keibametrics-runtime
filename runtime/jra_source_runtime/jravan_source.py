@@ -51,14 +51,15 @@ def surface_of(track: str):
     return "芝" if 10 <= t <= 22 else "ダ" if 23 <= t <= 29 else "障" if t >= 51 else None
 
 
-# 障害戦の表現（R2）：JRA 公式の SOURCE と同じく、走路の芝・ダートで表す（52＝芝→ダート は「芝ダ」、55・56＝ダート、他は芝）。
-# 2026-12-13 の C1 照合で公式（芝／芝ダ、馬場は「芝/ダ」）との表現差を確認。R1（障）の記録は R1 のまま再生成する。
+# 障害戦の表現（R2）：JRA 公式の SOURCE と同じく、走路の芝・ダートで表す。RA の芝・ダートの馬場状態の有無で決める
+# （両方あり＝「芝ダ」・馬場「芝/ダ」、ダートのみ＝「ダ」、他は「芝」）。2026-12-13 の C1 照合（12/5・12/6）で公式と一致を確認。
+# R1（障）の記録は R1 のまま再生成する。
 ADAPTER_REVISION = "R2"
-HURDLE_SURFACE = {"52": "芝ダ", "55": "ダ", "56": "ダ"}
 
 
-def hurdle_surface(track: str):
-    return HURDLE_SURFACE.get(str(track), "芝")
+def hurdle_surface(turf_going_code: str, dirt_going_code: str):
+    t, d = turf_going_code not in ("", "0"), dirt_going_code not in ("", "0")
+    return "芝ダ" if t and d else "ダ" if d else "芝"
 
 
 def race_key(b: bytes) -> str:
@@ -89,7 +90,7 @@ def parse_ra(b: bytes, rev: str = "R1") -> Dict[str, Any]:
     cls = next((CLASS.get(F(b, p, 3), F(b, p, 3)) for p in (623, 626, 629, 632, 635) if F(b, p, 3) not in ("", "000")), None)
     surf = surface_of(F(b, 706, 2))
     if rev >= "R2" and surf == "障":
-        hs = hurdle_surface(F(b, 706, 2))
+        hs = hurdle_surface(F(b, 889, 1), F(b, 890, 1))
         tg, dg = GOING.get(F(b, 889, 1)), GOING.get(F(b, 890, 1))
         going = f"{tg}/{dg}" if hs == "芝ダ" else (dg if hs == "ダ" else tg)
         return dict(_ra_common(b, cls), surface=hs, going=going)
