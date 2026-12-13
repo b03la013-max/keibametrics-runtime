@@ -32,6 +32,7 @@ jobs:
       contents: write
       actions: read
       attestations: read
+      id-token: write
     runs-on: ubuntu-latest
     timeout-minutes: 12
     outputs:
@@ -436,6 +437,13 @@ jobs:
           def call(base,path,payload=None,method="POST",timeout=300):
               data=None if payload is None else json.dumps(payload,separators=(",",":"),ensure_ascii=False).encode()
               headers={"content-type":"application/json"} if payload is not None else {}
+              if base==KRS and os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"):
+                  # KRS 入口ゲート（中央版 JRA は GitHub OIDC 必須、audience km-krs-jra）。共有シークレットは使わない。
+                  tu=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+                  tr=urllib.request.Request(tu+("&" if "?" in tu else "?")+"audience=km-krs-jra",
+                                            headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+                  with urllib.request.urlopen(tr,timeout=30) as tx:
+                      headers["Authorization"]="Bearer "+json.loads(tx.read().decode())["value"]
               r=urllib.request.Request(base+path,data=data,headers=headers,method=method)
               try:
                   with urllib.request.urlopen(r,timeout=timeout) as x:
