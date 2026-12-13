@@ -365,9 +365,11 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             continue
         row = dict(runner_id=r["runner_id"], horse_no=r["horse_no"], course=None, final1f=None, match_status="NOT_IDENTIFIED")
         x = by_no.get(r["horse_no"])
-        if x is not None and x.get("horse_name") and _name(x["horse_name"]) != _name(r.get("horse_name")):
-            stats["name_mismatch"] = stats.get("name_mismatch", 0) + 1   # 馬番と馬名が一致しない識別は使わない（枠順確定前の取得など）
-            row["match_status"] = "NAME_MISMATCH"; rows.append(row); continue
+        if x is not None and (not _name(x.get("horse_name")) or _name(x["horse_name"]) != _name(r.get("horse_name"))):
+            # 馬名が無い・一致しない識別は使わない（枠順確定前の取得など）。馬名の欠損も照合済みにしない
+            key = "name_missing" if not _name(x.get("horse_name")) else "name_mismatch"
+            stats[key] = stats.get(key, 0) + 1
+            row["match_status"] = key.upper(); rows.append(row); continue
         if x is None:
             stats["not_identified"] += 1
         elif x["course"] not in KB_COURSE:
@@ -380,8 +382,13 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
                     and (x.get("total") is None or not t["totals"] or any(abs(v - x["total"]) < 1e-9 for v in t["totals"]))]
             if len(cand) == 1:
                 t = cand[0]; stats["matched"] += 1
-                row.update(course=t["course"], final1f=t["final1f"], match_status="MATCHED_UNIQUE",
-                           total_checked=bool(x.get("total") is not None and t["totals"]),
+                checked = bool(x.get("total") is not None and t["totals"])
+                # 全体時計まで一致（MATCHED_UNIQUE）と、どちらかに全体時計が無く終い 1F だけで照合（MATCHED_FINAL1F_ONLY）を分けて記録
+                if not checked:
+                    stats["final1f_only"] = stats.get("final1f_only", 0) + 1
+                row.update(course=t["course"], final1f=t["final1f"], match_status="MATCHED_UNIQUE" if checked else "MATCHED_FINAL1F_ONLY",
+                           total_checked=checked,
+                           total_missing_side=(None if checked else ("KEIBABOOK" if x.get("total") is None else "JRAVAN_MEASUREMENT_FAILURE")),
                            workout_date=f"{t['date'][:4]}-{t['date'][4:6]}-{t['date'][6:]}",
                            workout_time_raw=f"{t['rec']}:{t['date']}{t['time']}:1F={t['lap_raw']}", jravan_record_sha256=t["sha256"],
                            identification=dict(source_id=x["source_id"], content_sha256=x["content_sha256"], captured_at=x["captured_at"]))
