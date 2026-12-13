@@ -215,7 +215,13 @@ def same_budget_plan(request, mec):
     rec = request.get("w_width_adoption")
     if not isinstance(rec, dict) or rec.get("status") != "APPLIED":
         return mec, rec if isinstance(rec, dict) else None
-    if mec.get("sha256") != rec.get("widened_mec_sha256"):
+    # The record's widened MEC was built pre-KRS (no KRS utility). The live MEC carries the KRS utility only as
+    # the non-capitalized audit field krs_shadow_noncapitalized, which changes its sha256 but not its tickets.
+    # Rebuild the widened MEC from the request itself and require both the recorded sha and identical tickets.
+    rebuilt = _mec({k: v for k, v in request.items() if k != "w_width_adoption"})
+    if (rebuilt.get("sha256") != rec.get("widened_mec_sha256")
+            or rebuilt.get("tickets") != mec.get("tickets")
+            or mec.get("krs_shadow_capital_authority") not in (False, None)):
         raise WWidthAdoptionError("W_WIDTH_WIDENED_MEC_MISMATCH")
     baseline = _mec(_unwiden(request))
     if (baseline["sha256"] != rec.get("baseline_mec_sha256")
