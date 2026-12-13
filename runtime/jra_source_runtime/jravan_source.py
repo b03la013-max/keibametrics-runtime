@@ -441,8 +441,14 @@ def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
             bundle = {"race_id": art["race_id"], "collected_at": art["source_freeze_at"], "records": records,
                       "jvlink_version": prov.get("jvlink")}
             rebuilt = build_artifact(bundle, art["prediction_cutoff"])
+            def strip_gzip(src):   # gzip の圧縮バイトは Python の版でヘッダ（OS 欄）が変わる。中身は raw_sha256 で照合済み
+                return [{k: v for k, v in x.items() if k != "raw_gzip_b64"} for x in src or []]
             for k, v in rebuilt.items():
                 if k in ("errors", "formal_ready", "source_snapshot_sha256"):
+                    continue
+                if k == "sources":
+                    if strip_gzip(art.get(k)) != strip_gzip(v):
+                        errs.append("REGENERATION_MISMATCH:sources")
                     continue
                 if art.get(k) != v:
                     errs.append(f"REGENERATION_MISMATCH:{k}")

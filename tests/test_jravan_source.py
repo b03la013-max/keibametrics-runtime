@@ -238,3 +238,12 @@ def test_unannounced_initial_we_state_is_before_every_announcement():
 def test_malformed_announcement_is_a_source_error_not_a_crash():
     with pytest.raises(J.JravanSourceError, match="ANNOUNCED_INVALID"):
         J.build_artifact(bundle(O1=ent([o1("01019999", {1: 2.0, 2: 3.0, 3: 9.0})])), "2099-01-01T15:00:00+09:00")
+
+
+def test_regeneration_ignores_gzip_header_os_byte_only():
+    import base64, gzip
+    art = J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00")
+    for s in art["sources"]:   # 別の Python 版で作った gzip（OS 欄だけ違う）を模す
+        g = bytearray(base64.b64decode(s["raw_gzip_b64"])); g[9] = 3 if g[9] != 3 else 255
+        s["raw_gzip_b64"] = base64.b64encode(bytes(g)).decode()
+    assert J.verify_artifact_raw(art)[0]
