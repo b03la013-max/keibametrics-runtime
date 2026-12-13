@@ -1,0 +1,52 @@
+# 地方版 配送台帳 2026-12-14（21:35時点）
+
+- 管理Race 35／発走済み 0
+- PAPER：凍結 4・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
+- 発走前PAPER配送なしで発走：なし
+- 発走前の正式配送なしで発走（未試行を含む）：なし
+- 取り止め（配送の失敗に数えない・成績から除外）：なし
+- 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
+- 正式の停止工程：なし
+- 10分前チェック：確認 0／重要変更 0／Revision 2署名 0
+- 停止工程：なし／配送再試行：なし
+
+| Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
+|---|---|---|---|---|---|---|---|---|
+| KAW_01 | 15:00 | DISCOVERED |  | … | - | - | - |  |
+| KAW_02 | 15:30 | DISCOVERED |  | … | - | - | - |  |
+| KAW_03 | 16:00 | DISCOVERED |  | … | - | - | - |  |
+| KAW_04 | 16:30 | DISCOVERED |  | … | - | - | - |  |
+| KAW_05 | 17:00 | DISCOVERED |  | … | - | - | - |  |
+| KAW_06 | 17:30 | DISCOVERED |  | … | - | - | - |  |
+| KAW_07 | 18:00 | DISCOVERED |  | … | - | - | - |  |
+| KAW_08 | 18:30 | DISCOVERED |  | … | - | - | - |  |
+| KAW_09 | 19:05 | DISCOVERED |  | … | - | - | - |  |
+| KAW_10 | 19:40 | DISCOVERED |  | … | - | - | - |  |
+| KAW_11 | 20:15 | DISCOVERED |  | … | - | - | - |  |
+| KAW_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_01 | 14:30 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_02 | 15:05 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_03 | 15:40 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_04 | 16:15 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_05 | 16:55 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_06 | 17:35 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_07 | 18:10 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_08 | 18:50 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_09 | 19:30 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_10 | 20:05 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_11 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_01 | 10:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_02 | 11:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_03 | 11:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_04 | 12:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_05 | 12:50 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_06 | 13:25 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_07 | 14:00 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_08 | 14:35 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_09 | 15:10 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_10 | 15:45 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_11 | 16:20 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_12 | 16:50 | DISCOVERED |  | … | - | - | - |  |
+
+<sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
