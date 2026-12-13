@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-13（15:07時点）
+# 地方版 配送台帳 2026-12-13（15:23時点）
 
-- 管理Race 32／発走済み 5
-- PAPER：凍結 32・Push検証 31・送信 7（発走前 7）・読み戻し一致 7（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 7・Signed FINAL 7（NO-BET 0）・発走前送信 7・読み戻し一致 7
+- 管理Race 32／発走済み 6
+- PAPER：凍結 32・Push検証 31・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 8・Signed FINAL 8（NO-BET 0）・発走前送信 8・読み戻し一致 8
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 6／重要変更 6／Revision 2署名 0
+- 10分前チェック：確認 7／重要変更 7／Revision 2署名 0
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -22,9 +22,9 @@
 | KNZ_07 | 17:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_08 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_09 | 18:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KOC_01 | 14:55 | PRESTART_PUSH_VERIFIED | 14:28 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
+| KOC_01 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:28 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | KOC_02 | 15:30 | PRESTART_PUSH_VERIFIED | 14:49 | ○ | SIGNED_FINAL | 14:49 | ○ |  |
-| KOC_03 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_03 | 16:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_04 | 16:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_05 | 17:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -35,7 +35,7 @@
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_01 | 15:15 | PRESTART_PUSH_VERIFIED | 14:35 | ○ | SIGNED_FINAL | 14:37 | ○ |  |
-| SAG_02 | 15:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_02 | 15:50 | PRESTART_PUSH_VERIFIED | 15:11 | ○ | SIGNED_FINAL | 15:12 | ○ |  |
 | SAG_03 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_04 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_05 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
