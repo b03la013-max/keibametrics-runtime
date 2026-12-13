@@ -298,3 +298,31 @@ def test_hurdle_past_runs_use_official_surface_representation_r2_and_r1_records_
     old = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R1")     # 12/13 以前の記録（R1）は R1 で再生成して一致
     assert old["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]["surface"] == "障"
     assert "adapter_revision" not in old["jravan_provenance"] and J.verify_artifact_raw(old)[0]
+
+
+def jc(no, after_code, announced="01011200", before_code="01001"):
+    return rec("JC", 161, {3: "1", **KEY, 28: announced, 36: f"{no:02d}", 74: "570", 77: after_code, 82: "変更後騎手",
+                           117: "570", 120: before_code, 125: "変更前騎手"})
+
+
+def tc(after, before="1500", announced="01011100"):
+    return rec("TC", 45, {3: "1", **KEY, 28: announced, 36: after, 40: before})
+
+
+def test_jockey_change_must_be_reflected_in_card():
+    ok = J.build_artifact(bundle(SE=ent([se(1, "2095100001", jockey="01002"), se(2, "2095100002"), se(3, "2095100003")]),
+                                 JC=ent([jc(1, "01002")])), "2099-01-01T15:00:00+09:00")
+    assert ok["jravan_changes"]["jockey"][0]["jockey_code_after"] == "01002" and J.verify_artifact_raw(ok)[0]
+    with pytest.raises(J.JravanSourceError, match="JOCKEY_CHANGE_NOT_REFLECTED"):
+        J.build_artifact(bundle(JC=ent([jc(1, "01009")])), "2099-01-01T15:00:00+09:00")
+    with pytest.raises(J.JravanSourceError, match="ANNOUNCED_AFTER_COLLECTION"):
+        J.build_artifact(bundle(JC=ent([jc(1, "01001", announced="01011455")])), "2099-01-01T15:00:00+09:00")
+    und = J.build_artifact(bundle(JC=ent([jc(1, "00000")])), "2099-01-01T15:00:00+09:00")
+    assert not und["formal_ready"] and "JRAVAN_JOCKEY_UNDECIDED:1" in und["errors"]
+
+
+def test_post_time_change_must_be_reflected_in_ra():
+    art = J.build_artifact(bundle(TC=ent([tc("1530")])), "2099-01-01T15:00:00+09:00")
+    assert art["jravan_changes"]["post_time"][0]["post_time_after"] == "1530"
+    with pytest.raises(J.JravanSourceError, match="POST_TIME_CHANGE_NOT_REFLECTED"):
+        J.build_artifact(bundle(TC=ent([tc("1545")])), "2099-01-01T15:00:00+09:00")

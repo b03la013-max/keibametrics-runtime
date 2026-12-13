@@ -370,6 +370,42 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         for b in decode_records(recs.get(kind), kind):
             if F(b, 4, 8) > d8:
                 raise JravanSourceError(f"JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:{kind}")
+    # 騎手変更（JC）・発走時刻変更（TC）：締切前に発表された最新の変更が、出走表（SE）・レース（RA）に反映済みであることを確かめる
+    changes = dict(jockey=[], post_time=[])
+    jc_last = {}
+    for b in decode_records(recs.get("JC"), "JC"):
+        if race_key(b) != ra["key"] or F(b, 28, 8) == UNANNOUNCED:
+            continue
+        if announced_at(d8, F(b, 28, 8)) > collected:
+            raise JravanSourceError("JRAVAN_ANNOUNCED_AFTER_COLLECTION:JC")
+        c = dict(horse_no=I(b, 36, 2), announced=F(b, 28, 8), jockey_code_after=F(b, 77, 5), jockey_after=F(b, 82, 34),
+                 assigned_weight_after=(I(b, 74, 3) or 0) / 10 or None, jockey_code_before=F(b, 120, 5), jockey_before=F(b, 125, 34))
+        changes["jockey"].append(c)
+        if c["horse_no"] not in jc_last or announced_at(d8, c["announced"]) >= announced_at(d8, jc_last[c["horse_no"]]["announced"]):
+            jc_last[c["horse_no"]] = c
+    se_by_no = {x["horse_no"]: x for x in today}
+    for no, c in jc_last.items():
+        x = se_by_no.get(no)
+        if x is None or no in scratched:
+            continue
+        if c["jockey_code_after"].strip("0") == "":
+            errors.append(f"JRAVAN_JOCKEY_UNDECIDED:{no}")
+        elif x["jockey_code"] != c["jockey_code_after"]:
+            raise JravanSourceError(f"JRAVAN_JOCKEY_CHANGE_NOT_REFLECTED:{no}")
+        elif c["assigned_weight_after"] and x["assigned_weight"] != c["assigned_weight_after"]:
+            raise JravanSourceError(f"JRAVAN_WEIGHT_CHANGE_NOT_REFLECTED:{no}")
+    tc = []
+    for b in decode_records(recs.get("TC"), "TC"):
+        if race_key(b) != ra["key"] or F(b, 28, 8) == UNANNOUNCED:
+            continue
+        if announced_at(d8, F(b, 28, 8)) > collected:
+            raise JravanSourceError("JRAVAN_ANNOUNCED_AFTER_COLLECTION:TC")
+        tc.append(dict(announced=F(b, 28, 8), post_time_after=F(b, 36, 4), post_time_before=F(b, 40, 4)))
+    if tc:
+        last = max(tc, key=lambda c: announced_at(d8, c["announced"]))
+        if last["post_time_after"] != ra["post_time"]:
+            raise JravanSourceError("JRAVAN_POST_TIME_CHANGE_NOT_REFLECTED")
+        changes["post_time"] = tc
     odds = o1[-1]["win"] if o1 else {}
     weights = wh[-1]["rows"] if wh else {}
     # 過去走（対象日より前だけ）
@@ -449,7 +485,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     ctx["sha256"] = sha_obj(ctx)
     fetched = bundle["collected_at"]
     sources = [_source_entry(k, decode_records(recs.get(k), k), fetched, cutoff)
-               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH", "HC", "WC") if recs.get(k)]
+               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH", "HC", "WC", "JC", "TC") if recs.get(k)]
 
     def comp(profile, **kw):
         c = dict(profile=profile, provider=PROVIDER, official=False, production_fact_authority=True, errors=[], **kw)
@@ -483,6 +519,9 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
         art["aki_external_observations"] = series
         art["aki_external_observations_sha256"] = sha_obj(series)
+    if changes["jockey"] or changes["post_time"]:
+        art["jravan_changes"] = dict(profile=PROFILE + "-CHANGES", provider=PROVIDER, **changes)
+        art["jravan_changes_sha256"] = sha_obj(art["jravan_changes"])
     if training_raw:
         # 調教（坂路 HC・ウッド WC）：登録済みの共通調教の形で入れる（式・帯は変えない。選定は登録済みの規則と同じ）
         hid = {d["runner_id"]: d["horse_id"] for d in detail}
@@ -492,7 +531,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
               "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
         art[k + "_sha256"] = art[k]["sha256"]
-    art["formal_ready"] = not any(e.startswith("JRAVAN_PERSON_MISSING") for e in errors)
+    art["formal_ready"] = not any(e.startswith(("JRAVAN_PERSON_MISSING", "JRAVAN_JOCKEY_UNDECIDED")) for e in errors)
     raw_bundle = [{"source_id": s["source_id"], "raw_sha256": s["raw_sha256"], "snapshot_sha256": s["snapshot_sha256"],
                    "fetched_at": s["fetched_at"]} for s in sources]
     art["raw_source_bundle_sha256"] = sha_obj(raw_bundle)
