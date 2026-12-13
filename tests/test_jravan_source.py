@@ -247,3 +247,40 @@ def test_regeneration_ignores_gzip_header_os_byte_only():
         g = bytearray(base64.b64decode(s["raw_gzip_b64"])); g[9] = 3 if g[9] != 3 else 255
         s["raw_gzip_b64"] = base64.b64encode(bytes(g)).decode()
     assert J.verify_artifact_raw(art)[0]
+
+
+def hc(hid, date, time, lap, tresen="1", made=None):
+    return rec("HC", 60, {3: "1", 4: made or date, 12: tresen, 13: date, 21: time, 25: hid, 35: "0520", 56: lap})
+
+
+def wc(hid, date, time, lap, tresen="1", made=None):
+    return rec("WC", 105, {3: "1", 4: made or date, 12: tresen, 13: date, 21: time, 25: hid, 35: "2", 101: lap})
+
+
+def test_training_latest_valid_workout_within_60_days_feeds_registered_band():
+    import jra_source_to_evidence_features as SF  # noqa: F401  (帯の規則は既存の登録済み関数)
+    from jra_evidence_feature_normalizer_production import workout_final_1f_band
+    recs = {"HC": ent([hc("2095100001", "20981225", "0700", "121"), hc("2095100001", "20981028", "0700", "110"),
+                       hc("2095100002", "20981226", "0710", "000")]),
+            "WC": ent([wc("2095100002", "20981220", "0800", "115"), wc("2095100001", "20981218", "0800", "118", tresen="0")])}
+    art = J.build_artifact(bundle(**recs), "2099-01-01T15:00:00+09:00")
+    w = {r["runner_id"]: r for r in art["jra_registered_common"]["workout"]["runners"]}
+    assert set(w) == {"1", "2", "3"}                                  # 全出走馬（ACTIVE）の行
+    assert (w["1"]["course"], w["1"]["final1f"]) == ("栗東坂路", 12.1)   # 60 日より前（10/28）は使わない・最新
+    assert (w["2"]["course"], w["2"]["final1f"]) == ("栗東CW", 11.5)     # 測定不良（000）は飛ばして次の最新
+    assert w["3"]["final1f"] is None                                     # 調教なし
+    assert workout_final_1f_band(w["1"]["final1f"], w["1"]["course"]) == "EXCEPTIONAL"
+    assert workout_final_1f_band(11.8, "美浦W") == "NEUTRAL"             # 既存の帯：CW・坂路以外は中立のまま
+    ok, errs = J.verify_artifact_raw(art)
+    assert ok, errs
+
+
+def test_training_on_or_after_race_day_is_rejected():
+    with pytest.raises(J.JravanSourceError, match="TRAINING_NOT_BEFORE_TARGET"):
+        J.build_artifact(bundle(HC=ent([hc("2095100001", "20990101", "0600", "121")])), "2099-01-01T15:00:00+09:00")
+    with pytest.raises(J.JravanSourceError, match="TRAINING_MADE_AFTER_TARGET"):
+        J.build_artifact(bundle(HC=ent([hc("2095100001", "20981230", "0600", "121", made="20990102")])), "2099-01-01T15:00:00+09:00")
+
+
+def test_no_training_records_keeps_previous_artifact_shape():
+    assert "jra_registered_common" not in J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00")

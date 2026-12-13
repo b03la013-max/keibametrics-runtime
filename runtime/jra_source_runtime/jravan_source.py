@@ -208,6 +208,60 @@ def parse_um(b: bytes) -> Dict[str, Any]:
     return dict(horse_id=F(b, 12, 10), sire=nm(0), dam=nm(1), damsire=nm(4))
 
 
+TRAINING_PROFILE = "KM-JRA-JRAVAN-TRAINING-v1"
+TRAINING_WINDOW_DAYS = 60   # 登録済みの選定（JRA-KEIBABOOK-REGISTERED-BAND-CONFORMANCE-v1）と同じ：レース日前 60 日以内の最新
+TRESEN = {"0": "美浦", "1": "栗東"}
+
+
+def parse_training(b: bytes) -> Dict[str, Any]:
+    """HC（坂路 60 バイト）・WC（ウッドチップ 105 バイト）。終い 1F＝ラップタイム(200M～0M)。000＝測定不良、999＝99.9 秒以上。"""
+    rec = b[:2].decode("ascii", "replace")
+    pos = 56 if rec == "HC" else 101
+    lap = F(b, pos, 3)
+    final1f = (int(lap) / 10) if lap.isdigit() and lap not in ("000", "999") else None
+    tre = F(b, 12, 1)
+    if rec == "HC":
+        course = TRESEN.get(tre, "") + "坂路"
+    else:   # 栗東ウッドチップ＝CW コース（1800m 計測）、美浦ウッドチップ＝W コース（2000m 計測）
+        course = "栗東CW" if tre == "1" else "美浦W"
+    return dict(rec=rec, data_kubun=F(b, 3, 1), made=F(b, 4, 8), tresen=tre, date=F(b, 13, 8), time=F(b, 21, 4),
+                horse_id=F(b, 25, 10), course=course, final1f=final1f, lap_raw=lap)
+
+
+def training_workout(raws: List[bytes], d8: str, runners: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """出走馬ごとに、レース日より前 60 日以内の最新の調教（終い 1F が測定できたもの）を 1 本選ぶ。
+    全出走馬（ACTIVE）の行を作る（調教が無い馬は final1f=None）。値の帯は登録済みの規則（JRA-WORKOUT-FINAL1F-BAND-v1）が決める。"""
+    race_day = dt.datetime.strptime(d8, "%Y%m%d").date()
+    by_horse: Dict[str, List[Dict[str, Any]]] = {}
+    for b in raws:
+        t = parse_training(b)
+        if t["made"] > d8:
+            raise JravanSourceError("JRAVAN_TRAINING_MADE_AFTER_TARGET")
+        if t["date"] >= d8:
+            raise JravanSourceError("JRAVAN_TRAINING_NOT_BEFORE_TARGET")
+        if t["data_kubun"] == "0":   # 提供ミスによる削除レコード
+            continue
+        day = dt.datetime.strptime(t["date"], "%Y%m%d").date()
+        if (race_day - day).days > TRAINING_WINDOW_DAYS:
+            continue
+        by_horse.setdefault(t["horse_id"], []).append(t)
+    rows = []
+    for r in runners:
+        if r["status"] != "ACTIVE":
+            continue
+        cand = [t for t in by_horse.get(r["horse_id"], []) if t["final1f"] is not None and 8 <= t["final1f"] <= 20]
+        t = max(cand, key=lambda x: (x["date"], x["time"])) if cand else None
+        rows.append(dict(runner_id=r["runner_id"], horse_no=r["horse_no"], horse_id=r["horse_id"],
+                         course=(t["course"] if t else None), final1f=(t["final1f"] if t else None),
+                         workout_date=(f"{t['date'][:4]}-{t['date'][4:6]}-{t['date'][6:]}" if t else None),
+                         workout_time_raw=(f"{t['rec']}:{t['date']}{t['time']}:1F={t['lap_raw']}" if t else None),
+                         observed_workout_count=len(by_horse.get(r["horse_id"], [])), provider=PROVIDER))
+    w = dict(profile=TRAINING_PROFILE, provider=PROVIDER, selection="LATEST_WITHIN_60_DAYS_BEFORE_RACE_DAY_WITH_VALID_FINAL1F",
+             coverage=dict(active=len(rows), with_workout=sum(x["final1f"] is not None for x in rows)), runners=rows)
+    w["source_snapshot_sha256"] = sha_obj({k: v for k, v in w.items() if k != "source_snapshot_sha256"})
+    return dict(profile=TRAINING_PROFILE, authority="JRAVAN_DATALAB", provider=PROVIDER, status="PASS", workout=w)
+
+
 def parse_person(b: bytes, kind: str, year: str) -> Dict[str, Any]:
     base = 1016 if kind == "jockey" else 705
 
@@ -354,6 +408,9 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
         if not pj or not pt:
             errors.append(f"JRAVAN_PERSON_MISSING:{no}")
     active = [u for u in universe if u["status"] == "ACTIVE"]
+    training_raw = decode_records(recs.get("HC"), "HC") + decode_records(recs.get("WC"), "WC")
+    if any(b[:2] not in (b"HC", b"WC") for b in training_raw):
+        raise JravanSourceError("JRAVAN_TRAINING_RECORD_TYPE")
     if len(active) < 2:
         raise JravanSourceError("JRAVAN_ACTIVE_RUNNERS_INSUFFICIENT")
     series, why = aki_external_series(o1, [p[1] for p in o1_pairs], we, d8, ra["surface"], ra["going"],
@@ -371,7 +428,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     ctx["sha256"] = sha_obj(ctx)
     fetched = bundle["collected_at"]
     sources = [_source_entry(k, decode_records(recs.get(k), k), fetched, cutoff)
-               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH") if recs.get(k)]
+               for k in ("RA", "SE", "O1", "WH", "AV", "WE", "PAST_RA", "PAST_SE", "UM", "KS", "CH", "HC", "WC") if recs.get(k)]
 
     def comp(profile, **kw):
         c = dict(profile=profile, provider=PROVIDER, official=False, production_fact_authority=True, errors=[], **kw)
@@ -403,6 +460,12 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
         art["aki_external_observations"] = series
         art["aki_external_observations_sha256"] = sha_obj(series)
+    if training_raw:
+        # 調教（坂路 HC・ウッド WC）：登録済みの共通調教の形で入れる（式・帯は変えない。選定は登録済みの規則と同じ）
+        hid = {d["runner_id"]: d["horse_id"] for d in detail}
+        rc = training_workout(training_raw, d8, [dict(u, horse_id=hid[u["runner_id"]]) for u in universe])
+        art["jra_registered_common"] = rc
+        art["jra_registered_common_sha256"] = sha_obj(rc)
     for k in ("jra_official_race_card_detail", "jra_official_horse_history", "jra_official_person_stats",
               "jra_official_market_observation", "official_runner_universe", "jra_official_runner_universe", "jra_declared_runner_universe"):
         art[k + "_sha256"] = art[k]["sha256"]
