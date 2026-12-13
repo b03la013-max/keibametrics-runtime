@@ -348,7 +348,7 @@ def test_same_day_earlier_final_results_feed_official_shape():
 
 
 def kbid(no, date, course, final1f, tresen="栗", total=None, at="2099-01-01T09:00:00+09:00"):
-    return dict(horse_no=no, date=date, tresen=tresen, course=course, final1f=final1f, total=total, source_id="KEIBABOOK-TEST",
+    return dict(horse_no=no, horse_name=f"テストウマ{no}", date=date, tresen=tresen, course=course, final1f=final1f, total=total, source_id="KEIBABOOK-TEST",
                 content_sha256="0" * 64, captured_at=at)
 
 
@@ -360,7 +360,7 @@ def test_candidate_b_matches_registered_final_workout_one_to_one():
     b["keibabook_final_workouts"] = ids
     art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
     w = {r["runner_id"]: r for r in art["jra_registered_common"]["workout"]["runners"]}
-    assert (w["1"]["match_status"], w["1"]["final1f"], w["1"]["course"]) == ("MATCHED_UNIQUE", 12.7, "栗東坂路")
+    assert (w["1"]["match_status"], w["1"]["final1f"], w["1"]["course"]) == ("MATCHED_FINAL1F_ONLY", 12.7, "栗東坂路")
     assert w["2"]["match_status"] == "NO_RECORD" and w["2"]["final1f"] is None   # 終い 1F 不一致：代用しない
     assert w["3"]["match_status"] == "NO_RECORD" and w["3"]["final1f"] is None   # 記録なし：最新で代用しない
     assert set(w) == {"1", "2", "3"} and J.verify_artifact_raw(art)[0]
@@ -383,3 +383,12 @@ def test_candidate_b_guards_name_duplicates_and_freeze():
     t = bundle(HC=ent(hcs)); t["keibabook_final_workouts"] = [dict(kbid(1, "20981226", "坂", 12.7), total=55.5)]
     w = {r["runner_id"]: r for r in J.build_artifact(t, "2099-01-01T15:00:00+09:00")["jra_registered_common"]["workout"]["runners"]}
     assert w["1"]["match_status"] == "NO_RECORD"   # 坂路の 4F 合計（52.0）と不一致
+
+
+def test_candidate_b_name_missing_is_not_matched_and_total_checked_is_distinct():
+    hcs = [hc("2095100001", "20981226", "0730", "127"), hc("2095100002", "20981226", "0730", "125")]
+    b = bundle(HC=ent(hcs))
+    b["keibabook_final_workouts"] = [dict(kbid(1, "20981226", "坂", 12.7), horse_name=""), kbid(2, "20981226", "坂", 12.5, total=52.0)]
+    w = {r["runner_id"]: r for r in J.build_artifact(b, "2099-01-01T15:00:00+09:00")["jra_registered_common"]["workout"]["runners"]}
+    assert w["1"]["match_status"] == "NAME_MISSING" and w["1"]["final1f"] is None
+    assert (w["2"]["match_status"], w["2"]["total_checked"]) == ("MATCHED_UNIQUE", True)
