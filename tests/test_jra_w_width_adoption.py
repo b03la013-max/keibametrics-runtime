@@ -186,3 +186,19 @@ def test_monitor_compares_adopted_with_the_old_method_shadow(tmp_path, monkeypat
     # The old method (shadow) wins 1-2 in every race; the adopted tickets never do.
     assert r['races'] == 34 and r['verdict'] == 'ROLLBACK_DUE' and r['ci95'][1] < 0
     assert r['shadow_net_yen'] > r['adopted_net_yen']
+
+
+def test_live_mec_with_krs_utility_shadow_is_accepted(adopted_from_october):
+    # The Formal Runner builds MEC with the KRS utility (non-capitalized shadow field only). 2026-12-13 CHK R08.
+    selected, q, s, a = single_head()
+    out = W.apply(selected, root=ROOT)
+    util = {"actionable_role_proposals": [{"runner_id": "3", "column": "W"}],
+            "actionable_ordered_pair_proposals": [], "actionable_pair_third_proposals": []}
+    mec = build_mec_plan(out, util, strict_head_closure=True, min_stake=100)
+    assert mec['sha256'] != out['w_width_adoption']['widened_mec_sha256']   # the shadow changes the hash only
+    plan, rec = W.same_budget_plan(out, mec)
+    assert plan['tickets'] == W.cap_tickets(mec['tickets'], rec['ticket_cap'])
+    bad = deepcopy(mec)
+    bad['tickets'] = bad['tickets'][:-1]
+    with pytest.raises(W.WWidthAdoptionError, match='W_WIDTH_WIDENED_MEC_MISMATCH'):
+        W.same_budget_plan(out, bad)
