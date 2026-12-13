@@ -124,6 +124,9 @@ Candidates
 - DRIVE26 (Drive 精読 J1 2026-12-14, 04_結果・検証・PFS の 10/24 東京1R 精読所見 n190・未検証、全場): SOLO_W_HIGH_ASI_STATIC2
   (正式 W が1頭かつ static_prediction.aki_jra_v21.axes.ASI >= 75 のとき Static 2位を W に PROTECTED で追加) と
   SOLO_W_HIGH_ASI_MARKET_CONTROL (同じレースで W 外・Static2位以外の発走前市場上位1頭を W に追加)。W_PLUS_STATIC2 の部分集合.
+- DRIVE27 (Drive 精読 J1 2026-12-14, 04_結果・検証・PFS の 10/28 RESULT Acceptance 所見 n175・未検証、全場):
+  ROLE_FORMATION_2X3X4 (券面だけを W 上位2頭×P2 上位3頭の馬単と W×P2×P3 上位4頭の三連単フォーメーションに置き換え、
+  30点超は見送り) と PROD_PROPORTIONAL_SAME_COUNT_CONTROL (同じレースで本番券面を券種別の構成比を保って同じ点数に縮小)。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2405,6 +2408,86 @@ def _drive26_arm(control, tag):
 CANDIDATES.update({
     'SOLO_W_HIGH_ASI_STATIC2': _drive26_arm(False, 'SOLO_W_HIGH_ASI_STATIC2'),
     'SOLO_W_HIGH_ASI_MARKET_CONTROL': _drive26_arm(True, 'SOLO_W_HIGH_ASI_MARKET_CONTROL'),
+})
+
+# DRIVE27 (地方/ばんえい Drive 精読タスク J1, 2026-12-14 06時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE27.json).
+# 記録のみ（指数・重み・役割・正式券面は不変）。資料内の所見で未検証.
+#  n175 ROLE_FORMATION_2X3X4: 1レースに点数を集中させて全損した所見から、役割は正式のまま券面だけを
+#       W 上位2頭（Static 順）×P2 上位3頭の馬単＋W×P2×P3 上位4頭の三連単フォーメーション（重複除外、各100円）に置き換える。
+#       30点を超えたら見送り（2×3＋2×3×4＝30 が上限なので通常は超えない）。対照は同じレースで本番券面を
+#       券種別の点数比を保ったまま候補と同じ点数に縮小（各券種内は CORE 層→本番の順で残す）.
+DRIVE27_W, DRIVE27_P2, DRIVE27_P3, DRIVE27_CAP = 2, 3, 4, 30
+
+
+def _static_sorted(f, ids):
+    rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
+    pos = {r: i for i, r in enumerate(rank)}
+    return sorted(ids, key=lambda r: (pos.get(r, len(rank)), ids.index(r)))
+
+
+def drive27_formation(f):
+    """Formation tickets from the formal roles, or None when no ticket forms / over the cap."""
+    W = _static_sorted(f, _live(f, 'W'))[:DRIVE27_W]
+    P2 = _static_sorted(f, _live(f, 'P2'))[:DRIVE27_P2]
+    P3 = _static_sorted(f, _live(f, 'P3'))[:DRIVE27_P3]
+    tk = []
+    for h in W:
+        for s2 in P2:
+            if s2 == h:
+                continue
+            tk.append({'bet_type': 'EXACTA', 'selection': [int(h), int(s2)], 'stake': 100, 'orientation': f'{h}>{s2}',
+                       'mec_tier': 'CORE', 'coverage_ids': [f'ORDERED_PAIR:{h}>{s2}'], 'mec_reason': 'DRIVE27_FORMATION'})
+    for h in W:
+        for s2 in P2:
+            for t in P3:
+                if len({h, s2, t}) < 3:
+                    continue
+                tk.append({'bet_type': 'TRIFECTA', 'selection': [int(h), int(s2), int(t)], 'stake': 100,
+                           'orientation': f'{h}>{s2}>{t}', 'mec_tier': 'CORE',
+                           'coverage_ids': [f'EXACT_THIRD:{h}>{s2}>{t}'], 'mec_reason': 'DRIVE27_FORMATION'})
+    if not tk or len(tk) > DRIVE27_CAP:
+        return None
+    return tk
+
+
+def drive27_proportional(tickets, n):
+    """Shrink Production tickets to n points keeping the bet-type mix (largest remainder); CORE first within a type."""
+    if n <= 0 or len(tickets) < n:
+        return None
+    by = {}
+    for i, t in enumerate(tickets):
+        by.setdefault(t.get('bet_type'), []).append(i)
+    tot = len(tickets)
+    quota = {b: n * len(ix) / tot for b, ix in by.items()}
+    take = {b: int(q) for b, q in quota.items()}
+    rest = n - sum(take.values())
+    for b in sorted(by, key=lambda b: (-(quota[b] - take[b]), list(by).index(b)))[:rest]:
+        take[b] += 1
+    keep = []
+    for b, ix in by.items():
+        order = sorted(ix, key=lambda i: (tickets[i].get('mec_tier') != 'CORE', i))
+        keep += order[:take[b]]
+    return [dict(tickets[i], stake=100) for i in sorted(keep)]
+
+
+def _drive27_arm(control, tag):
+    def fn(f):
+        prod = (f.get('final_ticket') or {}).get('tickets') or []
+        form = drive27_formation(f)
+        if not prod or form is None:
+            return False
+        ctl = drive27_proportional(prod, len(form))
+        if ctl is None:
+            return False
+        f['_replace_tickets'] = ctl if control else form
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'ROLE_FORMATION_2X3X4': _drive27_arm(False, 'ROLE_FORMATION_2X3X4'),
+    'PROD_PROPORTIONAL_SAME_COUNT_CONTROL': _drive27_arm(True, 'PROD_PROPORTIONAL_SAME_COUNT_CONTROL'),
 })
 
 def _settle(f, official):
