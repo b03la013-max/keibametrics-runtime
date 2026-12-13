@@ -23,6 +23,11 @@ ALLOWED_WORKFLOWS = frozenset({
     "b03la013-max/keibametrics-runtime/.github/workflows/km-formal-request-runner.yml@refs/heads/main",
     "b03la013-max/keibametrics-private-evidence/.github/workflows/jravan_signed.yml@refs/heads/main",
 })
+# 名前の付け替え（リポジトリ削除→同名作成）に備え、数値 ID でも照合する。
+OWNER_ID = "284565719"
+REPOSITORY_IDS = {"b03la013-max/keibametrics-runtime": "1373764421",
+                  "b03la013-max/keibametrics-private-evidence": "1457469162"}
+ALLOWED_EVENTS = frozenset({"workflow_dispatch", "push", "schedule", "workflow_run"})
 PROTECTED_PREFIX = "KM-JRA-"
 MAX_BODY = 64 * 1024 * 1024
 
@@ -65,8 +70,17 @@ def verify_token(auth_header: str, *, jwks_client=None, now=None) -> dict:
                             leeway=30)
     except jwt.PyJWTError as e:
         raise PermissionError("KM_KRS_AUTH_INVALID:" + type(e).__name__)
-    if claims.get("job_workflow_ref") not in ALLOWED_WORKFLOWS:
+    wf = claims.get("job_workflow_ref")
+    if wf not in ALLOWED_WORKFLOWS:
         raise PermissionError("KM_KRS_AUTH_WORKFLOW_NOT_ALLOWED")
+    repo = wf.split("/.github/", 1)[0]
+    if (claims.get("repository") != repo
+            or str(claims.get("repository_id")) != REPOSITORY_IDS.get(repo)
+            or str(claims.get("repository_owner_id")) != OWNER_ID
+            or claims.get("ref") != "refs/heads/main"
+            or claims.get("workflow_ref") != wf
+            or claims.get("event_name") not in ALLOWED_EVENTS):
+        raise PermissionError("KM_KRS_AUTH_CLAIMS_MISMATCH")
     return claims
 
 

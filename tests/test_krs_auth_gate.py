@@ -25,10 +25,14 @@ class FakeJWKS:
 
 
 def tok(wf="b03la013-max/keibametrics-private-evidence/.github/workflows/jravan_signed.yml@refs/heads/main",
-        aud=G.AUDIENCE, iss=G.ISSUER, key=KEY, exp=600):
+        aud=G.AUDIENCE, iss=G.ISSUER, key=KEY, exp=600, **extra):
     now = int(time.time())
-    return jwt.encode({"iss": iss, "aud": aud, "iat": now, "exp": now + exp, "job_workflow_ref": wf,
-                       "repository": wf.split("/.github")[0], "run_id": "1"}, key, algorithm="RS256")
+    repo = wf.split("/.github")[0]
+    c = {"iss": iss, "aud": aud, "iat": now, "exp": now + exp, "job_workflow_ref": wf, "workflow_ref": wf,
+         "repository": repo, "repository_id": G.REPOSITORY_IDS.get(repo, "1"), "repository_owner_id": G.OWNER_ID,
+         "ref": "refs/heads/main", "event_name": "workflow_dispatch", "run_id": "1"}
+    c.update(extra)
+    return jwt.encode(c, key, algorithm="RS256")
 
 
 def call(body, auth=None):
@@ -83,3 +87,11 @@ def test_jra_wrong_audience_issuer_key_expired_denied():
 def test_nested_receipt_race_id_protected():
     body = json.dumps({"receipt": {"receipt": {"race_id": "KM-JRA-NKY-20261213-R06"}}}).encode()
     assert call(body)[0] == 401
+
+
+def test_claims_must_match_numeric_ids_ref_and_event():
+    for bad in ({"repository_id": "999"}, {"repository_owner_id": "999"}, {"ref": "refs/heads/x"},
+                {"event_name": "pull_request"}, {"repository": "evil/keibametrics-private-evidence"},
+                {"workflow_ref": "b03la013-max/keibametrics-private-evidence/.github/workflows/other.yml@refs/heads/main"}):
+        s, b = call(JRA, tok(**bad))
+        assert s == 401 and b"KM_KRS_AUTH_CLAIMS_MISMATCH" in b
