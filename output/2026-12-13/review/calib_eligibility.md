@@ -1,7 +1,7 @@
 # 2026-12-13 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 32R：PAPER で使える 30R（289頭・勝ちイベント 30・3着内イベント 90）、KRS で使える 30R。
-- 使えない理由（PAPER）：NO_RESULT 2／（KRS）：NO_RESULT 2
+- 凍結 32R：PAPER で使える 31R（300頭・勝ちイベント 31・3着内イベント 93）、KRS で使える 31R。
+- 使えない理由（PAPER）：NO_RESULT 1／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/6（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -9,7 +9,7 @@
 | KNZ/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
 | KNZ/M | 7 | 7 | 62 | 7 | 7 | — | — | UNCALIBRATED |
 | KNZ/S | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
-| KOC/M | 12 | 10 | 93 | 10 | 10 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
+| KOC/M | 12 | 11 | 104 | 11 | 11 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | SAG/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
 | SAG/M | 9 | 9 | 89 | 9 | 9 | — | — | UNCALIBRATED |
 
@@ -17,8 +17,8 @@
 
 # 〜2026-12-13 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1082R：PAPER で使える 1022R（10913頭・勝ちイベント 1022・3着内イベント 3066）、KRS で使える 941R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 19
+- 凍結 1082R：PAPER で使える 1023R（10924頭・勝ちイベント 1023・3着内イベント 3069）、KRS で使える 942R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 52／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -33,7 +33,7 @@
 | KNZ/M | 113 | 113 | 1024 | 113 | 89 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 4 | 4 | 36 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
-| KOC/M | 116 | 101 | 1020 | 101 | 78 | NO_RESULT 11、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 11 | ELIGIBLE |
+| KOC/M | 116 | 102 | 1031 | 102 | 79 | NO_RESULT 10、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 10 | ELIGIBLE |
 | KSM/L | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 | KSM/M | 68 | 58 | 592 | 58 | 68 | MARKET_MISSING 10 | — | ELIGIBLE |
 | KSM/S | 2 | 0 | 0 | 0 | 2 | MARKET_MISSING 2 | — | UNCALIBRATED |
