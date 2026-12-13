@@ -1,0 +1,9 @@
+#!/bin/sh
+# 公開前の情報保護ゲート（push 前に実行）。導入: git config core.hooksPath scripts/git-hooks
+z=0000000000000000000000000000000000000000
+while read local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$z" ] && continue
+  base="$remote_sha"; [ "$base" = "$z" ] && base=$(git merge-base "$local_sha" origin/main 2>/dev/null || git rev-parse "$local_sha^")
+  python3 scripts/publication_gate.py "$base" "$local_sha" >/tmp/km_publication_gate.json || { cat /tmp/km_publication_gate.json; echo "publication gate: BLOCK"; exit 1; }
+done
+exit 0
