@@ -171,7 +171,21 @@ def compression_loss_what(path_trio, path_exact):
     return f'1〜3着は役割に入っていたのに、{stage}（三連複 {paths[0] or "-"}・三連単 {paths[1] or "-"}）'
 
 
-def drop_path(fin, order3, tk):
+def trio_in_unordered_universe(roles, trio):
+    """三連複の組 {a,b,c} が順序なしの役割集合にあるか（W・P2・P3 に別々の馬を1頭ずつ割り当てられるか）。
+
+    司令部3 2026-12-13（Drive q-1195）§5：12/13 4R の正解三連複 2-8-10 は 1着8番が W 外でも、10番 W・2番 P2・8番 P3 で
+    無順序の集合にあり、組み立て（AXIS）で作られなかった。従来の path_trio は着順どおり（1着∈W・2着∈P2・3着∈P3）で
+    役割外と数えるため、三連複の経路を無順序の定義で別に記録する（証拠のみ、従来の数え方は変えない）。
+    roles: {馬番(int): {'W','P2','P3'} の部分集合}。
+    """
+    from itertools import permutations
+    a = [int(x) for x in trio]
+    return any('W' in roles.get(x, ()) and 'P2' in roles.get(y, ()) and 'P3' in roles.get(z, ())
+               for x, y, z in permutations(a, 3))
+
+
+def drop_path(fin, order3, tk, roles=None):
     """着順の組が券面に無かった経路（11/30 ChatGPT 反省 P0-2・P0-3 の読み替え、地方版の正解経路の内訳と同じ考え。証拠のみ）。
 
     券種ごとに SELECTED（買った）／REMOVED:<理由>（作ったが30点への圧縮で消した、tickets.removed に記録あり）／
@@ -194,9 +208,15 @@ def drop_path(fin, order3, tk):
     is_exact = lambda x: tuple(int(v) for v in x) == (w_, s_, t_)
     trio_b = any(is_trio(x) for x in tk.get('trio') or [])
     exact_b = any(is_exact(x) for x in tk.get('exact') or [])
-    return {'path_trio': _path('三連複', trio_b, is_trio),
-            'path_exact': _path('三連単', exact_b, is_exact) if tk.get('exact') or any(r[0] == '三連単' for r in removed) else 'NO_EXACT',
-            'hit_outside_role': bool((trio_b or exact_b) and not in_univ)}
+    out = {'path_trio': _path('三連複', trio_b, is_trio),
+           'path_exact': _path('三連単', exact_b, is_exact) if tk.get('exact') or any(r[0] == '三連単' for r in removed) else 'NO_EXACT',
+           'hit_outside_role': bool((trio_b or exact_b) and not in_univ)}
+    if roles is not None:                                  # 無順序の定義での三連複の経路（記録のみ）
+        p = out['path_trio']
+        if p == 'OUT_OF_ROLE' and trio_in_unordered_universe(roles, (w_, s_, t_)):
+            p = 'NOT_FORMED'
+        out['path_trio_unordered'] = p
+    return out
 
 
 def drop_path_summary(revs):
@@ -209,7 +229,12 @@ def drop_path_summary(revs):
         out['trio'][d['path_trio'].split(':')[0]] += 1
         out['exact'][d['path_exact'].split(':')[0]] += 1
         out['hit_outside_role'] += bool(d.get('hit_outside_role'))
-    return {'trio': dict(out['trio']), 'exact': dict(out['exact']), 'hit_outside_role': out['hit_outside_role']}
+        if 'path_trio_unordered' in d:
+            out.setdefault('trio_unordered', Counter())[d['path_trio_unordered'].split(':')[0]] += 1
+    res = {'trio': dict(out['trio']), 'exact': dict(out['exact']), 'hit_outside_role': out['hit_outside_role']}
+    if 'trio_unordered' in out:
+        res['trio_unordered'] = dict(out['trio_unordered'])
+    return res
 
 
 def role_receipt_audit(rows, tk):
@@ -710,7 +735,9 @@ def _race_review_core(out, key, r):
     # 圧縮で消えた勝ち筋（Coverage Preservation の点検、証拠のみ）: 着順の組が役割の全組合せ（Universe）には
     # あったのに、30点への圧縮で券面から外れたか。役割の段階で無ければ圧縮の責任ではない。
     funnel.update(compression_loss(fin, (w_, s_, t_), tk))
-    funnel.update(drop_path(fin, (w_, s_, t_), tk))
+    roles = {int(x['no']): {k for k, f in (('W', 'role_w'), ('P2', 'role_p2'), ('P3', 'role_p3')) if x.get(f)}
+             for x in ev['rows']}
+    funnel.update(drop_path(fin, (w_, s_, t_), tk, roles=roles))
     # 着順馬ごとの経路（Formal Post-Race Review 16〜18節の簡易版）: 役割 → 三連複に入ったか → 三連単に入ったか
     for k, f in fin.items():
         n_ = f['no']
@@ -1347,7 +1374,9 @@ def _md(title, s, revs=None):
          f"30点に収める段階（組み立て・圧縮。内訳は次の行の NOT_FORMED／REMOVED）で三連複から外れた {s['funnel'].get('compressed_out_trio', 0)}R・三連単から外れた {s['funnel'].get('compressed_out_exact', 0)}R",
          f"- 着順の組の経路（SELECTED 買った／REMOVED 圧縮で削除／NOT_FORMED 組み立てで作られず／OUT_OF_ROLE 役割外）: "
          f"三連複 {(s.get('drop_path') or {}).get('trio', {})}・三連単 {(s.get('drop_path') or {}).get('exact', {})}"
-         f"／役割外の馬で拾った当たり {(s.get('drop_path') or {}).get('hit_outside_role', 0)}R",
+         f"／役割外の馬で拾った当たり {(s.get('drop_path') or {}).get('hit_outside_role', 0)}R"
+         + (f"／三連複を無順序の役割集合で数えた経路 {(s.get('drop_path') or {}).get('trio_unordered')}"
+            if (s.get('drop_path') or {}).get('trio_unordered') else ''),
          f"- 役割集合と券面の構造監査（結果を使わない）: 集合外の券 三連単 {(s.get('role_receipt') or {}).get('outside_exact', 0)}点・"
          f"三連複 {(s.get('role_receipt') or {}).get('outside_trio', 0)}点（{(s.get('role_receipt') or {}).get('races_outside', 0)}R）"
          f"／役割の組で買わず削除記録も無い三連単 {(s.get('role_receipt') or {}).get('unlogged', 0)}組",
