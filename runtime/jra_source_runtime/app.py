@@ -140,7 +140,7 @@ def source_acquire_jravan(p:Dict[str,Any]):
     rid=str(p.get("race_id") or "")
     try:
         art=build_artifact(p["jravan_bundle"],str(p["prediction_cutoff"]))
-    except (JravanSourceError,KeyError) as e:
+    except (JravanSourceError,KeyError,ValueError) as e:
         art={"race_id":rid,"family_id":"JRA","provider":"JRAVAN-DATALAB","formal_ready":False,"errors":[type(e).__name__+":"+str(e)]}
         return signed_receipt(rid,"FAIL",art,art["errors"])
     ok,errs=verify_artifact_raw(art)

@@ -128,17 +128,29 @@ def parse_we(b: bytes) -> Dict[str, Any]:
                 before={"芝": GOING.get(F(b, 39, 1)), "ダ": GOING.get(F(b, 40, 1))})
 
 
+UNANNOUNCED = "00000000"   # JV-Link の初期値（初期状態・未発表）。時刻を持たない
+
+
 def announced_at(d8: str, mmddhhmm: str) -> dt.datetime:
     """発表月日時分（MMDDHHMM）を日時にする。年は対象レースの年（12/31→1/1 をまたぐ場合は前年）。"""
-    if len(mmddhhmm) != 8 or not mmddhhmm.isdigit():
+    if len(mmddhhmm) != 8 or not mmddhhmm.isdigit() or mmddhhmm == UNANNOUNCED:
         raise JravanSourceError("JRAVAN_ANNOUNCED_INVALID")
+    try:
+        return _announced(d8, mmddhhmm)
+    except ValueError:
+        raise JravanSourceError("JRAVAN_ANNOUNCED_INVALID")
+
+
+def _announced(d8: str, mmddhhmm: str) -> dt.datetime:
     y = int(d8[:4]) - (1 if mmddhhmm[:2] == "12" and d8[4:6] == "01" else 0)
     return dt.datetime.strptime(f"{y}{mmddhhmm}", "%Y%m%d%H%M").replace(tzinfo=JST)
 
 
 def going_at(we: List[Dict[str, Any]], surface: str, t: dt.datetime, d8: str, fallback):
     """時刻 t に有効だった馬場状態。t 以前の最新の発表、無ければ t 後の最初の変更の「変更前」、無ければ RA の値。"""
-    rows = sorted((announced_at(d8, w["announced"]), w) for w in we if w["now"].get(surface) or w["before"].get(surface))
+    floor = dt.datetime(1900, 1, 1, tzinfo=JST)   # 初期状態（未発表）は当日のどの発表よりも前
+    rows = sorted(((floor if w["announced"] == UNANNOUNCED else announced_at(d8, w["announced"])), w)
+                  for w in we if w["now"].get(surface) or w["before"].get(surface))
     past = [w for at, w in rows if at <= t and w["now"].get(surface)]
     if past:
         return past[-1]["now"][surface], "JRAVAN-WE-CURRENT"
@@ -265,7 +277,9 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     if ra["registered"] and len(today) != ra["registered"]:
         raise JravanSourceError("JRAVAN_SE_COUNT_NOT_EQUAL_RA_REGISTERED")
     o1_pairs = [(parse_o1(b), b) for b in decode_records(recs.get("O1"), "O1")]
-    o1_pairs = sorted([p for p in o1_pairs if p[0]["key"] == ra["key"]], key=lambda p: announced_at(d8, p[0]["announced"]))
+    # 未発表（00000000）の O1 は時点を持たないので使わない
+    o1_pairs = sorted([p for p in o1_pairs if p[0]["key"] == ra["key"] and p[0]["announced"] != UNANNOUNCED],
+                      key=lambda p: announced_at(d8, p[0]["announced"]))
     o1 = [p[0] for p in o1_pairs]
     wh = [parse_wh(b) for b in decode_records(recs.get("WH"), "WH")]
     # WH は発表月日時分が 0 のことがある（JV-Link 速報）。その場合は取得時刻（<= 締切）だけで時点を担保する。
@@ -273,7 +287,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str) -> Dict[str, 
     wh = sorted(wh, key=lambda x: (x["announced"] != "00000000", announced_at(d8, x["announced"]) if x["announced"] != "00000000" else 0))
     we = [w for w in (parse_we(b) for b in decode_records(recs.get("WE"), "WE")) if w["date"] == d8 and w["venue"] == ra["key"][8:10]]
     # 各発表の時刻検証：取得（凍結）時刻より後の発表は存在してはならない
-    for x in o1 + [w for w in wh if w["announced"] != "00000000"] + we:
+    for x in [r for r in o1 + wh + we if r["announced"] != UNANNOUNCED]:
         if announced_at(d8, x["announced"]) > collected:
             raise JravanSourceError("JRAVAN_ANNOUNCED_AFTER_COLLECTION")
     # 固定情報（過去走・血統・人物成績）の作成日は対象日以前
