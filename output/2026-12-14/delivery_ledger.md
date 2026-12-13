@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-14（22:21時点）
+# 地方版 配送台帳 2026-12-14（22:22時点）
 
 - 管理Race 35／発走済み 0
-- PAPER：凍結 34・Push検証 26・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 35・Push検証 34・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -20,11 +20,11 @@
 | KAW_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_06 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_07 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KAW_08 | 18:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_09 | 19:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_10 | 19:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_11 | 20:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| KAW_08 | 18:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_09 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_10 | 19:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_11 | 20:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_01 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_02 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_03 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -32,10 +32,10 @@
 | KNZ_05 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_08 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_09 | 19:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_10 | 20:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_11 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_08 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_09 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_10 | 20:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_11 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 11:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
