@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-13（20:56時点）
+# 地方版 配送台帳 2026-12-13（21:00時点）
 
 - 管理Race 32／発走済み 32
 - PAPER：凍結 32・Push検証 32・送信 32（発走前 32）・読み戻し一致 32（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -44,6 +44,6 @@
 | SAG_08 | 19:10 | POSTRESULT_DIAGNOSTIC | 18:38 | ○ | SIGNED_FINAL | 18:42 | ○ |  |
 | SAG_09 | 19:40 | POSTRESULT_DIAGNOSTIC | 19:11 | ○ | SIGNED_FINAL | 19:15 | ○ |  |
 | SAG_10 | 20:10 | POSTRESULT_DIAGNOSTIC | 19:47 | ○ | SIGNED_FINAL | 19:49 | ○ |  |
-| SAG_11 | 20:40 | PRESTART_PUSH_VERIFIED | 20:09 | ○ | SIGNED_FINAL | 20:14 | ○ |  |
+| SAG_11 | 20:40 | POSTRESULT_DIAGNOSTIC | 20:09 | ○ | SIGNED_FINAL | 20:14 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
