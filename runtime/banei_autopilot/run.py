@@ -234,7 +234,7 @@ def predict(reader, q, key, out, hist, rev=1):
     dump(out / f'R{key}{sfx}.json', pub)
     (out / f'R{key}{sfx}.md').write_text(text + '\n')
     dump(out / f'R{key}{sfx}.shadow.json', {'frozen_at': frozen, 'prereg': challengers.PREREG['registered_at'],
-                                            'candidates': shadow, **freeze_receipt(q['day'], key, rev, card, moisture, feeds, r['no'],
+                                            'candidates': shadow, **production_receipt(reg), **freeze_receipt(q['day'], key, rev, card, moisture, feeds, r['no'],
                                                                            horses=horses, race_name=name)})
     try:                                                  # KAG-BAN: 発走前の Red 機械反証（本番は変えない）
         import governance
@@ -257,6 +257,24 @@ def race_feeds_present(feeds, no):
         if x:
             out.append(k)
     return out
+
+
+def production_receipt(reg):
+    """司令部3 2026-12-13（Drive q-1195）§1 P0-2：凍結の Receipt に、その時点の本番の版名と設定の指紋を明示する（記録のみ）。
+
+    engine.RULESET（evaluation.ruleset）はコードの算式の名前で、自動昇格した本番の設定（MKT50 等）を含まないため、
+    個票・Receipt だけでは新旧の本番を区別できなかった。registry の production.version と、challengers.config_sha
+    （BASE の config_sha と同じ指紋）を書く。失敗しても予想は止めない。
+    """
+    rec = {'production_version': None, 'production_config_sha': None}
+    try:
+        import challengers
+        prod = (reg or {}).get('production') or {}
+        rec['production_version'] = prod.get('version')
+        rec['production_config_sha'] = challengers.config_sha(prod.get('config') or {})
+    except Exception:
+        pass
+    return rec
 
 
 def freeze_receipt(day, key, rev, card, moisture, feeds, no, horses=None, race_name=None):
