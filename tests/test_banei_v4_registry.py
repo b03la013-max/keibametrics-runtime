@@ -167,3 +167,19 @@ def test_bta_full_ablation_candidate_20261206():
     assert engine.COMP_W['bta'] == 1.0 and engine.SCORE['win_bta'] == 0.5          # 本番は不変
     # registry.KCP の自動登録と同じ名前・同じ設定（自動でも登録されたら重複にならない）
     assert registry.KCP_DIRECT_SCORE['bta'] == 'win_bta'
+
+
+def test_money_guard_lets_prev_roll_back_on_money_not_rank():
+    def row(ret, rank=3):
+        return {'return': ret, 'stake': 3000, 'winner_win_rank': rank, 'top3_in_place5': 0.6}
+    # 6開催日・各20R：PREV は勝ち馬の順位では劣る（+0.5）が、毎日払戻で上回る
+    P3 = []
+    for d in range(6):
+        for i in range(20):
+            P3.append((row(2000 if i % 3 else 0, 3), row(2600 if i % 3 else 0, 3.5), {'day': f'2026-12-{10 + d:02d}'}))
+    mg = registry.money_guard(P3)
+    assert mg['ok'] and mg['days'] == 6 and mg['lower'] > 0
+    # 日によって勝ち負けが入れ替わるなら戻さない
+    P3b = [(row(2000), row(2600 if (int(x['day'][-2:]) % 2) else 1400), x) for _, _, x in P3]
+    assert not registry.money_guard(P3b)['ok']
+    assert registry.ROLLBACK_MONEY['min_races'] == 100

@@ -40,6 +40,11 @@ PROMOTE = {'registered_at': '2026-11-21T22:50+09:00',
 PROMOTE_SPREAD = {'registered_at': '2026-12-07T10:00:00+09:00', 'decided': 'Owner 2026-12-07 決定8',
                   'reads': '2場以上', 'min_meetings': 2, 'min_moisture_bands': 2,
                   'meeting': 'queue.meeting[10:14]（楽天の開催コードの開催回）', 'moisture_band': 'engine.moisture_band（UNKNOWN 除く）'}
+# 昇格前の本番（PREV、guard_of）を元に戻す「資金の安全弁」（ChatGPT 司令部 2026-12-14：PREV は昇格と同じ条件＝勝ち馬の
+# 順位の改善でしか戻れず、回収で大きく上回っても戻らない）。昇格は勝ち馬の順位（ばらつきの小さい物差し）で決め、戻すときは
+# お金の物差しでも戻せるようにする。開催日ごとの払戻の差を開催日の塊でブートストラップし、片側で PREV が上回り、
+# 最高1本を除いた回収でも上回るときだけ戻す。100R・2開催期間・水分帯2つの条件は昇格と同じ。
+ROLLBACK_MONEY = {'registered_at': '2026-12-14T23:50:00+09:00', 'min_races': 100, 'alpha': 0.05, 'boot': 2000}
 RETIRE_AT = 300
 MAX_ACTIVE = 16
 # 本番の数値設定の近傍（新しい候補の自動生成）。キー: (設定の場所, 名前) -> 候補を作る関数
@@ -381,7 +386,32 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     res.update(strict_forward_summary(P3, cand, base_cfg))     # 司令部3 2026-12-09 §3：記録のみ（promote は従来の数え方のまま）
     res.update(sp, promote_without_spread=base_ok)               # 100R 等の従来の条件だけの判定（比較用に残す）
     res['promote'] = bool(base_ok and sp['spread_ok'])           # Owner 2026-12-07 決定8：2開催期間以上かつ水分帯2つ以上
+    if (cand or {}).get('guard_of') and not res['promote']:     # 昇格前の本番を戻す、資金の安全弁
+        mg = money_guard(P3)
+        res['money_guard'] = mg
+        res['promote'] = bool(mg.get('ok') and n >= ROLLBACK_MONEY['min_races'] and sp['spread_ok']
+                              and pb is not None and pc is not None and pc > pb)
+        res['promote_reason'] = 'MONEY_GUARD' if res['promote'] else None
     return res
+
+
+def money_guard(P3):
+    """(BASE 行, 候補行, レース) の組から、開催日ごとの払戻の差（候補−本番）を開催日の塊でブートストラップし、
+    片側 ROLLBACK_MONEY['alpha'] で候補が上回るかを返す。"""
+    by_day = {}
+    for b, c, x in P3:
+        day = (x or {}).get('day') or ''
+        d = by_day.setdefault(day, [0, 0])
+        d[0] += c['return'] - b['return']
+        d[1] += 1
+    days = list(by_day.values())
+    if len(days) < 2:
+        return {'ok': False, 'days': len(days)}
+    rng = random.Random(1)
+    diffs = [v[0] for v in days]
+    boots = sorted(sum(rng.choice(diffs) for _ in diffs) for _ in range(ROLLBACK_MONEY['boot']))
+    lower = boots[int(ROLLBACK_MONEY['alpha'] * len(boots))]
+    return {'ok': lower > 0, 'days': len(days), 'sum_diff': sum(diffs), 'lower': lower}
 
 
 # KCP-BAN（Owner 2026-11-26 21:25「KCP は永続的に実施」）: 指数の成分の識別力（review.component_auc）を毎晩集計し、
