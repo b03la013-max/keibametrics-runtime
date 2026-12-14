@@ -133,6 +133,9 @@ Candidates
 - DRIVE29 (Drive 精読 J1 2026-12-14, 中京競馬攻略条項 v2.2 の所見 n139・未検証、全場): LOWPAY_STRUCT_HALF_WIDTH
   (少頭数〔発走前の公式出走頭数<=10〕か人気集中〔単勝1番人気<=2.0倍〕の低配当構造で、本番券面を券種比・CORE 優先・元の賭金のまま
   半分の点数に縮小) と NONLOWPAY_HALF_WIDTH_CONTROL (同じ縮小規則を低配当構造でないレースに当てる。差の差で『低配当構造だけ幅が過大か』を見る)。
+- DRIVE30 (Drive 精読 J1 2026-12-14, MEC_Optimization_Phase1 の所見 n172・未検証、全場): CORE_ONLY_DROP_PROTECTION
+  (本番券面から MEC の PROTECTION 層を外し CORE 層だけにする。中央本番に TAIL 層は無いので『Tail の限界効率』を最外層 PROTECTION の
+  限界 PFS として測る ADAPT) と CORE_DROP_SAME_COUNT_CONTROL (同じレースで PROTECTION は残し、CORE 層の末尾から同じ点数を外す)。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2598,6 +2601,52 @@ def _drive29_arm(control, tag):
 CANDIDATES.update({
     'LOWPAY_STRUCT_HALF_WIDTH': _drive29_arm(False, 'LOWPAY_STRUCT_HALF_WIDTH'),
     'NONLOWPAY_HALF_WIDTH_CONTROL': _drive29_arm(True, 'NONLOWPAY_HALF_WIDTH_CONTROL'),
+})
+
+# DRIVE30 (地方/ばんえい Drive 精読タスク J1, 2026-12-14 15時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE30.json).
+# 記録のみ（指数・重み・役割・正式券面は不変）。資料内の所見で未検証.
+#  n172 『Tail（汎用の押さえ）の限界効率が低い。層ごとの限界 PFS を毎レース記録する』。中央本番の MEC 層は CORE / PROTECTION のみ
+#       （TAIL 層は無い。将来 TAIL が付けば同じく外側に数える）なので、外側の層を外した券面を候補、同じ点数を CORE 層の末尾から外した券面を対照とする。
+#       層の限界 PFS＝(本番払戻−アーム払戻)/(本番投資−アーム投資)。賭金は元のまま、点数・投資は減るだけ.
+DRIVE30_OUTER = ('PROTECTION', 'TAIL')  # 外側の層。層名の無い票は CORE 側に数える
+
+
+def drive30_split(tickets):
+    prot = [i for i, t in enumerate(tickets) if t.get('mec_tier') in DRIVE30_OUTER]
+    core = [i for i, t in enumerate(tickets) if t.get('mec_tier') not in DRIVE30_OUTER]
+    return core, prot
+
+
+def drive30_core_only(tickets):
+    core, prot = drive30_split(tickets)
+    if not prot or not core:
+        return None
+    return [dict(tickets[i]) for i in core]
+
+
+def drive30_core_drop_control(tickets):
+    core, prot = drive30_split(tickets)
+    if not prot or len(core) <= len(prot):
+        return None
+    drop = set(core[-len(prot):])
+    return [dict(t) for i, t in enumerate(tickets) if i not in drop]
+
+
+def _drive30_arm(control, tag):
+    def fn(f):
+        prod = (f.get('final_ticket') or {}).get('tickets') or []
+        out = (drive30_core_drop_control if control else drive30_core_only)(prod)
+        if out is None:
+            return False
+        f['_replace_tickets'] = out
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'CORE_ONLY_DROP_PROTECTION': _drive30_arm(False, 'CORE_ONLY_DROP_PROTECTION'),
+    'CORE_DROP_SAME_COUNT_CONTROL': _drive30_arm(True, 'CORE_DROP_SAME_COUNT_CONTROL'),
 })
 
 def _settle(f, official):
