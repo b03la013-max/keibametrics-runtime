@@ -60,7 +60,7 @@
 
 ## 正式Production（署名FINAL・未知未来・推薦試算・実購入なし）
 
-- 署名FINAL 962R／精算 952R／署名RESULT検証 952R
+- 署名FINAL 963R／精算 952R／署名RESULT検証 952R
 - 実効投資 5,314,100円／払戻 3,958,350円／PFS 74.5%／正式◎1着 318
 - 正式29指数（Production計算器・未消費）のF3S-L順：950R中 1着的中 301／上位3頭の3着内捕捉 1432（正式Static 1436）
 - 数値Consumer昇格ゲート：精算 950/100R・Ownerレビュー OWNER_APPROVED (2026-11-16)・承認 True
@@ -1029,3 +1029,4 @@
 | 2026-12-14 | MIZ_04 | `4470ee9ac61119c9` | 済 | 3000 | 260 | True | CAPITAL_EFFICIENCY |
 | 2026-12-14 | MIZ_05 | `700a42011a2783d0` | 済 | 3000 | 700 | True | CAPITAL_EFFICIENCY |
 | 2026-12-14 | MIZ_06 | `7e42f8e0e51ab13c` | 待 | – | – | – | – |
+| 2026-12-14 | MIZ_07 | `f97508fc6cf871de` | 待 | – | – | – | – |
