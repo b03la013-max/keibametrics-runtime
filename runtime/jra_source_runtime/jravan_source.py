@@ -54,7 +54,11 @@ def surface_of(track: str):
 # 障害戦の表現（R2）：JRA 公式の SOURCE と同じく、走路の芝・ダートで表す。RA の芝・ダートの馬場状態の有無で決める
 # （両方あり＝「芝ダ」・馬場「芝/ダ」、ダートのみ＝「ダ」、他は「芝」）。2026-12-13 の C1 照合（12/5・12/6）で公式と一致を確認。
 # R1（障）の記録は R1 のまま再生成する。
-ADAPTER_REVISION = "R2"
+# R3（2026-12-14 P0-C 架空レース試験で検出）：取消・除外（AV・SE 異常区分）の馬を「出走する馬の集合」（official_runner_universe・
+# jra_official_runner_universe）から外す。JRA 公式経路（jra_runner_universe.enrich_source_artifact）と同じく、
+# 全登録馬は jra_declared_runner_universe（DECLARED）に、出走する馬だけを ACTIVE に置く。R2 以前は取消馬も順位・買い目の母集団に
+# 入っていた（試験 P0C-20261214T0930 の KM-JRA-NKY-20261217-R10 で取消の 14 番が 10 位に入った）。R2 以前の記録は記録どおり再生成する。
+ADAPTER_REVISION = "R3"
 
 
 def hurdle_surface(turf_going_code: str, dirt_going_code: str):
@@ -614,6 +618,10 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         return c
     uni = comp(PROFILE + "-RUNNER-UNIVERSE", runner_count=len(universe), runners=universe, universe_type="DECLARED")
     uni["runner_universe_sha256"] = sha_obj(universe)
+    act_uni = uni
+    if rev >= "R3":
+        act_uni = comp(PROFILE + "-RUNNER-UNIVERSE", runner_count=len(active), runners=active, universe_type="ACTIVE")
+        act_uni["runner_universe_sha256"] = sha_obj(active)
     art = dict(schema="KM-JRA-SOURCE-ARTIFACT-v1", profile=PROFILE, family_id="JRA", race_id=rid, provider=PROVIDER,
                prediction_cutoff=prediction_cutoff, source_freeze_at=fetched, knowledge_cutoff=prediction_cutoff,
                source_race_context=dict(family_id="JRA", race_date=d10, race_no=ctx["race_no"], venue_id=ven_id),
@@ -625,7 +633,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                jra_official_market_observation=comp(PROFILE + "-MARKET", runner_count=len(market), observed_runner_count=len(market),
                                                     runners=market, captured_at=fetched, announced=(o1[-1]["announced"] if o1 else None),
                                                     observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
-               official_runner_universe=uni, jra_official_runner_universe=uni, jra_declared_runner_universe=uni,
+               official_runner_universe=act_uni, jra_official_runner_universe=act_uni, jra_declared_runner_universe=uni,
                aki_external_observation_status=aki_status,
                sources=sources, errors=errors, warnings=[], conflicts=[], stale_sources=[], post_cutoff_sources=[],
                missing_required_sources=[], jma_weather_required=False,
