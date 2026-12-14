@@ -1,7 +1,7 @@
 {
  "profile": "KM-LOCAL-DELIVERY-LEDGER-v1.0-20261117",
  "race_date": "2026-12-14",
- "generated_at": "2026-12-14T18:42:21.347160+09:00",
+ "generated_at": "2026-12-14T18:58:22.827835+09:00",
  "note": "USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.",
  "owner_receipt_policy": "OWNER_20261120_DELIVERY_REACHES_NO_PER_DELIVERY_ACK (record only, not counted as failure)",
  "summary": {
@@ -10,21 +10,21 @@
   "formal_sent_to_called_off": [],
   "paper": {
    "frozen": 35,
-   "push_verified": 35,
+   "push_verified": 33,
    "submitted": 16,
    "submitted_prestart": 16,
    "accepted": 16,
    "user_reached_owner_confirmed": 0
   },
   "formal": {
-   "attempted": 29,
-   "signed_final": 29,
+   "attempted": 30,
+   "signed_final": 30,
    "no_bet": 0,
    "submitted_prestart": 16,
    "accepted": 16,
    "user_reached_owner_confirmed": 0
   },
-  "posted_races": 27,
+  "posted_races": 28,
   "posted_without_prestart_paper_delivery": [
    "KAW_04",
    "KAW_05",
@@ -35,6 +35,7 @@
    "KNZ_05",
    "KNZ_06",
    "KNZ_07",
+   "KNZ_08",
    "MIZ_11",
    "MIZ_12"
   ],
@@ -48,6 +49,7 @@
    "KNZ_05",
    "KNZ_06",
    "KNZ_07",
+   "KNZ_08",
    "MIZ_11",
    "MIZ_12"
   ],
@@ -63,6 +65,7 @@
    "KNZ_06": "DELIVERY_SUBMITTED",
    "KNZ_07": "DELIVERY_SUBMITTED",
    "KNZ_08": "DELIVERY_SUBMITTED",
+   "KNZ_09": "DELIVERY_SUBMITTED",
    "MIZ_11": "DELIVERY_SUBMITTED",
    "MIZ_12": "DELIVERY_SUBMITTED"
   },
@@ -76,6 +79,7 @@
    "KNZ_05": "DELIVERY_SUBMITTED",
    "KNZ_06": "DELIVERY_SUBMITTED",
    "KNZ_07": "DELIVERY_SUBMITTED",
+   "KNZ_08": "DELIVERY_SUBMITTED",
    "MIZ_11": "DELIVERY_SUBMITTED",
    "MIZ_12": "DELIVERY_SUBMITTED"
   },
@@ -95,8 +99,8 @@
    "MIZ_12"
   ],
   "check10": {
-   "checked": 27,
-   "material": 25,
+   "checked": 28,
+   "material": 26,
    "revision2_signed": 0
   }
  },
@@ -848,7 +852,7 @@
    "race": "KAW_08",
    "venue": "川崎",
    "race_no": 8,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "official_post": "2026-12-14T18:30:00+09:00",
    "post_changes": [],
    "cutoff": "2026-12-14T18:27:00+09:00",
@@ -935,7 +939,7 @@
     "reason_code": null,
     "retry_eligible": false,
     "next_retry": null,
-    "remaining_deadline_min": -15.4,
+    "remaining_deadline_min": null,
     "recovery_checkpoint": "KAW_08.r2"
    },
    "check10": {
@@ -1042,10 +1046,18 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 19.6,
+    "remaining_deadline_min": 3.6,
     "recovery_checkpoint": "KAW_09.r2"
    },
-   "check10": null,
+   "check10": {
+    "checked_at": "2026-12-14T18:56:05.954975+09:00",
+    "material": true,
+    "reasons": [
+     "post",
+     "ROLE_SET_CHANGE"
+    ],
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)"
+   },
    "formal_revision": 1,
    "delivery_attempts": 3,
    "abandoned": null
@@ -1054,7 +1066,7 @@
    "race": "KAW_10",
    "venue": "川崎",
    "race_no": 10,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "official_post": "2026-12-14T19:40:00+09:00",
    "post_changes": [],
    "cutoff": "2026-12-14T19:37:00+09:00",
@@ -1066,21 +1078,21 @@
      },
      "SOURCE_READY": {
       "ok": true,
-      "at": "2026-12-13T22:18:38.284790+09:00"
+      "at": "2026-12-14T18:57:20.991615+09:00"
      },
      "PREDICTION_FROZEN": {
       "ok": true,
-      "at": "2026-12-13T22:18:38.605747+09:00",
-      "rev": "KAW_10.r1",
-      "edition": "朝版"
+      "at": "2026-12-14T18:57:21.757332+09:00",
+      "rev": "KAW_10.r2",
+      "edition": "直前版"
      },
      "STORED": {
-      "ok": true,
-      "at": "2026-12-13T22:21:48+09:00"
+      "ok": false,
+      "at": null
      },
      "PUSH_VERIFIED": {
-      "ok": true,
-      "at": "2026-12-13T22:21:48+09:00"
+      "ok": false,
+      "at": null
      },
      "DELIVERY_SUBMITTED": {
       "ok": false,
@@ -1099,20 +1111,20 @@
       "required": false
      }
     },
-    "first_failed_stage": "DELIVERY_SUBMITTED",
+    "first_failed_stage": "STORED",
     "prestart_delivery": false,
     "before_cutoff_delivery": false,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
    "formal": null,
    "first_stop": null,
-   "waiting_for": "DELIVERY_SUBMITTED",
+   "waiting_for": "STORED",
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 54.6,
-    "recovery_checkpoint": "KAW_10.r1"
+    "remaining_deadline_min": 38.6,
+    "recovery_checkpoint": "KAW_10.r2"
    },
    "check10": null,
    "formal_revision": null,
@@ -1180,7 +1192,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 89.6,
+    "remaining_deadline_min": 73.6,
     "recovery_checkpoint": "KAW_11.r1"
    },
    "check10": null,
@@ -1249,7 +1261,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 124.6,
+    "remaining_deadline_min": 108.6,
     "recovery_checkpoint": "KAW_12.r1"
    },
    "check10": null,
@@ -2084,13 +2096,13 @@
     "before_cutoff_delivery": false,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
-   "first_stop": null,
-   "waiting_for": "DELIVERY_SUBMITTED",
+   "first_stop": "DELIVERY_SUBMITTED",
+   "waiting_for": null,
    "recovery": {
     "reason_code": null,
-    "retry_eligible": true,
-    "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 4.6,
+    "retry_eligible": false,
+    "next_retry": null,
+    "remaining_deadline_min": -11.4,
     "recovery_checkpoint": "KNZ_08.r2"
    },
    "check10": {
@@ -2121,21 +2133,21 @@
      },
      "SOURCE_READY": {
       "ok": true,
-      "at": "2026-12-13T22:17:37.115911+09:00"
+      "at": "2026-12-14T18:48:50.314661+09:00"
      },
      "PREDICTION_FROZEN": {
       "ok": true,
-      "at": "2026-12-13T22:17:37.527671+09:00",
-      "rev": "KNZ_09.r1",
-      "edition": "朝版"
+      "at": "2026-12-14T18:48:51.138945+09:00",
+      "rev": "KNZ_09.r2",
+      "edition": "直前版"
      },
      "STORED": {
-      "ok": true,
-      "at": "2026-12-13T22:21:48+09:00"
+      "ok": false,
+      "at": null
      },
      "PUSH_VERIFIED": {
-      "ok": true,
-      "at": "2026-12-13T22:21:48+09:00"
+      "ok": false,
+      "at": null
      },
      "DELIVERY_SUBMITTED": {
       "ok": false,
@@ -2154,23 +2166,53 @@
       "required": false
      }
     },
+    "first_failed_stage": "STORED",
+    "prestart_delivery": false,
+    "before_cutoff_delivery": false,
+    "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
+   },
+   "formal": {
+    "states": {
+     "SIGNED_FINAL_VERIFIED": {
+      "ok": true,
+      "at": null,
+      "status": "SIGNED_FINAL",
+      "no_bet": false,
+      "error": null,
+      "first_failed_stage": null
+     },
+     "DELIVERY_SUBMITTED": {
+      "ok": false,
+      "at": null,
+      "url": null
+     },
+     "DELIVERY_ACCEPTED": {
+      "ok": false,
+      "at": null
+     },
+     "USER_REACHED": {
+      "ok": false,
+      "at": null,
+      "evidence": "NO_EVIDENCE",
+      "required": false
+     }
+    },
     "first_failed_stage": "DELIVERY_SUBMITTED",
     "prestart_delivery": false,
     "before_cutoff_delivery": false,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
-   "formal": null,
    "first_stop": null,
-   "waiting_for": "DELIVERY_SUBMITTED",
+   "waiting_for": "STORED",
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 44.6,
-    "recovery_checkpoint": "KNZ_09.r1"
+    "remaining_deadline_min": 28.6,
+    "recovery_checkpoint": "KNZ_09.r2"
    },
    "check10": null,
-   "formal_revision": null,
+   "formal_revision": 1,
    "delivery_attempts": 0,
    "abandoned": null
   },
@@ -2235,7 +2277,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 79.6,
+    "remaining_deadline_min": 63.6,
     "recovery_checkpoint": "KNZ_10.r1"
    },
    "check10": null,
@@ -2304,7 +2346,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 114.6,
+    "remaining_deadline_min": 98.6,
     "recovery_checkpoint": "KNZ_11.r1"
    },
    "check10": null,
