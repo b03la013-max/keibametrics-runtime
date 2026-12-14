@@ -1217,13 +1217,13 @@ def deliver_formal(r, key, sm, now, revision_diff=None):
         log('FORMAL_DELIVERY_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
         return
     # posted: record it at once, so a failed read-back never causes a second post (ChatGPT 12/14 ②)
-    r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'],
+    r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'], 'comment_id': c.get('id'),
                                'DELIVERY_READBACK_VERIFIED': False, 'READBACK_VERIFIED': False,
                                'delivery_body_sha256': hashlib.sha256(body.encode()).hexdigest()}
     try:
         back = _gh('GET', f"/repos/{DELIVERY_REPO}/issues/comments/{c['id']}")
         ok = (back.get('body') or '') == body
-        r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'],
+        r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'], 'comment_id': c.get('id'),
                                    'DELIVERY_READBACK_VERIFIED': ok,
                                    'READBACK_VERIFIED': ok,   # legacy key kept
                                    'delivery_body_sha256': hashlib.sha256(body.encode()).hexdigest(),
@@ -1235,6 +1235,35 @@ def deliver_formal(r, key, sm, now, revision_diff=None):
         log('FORMAL_DELIVERED_READBACK_FAIL', key, c['html_url'], f'{type(exc).__name__}:{str(exc)[:120]}')
 
 
+def reverify_formal_readbacks(q, tries=3):
+    """A formal posted but not read back (read-back GET failed) is verified later by GET of the same comment, never
+    by posting again (ChatGPT 12/14 audit). Accepted only when the body hash matches and it was created before the
+    cutoff; a mismatch stays unverified (never a Delivery PASS)."""
+    changed = False
+    for key, r in q['races'].items():
+        d = (r.get('formal') or {}).get('delivery') or {}
+        if not d.get('url') or d.get('READBACK_VERIFIED') is True or not d.get('comment_id') \
+                or d.get('readback_retries', 0) >= tries or d.get('readback_mismatch'):
+            continue
+        d['readback_retries'] = d.get('readback_retries', 0) + 1
+        changed = True
+        try:
+            back = _gh('GET', f"/repos/{DELIVERY_REPO}/issues/comments/{d['comment_id']}")
+        except Exception as exc:
+            log('FORMAL_READBACK_RETRY_FAIL', key, f'{type(exc).__name__}:{str(exc)[:80]}')
+            continue
+        same = hashlib.sha256((back.get('body') or '').encode()).hexdigest() == d.get('delivery_body_sha256')
+        created = datetime.fromisoformat((back.get('created_at') or d.get('USER_DELIVERY_SENT')).replace('Z', '+00:00'))
+        if same and created < cutoff(r):
+            d['READBACK_VERIFIED'] = d['DELIVERY_READBACK_VERIFIED'] = True
+            d['readback_verified_late'] = now_jst().isoformat()
+            log('FORMAL_READBACK_VERIFIED', key)
+        else:
+            d['readback_mismatch'] = not same
+            log('FORMAL_READBACK_MISMATCH', key, 'body' if not same else 'after_cutoff')
+    return changed
+
+
 FORMAL_DELIVERY_RETRIES = 6
 FORMAL_RETRIES_PER_TICK = 2
 
@@ -1243,7 +1272,7 @@ def retry_formal_deliveries(q, out, now):
     """The signed formal is posted once right after signing; a failure (12/14: #424 full, HTTP 403 from 15:36) was
     never retried, so 19 races went undelivered and 川崎12R stayed undelivered after the PAPER recovered on the
     continuation issue (ChatGPT 12/14 P0-03). Retry every tick until delivered, the cutoff, or 6 tries."""
-    changed, n = False, 0
+    changed, n = reverify_formal_readbacks(q), 0
     for key, r in sorted(q['races'].items(), key=lambda kv: kv[1]['post_current']):   # nearest cutoff first
         f = r.get('formal') or {}
         if f.get('status') != 'SIGNED_FINAL' or (f.get('delivery') or {}).get('url'):

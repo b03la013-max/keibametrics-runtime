@@ -181,8 +181,8 @@ def test_formal_delivery_readback_failure_not_reposted(tmp_path, monkeypatch):
     assert d['url'] == 'https://x/9' and d['READBACK_VERIFIED'] is False and posts == [1]
     q = {'races': {'KAW_12': r}}
     (tmp_path / 'formal').mkdir()
-    assert not run.retry_formal_deliveries(q, tmp_path, run.now_jst())   # already posted: no second post
-    assert posts == [1]
+    run.retry_formal_deliveries(q, tmp_path, run.now_jst())   # posted: verified by GET later, never re-posted
+    assert posts == [1] and r['formal']['delivery']['readback_retries'] == 1
 
 
 def test_formal_delivery_rechecks_cutoff_before_post(monkeypatch):
@@ -200,3 +200,20 @@ def test_formal_delivery_rechecks_cutoff_before_post(monkeypatch):
     early = datetime(2026, 12, 14, 20, 30, tzinfo=timezone(timedelta(hours=9)))   # passed in as the start time
     run.deliver_formal(r, 'KAW_12', sm, early)
     assert posts == [] and 'delivery' not in r['formal']
+
+
+def test_unverified_readback_reverified_by_get_not_repost(monkeypatch):
+    import hashlib
+    from runtime.local_autopilot import run
+    body = 'formal body'
+    r = {'post_current': '2026-12-14T20:50:00+09:00', 'race_date': '2026-12-14',
+         'formal': {'status': 'SIGNED_FINAL', 'delivery': {'url': 'u', 'comment_id': 9, 'READBACK_VERIFIED': False,
+                                                            'USER_DELIVERY_SENT': '2026-12-14T11:30:00Z',
+                                                            'delivery_body_sha256': hashlib.sha256(body.encode()).hexdigest()}}}
+    monkeypatch.setattr(run, '_gh', lambda m, p, b=None: {'body': body, 'created_at': '2026-12-14T11:30:00Z'})
+    assert run.reverify_formal_readbacks({'races': {'KAW_12': r}})
+    assert r['formal']['delivery']['READBACK_VERIFIED'] is True
+    r['formal']['delivery'].update(READBACK_VERIFIED=False)
+    monkeypatch.setattr(run, '_gh', lambda m, p, b=None: {'body': 'other', 'created_at': '2026-12-14T11:30:00Z'})
+    run.reverify_formal_readbacks({'races': {'KAW_12': r}})
+    assert r['formal']['delivery']['READBACK_VERIFIED'] is False and r['formal']['delivery']['readback_mismatch']
