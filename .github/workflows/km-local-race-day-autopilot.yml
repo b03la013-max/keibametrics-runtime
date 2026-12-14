@@ -162,7 +162,14 @@ jobs:
             # and never past the next ばんえい deadline.
             W10=$(python -m runtime.local_autopilot.run --date "$D" --check10-wait 10 2>/dev/null || true)
             BD=$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --due-in 2>/dev/null || echo 99999)
-            if [ -n "$W10" ] && [ "${BD:-99999}" -lt $(( W10 + 240 )) ] 2>/dev/null; then echo "CHECK10_WAIT skipped: ばんえい due in ${BD}s"; W10=""; fi
+            unset KM_LOCAL_URGENT_AT
+            if [ -n "$W10" ] && [ "${BD:-99999}" -lt $(( W10 + 240 )) ] 2>/dev/null; then
+              echo "CHECK10_WAIT skipped: ばんえい due in ${BD}s"
+              # the ばんえい pass defers its (not time-critical) settlements once this LOCAL T-10 window opens
+              # (水沢11R 12/14: skipped at 16:09, the pass ran to 16:21, window 16:10-16:16 missed)
+              export KM_LOCAL_URGENT_AT=$(( $(date +%s) + W10 ))
+              W10=""
+            fi
             if [ -n "$W10" ]; then
               echo "CHECK10_WAIT ${W10}s before the ばんえい pass"
               sleep "$W10"

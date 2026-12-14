@@ -661,7 +661,7 @@ def tick(day, out, reader, hist):
                         r['state'] = 'MISSED_DEADLINE'
                         log(out, 'MISSED_DEADLINE', key)
                 elif r['state'] == 'PREDICTION_COMPLETE' and now >= post + timedelta(minutes=RESULT_AFTER):
-                    if _urgent_soon(q, now):                      # a prediction window opens soon: settle later
+                    if _urgent_soon(q, now) or _local_urgent():   # a prediction window opens soon: settle later
                         break
                     settle_race(reader, q, key, out)
             except RK.SourceStop as e:
@@ -734,6 +734,16 @@ def _urgent_soon(q, now, within=3):
                 and post - timedelta(minutes=CHECK10 + within) <= now < post - timedelta(minutes=CUTOFF + 1)):
             return True
     return False
+
+
+def _local_urgent(lead=60):
+    """True when the workflow says a LOCAL T-10 window opens within `lead` s (KM_LOCAL_URGENT_AT, epoch s).
+    Only settlements wait for it; ばんえい predictions and 直前見直し keep their priority (地方 水沢11R 12/14)."""
+    try:
+        at = int(os.environ.get('KM_LOCAL_URGENT_AT') or 0)
+    except ValueError:
+        return False
+    return bool(at) and time.time() >= at - lead
 
 
 def due_in(q, now):

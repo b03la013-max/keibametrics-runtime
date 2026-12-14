@@ -108,3 +108,52 @@ def test_probation_demotes_on_delivered_budget(tmp_path, monkeypatch):
              'B6xV': (3000, 2000 + (i % 5) * 10, True, 30), 'B6x' + ap.CHAMPION: (3000, 3300, True, 30)} for i in range(110)]
     rec = ap.decide(tmp_path, '2026-12-13', rows_fn=lambda root, since: rows)
     assert rec['action'] == 'DEMOTE' and rec.get('probation_delivered_budget_worse')
+
+
+def test_formal_delivery_retried_until_cutoff(tmp_path, monkeypatch):
+    import json
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    (tmp_path / 'formal').mkdir()
+    (tmp_path / 'formal' / 'KAW_12.summary.json').write_text(json.dumps({'status': 'SIGNED_FINAL'}))
+    sent = []
+    monkeypatch.setattr(run, 'deliver_formal', lambda r, key, sm, now, revision_diff=None: sent.append(key))
+    now = datetime(2026, 12, 14, 20, 30, tzinfo=timezone(timedelta(hours=9)))
+    q = {'races': {'KAW_12': {'formal': {'status': 'SIGNED_FINAL'}, 'post_current': '2026-12-14T20:50:00+09:00',
+                              'race_date': '2026-12-14'},
+                   'KAW_11': {'formal': {'status': 'SIGNED_FINAL', 'delivery': {'url': 'u'}},
+                              'post_current': '2026-12-14T20:50:00+09:00', 'race_date': '2026-12-14'}}}
+    assert run.retry_formal_deliveries(q, tmp_path, now) and sent == ['KAW_12']
+    q['races']['KAW_12']['formal_delivery_retries'] = run.FORMAL_DELIVERY_RETRIES
+    sent.clear(); run.retry_formal_deliveries(q, tmp_path, now); assert sent == []
+
+
+def test_proactive_rollover_before_cap(monkeypatch):
+    from runtime.local_autopilot import run
+    run._DELIVERY_ISSUE_NEXT.clear(); run._DELIVERY_ISSUE_CHECKED.clear()
+    calls = []
+
+    def gh(method, path, body=None):
+        calls.append((method, path))
+        if method == 'GET' and path.endswith('/issues/424'):
+            return {'comments': 2460, 'state': 'open'}
+        return {'id': 1}
+    monkeypatch.setattr(run, '_gh', gh)
+    monkeypatch.setattr(run, '_continuation_issue', lambda base: '720')
+    run._post_comment('424', {'body': 'x'})
+    assert ('POST', f'/repos/{run.DELIVERY_REPO}/issues/720/comments') in calls
+    run._DELIVERY_ISSUE_NEXT.clear(); run._DELIVERY_ISSUE_CHECKED.clear()
+
+
+def test_banei_settle_defers_to_local_window(monkeypatch):
+    import runpy
+    import sys
+    import time
+    sys.path.insert(0, 'runtime/banei_autopilot')
+    g = runpy.run_path('runtime/banei_autopilot/run.py', run_name='ban_run_test')
+    monkeypatch.setenv('KM_LOCAL_URGENT_AT', str(int(time.time()) + 30))
+    assert g['_local_urgent']() is True
+    monkeypatch.setenv('KM_LOCAL_URGENT_AT', str(int(time.time()) + 600))
+    assert g['_local_urgent']() is False
+    monkeypatch.delenv('KM_LOCAL_URGENT_AT')
+    assert g['_local_urgent']() is False

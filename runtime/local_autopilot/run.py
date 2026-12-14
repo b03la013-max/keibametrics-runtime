@@ -621,6 +621,7 @@ def _gh(method, path, body=None):
 
 DELIVERY_ISSUE_CAP = 2450   # GitHub refuses new comments (HTTP 403) on an issue that has 2,500 (#424 hit it 2026-12-14 15:23 JST)
 _DELIVERY_ISSUE_NEXT = {}   # configured issue -> continuation issue in use
+_DELIVERY_ISSUE_CHECKED = set()   # issues whose remaining room was checked in this run
 
 
 def _continuation_issue(base):
@@ -645,6 +646,14 @@ def _post_comment(issue, body):
     """POST a delivery comment. When the issue is full (GitHub answers 403 at 2,500 comments) move on to a
     continuation issue once and keep using it for the rest of the run."""
     import urllib.error
+    if str(issue) not in _DELIVERY_ISSUE_NEXT and str(issue) not in _DELIVERY_ISSUE_CHECKED:
+        _DELIVERY_ISSUE_CHECKED.add(str(issue))   # once per run: roll over BEFORE the cap (ChatGPT 12/14 P0-01/02)
+        try:
+            cur = _gh('GET', f'/repos/{DELIVERY_REPO}/issues/{issue}')
+            if int(cur.get('comments') or 0) >= DELIVERY_ISSUE_CAP or cur.get('state') != 'open' or cur.get('locked'):
+                _DELIVERY_ISSUE_NEXT[str(issue)] = _continuation_issue(issue)
+        except Exception as exc:
+            log('DELIVERY_ISSUE_CHECK_FAIL', issue, f'{type(exc).__name__}:{str(exc)[:80]}')
     target = _DELIVERY_ISSUE_NEXT.get(str(issue), str(issue))
     try:
         return _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{target}/comments', body)
@@ -1215,6 +1224,37 @@ def deliver_formal(r, key, sm, now, revision_diff=None):
         log('FORMAL_DELIVERY_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
 
 
+FORMAL_DELIVERY_RETRIES = 6
+
+
+def retry_formal_deliveries(q, out, now):
+    """The signed formal is posted once right after signing; a failure (12/14: #424 full, HTTP 403 from 15:36) was
+    never retried, so 19 races went undelivered and 川崎12R stayed undelivered after the PAPER recovered on the
+    continuation issue (ChatGPT 12/14 P0-03). Retry every tick until delivered, the cutoff, or 6 tries."""
+    changed = False
+    for key, r in q['races'].items():
+        f = r.get('formal') or {}
+        if f.get('status') != 'SIGNED_FINAL' or (f.get('delivery') or {}).get('url'):
+            continue
+        if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or now >= cutoff(r):
+            continue
+        if r.get('formal_delivery_retries', 0) >= FORMAL_DELIVERY_RETRIES:
+            continue
+        rev2 = r.get('formal_effective') == 'rev2'
+        p = out / 'formal' / ('rev2' if rev2 else '') / f'{key}.summary.json'
+        try:
+            sm = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if sm.get('status') != 'SIGNED_FINAL':
+            continue
+        r['formal_delivery_retries'] = r.get('formal_delivery_retries', 0) + 1
+        log('FORMAL_DELIVERY_RETRY', key, r['formal_delivery_retries'], 'rev2' if rev2 else 'rev1')
+        deliver_formal(r, key, sm, now, revision_diff=(r.get('check10') or {}).get('diff') if rev2 else None)
+        changed = True
+    return changed
+
+
 def triple_step(q, out, now):
     """SPAT4 LOTO トリプル馬単 (南関東): build once inside the window before the 5-minute close of the first
     leg, deliver to the LOCAL issue, settle hit/miss after the third leg (PAPER, no purchase)."""
@@ -1447,6 +1487,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
         reader = CalloffReader(reader, q)
         changed |= mark_delivery(q, out)
         changed |= deliver(q, out, now)
+        changed |= retry_formal_deliveries(q, out, now)
         jobs = []
         for key, r in q['races'].items():
             if only and r['race_no'] not in only:
