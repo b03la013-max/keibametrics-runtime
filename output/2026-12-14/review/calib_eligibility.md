@@ -1,14 +1,14 @@
 # 2026-12-14 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 35R：PAPER で使える 30R（307頭・勝ちイベント 30・3着内イベント 90）、KRS で使える 33R。
-- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 3／（KRS）：NO_RESULT 2
+- 凍結 35R：PAPER で使える 31R（319頭・勝ちイベント 31・3着内イベント 93）、KRS で使える 34R。
+- 使えない理由（PAPER）：NO_RESULT 1、MARKET_MISSING 3／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/5（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | KAW/M | 9 | 8 | 79 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | KAW/S | 3 | 3 | 34 | 3 | 3 | — | — | UNCALIBRATED |
-| KNZ/M | 11 | 10 | 95 | 10 | 10 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| KNZ/M | 11 | 11 | 107 | 11 | 11 | — | — | UNCALIBRATED |
 | MIZ/M | 11 | 8 | 89 | 8 | 11 | MARKET_MISSING 3 | — | UNCALIBRATED |
 | MIZ/S | 1 | 1 | 10 | 1 | 1 | — | — | UNCALIBRATED |
 
@@ -16,8 +16,8 @@
 
 # 〜2026-12-14 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1117R：PAPER で使える 1054R（11243頭・勝ちイベント 1054・3着内イベント 3162）、KRS で使える 976R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 55／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 19
+- 凍結 1117R：PAPER で使える 1055R（11255頭・勝ちイベント 1055・3着内イベント 3165）、KRS で使える 977R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 55／（KRS）：KRS_NO_OUTPUT 130、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：12/32（FNB/S, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -29,7 +29,7 @@
 | KAW/M | 13 | 12 | 123 | 12 | 8 | NO_RESULT 1 | KRS_NO_OUTPUT 4、NO_RESULT 1 | UNCALIBRATED |
 | KAW/S | 4 | 4 | 46 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KNZ/L | 7 | 7 | 71 | 7 | 5 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
-| KNZ/M | 124 | 123 | 1119 | 123 | 99 | NO_RESULT 1 | KRS_NO_OUTPUT 24、NO_RESULT 1 | ELIGIBLE |
+| KNZ/M | 124 | 124 | 1131 | 124 | 100 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 4 | 4 | 36 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
 | KOC/M | 116 | 103 | 1043 | 103 | 80 | NO_RESULT 9、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 9 | ELIGIBLE |
