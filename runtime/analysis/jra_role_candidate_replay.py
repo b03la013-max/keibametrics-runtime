@@ -136,6 +136,11 @@ Candidates
 - DRIVE30 (Drive 精読 J1 2026-12-14, MEC_Optimization_Phase1 の所見 n172・未検証、全場): CORE_ONLY_DROP_PROTECTION
   (本番券面から MEC の PROTECTION 層を外し CORE 層だけにする。中央本番に TAIL 層は無いので『Tail の限界効率』を最外層 PROTECTION の
   限界 PFS として測る ADAPT) と CORE_DROP_SAME_COUNT_CONTROL (同じレースで PROTECTION は残し、CORE 層の末尾から同じ点数を外す)。
+- DRIVE31 (Drive 精読 J1 2026-12-14, MEC_Optimization_Phase1 の所見 n171・未検証、全場): STRUCT_BET_ALLOCATION
+  (凍結 AKI の軸判定で券種配分を変える。単一軸〔axis_candidate_rule が SINGLE_AXIS_CANDIDATE / SINGLE_AXIS_WITH_FAILURE_REVIEW かつ
+  正式 W が1頭〕は馬単 W→P2 上位3＋三連単 W→P2 上位2→P3 上位3、二本柱〔TWO_PILLARS_OR_ROLE_DIVERSITY〕は三連複 2頭軸
+  〔W の Static 最上位と W∪P2 の次点〕−P3 上位4。券面だけ置き換え、各100円) と STRUCT_PROD_SAME_COUNT_CONTROL (同じレースで本番券面を
+  券種比・CORE 優先のまま候補と同じ点数に縮小)。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2647,6 +2652,75 @@ def _drive30_arm(control, tag):
 CANDIDATES.update({
     'CORE_ONLY_DROP_PROTECTION': _drive30_arm(False, 'CORE_ONLY_DROP_PROTECTION'),
     'CORE_DROP_SAME_COUNT_CONTROL': _drive30_arm(True, 'CORE_DROP_SAME_COUNT_CONTROL'),
+})
+
+# DRIVE31 (地方/ばんえい Drive 精読タスク J1, 2026-12-14 18時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE31.json).
+# 記録のみ（指数・重み・役割・正式券面は不変）。資料内の所見で未検証.
+#  n171 『券種間の資本競合。三連複＞三連単の固定は不可。凍結構造に応じて券種配分を変える挑戦者が無い』。
+#       Static の1位と2位の差は FINAL に保存されないため、凍結 AKI v2.1 の axis_candidate_rule を『単一軸／二本柱』の判定に読み替える（ADAPT）。
+#       単一軸：馬単 W→P2 上位3＋三連単 W→P2 上位2→P3 上位3。二本柱：三連複 2頭軸（W の Static 最上位＋W∪P2 の次点）−P3 上位4。
+#       SINGLE_AXIS_FORBIDDEN・判定なしは発火しない。対照は DRIVE27 と同じく本番券面を券種比・CORE 優先で同じ点数に縮小.
+DRIVE31_SINGLE = ('SINGLE_AXIS_CANDIDATE', 'SINGLE_AXIS_WITH_FAILURE_REVIEW')
+DRIVE31_TWO = ('TWO_PILLARS_OR_ROLE_DIVERSITY',)
+
+
+def drive31_structure(f):
+    rule = (((f.get('static_prediction') or {}).get('aki_jra_v21') or {}).get('axis_candidate_rule'))
+    if rule in DRIVE31_SINGLE and len(_live(f, 'W')) == 1:
+        return 'SINGLE'
+    if rule in DRIVE31_TWO and _live(f, 'W'):
+        return 'TWO'
+    return None
+
+
+def _d31_ticket(bt, sel, tag):
+    sym = '>' if bt != 'TRIO' else '-'
+    return {'bet_type': bt, 'selection': [int(x) for x in sel], 'stake': 100, 'orientation': sym.join(sel),
+            'mec_tier': 'CORE', 'coverage_ids': [f'{bt}:' + sym.join(sel)], 'mec_reason': tag}
+
+
+def drive31_tickets(f):
+    """Structure-conditioned tickets from the formal roles, or None."""
+    st = drive31_structure(f)
+    W = _static_sorted(f, _live(f, 'W'))
+    tk = []
+    if st == 'SINGLE':
+        h = W[0]
+        P2 = [x for x in _static_sorted(f, _live(f, 'P2')) if x != h]
+        for s2 in P2[:3]:
+            tk.append(_d31_ticket('EXACTA', [h, s2], 'DRIVE31_SINGLE_AXIS'))
+        for s2 in P2[:2]:
+            for t in [x for x in _static_sorted(f, _live(f, 'P3')) if x not in (h, s2)][:3]:
+                tk.append(_d31_ticket('TRIFECTA', [h, s2, t], 'DRIVE31_SINGLE_AXIS'))
+    elif st == 'TWO':
+        a = W[0]
+        rest = [x for x in _static_sorted(f, list(dict.fromkeys(W + _live(f, 'P2')))) if x != a]
+        if not rest:
+            return None
+        b = rest[0]
+        for t in [x for x in _static_sorted(f, _live(f, 'P3')) if x not in (a, b)][:4]:
+            tk.append(_d31_ticket('TRIO', sorted([a, b, t], key=int), 'DRIVE31_TWO_PILLARS'))
+    return tk or None
+
+
+def _drive31_arm(control, tag):
+    def fn(f):
+        prod = (f.get('final_ticket') or {}).get('tickets') or []
+        cand = drive31_tickets(f)
+        if not prod or cand is None:
+            return False
+        ctl = drive27_proportional(prod, len(cand))
+        if ctl is None:
+            return False
+        f['_replace_tickets'] = ctl if control else cand
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'STRUCT_BET_ALLOCATION': _drive31_arm(False, 'STRUCT_BET_ALLOCATION'),
+    'STRUCT_PROD_SAME_COUNT_CONTROL': _drive31_arm(True, 'STRUCT_PROD_SAME_COUNT_CONTROL'),
 })
 
 def _settle(f, official):
