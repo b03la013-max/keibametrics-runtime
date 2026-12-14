@@ -183,3 +183,16 @@ def test_money_guard_lets_prev_roll_back_on_money_not_rank():
     P3b = [(row(2000), row(2600 if (int(x['day'][-2:]) % 2) else 1400), x) for _, _, x in P3]
     assert not registry.money_guard(P3b)['ok']
     assert registry.ROLLBACK_MONEY['min_races'] == 100
+
+
+def test_money_guard_uses_net_not_gross_return():
+    # ChatGPT 司令部 2026-12-14 の合成反例：候補の払戻は多いが、投資がそれ以上に多く純収支は悪い → 戻さない
+    P3 = []
+    for d in range(10):
+        for i in range(10):
+            b = {'return': 2000, 'stake': 2000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}
+            c = {'return': 2900, 'stake': 3000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}
+            P3.append((b, c, {'day': f'2026-12-{1 + d:02d}', 'post': f'2026-12-{1 + d:02d}T14:00:00+09:00'}))
+    mg = registry.money_guard(P3)
+    assert not mg['ok'] and mg['sum_net_diff'] < 0
+    assert mg['races_after_registration'] == 0                     # 登録（12/14 23:50）より前のレースは別に数える
