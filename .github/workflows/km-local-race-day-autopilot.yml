@@ -215,7 +215,11 @@ jobs:
             # Self-chaining worker: GitHub cron for this workflow has not been
             # firing (0 scheduled runs on 13 Nov), so continuity must not
             # depend on it. Hand off to a fresh run before the 6 h job limit.
-            if [ $(( $(date +%s) - START )) -gt 19500 ]; then
+            # A new run needs setup + data checkout (2-10 min; 20:28-20:38 on 12/14) with no worker in between, so
+            # the handoff waits up to ~8 min while race work is due (PENDING); forced by 20000 s (timeout 350 min incl. setup)
+            # (金沢11R 12/14: its T-10 window 20:30-20:36 fell in a worker gap)
+            EL=$(( $(date +%s) - START ))
+            if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then
               # curl instead of gh (the Mac runner has no gh CLI); keeps the same runner choice
               curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/km-local-race-day-autopilot.yml/dispatches" \
