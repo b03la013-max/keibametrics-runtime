@@ -44,7 +44,8 @@ PROMOTE_SPREAD = {'registered_at': '2026-12-07T10:00:00+09:00', 'decided': 'Owne
 # 順位の改善でしか戻れず、回収で大きく上回っても戻らない）。昇格は勝ち馬の順位（ばらつきの小さい物差し）で決め、戻すときは
 # お金の物差しでも戻せるようにする。開催日ごとの払戻の差を開催日の塊でブートストラップし、片側で PREV が上回り、
 # 最高1本を除いた回収でも上回るときだけ戻す。100R・2開催期間・水分帯2つの条件は昇格と同じ。
-ROLLBACK_MONEY = {'registered_at': '2026-12-14T23:50:00+09:00', 'min_races': 100, 'alpha': 0.05, 'boot': 2000}
+ROLLBACK_MONEY = {'registered_at': '2026-12-14T23:50:00+09:00', 'min_races': 100, 'alpha': 0.05, 'boot': 2000,
+                  'metric': 'net'}   # 2026-12-15 00:0x：払戻の差 → 純収支の差（払戻−投資）に直した（ChatGPT 司令部の合成反例）
 RETIRE_AT = 300
 MAX_ACTIVE = 16
 # 本番の数値設定の近傍（新しい候補の自動生成）。キー: (設定の場所, 名前) -> 候補を作る関数
@@ -399,19 +400,23 @@ def money_guard(P3):
     """(BASE 行, 候補行, レース) の組から、開催日ごとの払戻の差（候補−本番）を開催日の塊でブートストラップし、
     片側 ROLLBACK_MONEY['alpha'] で候補が上回るかを返す。"""
     by_day = {}
+    after = 0                                     # 安全弁の登録後に発走したレース数（制度そのものの前向きの検証の数）
     for b, c, x in P3:
         day = (x or {}).get('day') or ''
         d = by_day.setdefault(day, [0, 0])
-        d[0] += c['return'] - b['return']
-        d[1] += 1
+        d[0] += (c['return'] - c['stake']) - (b['return'] - b['stake'])   # 純収支の差（点数が違う候補の払戻差だけでは比べない）
+        d[1] += 1                                                            # ChatGPT 司令部 2026-12-14 の合成反例への対応
+        if (x or {}).get('post', '') > ROLLBACK_MONEY['registered_at']:
+            after += 1
     days = list(by_day.values())
     if len(days) < 2:
-        return {'ok': False, 'days': len(days)}
+        return {'ok': False, 'days': len(days), 'races_after_registration': after}
     rng = random.Random(1)
     diffs = [v[0] for v in days]
     boots = sorted(sum(rng.choice(diffs) for _ in diffs) for _ in range(ROLLBACK_MONEY['boot']))
     lower = boots[int(ROLLBACK_MONEY['alpha'] * len(boots))]
-    return {'ok': lower > 0, 'days': len(days), 'sum_diff': sum(diffs), 'lower': lower}
+    return {'ok': lower > 0, 'days': len(days), 'sum_net_diff': sum(diffs), 'lower': lower,
+            'races_after_registration': after}
 
 
 # KCP-BAN（Owner 2026-11-26 21:25「KCP は永続的に実施」）: 指数の成分の識別力（review.component_auc）を毎晩集計し、
