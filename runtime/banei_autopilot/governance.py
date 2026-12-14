@@ -12,10 +12,23 @@
 本番の予想・券面・購入方針は変えない。
 """
 
-RULES_AT = '2026-12-04T23:30:00+09:00'
+RULES_AT = '2026-12-14T23:30:00+09:00'
 # 規則の版（過去の記録は書き換えない。各 R*.gov.json の rules_at がその記録を作った版）
 RULES_HISTORY = (('2026-11-27T23:00:00+09:00', '初版 13規則'),
-                 ('2026-12-04T23:30:00+09:00', 'P3_HONMEI_LOW_RANK を追加（2026-12-04 11R：本命禁止の多数化で◎が勝ち順位10位に）'))
+                 ('2026-12-04T23:30:00+09:00', 'P3_HONMEI_LOW_RANK を追加（2026-12-04 11R：本命禁止の多数化で◎が勝ち順位10位に）'),
+                 ('2026-12-14T23:30:00+09:00', 'C1_MULTI_W_SINGLE_HEAD・C3_HUB_ALL_TRIO を不採用（RED-5、100R 以上で倍率 1.01）'))
+
+# Purple の REJECT-WITH-REASON で発走前に出さなくなった規則（定義と過去の記録は残す。RED の表からは消さない）
+RETIRED = {
+    'C1_MULTI_W_SINGLE_HEAD': {'at': '2026-12-14T23:30:00+09:00',
+                               'reason': 'KAG-BAN Purple 自動裁定（2026-12-14 反省会、RED-5）。107R で当たり 21（当たり率 0.196）、'
+                                         '基準率 0.194、倍率 1.01。本番の三連単は常に◎1頭が頭のため W2頭以上のほぼ全レースで出て、'
+                                         '断線するレースを見分けていない。三連単の頭の複数化は EXACT_2HEAD・EXACT_UNIV_FILL・SINGLE_A/B/C が影で比較中'},
+    'C3_HUB_ALL_TRIO': {'at': '2026-12-14T23:30:00+09:00',
+                        'reason': 'KAG-BAN Purple 自動裁定（2026-12-14 反省会、RED-5）。103R で当たり 74（当たり率 0.718）、'
+                                  '基準率 0.713、倍率 1.01。本番の三連複は◎1頭軸なのでほぼ全レースで出て、見分ける力が無い。'
+                                  '◎1頭軸への依存は AXIS2・AXIS2_CLOSE が影で比較中'},
+}
 
 # id: (層, 重大度, 内容, 結果後に「当たり」とみなす FFL / 原因, Blue の応答, Purple の裁定)
 RED = {
@@ -47,6 +60,8 @@ def pre_race(rec):
     hits = []
 
     def hit(cid, evidence):
+        if cid in RETIRED:                                   # 不採用の規則は新しい版では出さない
+            return
         layer, sev, what, _, resp, disp = RED[cid]
         hits.append({'id': cid, 'layer': layer, 'severity': sev, 'what': what, 'evidence': evidence,
                      'blue_response': resp, 'purple': disp})
@@ -142,6 +157,8 @@ def summary(revs):
         base = [g for g in allg if g['ffl'] in match or g['cause'] in match or (g['cause'] == 'C0' and 'C0-INFO' in match)]
         d['base_rate'] = round(len(base) / len(allg), 3) if allg else None      # 指摘の有無に関係なく、その層で断線した割合
         d['lift'] = round(d['precision'] / d['base_rate'], 2) if d['precision'] is not None and d['base_rate'] else None
+        if cid in RETIRED:
+            d['retired_at'] = RETIRED[cid]['at']
     return {'rules_at': RULES_AT, 'challenges': dict(sorted(per.items())),
             'races_with_challenge': ch_n, 'fail_rate_with_challenge': round(ch_fail / ch_n, 3) if ch_n else None,
             'races_without_challenge': base_n, 'fail_rate_without_challenge': round(base_fail / base_n, 3) if base_n else None}

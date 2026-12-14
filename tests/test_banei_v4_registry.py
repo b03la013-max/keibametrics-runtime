@@ -116,8 +116,9 @@ def test_governance_pre_race_post_result_summary():
            'feeds_present': ['kintaro', 'sbo', 'keibabook'], 'moisture': 2.0}
     g = governance.pre_race(rec)
     ids = {c['id'] for c in g['challenges']}
-    assert {'E3_JOCKEY_MISSING', 'P1_FAVORITE_OUT_OF_W', 'P2_LOW_DISCRIMINATION', 'C1_MULTI_W_SINGLE_HEAD', 'C2_HEAVY_COMPRESSION',
-            'C3_HUB_ALL_TRIO'} <= ids and g['production_changed'] is False
+    assert {'E3_JOCKEY_MISSING', 'P1_FAVORITE_OUT_OF_W', 'P2_LOW_DISCRIMINATION', 'C2_HEAVY_COMPRESSION'} <= ids \
+        and g['production_changed'] is False
+    assert not ids & set(governance.RETIRED)            # 2026-12-14 RED-5 で不採用にした規則は新しい版では出さない
     assert all(c['purple'] in ('ADOPT-BEFORE-FREEZE', 'REJECT-WITH-REASON', 'SHADOW', 'EXISTING-RULE-ABSORBED', 'REGRESSION-ONLY', 'NO-CHANGE')
                for c in g['challenges'])
     pr = governance.post_result(g, {'ffl': 'ROLE', 'cause': 'C2'})
