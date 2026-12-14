@@ -1,0 +1,77 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE33",
+ "registered_at": "2026-12-15T03:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE32.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "kind": "REVIEW（買い目の候補ではない。見送りの事後採点）",
+ "scope": {
+  "venue_id": "ALL",
+  "note": "凍結 FINAL のうち券面が無いもの（PAPER / NO-BET）全レース。対照は同じ日付の購入レース"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後、freeze_forward が発走前に pre_result.json の nobet_virtual 欄に仮想券面を凍結したものだけを evaluate_nobet_forward で数える。保存 FINAL での nobet_review は参考値（既知結果）。",
+ "sources": {
+  "n178": "Drive 中央フォルダ 04_結果・検証・PFS／2_ケイバメトリクス_Formal_Post-Race_Review_Prediction_Utility_PFS_Rev.7 §30 No-Bet Review の6区分（Appropriate Loss Avoidance / Opportunity Loss / Prediction Correct・Budget Incompatible / Prediction Weak / Execution Block / Capital Abstention）が runtime の集計語彙に無い（資料内の規定）",
+  "n184": "Drive 中央フォルダ KeibaMetrics_JRA_20261025_Execution_Acceptance：PAPER 判定の仮想券面の精算（新潟2R 130.8%、東京4R 16.1%、他4件 0%、資料内の数値・未検証）。PAPER 判定の機会費用を継続して記録する仕組みが無い"
+ },
+ "adaptation": {
+  "virtual_tickets": "凍結 FINAL の役割（W/P2/P3）をそのまま build_mec_plan に通した券面（予算・PAPER の門は通さない。各100円）。役割は変えない",
+  "classes": "§30 の6区分を観測できる項目に読み替える：MEC 拒否・生きた W 無し→EXECUTION_BLOCK／資金の門（MEC 最低資金が予算超過）で W・P2・P3 が1〜3着をすべて含む→PREDICTION_CORRECT_BUDGET_INCOMPATIBLE、含まない→CAPITAL_ABSTENTION／それ以外（情報の門 PAPER 等）で仮想払戻>仮想投資→OPPORTUNITY_LOSS、勝ち馬が W 外→PREDICTION_WEAK、残り→APPROPRIATE_LOSS_AVOIDANCE"
+ },
+ "inputs_rule": "凍結 FINAL（発走前）だけで仮想券面を作る。結果は精算にのみ使う",
+ "fire_rule": "券面の無い FINAL すべて（発火条件なし）",
+ "evidence_rule": "OPPORTUNITY_LOSS の比率と仮想 PFS を、同数対照（購入レースに同じ作り方の券面）と並べて記録。100R 未満では有意性を主張しない。見送り基準（PAPER・情報の門・予算）の変更は Owner 判断",
+ "budget_note": "実投資に数えない。60点上限・資金方針・見送りの門は変えない",
+ "arms": [
+  {
+   "id": "NOBET_COUNTERFACTUAL_REVIEW",
+   "gaps": [
+    "n178",
+    "n184"
+   ],
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py nobet_review / evaluate_nobet_forward",
+   "kind": "REVIEW",
+   "rule": "見送りレースの仮想 MEC 券面を事後精算し6区分に分類",
+   "metric": "区分別の件数、仮想 PFS、的中レース数、W 捕捉",
+   "promote_if": "昇格の対象ではない（見送りの門を変える根拠が出たら OWNER_DECISION として提示）",
+   "reject_if": "n/a"
+  },
+  {
+   "id": "NOBET_PURCHASED_SAME_COUNT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py nobet_review",
+   "kind": "REVIEW_CONTROL",
+   "scope": "same dates, purchased races, same count (sha256(race_id) order)",
+   "rule": "同じ日付の購入レースから見送りと同じ件数を sha256(race_id) 順で選び、同じ作り方（凍結役割→build_mec_plan、予算の門なし）の仮想券面を精算",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "reference_known_result": {
+  "dates": "2026-09-21〜2026-12-06 保存 FINAL 全日（finish_order の無い 9/21 受入結果は除外）",
+  "NOBET_COUNTERFACTUAL_REVIEW": {
+   "races": 64,
+   "investment": 190900,
+   "payout": 106490,
+   "pfs": 55.78,
+   "hit_races": 17,
+   "classes": {
+    "PREDICTION_WEAK": 33,
+    "APPROPRIATE_LOSS_AVOIDANCE": 22,
+    "OPPORTUNITY_LOSS": 6,
+    "CAPITAL_ABSTENTION": 2,
+    "PREDICTION_CORRECT_BUDGET_INCOMPATIBLE": 1
+   }
+  },
+  "NOBET_PURCHASED_SAME_COUNT_CONTROL": {
+   "races": 64,
+   "investment": 281700,
+   "payout": 74140,
+   "pfs": 26.32,
+   "hit_races": 12
+  },
+  "note": "既知結果の参考値。Forward OOS ではない。見送り64R のうち 61R は情報の門（主に新馬の役割方針未検証）"
+ },
+ "not_claimed": "見送りの門が正しい／誤りだとは主張しない。本番の順位・指数・役割・券面・MEC・予算・見送り基準は変えない"
+}
