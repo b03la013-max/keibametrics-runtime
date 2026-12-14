@@ -6,7 +6,7 @@
 | 2 | 14:15 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 0.0 | ROLE |
 | 3 | 14:45 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 106.4 | NONE |
 | 4 | 15:15 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 |  |  |
-| 5 | 15:50 | DISCOVERED |  |  |  |  |  |  |
+| 5 | 15:50 | PREDICTION_COMPLETE | 29 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
 | 6 | 16:25 | DISCOVERED |  |  |  |  |  |  |
 | 7 | 17:05 | DISCOVERED |  |  |  |  |  |  |
 | 8 | 17:40 | DISCOVERED |  |  |  |  |  |  |
