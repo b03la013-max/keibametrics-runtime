@@ -619,6 +619,46 @@ def _gh(method, path, body=None):
         return json.loads(resp.read().decode())
 
 
+DELIVERY_ISSUE_CAP = 2450   # GitHub refuses new comments (HTTP 403) on an issue that has 2,500 (#424 hit it 2026-12-14 15:23 JST)
+_DELIVERY_ISSUE_NEXT = {}   # configured issue -> continuation issue in use
+
+
+def _continuation_issue(base):
+    """Newest open continuation issue of `base` (same title + '（続き'), created when none has room."""
+    root = _gh('GET', f'/repos/{DELIVERY_REPO}/issues/{base}')
+    title = (root.get('title') or f'delivery #{base}').split('（続き')[0]
+    listed = _gh('GET', f'/repos/{DELIVERY_REPO}/issues?state=all&per_page=100&sort=created&direction=desc')
+    conts = [i for i in listed if not i.get('pull_request') and (i.get('title') or '').startswith(title + '（続き')
+             and int(i['number']) > int(base)]
+    room = [i for i in conts if i.get('state') == 'open' and not i.get('locked')
+            and int(i.get('comments') or 0) < DELIVERY_ISSUE_CAP]
+    if room:
+        return str(max(int(i['number']) for i in room))
+    new = _gh('POST', f'/repos/{DELIVERY_REPO}/issues',
+              {'title': f'{title}（続き{len(conts) + 1}）',
+               'body': f'#{base} がコメント上限（2,500件）に達したため、配信をこちらに続けます。'})
+    log('DELIVERY_ISSUE_ROLLOVER', base, new['number'])
+    return str(new['number'])
+
+
+def _post_comment(issue, body):
+    """POST a delivery comment. When the issue is full (GitHub answers 403 at 2,500 comments) move on to a
+    continuation issue once and keep using it for the rest of the run."""
+    import urllib.error
+    target = _DELIVERY_ISSUE_NEXT.get(str(issue), str(issue))
+    try:
+        return _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{target}/comments', body)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 403:
+            raise
+        cur = _gh('GET', f'/repos/{DELIVERY_REPO}/issues/{target}')
+        if int(cur.get('comments') or 0) < DELIVERY_ISSUE_CAP and cur.get('state') == 'open' and not cur.get('locked'):
+            raise
+        nxt = _continuation_issue(issue)
+        _DELIVERY_ISSUE_NEXT[str(issue)] = nxt
+        return _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{nxt}/comments', body)
+
+
 def _mail_card(card, day, name):
     """Draw the race card and put it on the data branch; returns a markdown image line or ''. Never blocks the
     delivery (Owner 2026-11-25 10:46: カード画像をメールに)."""
@@ -681,7 +721,7 @@ def deliver(q, out, now):
         r['delivery_attempts'] = r.get('delivery_attempts', 0) + 1
         try:
             body = delivery_body(q, r, e, out)
-            c = _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': body})
+            c = _post_comment(issue, {'body': body})
             back = _gh('GET', f"/repos/{DELIVERY_REPO}/issues/comments/{c['id']}")
             sha = hashlib.sha256(body.encode()).hexdigest()
             d.update({'USER_DELIVERY_SENT': c['created_at'], 'delivery_comment_url': c['html_url'],
@@ -754,7 +794,7 @@ def auto_promotion_daily(q, out):
             sw = [x for x in pr if x['action'] in ('ADOPT', 'REVERT')]
             issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
             if sw and issue:
-                _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': auto_policy.md(sw)})
+                _post_comment(issue, {'body': auto_policy.md(sw)})
     except Exception as exc:
         log('AUTO_POLICY_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # every race's own reflection -> per-venue improvement, adopted per venue (Owner 2026-11-29 18:54)
@@ -768,7 +808,7 @@ def auto_promotion_daily(q, out):
         sw = {v: r for v, r in vrec.items() if r['action'] in ('ADOPT', 'REVERT')}
         issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
         if sw and issue:
-            _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': venue_improve.md(sw, [])})
+            _post_comment(issue, {'body': venue_improve.md(sw, [])})
     except Exception as exc:
         log('VENUE_IMPROVE_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # 4 groups index x points on the same races (ChatGPT 12/10 P0-02: G018 and B6_ALL30 started the same day)
@@ -803,7 +843,7 @@ def auto_promotion_daily(q, out):
             log('INDEX_HEALTH', out.name)
             issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
             if issue:
-                _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': ih})
+                _post_comment(issue, {'body': ih})
     except Exception as exc:
         log('INDEX_HEALTH_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # weekly KDP/KSP/KAP measurements (measurement only; Owner 2026-11-26 22:03)
@@ -813,7 +853,7 @@ def auto_promotion_daily(q, out):
             log('FIVE', out.name)
             issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
             if issue:
-                _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': fv})
+                _post_comment(issue, {'body': fv})
     except Exception as exc:
         log('FIVE_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # weekly KIEP actual-consumer ablation (research only; Owner 2026-11-26 21:43)
@@ -823,7 +863,7 @@ def auto_promotion_daily(q, out):
             log('KIEP', out.name)
             issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
             if issue:
-                _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': kp})
+                _post_comment(issue, {'body': kp})
     except Exception as exc:
         log('KIEP_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # KCP research re-runs of the day's settled races (non-production; Owner 2026-11-26 21:35)
@@ -847,7 +887,7 @@ def auto_promotion_daily(q, out):
             log('KRS_CALIB', out.name)
             issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
             if issue:
-                _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': kc})
+                _post_comment(issue, {'body': kc})
     except Exception as exc:
         log('KRS_CALIB_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     (rv / 'auto_promotion.md').write_text(text)
@@ -855,7 +895,7 @@ def auto_promotion_daily(q, out):
     if rec['action'] in ('PROMOTE', 'DEMOTE'):
         issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
         if issue:
-            _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': text})
+            _post_comment(issue, {'body': text})
     return rec
 
 
@@ -1160,7 +1200,7 @@ def deliver_formal(r, key, sm, now, revision_diff=None):
                   f"（署名検証 local={sm['final_verified_local']} remote={sm['final_verified_remote']}）</sub>"]
     body = '\n'.join(lines)
     try:
-        c = _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': body})
+        c = _post_comment(issue, {'body': body})
         back = _gh('GET', f"/repos/{DELIVERY_REPO}/issues/comments/{c['id']}")
         ok = (back.get('body') or '') == body
         r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'],
@@ -1200,7 +1240,7 @@ def triple_step(q, out, now):
                              legs=[x['revision'] for x in rec['legs']])
                     issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
                     if issue and now < datetime.fromisoformat(rec['deadline']):
-                        c = _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{issue}/comments', {'body': body})
+                        c = _post_comment(issue, {'body': body})
                         back = _gh('GET', f"/repos/{DELIVERY_REPO}/issues/comments/{c['id']}")
                         t['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'],
                                          'DELIVERY_READBACK_VERIFIED': (back.get('body') or '') == body,
