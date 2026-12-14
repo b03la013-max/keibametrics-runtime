@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-15（21:08時点）
+# 地方版 配送台帳 2026-12-15（21:20時点）
 
 - 管理Race 46／発走済み 0
-- PAPER：凍結 3・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 10・Push検証 3・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -37,21 +37,21 @@
 | KNZ_10 | 19:30 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_11 | 20:05 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
-| KSM_01 | 10:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KSM_02 | 11:30 | DISCOVERED |  | … | - | - | - |  |
-| KSM_03 | 12:05 | DISCOVERED |  | … | - | - | - |  |
-| KSM_04 | 12:40 | DISCOVERED |  | … | - | - | - |  |
-| KSM_05 | 13:15 | DISCOVERED |  | … | - | - | - |  |
+| KSM_01 | 10:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_02 | 11:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_03 | 12:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_04 | 12:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_05 | 13:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_06 | 13:50 | DISCOVERED |  | … | - | - | - |  |
 | KSM_07 | 14:30 | DISCOVERED |  | … | - | - | - |  |
 | KSM_08 | 15:10 | DISCOVERED |  | … | - | - | - |  |
 | KSM_09 | 15:40 | DISCOVERED |  | … | - | - | - |  |
 | KSM_10 | 16:15 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_01 | 10:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_02 | 11:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_03 | 11:40 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_04 | 12:15 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_05 | 12:50 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_02 | 11:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_03 | 11:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_04 | 12:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_05 | 12:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_06 | 13:25 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_07 | 14:00 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_08 | 14:35 | DISCOVERED |  | … | - | - | - |  |
