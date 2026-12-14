@@ -1,0 +1,47 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE31",
+ "registered_at": "2026-12-14T18:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE30.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。平地の凍結 FINAL で本番券面があり、凍結 AKI v2.1 の axis_candidate_rule が単一軸（SINGLE_AXIS_CANDIDATE / SINGLE_AXIS_WITH_FAILURE_REVIEW、正式 W 1頭）か二本柱（TWO_PILLARS_OR_ROLE_DIVERSITY）のレース"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n171": "Drive 中央フォルダ 04_結果・検証・PFS の KeibaMetrics_MEC_Optimization_Phase1_20260922.xlsx（券種間の資本競合：中京 8/29 は三連複＋三連単が資本の72.4%で PFS 40.0%、一方で中山 9/13 は三連複113.21% 対 着順系56.53%、札幌 8/30 は三連単が強く『三連複＞三連単』の固定は不可。挑戦者案：単一軸なら馬単 W→P2上位3＋三連単 W→P2(2)→P3(3)、二本柱なら三連複 W・P2上位2頭軸−P3上位4、点数は現行 CORE と同数。同数対照：現行の CORE 券面）。資料内の数値・未検証"
+ },
+ "adaptation": {
+  "n171": "『Static 1位と2位の差が大きい／小さい』は FINAL に Static の得点が保存されないため、凍結 AKI v2.1 の axis_candidate_rule（SINGLE_AXIS_CANDIDATE・SINGLE_AXIS_WITH_FAILURE_REVIEW かつ正式 W 1頭＝単一軸、TWO_PILLARS_OR_ROLE_DIVERSITY＝二本柱）で判定する。SINGLE_AXIS_FORBIDDEN と判定なしは発火しない。二本柱の2頭軸は W の Static 最上位と W∪P2 の Static 次点、相手は P3 の Static 上位4（軸を除く）。単一軸は馬単 W→P2 上位3（W 除く）＋三連単 W→P2 上位2→P3 上位3（重複除外）。各100円。『現行 CORE と同数』は候補の点数が構造で決まる（単一軸 最大9点・二本柱 最大4点）ため、対照の側を DRIVE27 と同じく本番券面の券種別点数比を最大剰余法で保ち CORE 層優先で候補と同じ点数に縮める形に読み替える。本番の点数が候補より少ないレースは両アームとも発火しない"
+ },
+ "inputs_rule": "凍結 FINAL の role_registry・static_prediction.ranking・static_prediction.aki_jra_v21.axis_candidate_rule・final_ticket だけ。発走後の値は読まない",
+ "fire_rule": "候補と対照は同じレースで発火する（本番券面あり、構造判定が単一軸か二本柱、候補が1点以上、本番点数 >= 候補点数）",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する。構造別（単一軸／二本柱）と券種別の PFS は PR 本文と評価時に分けて示す",
+ "known_result_context": "参考値は PR 本文に記す（結果を知った上の再計算、Forward OOS ではない）",
+ "budget_note": "候補と対照は同じ点数・同じ金額。本番より点数は少ないか同じ。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "STRUCT_BET_ALLOCATION",
+   "gap": "n171",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "単一軸：馬単 W→P2 上位3＋三連単 W→P2 上位2→P3 上位3。二本柱：三連複 2頭軸（W の Static 最上位＋W∪P2 の次点）−P3 上位4。各100円、券面だけ置き換え",
+   "metric": "純損益・最大払戻1R除外の PFS・黒字レース率を同数対照・本番と比較（構造別にも分ける）",
+   "promote_if": "発火30R以上で純損益が対照を上回り、最大払戻1R除外の PFS も対照以上 → OWNER_DECISION として Owner に提示（本番の券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで純損益または最大払戻1R除外の PFS が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "STRUCT_PROD_SAME_COUNT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで本番券面を券種別点数比を保ったまま候補と同じ点数に縮小（各券種内は CORE 層→本番の順、各100円）",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
