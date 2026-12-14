@@ -160,6 +160,11 @@ OWNER_DECISIONS = {
                                   '尽きる（役割馬6頭なら20組）ため、11/29・30 の24R中16R が27点未満・平均24.5点（本番 28.4点）しか買わず、'
                                   '同じ30点の比較になっていない（KSP-03、EXACT_BY_W・EXACT_UNIV と同じ欠陥）。三連単の頭の狙いは'
                                   ' EXACT_2HEAD・EXACT_UNIV_FILL・SINGLE_A/B/C（いずれも30点）で比較を続ける'},
+    'NEP_TRIM': {'status': 'REJECTED', 'at': '2026-12-14T23:30+09:00',
+                 'reason': 'KAG-BAN Purple 自動裁定（2026-12-14 反省会、RED-5）。12/12〜12/14 の影 36R 中 35R が本番と同じ券'
+                           '（MKT50 のもとの 24R は全て同じ、違ったのは 12/12 5R の1回だけ）。否定的な厩舎・公式コメント（cci<0・'
+                           'comment_weak）の馬がほとんど役割に入らないため効いておらず、勝ち順位も本番と同じで今の昇格条件では'
+                           '動かない構造。同じ30点の比較として情報が無いので閉じる（記録は残す）'},
 }
 
 
@@ -667,7 +672,8 @@ def _status_md(root, reg, table):
               '同じ層だったか（当たり）を数える。本番は変えない。ChatGPT による独立反証（LEVEL-3）は Drive の記録を使い、応答と Owner 判断は改善の記録に残す。', '']
         if sm.get('challenges'):
             L += ['| 指摘 | 層 | 件数 | 当たり | 当たり率 | 基準率 | 倍率 |', '|---|---|---|---|---|---|---|']
-            L += [f"| {cid} | {d['layer']} | {d['n']} | {d['confirmed']} | {d['precision']} | {d.get('base_rate')} | {d.get('lift')} |"
+            L += [f"| {cid}{'（不採用 ' + d['retired_at'][:10] + '）' if d.get('retired_at') else ''} | {d['layer']} | {d['n']} | {d['confirmed']}"
+                  f" | {d['precision']} | {d.get('base_rate')} | {d.get('lift')} |"
                   for cid, d in sm['challenges'].items()]
             L += ['', '倍率＝当たり率÷基準率（指摘の有無に関係なく、その層で断線したレースの割合）。1前後の指摘は見分ける力が無く、'
                       '100R 以上でそうなら RED-5 で REJECT-WITH-REASON の候補（規則を変えるときは新しい版として登録）。']
