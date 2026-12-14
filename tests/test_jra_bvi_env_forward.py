@@ -339,7 +339,7 @@ def test_workflow_runs_four_arms_once_and_preserves_production_and_independent_w
     assert 'git add runtime/final_artifacts' not in job
     assert workflow.split('  pedigree-forward-shadow:\n',1)[0].count('attestations: write')==1
     settlement=(ROOT/'.github/workflows/km-jra-candidate-auto-postresult-closedloop.yml').read_text()
-    assert 'python scripts/jra_bvi_pipeline_forward_shadow.py settle --environment' in settlement
+    assert 'python scripts/jra_bvi_settle_offline_verify.py settle --environment' in settlement   # 本体の settle を RESULT 受領のオフライン再検証つきで実行（#713 の 401 修復）
 
 
 def test_workflow_wiring_keeps_exact_frozen_environment_model_and_all_bound_code():
