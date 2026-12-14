@@ -130,6 +130,9 @@ Candidates
 - DRIVE28 (Drive 精読 J1 2026-12-14, JRA_20261101_改修結果監査 所見 n173・未検証、全場): W2_STATIC_TOP3_FILL
   (正式 W がちょうど2頭のとき、Static 上位3頭のうち W 外の最上位1頭を W に PROTECTED で追加。単独W は既存 W_PLUS_STATIC2 が担う)
   と W2_STATIC_TOP3_MARKET_CONTROL (同じレースで W 外・追加馬以外の発走前市場最上位1頭を W に追加)。
+- DRIVE29 (Drive 精読 J1 2026-12-14, 中京競馬攻略条項 v2.2 の所見 n139・未検証、全場): LOWPAY_STRUCT_HALF_WIDTH
+  (少頭数〔発走前の公式出走頭数<=10〕か人気集中〔単勝1番人気<=2.0倍〕の低配当構造で、本番券面を券種比・CORE 優先・元の賭金のまま
+  半分の点数に縮小) と NONLOWPAY_HALF_WIDTH_CONTROL (同じ縮小規則を低配当構造でないレースに当てる。差の差で『低配当構造だけ幅が過大か』を見る)。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2525,6 +2528,76 @@ def _drive28_arm(control, tag):
 CANDIDATES.update({
     'W2_STATIC_TOP3_FILL': _drive28_arm(False, 'W2_STATIC_TOP3_FILL'),
     'W2_STATIC_TOP3_MARKET_CONTROL': _drive28_arm(True, 'W2_STATIC_TOP3_MARKET_CONTROL'),
+})
+
+# DRIVE29 (地方/ばんえい Drive 精読タスク J1, 2026-12-14 12時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE29.json).
+# 記録のみ（指数・重み・役割・正式券面は不変）。資料内の所見で未検証.
+#  n139 LOWPAY_STRUCT_HALF_WIDTH: 『少頭数・人気集中・モデル収束時に点数幅が配当構造に対して過大でないか（EV 計算せず・人気で消さない）』。
+#       低配当構造のレースで本番券面を半分の点数に縮小する（券種比を保ち、各券種内は CORE 層→本番の順。人気・オッズでは選ばない）。
+#       対照は同じ縮小規則を低配当構造でないレースに当てる（同じ候補数 1）。評価は『縮小による純損益の変化』を両層で比べる差の差.
+DRIVE29_FIELD_MAX, DRIVE29_FAV_ODDS_MAX, DRIVE29_MIN_TICKETS = 10, 2.0, 8
+
+
+def market_structure(f, root=ROOT):
+    """(official runner count, lowest win odds) captured before the prediction cutoff, else None."""
+    import datetime as dt
+    rq = root / 'runtime/requests' / f"{f['race_id']}-LIVE-R1-FORMAL.json"
+    if not rq.exists():
+        return None
+    m = _load_slim_snapshot(rq).get('jra_official_market_observation') or {}
+    try:
+        if m.get('status') != 'PASS' or dt.datetime.fromisoformat(m['captured_at']) > dt.datetime.fromisoformat(f['prediction_cutoff']):
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    odds = [r.get('win_odds') for r in m.get('runners') or []]
+    odds = [float(o) for o in odds if isinstance(o, (int, float)) and o > 0]
+    n = m.get('runner_count') or len(m.get('runners') or [])
+    if not odds or not n:
+        return None
+    return int(n), min(odds)
+
+
+def drive29_low_payout(struct):
+    n, fav = struct
+    return n <= DRIVE29_FIELD_MAX or fav <= DRIVE29_FAV_ODDS_MAX
+
+
+def drive29_half(tickets):
+    """Production tickets halved (ceil) keeping the bet-type mix, CORE first within a type, original stakes."""
+    if len(tickets) < DRIVE29_MIN_TICKETS:
+        return None
+    k = (len(tickets) + 1) // 2
+    kept = drive27_proportional(tickets, k)
+    if kept is None:
+        return None
+    pool = {}
+    for t in tickets:
+        pool.setdefault((t.get('bet_type'), tuple(t.get('selection') or [])), []).append(t)
+    out = []
+    for t in kept:
+        out.append(dict(pool[(t.get('bet_type'), tuple(t.get('selection') or []))].pop(0)))
+    return out
+
+
+def _drive29_arm(control, tag):
+    def fn(f):
+        prod = (f.get('final_ticket') or {}).get('tickets') or []
+        st = market_structure(f)
+        if not prod or st is None or drive29_low_payout(st) == control:
+            return False
+        half = drive29_half(prod)
+        if half is None:
+            return False
+        f['_replace_tickets'] = half
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'LOWPAY_STRUCT_HALF_WIDTH': _drive29_arm(False, 'LOWPAY_STRUCT_HALF_WIDTH'),
+    'NONLOWPAY_HALF_WIDTH_CONTROL': _drive29_arm(True, 'NONLOWPAY_HALF_WIDTH_CONTROL'),
 })
 
 def _settle(f, official):

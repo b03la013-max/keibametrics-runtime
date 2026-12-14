@@ -1,0 +1,51 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE29",
+ "registered_at": "2026-12-14T12:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE28.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。平地の凍結 FINAL で本番券面が8点以上あり、発走前の公式市場（出走頭数・単勝オッズ）がそろうレースのみ。候補は低配当構造のレース、対照はそれ以外のレースで発火"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n139": "Drive 中央フォルダの 中京競馬攻略条項_v2.2_完全統合版.txt（全場共通の監査項目：低配当構造での点数過多の見直し。少頭数・人気集中・モデル収束時に点数幅が配当構造に対して過大でないかを見る。EV 計算はせず、人気で消さない）。資料内の規定・未検証"
+ },
+ "adaptation": {
+  "n139": "『点数幅が配当構造に対して過大か』を、低配当構造のレースで本番券面を半分の点数にしたときの純損益の変化として測る。縮小は券種比を保ち、各券種内は MEC の CORE 層→本番の並び順で残す（人気・オッズでは選ばない＝人気で消さない、EV 計算もしない）。賭金は元のまま。モデル収束（Static 1位＝市場1位）は今回の定義に入れず、層別の記録で見る。対照は同じ縮小規則を低配当構造でないレースに当て、『縮小の効果が低配当構造だけで大きいか』を差の差で見る"
+ },
+ "definitions": {
+  "low_payout_structure": "prediction_cutoff 以前の jra_official_market_observation で runner_count <= 10、または単勝最低オッズ <= 2.0",
+  "half_width": "本番券面 n 点（n >= 8）を ceil(n/2) 点に縮小（drive27_proportional と同じ券種比・CORE 優先、賭金は元の票のまま）"
+ },
+ "inputs_rule": "凍結 FINAL と、prediction_cutoff 以前に凍結された request snapshot の jra_official_market_observation だけ。発走後の値は読まない",
+ "fire_rule": "候補は低配当構造のレース、対照は低配当構造でないレース（いずれも本番券面8点以上・市場がそろう）。同じレースでは両方は発火しない",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する。主要指標は各アームの『縮小後の純損益−本番の純損益』の1Rあたり平均（差の差）",
+ "known_result_context": "参考値は PR 本文に記す（結果を知った上の再計算、Forward OOS ではない）",
+ "budget_note": "点数・投資は減るだけで増えない。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "LOWPAY_STRUCT_HALF_WIDTH",
+   "gap": "n139",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "低配当構造のレースで本番券面を券種比・CORE 優先のまま半分の点数に縮小",
+   "metric": "縮小による純損益の変化（1Rあたり）、PFS、最大払戻1R除外の PFS、的中の消失件数を対照・本番と比較",
+   "promote_if": "発火30R以上かつ対照30R以上で、候補の1Rあたり純損益変化が正かつ対照の値を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで候補の1Rあたり純損益変化が0以下、または対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "NONLOWPAY_HALF_WIDTH_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "non-low-payout races (same halving rule)",
+   "rule": "低配当構造でないレースで、同じ規則で本番券面を半分の点数に縮小",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
