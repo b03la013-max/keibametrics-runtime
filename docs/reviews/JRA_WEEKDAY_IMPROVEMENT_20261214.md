@@ -12,7 +12,7 @@ private の `jra/review/chatgpt/20261213_36R_reflection_chatgpt.txt`（司令部
 |---|---|---|
 | JRA_HANDOFF_ZAIW_C6F0_REBASE_20261207.md | **DONE**（今回） | c6f0732ede を ZAI_WIN v1.2 相手に比べ直す記録を実装（下記） |
 | JRA_HANDOFF_NEP_20261208.md | IN_PROGRESS（据え置き） | D・E(D) は次回以降 |
-| JRA_HANDOFF_NON_OFFICIAL_SOURCE_20261212.md | OPEN | 6（12/12 の結果の代替取得）に今回着手：JRA-VAN の確定成績の取得を private の jravan-results で 20261212 指定で起動したが、別のセッションの取得係ジョブ（同じ concurrency 群）に置き換えられ取消。下記 §2 |
+| JRA_HANDOFF_NON_OFFICIAL_SOURCE_20261212.md | OPEN | 6（12/12 の結果の代替取得）を JRA-VAN 確定成績で解消・精算（下記 §2）。1〜5 は JRA-VAN SOURCE の引き継ぎと重なるため据え置き |
 | JRA_HANDOFF_JRAVAN_SOURCE_20261212.md | OPEN | 別のセッションが進行中（#684〜#715、事前登録 `KM_JRA_PREREG_20261213_JRAVAN_SOURCE_PRODUCTION.json`）。このタスクでは触らない |
 | JRA_HANDOFF_ALT_INPUT_FRESHNESS_20261213.md | OPEN | 1 は #695 で追加済み。2 は private の alt_predict.py の次の日付の版で行う（12/19 の版はまだ無い）。次回 |
 | JRA_HANDOFF_BVI_LAB3_DAMLINE_20261211.md | OPEN | 次回以降（別のセッションが BVI の蓄積 DB 母集団の事前調査を private で実行中） |
@@ -44,7 +44,7 @@ private の `jra/review/chatgpt/20261213_36R_reflection_chatgpt.txt`（司令部
 |---|---|---|---|
 | P0_OFFICIAL_403（公式の自動取得拒否） | 36 | 36 | 外部要因。JRA-VAN SOURCE の引き継ぎで別のセッションが対応中 |
 | P0_NO_PRODUCTION_FINAL / NO_PREDICTION_BEFORE_OWNER_INSTRUCTION | 6 | 36 | 同上（12/13 は R56 適格 Shadow 4R が精算まで到達） |
-| P0_RESULT_UNAVAILABLE（精算不能） | 36 | 0 | **未解消**。12/12 の区分 C 30R（81,000円）が未精算。§2 |
+| P0_RESULT_UNAVAILABLE（精算不能） | 36 | 0 | **今回解消**（JRA-VAN 確定成績で精算、PFS 47.79%）。§2 |
 | P0_C_TSL_STALE_CHECKOUT | — | 16 | #695 で鮮度チェックを追加済み。代替予想の手順への組み込みは ALT_INPUT_FRESHNESS の 2・3 |
 | P0_C_BLOODB_MISSING | — | 1 | 単発。繰り返しなし |
 
@@ -64,10 +64,13 @@ C 経路の種類名（C_WIN_RANK7P など）は本番の名前にそろえて�
 ## 2. 直した P0
 
 - 新しいコードの修正はなし（本番の式・重み・券面規則を変えない運用の修正に該当するものは、12/13 の反省 #695・#698 で直されていた）。
-- 12/12 の精算不能：JRA-VAN の蓄積 DB の書き出し（private `jra/2026-12-12/jravan_db_export/`、12/14 17:22）には確定の SE はあるが払戻（HR）が無く、
-  精算スクリプト（private `tools/jravan_settle.py`）が読む `jravan/results/` が 12/12 には無い。private の jravan-results（20261212）を 21:39 に起動したが、
-  同じ取得係の concurrency 群に別のセッションのジョブが後から入り、待機中のまま取消になった。**次回に回す**（取得係が空いたら同じ起動で足りる。
-  取れたら `python tools/jravan_settle.py 2026-12-12` で区分 C を精算し、開催日の反省へ追記）。推定では埋めない。
+- 12/12 の精算不能（**解消**）：JRA-VAN の蓄積 DB の書き出しには払戻（HR）が無かったため、private の jravan-results（20261212）を起動
+  （1回目は同じ取得係の concurrency 群の別ジョブに置き換えられて取消、21:43 の2回目が成功、36R 取得）。
+  private `jra/2026-12-12/alt_predictions/settlement.json` の batch 指定どおりの発走前券面だけを、`tools/jravan_settle.py` の精算関数で精算
+  → private `jra/2026-12-12/settlement/settlement.json`（手順 `settlement/run1212.py`）。券面は結果後に変えていない。
+  **区分 C 30R：実効投資 79,100円（返還 1,900円を除く）・払戻 37,800円・PFS 47.79%・的中 14R・黒字 7R。**
+  司令部13 の参考精算（Drive の公式結果の転記、`settlement_ref_drive_kanbu13.json`）と全30R の払戻が一致。
+  12/12 の race_reviews（勝ち馬の順位分類）は確定済みの記録を書き換えず、次の開催日の反省で追記する。
 
 ## 3. 新しい候補
 
@@ -84,5 +87,5 @@ C 経路の種類名（C_WIN_RANK7P など）は本番の名前にそろえて�
 ## 4. 次の開催までに残っていること
 
 - PR #722 のマージ（期限 12-18 21:00）。マージ後、12/19 の FINAL から研究ワークフローが c6f0732ede 対 v1.2 の結果前の凍結を始める。
-- 12/12 の区分 C 30R の精算（JRA-VAN 確定成績の取得 → jravan_settle.py）。
+- 12/12 の race_reviews への勝ち馬順位の追記（精算は済み）。
 - 次回：ALT_INPUT_FRESHNESS の 2（12/19 の alt_predict.py の版）、NEP の D・E(D)、BVI_LAB3。
