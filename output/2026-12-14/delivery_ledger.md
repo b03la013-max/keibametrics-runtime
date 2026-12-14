@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-14（16:51時点）
+# 地方版 配送台帳 2026-12-14（16:57時点）
 
-- 管理Race 35／発走済み 20
+- 管理Race 35／発走済み 21
 - PAPER：凍結 35・Push検証 34・送信 16（発走前 16）・読み戻し一致 16（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 22・Signed FINAL 22（NO-BET 0）・発走前送信 16・読み戻し一致 16
-- 発走前PAPER配送なしで発走：['KAW_04', 'KNZ_04', 'MIZ_11', 'MIZ_12']
-- 発走前の正式配送なしで発走（未試行を含む）：['KAW_04', 'KNZ_04', 'MIZ_11', 'MIZ_12']
+- 発走前PAPER配送なしで発走：['KAW_04', 'KNZ_04', 'KNZ_05', 'MIZ_11', 'MIZ_12']
+- 発走前の正式配送なしで発走（未試行を含む）：['KAW_04', 'KNZ_04', 'KNZ_05', 'MIZ_11', 'MIZ_12']
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：{'KAW_04': 'DELIVERY_SUBMITTED', 'KAW_05': 'DELIVERY_SUBMITTED', 'KNZ_04': 'DELIVERY_SUBMITTED', 'KNZ_05': 'DELIVERY_SUBMITTED', 'MIZ_11': 'DELIVERY_SUBMITTED', 'MIZ_12': 'DELIVERY_SUBMITTED'}
 - 10分前チェック：確認 21／重要変更 19／Revision 2署名 0
-- 停止工程：{'KAW_04': 'DELIVERY_SUBMITTED', 'KNZ_04': 'DELIVERY_SUBMITTED', 'MIZ_11': 'DELIVERY_SUBMITTED', 'MIZ_12': 'DELIVERY_SUBMITTED'}／配送再試行：['KAW_05', 'KNZ_04', 'KNZ_05', 'MIZ_11', 'MIZ_12']
+- 停止工程：{'KAW_04': 'DELIVERY_SUBMITTED', 'KAW_05': 'DELIVERY_SUBMITTED', 'KNZ_04': 'DELIVERY_SUBMITTED', 'KNZ_05': 'DELIVERY_SUBMITTED', 'MIZ_11': 'DELIVERY_SUBMITTED', 'MIZ_12': 'DELIVERY_SUBMITTED'}／配送再試行：['KAW_05', 'KNZ_04', 'KNZ_05', 'MIZ_11', 'MIZ_12']
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
@@ -17,8 +17,8 @@
 | KAW_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:54 | ○ | SIGNED_FINAL | 14:54 | ○ |  |
 | KAW_03 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:23 | ○ | SIGNED_FINAL | 15:22 | ○ |  |
 | KAW_04 | 16:30 | PRESTART_PUSH_VERIFIED |  | × | SIGNED_FINAL |  | × | DELIVERY_SUBMITTED |
-| KAW_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL |  | … |  |
-| KAW_06 | 17:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL |  | … | DELIVERY_SUBMITTED |
+| KAW_06 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_07 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_08 | 18:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_09 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -29,8 +29,8 @@
 | KNZ_02 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:26 | ○ | SIGNED_FINAL | 14:30 | ○ |  |
 | KNZ_03 | 15:40 | POSTRESULT_DIAGNOSTIC | 15:10 | ○ | SIGNED_FINAL | 15:12 | ○ |  |
 | KNZ_04 | 16:15 | POSTRESULT_DIAGNOSTIC |  | × | SIGNED_FINAL |  | × | DELIVERY_SUBMITTED |
-| KNZ_05 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL |  | … |  |
-| KNZ_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_05 | 16:55 | PRESTART_PUSH_VERIFIED |  | × | SIGNED_FINAL |  | × | DELIVERY_SUBMITTED |
+| KNZ_06 | 17:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_08 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_09 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
