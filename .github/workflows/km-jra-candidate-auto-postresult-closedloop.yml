@@ -74,7 +74,7 @@ jobs:
         if: ${{ !cancelled() && steps.execute.outcome == 'success' }}
         run: |
           status=0
-          python scripts/jra_bvi_pipeline_forward_shadow.py settle --environment > runtime_out/postresult/bvi.json 2> runtime_out/postresult/bvi.stderr.txt || status=$?
+          python scripts/jra_bvi_settle_offline_verify.py settle --environment > runtime_out/postresult/bvi.json 2> runtime_out/postresult/bvi.stderr.txt || status=$?
           cat runtime_out/postresult/bvi.json
           cat runtime_out/postresult/bvi.stderr.txt
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"

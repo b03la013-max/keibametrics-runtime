@@ -296,7 +296,7 @@ def test_hurdle_past_runs_use_official_surface_representation_r2_and_r1_records_
     art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
     run = art["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]
     assert (run["surface"], run["going"]) == ("芝ダ", "稍重/重")
-    assert art["jravan_provenance"]["adapter_revision"] == "R2"
+    assert art["jravan_provenance"]["adapter_revision"] == "R3"
     assert J.verify_artifact_raw(art)[0]
     old = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R1")     # 12/13 以前の記録（R1）は R1 で再生成して一致
     assert old["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]["surface"] == "障"
@@ -405,3 +405,32 @@ def test_venue_codes_match_canonical_resolver():
     table = next(v for v in vars(RD).values() if isinstance(v, dict) and isinstance(v.get("04"), tuple))
     for code, (abbr, _ja) in JS.VENUE.items():
         assert table[code][0] == abbr, (code, abbr, table[code])
+
+
+def av(no, announced="01011100"):
+    return rec("AV", 78, {3: "1", **KEY, 28: announced, 36: f"{no:02d}", 38: f"テストウマ{no}", 74: "001"})
+
+
+def test_r3_scratched_runner_leaves_active_universe_but_stays_declared():
+    """P0-C 架空レース試験で検出：取消馬（AV）が順位・買い目の母集団に入っていた。R3 から出走する馬の集合から外す。"""
+    b = bundle(AV=ent([av(2)]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    assert art["jravan_provenance"]["adapter_revision"] == "R3"
+    act = [r["runner_id"] for r in art["jra_official_runner_universe"]["runners"]]
+    assert act == ["1", "3"] and art["official_runner_universe"]["universe_type"] == "ACTIVE"
+    dec = {r["runner_id"]: r["status"] for r in art["jra_declared_runner_universe"]["runners"]}
+    assert dec == {"1": "ACTIVE", "2": "CANCELLED", "3": "ACTIVE"}
+    assert {r["runner_id"]: r["status"] for r in art["jra_official_race_card_detail"]["runners"]}["2"] == "CANCELLED"
+    assert J.verify_artifact_raw(art)[0]
+    # SE の異常区分（取消・除外）も同じ扱い
+    se2 = bytearray(se(2, "2095100002")); se2[331:332] = b"1"
+    art2 = J.build_artifact(bundle(SE=ent([se(1, "2095100001"), bytes(se2), se(3, "2095100003")])), "2099-01-01T15:00:00+09:00")
+    assert [r["runner_id"] for r in art2["jra_official_runner_universe"]["runners"]] == ["1", "3"]
+
+
+def test_r2_records_regenerate_unchanged_with_scratched_runner_in_universe():
+    """R2 以前の記録は記録どおり（取消馬も含む DECLARED のまま）再生成して一致する。"""
+    art = J.build_artifact(bundle(AV=ent([av(2)])), "2099-01-01T15:00:00+09:00", "R2")
+    assert [r["runner_id"] for r in art["jra_official_runner_universe"]["runners"]] == ["1", "2", "3"]
+    assert art["jravan_provenance"]["adapter_revision"] == "R2"
+    assert J.verify_artifact_raw(art)[0]
