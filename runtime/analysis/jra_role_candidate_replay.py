@@ -127,6 +127,9 @@ Candidates
 - DRIVE27 (Drive 精読 J1 2026-12-14, 04_結果・検証・PFS の 10/28 RESULT Acceptance 所見 n175・未検証、全場):
   ROLE_FORMATION_2X3X4 (券面だけを W 上位2頭×P2 上位3頭の馬単と W×P2×P3 上位4頭の三連単フォーメーションに置き換え、
   30点超は見送り) と PROD_PROPORTIONAL_SAME_COUNT_CONTROL (同じレースで本番券面を券種別の構成比を保って同じ点数に縮小)。
+- DRIVE28 (Drive 精読 J1 2026-12-14, JRA_20261101_改修結果監査 所見 n173・未検証、全場): W2_STATIC_TOP3_FILL
+  (正式 W がちょうど2頭のとき、Static 上位3頭のうち W 外の最上位1頭を W に PROTECTED で追加。単独W は既存 W_PLUS_STATIC2 が担う)
+  と W2_STATIC_TOP3_MARKET_CONTROL (同じレースで W 外・追加馬以外の発走前市場最上位1頭を W に追加)。
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2488,6 +2491,40 @@ def _drive27_arm(control, tag):
 CANDIDATES.update({
     'ROLE_FORMATION_2X3X4': _drive27_arm(False, 'ROLE_FORMATION_2X3X4'),
     'PROD_PROPORTIONAL_SAME_COUNT_CONTROL': _drive27_arm(True, 'PROD_PROPORTIONAL_SAME_COUNT_CONTROL'),
+})
+
+
+# DRIVE28 (地方/ばんえい Drive 精読タスク J1, 2026-12-14 09時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE28.json).
+# 記録のみ（指数・重み・正式券面は不変）。資料内の所見で未検証.
+#  n173 W2_STATIC_TOP3_FILL: 第一失敗は W の取りこぼしが支配的（署名済み有償33R で W24）。所見の挑戦者『Static Top3 のうち W 未選出の
+#       最上位1頭を W2 として加え、馬単は W→P2・W2→P2』を、単独W（既存 W_PLUS_STATIC2／DRIVE26 が担う）と重ならない
+#       『正式 W がちょうど2頭』の層に限って事前登録する。対照は同じレースで W 外・追加馬以外の発走前市場最上位1頭.
+def _drive28_picks(f, control):
+    W = _live(f, 'W')
+    if len(W) != 2:
+        return None
+    top3 = [str(r) for r in ((f.get('static_prediction') or {}).get('ranking') or [])][:3]
+    hit = next((r for r in top3 if r not in W), None)
+    mk = market_ranking(f)
+    if hit is None or mk is None:
+        return None
+    ctl = next((r for r in mk if r not in W and r != hit), None)
+    if ctl is None:
+        return None
+    return [ctl] if control else [hit]
+
+
+def _drive28_arm(control, tag):
+    def fn(f):
+        picks = _drive28_picks(f, control)
+        return bool(picks) and _add_heads(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'W2_STATIC_TOP3_FILL': _drive28_arm(False, 'W2_STATIC_TOP3_FILL'),
+    'W2_STATIC_TOP3_MARKET_CONTROL': _drive28_arm(True, 'W2_STATIC_TOP3_MARKET_CONTROL'),
 })
 
 def _settle(f, official):
