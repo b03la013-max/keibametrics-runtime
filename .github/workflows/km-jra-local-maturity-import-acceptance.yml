@@ -299,8 +299,9 @@ jobs:
                   assert act["automatic_promotion"] is False
                   assert act["validation_status"]=="OWNER_AUTHORIZED / UNVALIDATED"
                   assert Path(act["owner_authorization"]).is_file()
-                  for key,path in [("runtime_sha256","runtime/jra_aki_v21.py"),
-                                   ("feature_compiler_sha256","runtime/jra_aki_v21_features.py")]:
+                  # R56 以降は Authority が実装パスを名指しする（#691：R50–R55 の原本は凍結のまま、R56 は *_r56.py）。名指しのファイルの指紋を検査する
+                  for key,path in [("runtime_sha256",act.get("runtime_path","runtime/jra_aki_v21.py")),
+                                   ("feature_compiler_sha256",act.get("feature_compiler_path","runtime/jra_aki_v21_features.py"))]:
                       assert act[key]==hashlib.sha256(Path(path).read_bytes()).hexdigest(),key
                   for key in ["components","columns"]:
                       assert act[key]["sha256"]==sha(load(act[key]["path"])),key
@@ -314,7 +315,7 @@ jobs:
                   assert act["purchase_authority"] is False
                   assert act["automatic_promotion"] is False
                   assert act["status"]=="OWNER_AUTHORIZED_UNVALIDATED"
-                  assert act["runtime_sha256"]==hashlib.sha256(Path("runtime/jra_aki_dispatch.py").read_bytes()).hexdigest()
+                  assert act["runtime_sha256"]==hashlib.sha256(Path(act.get("runtime_path","runtime/jra_aki_dispatch.py")).read_bytes()).hexdigest()
                   assert act["policy_sha256"]==sha(load(act["policy_path"]))
                   assert act["owner_authorization_record_sha256"]==hashlib.sha256(Path(act["owner_authorization_record"]).read_bytes()).hexdigest()
               cur={k:v for k,v in current["family_scoped_authority"][family].items() if k not in delta}
