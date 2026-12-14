@@ -11,6 +11,8 @@ from auto_candidates.py join the list, and challengers keep being judged while a
       candidate hit races >= champion's, and in >= 2 venues with >= 12 races each the candidate PFS is higher
       while no venue with >= 12 races is worse by more than 30 points.
     Several qualify -> the one with the highest PFS without the largest payout.
+    From decisions on 2026-12-15 (Owner 2026-12-14): also the 90% paired bootstrap interval of the PFS
+    difference must lie above 0 (SIGNIF_FROM / significance_check).
   * The promoted variant becomes the delivered (and signed) recommendation from the NEXT race day.
   * PROBATION: after >= 100 races under the promoted variant, if its PFS AND its PFS without the largest
     payout are both below the signed R54_60 cap (the original champion) on those races -> automatic DEMOTION
@@ -200,6 +202,25 @@ def compare(rows, cand, champ, budget=None):
     return out
 
 
+# Owner 2026-12-14 21時台「３足す」(OD-LOCAL-20261210-PROMOTE-SIGNIF): from decisions made on SIGNIF_FROM a candidate
+# is PROMOTED only if, besides the checks above, the 90% paired race-level bootstrap interval of its PFS difference
+# against what is delivered lies entirely above 0 (multiplicity.paired, B=400, seeded by the decision day).
+# Demotion and the variant already promoted are unchanged. Rollback: set SIGNIF_FROM = '9999-12-31'.
+SIGNIF_FROM = '2026-12-15'
+SIGNIF_RULE = 'CI90_LOWER_GT_0'
+
+
+def significance_check(rows, cand, champ, seed, stats=None):
+    if not stats or stats.get('ci90') is None:
+        try:
+            from runtime.local_autopilot import multiplicity
+            stats = multiplicity.paired(rows, cand, champ, seed=seed)
+        except Exception:   # no evidence of significance -> not significant (never promotes by error)
+            return False
+    ci = stats.get('ci90')
+    return bool(ci) and ci[0] > 0
+
+
 def _rows(root, since):
     from runtime.local_autopilot import formal_mix
     return formal_mix.races(root, since=since)
@@ -264,6 +285,11 @@ def decide(root, today, rows_fn=None):
                 rec['evaluated'][cid]['stats']['sign'] = multiplicity.sign_consistency(rows, variant, champ_variant)
             except Exception as exc:
                 rec['evaluated'][cid]['stats'] = {'error': f'{type(exc).__name__}:{str(exc)[:80]}'}
+            if today >= SIGNIF_FROM:   # Owner 2026-12-14「足す」(OD-LOCAL-20261210-PROMOTE-SIGNIF)
+                sig = significance_check(rows, variant, champ_variant, today, rec['evaluated'][cid].get('stats'))
+                rec['evaluated'][cid]['checks']['significant_ci90'] = sig
+                cmpd['passes'] = bool(cmpd['passes'] and sig)
+                rec['evaluated'][cid]['passes'] = cmpd['passes']
             if cmpd['passes'] and (best is None or cmpd['candidate']['pfs_ex_top1'] > best[2]['candidate']['pfs_ex_top1']):
                 best = (cid, variant, cmpd)
         try:   # B5 n255: k candidates judged today -> Bonferroni / Holm (evidence only)

@@ -1,0 +1,13 @@
+{
+ "profile": "KM-LOCAL-OWNER-DECISION-20261214-PROMOTE-SIGNIF",
+ "decision_id": "OD-LOCAL-20261210-PROMOTE-SIGNIF",
+ "decided_at": "2026-12-14T21:50:00+09:00",
+ "decided_by": "Owner 上濵さん（Claude セッションでの回答「３足す」）",
+ "question": "地方の自動昇格規則（100R・2場以上・最大1R除き）に有意性の条件を足すか",
+ "decision": "足す",
+ "rule": "自動昇格（auto_promote の PROMOTE）と予算系列の自動採用（auto_policy の BUDGET ADOPT）は、従来の条件すべてに加え、候補と現行（配信中の版）の同じレースでの PFS 差について、レース単位の対ブートストラップ（B=400、判定日で seed 固定、multiplicity.paired）の 90% 区間の下限が 0 を上回ること（CI90_LOWER_GT_0）",
+ "effective_from": "2026-12-15",
+ "unchanged": "降格・戻し（試用期間の判定）、すでに採用中の版（G018 等）、100R・2場以上・最大1R除き・同予算の条件、正式券面の生成・60点上限・資金方針",
+ "evidence": "G018 は条件成立で採用されたが +0.61pt（90%区間 −3.90〜+5.33、p0.38）。12/12 反省では C29 が 107R +8.85pt・片側 p0.0025",
+ "rollback": "runtime/local_autopilot/auto_promote.py と auto_policy.py の SIGNIF_FROM を '9999-12-31' にする"
+}

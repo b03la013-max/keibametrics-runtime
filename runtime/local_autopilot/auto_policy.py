@@ -26,6 +26,7 @@ from pathlib import Path
 PROFILE = 'KM-LOCAL-AUTO-POLICY-v1.0-20261128'
 FIRST_ELIGIBLE = '2026-11-29'          # races decided from here are the forward sample of this rule
 MIN_RACES = 100
+SIGNIF_FROM = '2026-12-15'   # Owner 2026-12-14: adoption also needs the 90% bootstrap interval above 0
 MIN_VENUE_RACES = 12
 MIN_VENUES = 2
 BUDGET_SERIES = ('B2_GAP_HALF', 'B4_ANY_HALF', 'B5_ALL20', 'B6_ALL30')
@@ -102,6 +103,11 @@ def decide_budget(root, today, rows=None):
             cmpd = budget_compare(rs, nm)
             rec.setdefault('evaluated', {})[nm] = {'races': len(rs), 'checks': cmpd['checks'], 'pfs': cmpd['series']['pfs'],
                                                    'base_pfs': cmpd['base']['pfs']}
+            if today >= SIGNIF_FROM:   # Owner 2026-12-14 (OD-LOCAL-20261210-PROMOTE-SIGNIF), same rule as auto_promote
+                from runtime.local_autopilot import auto_promote
+                sig = auto_promote.significance_check(rs, nm, 'B0_DELIVERED', today)
+                rec['evaluated'][nm]['checks']['significant_ci90'] = sig
+                cmpd['passes'] = bool(cmpd['passes'] and sig)
             if cmpd['passes'] and (best is None or cmpd['series']['pfs_ex_top1'] > best[1]['series']['pfs_ex_top1']):
                 best = (nm, cmpd)
         if best:
