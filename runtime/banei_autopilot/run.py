@@ -62,6 +62,53 @@ def _gh(method, path, body=None):
         return json.loads(r.read().decode())
 
 
+ISSUE_CAP = 2450   # GitHub は 2,500 コメントの Issue への投稿を 403 で拒む（地方の #424 が 2026-12-14 15:23 JST に到達）
+_ISSUE_NEXT = {}   # 設定の Issue -> 使用中の続きの Issue
+_ISSUE_CHECKED = set()
+
+
+def _continuation_issue(base):
+    """司令部20 2026-12-14（Drive q-1201）P0-01 のばんえい版：同じ題名＋（続きN）の空きのある Issue、無ければ作る。"""
+    root = _gh('GET', f'/repos/{REPO}/issues/{base}')
+    title = (root.get('title') or f'delivery #{base}').split('（続き')[0]
+    listed = _gh('GET', f'/repos/{REPO}/issues?state=all&per_page=100&sort=created&direction=desc')
+    conts = [i for i in listed if not i.get('pull_request') and (i.get('title') or '').startswith(title + '（続き')
+             and int(i['number']) > int(base)]
+    room = [i for i in conts if i.get('state') == 'open' and not i.get('locked') and int(i.get('comments') or 0) < ISSUE_CAP]
+    if room:
+        return str(max(int(i['number']) for i in room))
+    new = _gh('POST', f'/repos/{REPO}/issues',
+              {'title': f'{title}（続き{len(conts) + 1}）',
+               'body': f'#{base} がコメント上限（2,500件）に近づいた／達したため、ばんえいの配信をこちらに続けます。'})
+    return str(new['number'])
+
+
+def _full(cur):
+    return int(cur.get('comments') or 0) >= ISSUE_CAP or cur.get('state') != 'open' or cur.get('locked')
+
+
+def post_issue_comment(issue, body):
+    """配信・警告の投稿。実行ごとに1回、Issue の残りを確かめ、上限の手前で続きの Issue へ移る。
+    上限で 403 になった場合も続きへ移って1回だけ送り直す（他の 403 はそのまま上げる）。券面・数値は変えない。"""
+    import urllib.error
+    key = str(issue)
+    if key not in _ISSUE_NEXT and key not in _ISSUE_CHECKED:
+        _ISSUE_CHECKED.add(key)
+        try:
+            if _full(_gh('GET', f'/repos/{REPO}/issues/{key}')):
+                _ISSUE_NEXT[key] = _continuation_issue(key)
+        except Exception:
+            pass
+    target = _ISSUE_NEXT.get(key, key)
+    try:
+        return _gh('POST', f'/repos/{REPO}/issues/{target}/comments', body)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 403 or not _full(_gh('GET', f'/repos/{REPO}/issues/{target}')):
+            raise
+        _ISSUE_NEXT[key] = _continuation_issue(key)
+        return _gh('POST', f'/repos/{REPO}/issues/{_ISSUE_NEXT[key]}/comments', body)
+
+
 def discover(reader, day, out):
     top = reader.client.get('/')
     prefix = source.day_meeting(top, day)
@@ -485,7 +532,7 @@ def deliver(q, key, out, rev=1, reasons=None):
             f"<sub>ケイバメトリクスばんえい v4.0-BAN 自動予想。凍結 {(r.get('frozen_at_rev2') if rev == 2 else r['frozen_at'])[11:19]}／券面SHA `{r['ticket_sha256'][:12]}`"
             f"／未較正（確率・EVではありません）</sub>")
     try:
-        c = _gh('POST', f'/repos/{REPO}/issues/{issue}/comments', {'body': body})
+        c = post_issue_comment(issue, {'body': body})
         if rev == 1:
             r.update(delivered=c['created_at'], delivery_url=c['html_url'])
         else:
@@ -600,7 +647,7 @@ def alert(q, out, kind, key, msg):
     issue = os.environ.get('KM_BAN_DELIVERY_ISSUE')
     if issue:
         try:
-            _gh('POST', f'/repos/{REPO}/issues/{issue}/comments',
+            post_issue_comment(issue,
                 {'body': f'### ⚠️ ばんえい自動運用の警告｜{kind}｜{key}\n\n{msg}\n\n<sub>自動監視（run.alert）。同じ種類・同じレースは1回だけ通知します。</sub>'})
         except Exception as e:
             log(out, 'ALERT_POST_FAIL', tag, f'{type(e).__name__}:{str(e)[:100]}')
