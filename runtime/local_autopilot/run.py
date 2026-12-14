@@ -642,6 +642,41 @@ def _continuation_issue(base):
     return str(new['number'])
 
 
+def _http_error_detail(exc, issue=None):
+    """司令部20 2026-12-14（Drive q-1201）P0-02：配信の HTTP エラーを分類できるよう、機密値を含まない応答の要点を残す
+    （本文の message 先頭・レート制限の見出し・GitHub の要求ID）。記録のみ。読めない項目は None。"""
+    d = {'code': getattr(exc, 'code', None), 'issue': None if issue is None else str(issue), 'message': None,
+         'ratelimit_remaining': None, 'ratelimit_reset': None, 'retry_after': None, 'request_id': None}
+    try:
+        h = getattr(exc, 'headers', None) or {}
+        d['ratelimit_remaining'] = h.get('X-RateLimit-Remaining')
+        d['ratelimit_reset'] = h.get('X-RateLimit-Reset')
+        d['retry_after'] = h.get('Retry-After')
+        d['request_id'] = h.get('X-GitHub-Request-Id')
+    except Exception:
+        pass
+    try:
+        raw = exc.read() if hasattr(exc, 'read') else b''
+        txt = (raw or b'').decode('utf-8', 'replace')
+        try:
+            txt = json.loads(txt).get('message') or txt
+        except Exception:
+            pass
+        d['message'] = (txt or '')[:200] or None
+    except Exception:
+        pass
+    msg = (d['message'] or '').lower()
+    if d['code'] == 401 or 'bad credentials' in msg:
+        d['class'] = 'AUTH'
+    elif d['retry_after'] or str(d['ratelimit_remaining']) == '0' or 'rate limit' in msg:
+        d['class'] = 'RATE_LIMIT'
+    elif d['code'] == 403:
+        d['class'] = 'FORBIDDEN'   # issue full / locked / permission: _post_comment checks the issue itself
+    else:
+        d['class'] = 'OTHER'
+    return d
+
+
 def _post_comment(issue, body):
     """POST a delivery comment. When the issue is full (GitHub answers 403 at 2,500 comments) move on to a
     continuation issue once and keep using it for the rest of the run."""
@@ -658,6 +693,7 @@ def _post_comment(issue, body):
     try:
         return _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{target}/comments', body)
     except urllib.error.HTTPError as exc:
+        log('DELIVERY_HTTP_ERROR', json.dumps(_http_error_detail(exc, target), ensure_ascii=False))
         if exc.code != 403:
             raise
         cur = _gh('GET', f'/repos/{DELIVERY_REPO}/issues/{target}')
