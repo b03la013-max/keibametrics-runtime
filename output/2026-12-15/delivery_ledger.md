@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-15（21:44時点）
+# 地方版 配送台帳 2026-12-15（21:53時点）
 
 - 管理Race 46／発走済み 0
-- PAPER：凍結 17・Push検証 10・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 24・Push検証 17・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -13,8 +13,8 @@
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KAW_01 | 15:00 | DISCOVERED |  | … | - | - | - |  |
-| KAW_02 | 15:30 | DISCOVERED |  | … | - | - | - |  |
+| KAW_01 | 15:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_02 | 15:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_03 | 16:00 | DISCOVERED |  | … | - | - | - |  |
 | KAW_04 | 16:30 | DISCOVERED |  | … | - | - | - |  |
 | KAW_05 | 17:00 | DISCOVERED |  | … | - | - | - |  |
@@ -25,9 +25,9 @@
 | KAW_10 | 19:40 | DISCOVERED |  | … | - | - | - |  |
 | KAW_11 | 20:15 | DISCOVERED |  | … | - | - | - |  |
 | KAW_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_01 | 14:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_02 | 14:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_03 | 15:20 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_01 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_02 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_03 | 15:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_04 | 15:55 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_05 | 16:35 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_06 | 17:10 | DISCOVERED |  | … | - | - | - |  |
@@ -42,21 +42,21 @@
 | KSM_03 | 12:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_04 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_05 | 13:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KSM_06 | 13:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KSM_07 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KSM_08 | 15:10 | DISCOVERED |  | … | - | - | - |  |
-| KSM_09 | 15:40 | DISCOVERED |  | … | - | - | - |  |
+| KSM_06 | 13:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_07 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_08 | 15:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_09 | 15:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_10 | 16:15 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 11:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_04 | 12:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_05 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_06 | 13:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_08 | 14:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_09 | 15:10 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_10 | 15:45 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_06 | 13:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_09 | 15:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_10 | 15:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_11 | 16:20 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_12 | 16:50 | DISCOVERED |  | … | - | - | - |  |
 
