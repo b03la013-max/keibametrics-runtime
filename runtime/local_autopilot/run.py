@@ -1208,8 +1208,19 @@ def deliver_formal(r, key, sm, now, revision_diff=None):
                   f"Static Owner v1.1（未検証の順序規則）／FINAL Receipt `{sm['final_receipt_sha256'][:16]}`"
                   f"（署名検証 local={sm['final_verified_local']} remote={sm['final_verified_remote']}）</sub>"]
     body = '\n'.join(lines)
+    if now_jst() >= cutoff(r):   # re-check right before posting: the card image and retries take time (ChatGPT 12/14 ①)
+        log('FORMAL_DELIVERY_PAST_CUTOFF', key)
+        return
     try:
         c = _post_comment(issue, {'body': body})
+    except Exception as exc:
+        log('FORMAL_DELIVERY_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return
+    # posted: record it at once, so a failed read-back never causes a second post (ChatGPT 12/14 ②)
+    r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'],
+                               'DELIVERY_READBACK_VERIFIED': False, 'READBACK_VERIFIED': False,
+                               'delivery_body_sha256': hashlib.sha256(body.encode()).hexdigest()}
+    try:
         back = _gh('GET', f"/repos/{DELIVERY_REPO}/issues/comments/{c['id']}")
         ok = (back.get('body') or '') == body
         r['formal']['delivery'] = {'USER_DELIVERY_SENT': c['created_at'], 'url': c['html_url'],
@@ -1219,23 +1230,26 @@ def deliver_formal(r, key, sm, now, revision_diff=None):
                                    'USER_REACHED': 'UNVERIFIED (GitHub notification arrival/viewing not observable; '
                                                    'set only on the Owner\'s explicit 受信確認 for this race)',
                                    'USER_ACK_VERIFIED': False}
-        log('FORMAL_DELIVERED', key, c['html_url'])
-    except Exception as exc:
-        log('FORMAL_DELIVERY_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        log('FORMAL_DELIVERED' if ok else 'FORMAL_DELIVERED_READBACK_MISMATCH', key, c['html_url'])
+    except Exception as exc:   # posted but not read back: stays unverified, not re-posted
+        log('FORMAL_DELIVERED_READBACK_FAIL', key, c['html_url'], f'{type(exc).__name__}:{str(exc)[:120]}')
 
 
 FORMAL_DELIVERY_RETRIES = 6
+FORMAL_RETRIES_PER_TICK = 2
 
 
 def retry_formal_deliveries(q, out, now):
     """The signed formal is posted once right after signing; a failure (12/14: #424 full, HTTP 403 from 15:36) was
     never retried, so 19 races went undelivered and 川崎12R stayed undelivered after the PAPER recovered on the
     continuation issue (ChatGPT 12/14 P0-03). Retry every tick until delivered, the cutoff, or 6 tries."""
-    changed = False
-    for key, r in q['races'].items():
+    changed, n = False, 0
+    for key, r in sorted(q['races'].items(), key=lambda kv: kv[1]['post_current']):   # nearest cutoff first
         f = r.get('formal') or {}
         if f.get('status') != 'SIGNED_FINAL' or (f.get('delivery') or {}).get('url'):
             continue
+        if n >= FORMAL_RETRIES_PER_TICK:   # bounded, so retries never hold up a T-10 check (ChatGPT 12/14 ③)
+            break
         if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or now >= cutoff(r):
             continue
         if r.get('formal_delivery_retries', 0) >= FORMAL_DELIVERY_RETRIES:
@@ -1249,6 +1263,7 @@ def retry_formal_deliveries(q, out, now):
         if sm.get('status') != 'SIGNED_FINAL':
             continue
         r['formal_delivery_retries'] = r.get('formal_delivery_retries', 0) + 1
+        n += 1
         log('FORMAL_DELIVERY_RETRY', key, r['formal_delivery_retries'], 'rev2' if rev2 else 'rev1')
         deliver_formal(r, key, sm, now, revision_diff=(r.get('check10') or {}).get('diff') if rev2 else None)
         changed = True
@@ -1552,9 +1567,14 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
             _, _, key, edition = jobs.pop(0)
             if edition == 'CHECK10':
                 tried10.add(key)   # at most one attempt per race per tick (no preemption loop on a failure)
-            if time.monotonic() - started > budget_seconds:
-                log('BUDGET_STOP remaining', len(jobs) + 1)
-                break
+            if time.monotonic() - started > budget_seconds and edition != 'CHECK10':
+                # a due T-10 check still runs: the window is short and the budget is a pacing limit
+                rest = [j for j in jobs if j[3] == 'CHECK10']
+                log('BUDGET_STOP remaining', len(jobs) + 1, 'check10_kept', len(rest))
+                if not rest:
+                    break
+                jobs = rest
+                continue
             r = q['races'][key]
             if r.get('status') == 'ABANDONED' and edition in ('朝版', '直前版', 'FORMAL', 'CHECK10', 'KRS'):
                 log('SKIP_CALLED_OFF', key, edition)   # called off earlier in this tick (Owner 2026-12-07)

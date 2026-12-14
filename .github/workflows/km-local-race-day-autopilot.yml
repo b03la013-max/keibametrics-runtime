@@ -163,7 +163,10 @@ jobs:
             W10=$(python -m runtime.local_autopilot.run --date "$D" --check10-wait 10 2>/dev/null || true)
             BD=$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --due-in 2>/dev/null || echo 99999)
             unset KM_LOCAL_URGENT_AT
-            if [ -n "$W10" ] && [ "${BD:-99999}" -lt $(( W10 + 240 )) ] 2>/dev/null; then
+            # deadline order, not version order (ChatGPT 12/14 P0-04): whichever T-10 window opens first goes first.
+            # A LOCAL check run first is bounded (--budget 180, the check runs first in the tick) so a ばんえい window
+            # opening right after it (T-10..T-6) is still reached; when ばんえい goes first its settlements wait.
+            if [ -n "$W10" ] && [ "${BD:-99999}" -lt "$W10" ] 2>/dev/null; then
               echo "CHECK10_WAIT skipped: ばんえい due in ${BD}s"
               # the ばんえい pass defers its (not time-critical) settlements once this LOCAL T-10 window opens
               # (水沢11R 12/14: skipped at 16:09, the pass ran to 16:21, window 16:10-16:16 missed)
@@ -173,7 +176,7 @@ jobs:
             if [ -n "$W10" ]; then
               echo "CHECK10_WAIT ${W10}s before the ばんえい pass"
               sleep "$W10"
-              python -m runtime.local_autopilot.run --date "$D" --budget 420 || echo "tick exit $?"
+              python -m runtime.local_autopilot.run --date "$D" --budget 180 || echo "tick exit $?"
             fi
             # ばんえいの窓が数分以内に開くなら、それまで待ってから回す（最大4分。窓 T-10〜T-6 の中で動かす）
             BD=$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --due-in 2>/dev/null || echo 99999)

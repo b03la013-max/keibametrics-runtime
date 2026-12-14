@@ -157,3 +157,46 @@ def test_banei_settle_defers_to_local_window(monkeypatch):
     assert g['_local_urgent']() is False
     monkeypatch.delenv('KM_LOCAL_URGENT_AT')
     assert g['_local_urgent']() is False
+
+
+def test_formal_delivery_readback_failure_not_reposted(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    monkeypatch.setenv('KM_LOCAL_DELIVERY_ISSUE', '424')
+    monkeypatch.setattr(run, '_mail_card', lambda *a, **k: '')
+    monkeypatch.setattr(run, 'now_jst', lambda: datetime(2026, 12, 14, 20, 30, tzinfo=timezone(timedelta(hours=9))))
+    posts = []
+    monkeypatch.setattr(run, '_post_comment', lambda issue, body: posts.append(1) or
+                        {'id': 9, 'created_at': 't', 'html_url': 'https://x/9'})
+
+    def gh(method, path, body=None):
+        raise OSError('readback down')
+    monkeypatch.setattr(run, '_gh', gh)
+    r = {'venue_name': '川崎', 'race_no': 12, 'post_current': '2026-12-14T20:50:00+09:00', 'race_date': '2026-12-14',
+         'formal': {'status': 'SIGNED_FINAL'}}
+    sm = {'marks': {}, 'ranking': [], 'roles': {}, 'tickets': [], 'ticket_count': 0, 'krs_actual_run_count': 0,
+          'final_receipt_sha256': 'a' * 64, 'final_verified_local': True, 'final_verified_remote': True}
+    run.deliver_formal(r, 'KAW_12', sm, run.now_jst())
+    d = r['formal']['delivery']
+    assert d['url'] == 'https://x/9' and d['READBACK_VERIFIED'] is False and posts == [1]
+    q = {'races': {'KAW_12': r}}
+    (tmp_path / 'formal').mkdir()
+    assert not run.retry_formal_deliveries(q, tmp_path, run.now_jst())   # already posted: no second post
+    assert posts == [1]
+
+
+def test_formal_delivery_rechecks_cutoff_before_post(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    monkeypatch.setenv('KM_LOCAL_DELIVERY_ISSUE', '424')
+    monkeypatch.setattr(run, '_mail_card', lambda *a, **k: '')
+    monkeypatch.setattr(run, 'now_jst', lambda: datetime(2026, 12, 14, 20, 49, tzinfo=timezone(timedelta(hours=9))))
+    posts = []
+    monkeypatch.setattr(run, '_post_comment', lambda issue, body: posts.append(1))
+    r = {'venue_name': '川崎', 'race_no': 12, 'post_current': '2026-12-14T20:50:00+09:00', 'race_date': '2026-12-14',
+         'formal': {'status': 'SIGNED_FINAL'}}
+    sm = {'marks': {}, 'ranking': [], 'roles': {}, 'tickets': [], 'ticket_count': 0, 'krs_actual_run_count': 0,
+          'final_receipt_sha256': 'a' * 64, 'final_verified_local': True, 'final_verified_remote': True}
+    early = datetime(2026, 12, 14, 20, 30, tzinfo=timezone(timedelta(hours=9)))   # passed in as the start time
+    run.deliver_formal(r, 'KAW_12', sm, early)
+    assert posts == [] and 'delivery' not in r['formal']
