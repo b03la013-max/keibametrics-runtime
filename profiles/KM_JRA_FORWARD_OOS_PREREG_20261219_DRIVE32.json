@@ -1,0 +1,51 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE32",
+ "registered_at": "2026-12-14T21:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE31.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "kind": "AUDIT（買い目の候補ではない）",
+ "scope": {
+  "venue_id": "ALL",
+  "note": "jra_role_candidate_replay に登録された全候補アーム × 凍結 FINAL の全レース（券面の有無を問わない）"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後、freeze_forward が発走前に書く pre_result.json の noninterference 欄で数える。マージ前の保存 FINAL での実行は参考値。",
+ "sources": {
+  "n204": "Drive 中央フォルダ アーカイブ ケイバメトリクスAstra_Family全体系_独立監査_R2.md R2-12/§9.6：Candidate/SHADOW の有無（OFF/ON）で Production の Role/Capital/Canonical/Final 券面 hash が変わらないことを実際に確かめた記録がない（資料内の指摘・未検証）",
+  "n206": "Drive 中央フォルダ アーカイブ ケイバメトリクスAstra_中央版_v2.7_独立監査報告書.md §5.2/G4：Authority 非干渉の実行証明。flag=false であることと書込み不能であることは別（資料内の指摘・未検証）"
+ },
+ "adaptation": {
+  "n204_n206": "『Production の Role/Capital/Canonical/Final 券面 hash』を、署名済み FINAL 全体（キー順ソートの JSON の SHA-256）に読み替える（role_registry・capital_policy_decision・final_ticket・minimum_efficient_coverage を含む全体なので、部分 hash より厳しい）。候補 OFF で hash → 全候補を run()/freeze_forward() と同じ経路（各候補は自分の deepcopy）で実行 → ON の hash → もう一度 OFF の hash。アームごとにも前後 hash を取り、変わったアームを名指しで AUTHORITY_LEAKAGE とする。KRS の Trigger 経由の差と直接書き込みの区別（n204 後半）は、この replay が KRS を再実行しないため対象外（KRS 側の監査として残す）"
+ },
+ "inputs_rule": "凍結 FINAL と登録済みの候補関数だけ。発走後の値は読まない",
+ "fire_rule": "全レース・全アームで毎回実行（発火条件なし）",
+ "evidence_rule": "1件でも AUTHORITY_LEAKAGE があれば該当アームの記録を止める判断材料として Owner に報告。NONDETERMINISTIC はそのアームの前向き記録を参考扱いにする",
+ "budget_note": "券面・金額は作らない。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "AUTHORITY_NONINTERFERENCE_ON_OFF",
+   "gaps": [
+    "n204",
+    "n206"
+   ],
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py authority_noninterference",
+   "kind": "AUDIT",
+   "rule": "FINAL の hash が OFF と ON で一致し、アームごとの前後 hash も一致すること",
+   "metric": "PASS／AUTHORITY_LEAKAGE（アーム名）／NONDETERMINISTIC（アーム名）の件数",
+   "promote_if": "昇格の対象ではない（PASS 100% を前向きの非干渉の証拠として記録）",
+   "reject_if": "AUTHORITY_LEAKAGE が1件でも出たアーム → そのアームの記録停止を OWNER_DECISION として提示"
+  },
+  {
+   "id": "AUTHORITY_OFF_TWICE_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py authority_noninterference",
+   "kind": "AUDIT_CONTROL",
+   "scope": "same races, same arms",
+   "rule": "候補 OFF の hash を2回（前と後）取り一致を確かめ、全アームを2回実行して出力の指紋（生きている W/P2/P3 と券面制御の印）が一致するか（決定論性）",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "この監査は replay の経路での非干渉の実行記録で、本番パイプライン（KRS・MEC・資金）の全経路の証明ではない。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}

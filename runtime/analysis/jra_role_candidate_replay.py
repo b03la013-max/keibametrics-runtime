@@ -141,6 +141,12 @@ Candidates
   正式 W が1頭〕は馬単 W→P2 上位3＋三連単 W→P2 上位2→P3 上位3、二本柱〔TWO_PILLARS_OR_ROLE_DIVERSITY〕は三連複 2頭軸
   〔W の Static 最上位と W∪P2 の次点〕−P3 上位4。券面だけ置き換え、各100円) と STRUCT_PROD_SAME_COUNT_CONTROL (同じレースで本番券面を
   券種比・CORE 優先のまま候補と同じ点数に縮小)。
+- DRIVE32 (Drive 精読 J1 2026-12-14, Astra 独立監査 R2-12/§9.6 n204 と v2.7 監査 §5.2/G4 n206・監査項目): AUTHORITY_NONINTERFERENCE
+  is not a betting arm. authority_noninterference(final) hashes the whole signed FINAL (sorted-key JSON SHA-256) with the
+  candidates OFF, runs every candidate the way run()/freeze_forward() do (each on its own deepcopy), hashes the FINAL again
+  (ON) and once more (OFF twice = determinism control), and runs every arm a second time to compare the arm outputs.
+  Any FINAL hash change is AUTHORITY_LEAKAGE (named arms); differing arm outputs are NONDETERMINISTIC. freeze_forward
+  records the result in each pre_result.json; audit_dates() summarises it over stored FINALs. Production is never written.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2882,11 +2888,73 @@ def freeze_forward(date8, root=ROOT, now=None):
                                   'investment': sum(int(t.get('stake', 100)) for t in tk)
                                   if f.get('_post_mec_cap') else mec['minimum_required_capital'],
                                   'post_mec_cap': f.get('_post_mec_cap')}
+        body['noninterference'] = authority_noninterference(final)  # DRIVE32 (n204/n206), record only
         body['sha256'] = _sha(body)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(body, ensure_ascii=False, indent=1) + '\n')
         made.append(rid)
     return made
+
+
+# ---- DRIVE32: Authority non-interference audit (n204 / n206), record only ----
+_ARM_MARKS = ('_skip_bet', '_drop_bet_types', '_cap_tickets', '_replace_tickets', '_post_mec_cap')
+
+
+def _arm_fingerprint(f):
+    """What a candidate produced on its own copy: live role sets plus the ticket-control marks."""
+    return _sha({'W': sorted(map(str, _live(f, 'W'))), 'P2': sorted(map(str, _live(f, 'P2'))),
+                 'P3': sorted(map(str, _live(f, 'P3'))),
+                 'marks': {k: f.get(k) for k in _ARM_MARKS if f.get(k) is not None}})
+
+
+def _arm_pass(final, candidates):
+    out = {}
+    for name, fn in candidates.items():
+        f = copy.deepcopy(final)
+        try:
+            fired = bool(fn(f))
+        except Exception as exc:  # an arm error is recorded, never raised into production
+            out[name] = 'ERROR:' + type(exc).__name__
+            continue
+        out[name] = _arm_fingerprint(f) if fired else None
+    return out
+
+
+def authority_noninterference(final, candidates=None):
+    """OFF -> ON -> OFF hash of the signed FINAL plus a second ON pass for determinism (n204/n206)."""
+    candidates = CANDIDATES if candidates is None else candidates
+    off1 = _sha(final)
+    leak = []
+    first = {}
+    for name, fn in candidates.items():
+        before = _sha(final)
+        first.update(_arm_pass(final, {name: fn}))
+        if _sha(final) != before:
+            leak.append(name)
+    on = _sha(final)
+    second = _arm_pass(final, candidates)
+    off2 = _sha(final)
+    nondet = sorted(n for n in candidates if first.get(n) != second.get(n))
+    status = 'AUTHORITY_LEAKAGE' if (leak or on != off1 or off2 != off1) else (
+        'NONDETERMINISTIC' if nondet else 'PASS')
+    return {'profile': 'KM-JRA-AUTHORITY-NONINTERFERENCE-v1', 'status': status,
+            'final_sha_off': off1, 'final_sha_on': on, 'final_sha_off2': off2,
+            'leak_arms': leak, 'nondeterministic_arms': nondet,
+            'arms_checked': len(candidates), 'arms_fired': sum(1 for v in first.values() if v and not str(v).startswith('ERROR')),
+            'arm_errors': sorted(n for n, v in first.items() if str(v).startswith('ERROR'))}
+
+
+def audit_dates(dates, root=ROOT):
+    """Summarise the non-interference audit over stored FINALs (known or unknown result alike)."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            final = json.loads(Path(p).read_text())
+            r = authority_noninterference(final)
+            rows.append({'race_id': Path(p).stem, **{k: r[k] for k in ('status', 'leak_arms', 'nondeterministic_arms', 'arms_fired')}})
+    from collections import Counter
+    return {'classification': 'AUDIT / NON_PRODUCTION', 'races': len(rows),
+            'status': dict(Counter(r['status'] for r in rows)), 'rows': rows}
 
 
 def evaluate_forward(root=ROOT):
@@ -2937,8 +3005,11 @@ def evaluate_forward(root=ROOT):
             'summary': agg, 'by_arm': by_arm}
 
 
-if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate'):
-    if sys.argv[1] == 'freeze':
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference'):
+    if sys.argv[1] == 'noninterference':
+        rep = audit_dates([d.replace('-', '') for d in sys.argv[2:]])
+        print(json.dumps({k: rep[k] for k in ('classification', 'races', 'status')}, ensure_ascii=False))
+    elif sys.argv[1] == 'freeze':
         print(json.dumps({'frozen': freeze_forward(sys.argv[2].replace('-', ''))}))
     else:
         print(json.dumps(evaluate_forward(), ensure_ascii=False, indent=1))
