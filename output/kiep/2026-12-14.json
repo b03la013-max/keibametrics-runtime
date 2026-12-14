@@ -1,0 +1,964 @@
+{
+ "profile": "KM-LOCAL-KIEP-ACTUAL-CONSUMER-ABLATION-v1.0-20261126",
+ "races": 977,
+ "days": [
+  "2026-11-17",
+  "2026-11-18",
+  "2026-11-19",
+  "2026-11-20",
+  "2026-11-21",
+  "2026-11-22",
+  "2026-11-23",
+  "2026-11-24",
+  "2026-11-25",
+  "2026-11-26",
+  "2026-11-27",
+  "2026-11-28",
+  "2026-11-29",
+  "2026-11-30",
+  "2026-12-01",
+  "2026-12-02",
+  "2026-12-03",
+  "2026-12-04",
+  "2026-12-05",
+  "2026-12-06",
+  "2026-12-07",
+  "2026-12-08",
+  "2026-12-09",
+  "2026-12-10",
+  "2026-12-11",
+  "2026-12-12",
+  "2026-12-13",
+  "2026-12-14"
+ ],
+ "index_ids": [
+  "HPI-L",
+  "CFIg-L",
+  "RFIg-L",
+  "BVIg-L",
+  "JTI-L",
+  "CSI-L",
+  "BWI-L",
+  "DCR",
+  "NCI",
+  "TPI-L",
+  "EVI/CEV",
+  "CCI",
+  "TRI",
+  "PRI",
+  "OPI-V",
+  "DRS",
+  "URP",
+  "HCS",
+  "ZAI-WIN",
+  "ZAI-PLACE",
+  "SRI-L",
+  "T3I-L",
+  "F3S-L",
+  "WCI",
+  "W-AKI",
+  "P2-AKI",
+  "P3-AKI",
+  "ASI",
+  "RSI"
+ ],
+ "reproduced": {
+  "races": 977,
+  "identical_to_stored_formal_ranking": 977,
+  "excluded_not_numerical_consumer": [
+   "2026-11-16 KNZ_12: STATIC_OWNER_V1_1_ORDINAL (numerical_prediction_consumption=false)",
+   "2026-11-16 OHI_09: STATIC_OWNER_V1_1_ORDINAL (numerical_prediction_consumption=false)",
+   "2026-11-16 OHI_10: STATIC_OWNER_V1_1_ORDINAL (numerical_prediction_consumption=false)",
+   "2026-11-16 OHI_11: STATIC_OWNER_V1_1_ORDINAL (numerical_prediction_consumption=false)",
+   "2026-11-16 OHI_12: STATIC_OWNER_V1_1_ORDINAL (numerical_prediction_consumption=false)"
+  ]
+ },
+ "split": {
+  "train": "2026-11-17〜2026-12-02",
+  "test": "2026-12-03〜2026-12-14"
+ },
+ "baseline": {
+  "train": {
+   "races": 558,
+   "auc_top3": 0.7022,
+   "winner_rank_mean": 3.595,
+   "winner_top1": 190,
+   "winner_top3": 342
+  },
+  "test": {
+   "races": 419,
+   "auc_top3": 0.7346,
+   "winner_rank_mean": 3.461,
+   "winner_top1": 137,
+   "winner_top3": 258
+  }
+ },
+ "ablation": {
+  "HPI-L": {
+   "n": 0,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7011,
+    "winner_rank_mean": 3.62,
+    "winner_top1": 187,
+    "winner_top3": 341,
+    "auc_gain": -0.0011
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7323,
+    "winner_rank_mean": 3.468,
+    "winner_top1": 135,
+    "winner_top3": 256,
+    "auc_gain": -0.0023
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "CFIg-L": {
+   "n": 1,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.6919,
+    "winner_rank_mean": 3.742,
+    "winner_top1": 179,
+    "winner_top3": 330,
+    "auc_gain": -0.0103
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7221,
+    "winner_rank_mean": 3.632,
+    "winner_top1": 123,
+    "winner_top3": 248,
+    "auc_gain": -0.0125
+   },
+   "verdict": "NEEDED"
+  },
+  "RFIg-L": {
+   "n": 2,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.6993,
+    "winner_rank_mean": 3.638,
+    "winner_top1": 184,
+    "winner_top3": 338,
+    "auc_gain": -0.0029
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7284,
+    "winner_rank_mean": 3.539,
+    "winner_top1": 129,
+    "winner_top3": 253,
+    "auc_gain": -0.0062
+   },
+   "verdict": "MIXED"
+  },
+  "BVIg-L": {
+   "n": 3,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.702,
+    "winner_rank_mean": 3.597,
+    "winner_top1": 188,
+    "winner_top3": 342,
+    "auc_gain": -0.0002
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7344,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": -0.0002
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "JTI-L": {
+   "n": 4,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7012,
+    "winner_rank_mean": 3.606,
+    "winner_top1": 186,
+    "winner_top3": 344,
+    "auc_gain": -0.001
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.732,
+    "winner_rank_mean": 3.504,
+    "winner_top1": 132,
+    "winner_top3": 256,
+    "auc_gain": -0.0026
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "CSI-L": {
+   "n": 5,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7026,
+    "winner_rank_mean": 3.586,
+    "winner_top1": 188,
+    "winner_top3": 344,
+    "auc_gain": 0.0004
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.735,
+    "winner_rank_mean": 3.463,
+    "winner_top1": 135,
+    "winner_top3": 257,
+    "auc_gain": 0.0004
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "BWI-L": {
+   "n": 6,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7028,
+    "winner_rank_mean": 3.586,
+    "winner_top1": 191,
+    "winner_top3": 345,
+    "auc_gain": 0.0006
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.736,
+    "winner_rank_mean": 3.446,
+    "winner_top1": 137,
+    "winner_top3": 259,
+    "auc_gain": 0.0014
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "DCR": {
+   "n": 7,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "NCI": {
+   "n": 8,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7026,
+    "winner_rank_mean": 3.597,
+    "winner_top1": 185,
+    "winner_top3": 345,
+    "auc_gain": 0.0004
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7351,
+    "winner_rank_mean": 3.468,
+    "winner_top1": 133,
+    "winner_top3": 258,
+    "auc_gain": 0.0005
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "TPI-L": {
+   "n": 9,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "EVI/CEV": {
+   "n": 10,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.6945,
+    "winner_rank_mean": 3.697,
+    "winner_top1": 185,
+    "winner_top3": 333,
+    "auc_gain": -0.0077
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7249,
+    "winner_rank_mean": 3.575,
+    "winner_top1": 126,
+    "winner_top3": 253,
+    "auc_gain": -0.0097
+   },
+   "verdict": "NEEDED"
+  },
+  "CCI": {
+   "n": 11,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "TRI": {
+   "n": 12,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "PRI": {
+   "n": 13,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "OPI-V": {
+   "n": 14,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "DRS": {
+   "n": 15,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "URP": {
+   "n": 16,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "HCS": {
+   "n": 17,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "ZAI-WIN": {
+   "n": 18,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7019,
+    "winner_rank_mean": 3.613,
+    "winner_top1": 190,
+    "winner_top3": 345,
+    "auc_gain": -0.0003
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7336,
+    "winner_rank_mean": 3.487,
+    "winner_top1": 133,
+    "winner_top3": 256,
+    "auc_gain": -0.001
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "ZAI-PLACE": {
+   "n": 19,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.6991,
+    "winner_rank_mean": 3.642,
+    "winner_top1": 186,
+    "winner_top3": 341,
+    "auc_gain": -0.0031
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7296,
+    "winner_rank_mean": 3.513,
+    "winner_top1": 132,
+    "winner_top3": 254,
+    "auc_gain": -0.005
+   },
+   "verdict": "MIXED"
+  },
+  "SRI-L": {
+   "n": 20,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.6997,
+    "winner_rank_mean": 3.629,
+    "winner_top1": 187,
+    "winner_top3": 343,
+    "auc_gain": -0.0025
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7303,
+    "winner_rank_mean": 3.506,
+    "winner_top1": 133,
+    "winner_top3": 256,
+    "auc_gain": -0.0043
+   },
+   "verdict": "MIXED"
+  },
+  "T3I-L": {
+   "n": 21,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.705,
+    "winner_rank_mean": 3.561,
+    "winner_top1": 192,
+    "winner_top3": 344,
+    "auc_gain": 0.0028
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7382,
+    "winner_rank_mean": 3.442,
+    "winner_top1": 136,
+    "winner_top3": 261,
+    "auc_gain": 0.0036
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "F3S-L": {
+   "n": 22,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.6966,
+    "winner_rank_mean": 3.658,
+    "winner_top1": 186,
+    "winner_top3": 339,
+    "auc_gain": -0.0056
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7274,
+    "winner_rank_mean": 3.547,
+    "winner_top1": 133,
+    "winner_top3": 255,
+    "auc_gain": -0.0072
+   },
+   "verdict": "NEEDED"
+  },
+  "WCI": {
+   "n": 23,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7042,
+    "winner_rank_mean": 3.57,
+    "winner_top1": 189,
+    "winner_top3": 348,
+    "auc_gain": 0.002
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7373,
+    "winner_rank_mean": 3.442,
+    "winner_top1": 135,
+    "winner_top3": 259,
+    "auc_gain": 0.0027
+   },
+   "verdict": "NO_EFFECT"
+  },
+  "W-AKI": {
+   "n": 24,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7055,
+    "winner_rank_mean": 3.538,
+    "winner_top1": 191,
+    "winner_top3": 348,
+    "auc_gain": 0.0033
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.74,
+    "winner_rank_mean": 3.434,
+    "winner_top1": 134,
+    "winner_top3": 260,
+    "auc_gain": 0.0054
+   },
+   "verdict": "MIXED"
+  },
+  "P2-AKI": {
+   "n": 25,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7065,
+    "winner_rank_mean": 3.547,
+    "winner_top1": 189,
+    "winner_top3": 350,
+    "auc_gain": 0.0043
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7417,
+    "winner_rank_mean": 3.432,
+    "winner_top1": 136,
+    "winner_top3": 260,
+    "auc_gain": 0.0071
+   },
+   "verdict": "DROP_HELPS"
+  },
+  "P3-AKI": {
+   "n": 26,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7065,
+    "winner_rank_mean": 3.547,
+    "winner_top1": 189,
+    "winner_top3": 350,
+    "auc_gain": 0.0043
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7417,
+    "winner_rank_mean": 3.432,
+    "winner_top1": 136,
+    "winner_top3": 260,
+    "auc_gain": 0.0071
+   },
+   "verdict": "DROP_HELPS"
+  },
+  "ASI": {
+   "n": 27,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7139,
+    "winner_rank_mean": 3.425,
+    "winner_top1": 195,
+    "winner_top3": 356,
+    "auc_gain": 0.0117
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7472,
+    "winner_rank_mean": 3.339,
+    "winner_top1": 146,
+    "winner_top3": 263,
+    "auc_gain": 0.0126
+   },
+   "verdict": "DROP_HELPS"
+  },
+  "RSI": {
+   "n": 28,
+   "train": {
+    "races": 558,
+    "auc_top3": 0.7022,
+    "winner_rank_mean": 3.595,
+    "winner_top1": 190,
+    "winner_top3": 342,
+    "auc_gain": 0.0
+   },
+   "test": {
+    "races": 419,
+    "auc_top3": 0.7346,
+    "winner_rank_mean": 3.461,
+    "winner_top1": 137,
+    "winner_top3": 258,
+    "auc_gain": 0.0
+   },
+   "verdict": "NO_EFFECT"
+  }
+ },
+ "scale": {
+  "factor": 1.5,
+  "rows": {
+   "HPI-L": {
+    "n": 0,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7034,
+     "winner_rank_mean": 3.584,
+     "winner_top1": 189,
+     "winner_top3": 346,
+     "auc_gain": 0.0012
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7359,
+     "winner_rank_mean": 3.453,
+     "winner_top1": 138,
+     "winner_top3": 259,
+     "auc_gain": 0.0013
+    },
+    "verdict": "NO"
+   },
+   "CFIg-L": {
+    "n": 1,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7068,
+     "winner_rank_mean": 3.541,
+     "winner_top1": 187,
+     "winner_top3": 351,
+     "auc_gain": 0.0046
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.738,
+     "winner_rank_mean": 3.42,
+     "winner_top1": 135,
+     "winner_top3": 264,
+     "auc_gain": 0.0034
+    },
+    "verdict": "NO"
+   },
+   "RFIg-L": {
+    "n": 2,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7038,
+     "winner_rank_mean": 3.579,
+     "winner_top1": 187,
+     "winner_top3": 346,
+     "auc_gain": 0.0016
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7363,
+     "winner_rank_mean": 3.442,
+     "winner_top1": 136,
+     "winner_top3": 259,
+     "auc_gain": 0.0017
+    },
+    "verdict": "NO"
+   },
+   "JTI-L": {
+    "n": 4,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7034,
+     "winner_rank_mean": 3.579,
+     "winner_top1": 188,
+     "winner_top3": 346,
+     "auc_gain": 0.0012
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7359,
+     "winner_rank_mean": 3.456,
+     "winner_top1": 136,
+     "winner_top3": 259,
+     "auc_gain": 0.0013
+    },
+    "verdict": "NO"
+   },
+   "EVI/CEV": {
+    "n": 10,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7055,
+     "winner_rank_mean": 3.554,
+     "winner_top1": 189,
+     "winner_top3": 347,
+     "auc_gain": 0.0033
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.737,
+     "winner_rank_mean": 3.456,
+     "winner_top1": 137,
+     "winner_top3": 257,
+     "auc_gain": 0.0024
+    },
+    "verdict": "NO"
+   },
+   "ZAI-PLACE": {
+    "n": 19,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.704,
+     "winner_rank_mean": 3.568,
+     "winner_top1": 189,
+     "winner_top3": 347,
+     "auc_gain": 0.0018
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7363,
+     "winner_rank_mean": 3.458,
+     "winner_top1": 135,
+     "winner_top3": 260,
+     "auc_gain": 0.0017
+    },
+    "verdict": "NO"
+   },
+   "SRI-L": {
+    "n": 20,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7039,
+     "winner_rank_mean": 3.573,
+     "winner_top1": 190,
+     "winner_top3": 345,
+     "auc_gain": 0.0017
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7367,
+     "winner_rank_mean": 3.465,
+     "winner_top1": 134,
+     "winner_top3": 258,
+     "auc_gain": 0.0021
+    },
+    "verdict": "NO"
+   },
+   "T3I-L": {
+    "n": 21,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7015,
+     "winner_rank_mean": 3.615,
+     "winner_top1": 186,
+     "winner_top3": 344,
+     "auc_gain": -0.0007
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7341,
+     "winner_rank_mean": 3.484,
+     "winner_top1": 134,
+     "winner_top3": 259,
+     "auc_gain": -0.0005
+    },
+    "verdict": "NO"
+   },
+   "F3S-L": {
+    "n": 22,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7053,
+     "winner_rank_mean": 3.556,
+     "winner_top1": 189,
+     "winner_top3": 348,
+     "auc_gain": 0.0031
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7374,
+     "winner_rank_mean": 3.451,
+     "winner_top1": 135,
+     "winner_top3": 260,
+     "auc_gain": 0.0028
+    },
+    "verdict": "NO"
+   },
+   "WCI": {
+    "n": 23,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7025,
+     "winner_rank_mean": 3.595,
+     "winner_top1": 189,
+     "winner_top3": 343,
+     "auc_gain": 0.0003
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7341,
+     "winner_rank_mean": 3.473,
+     "winner_top1": 136,
+     "winner_top3": 257,
+     "auc_gain": -0.0005
+    },
+    "verdict": "NO"
+   },
+   "W-AKI": {
+    "n": 24,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7025,
+     "winner_rank_mean": 3.611,
+     "winner_top1": 189,
+     "winner_top3": 343,
+     "auc_gain": 0.0003
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.733,
+     "winner_rank_mean": 3.487,
+     "winner_top1": 136,
+     "winner_top3": 257,
+     "auc_gain": -0.0016
+    },
+    "verdict": "NO"
+   },
+   "P2-AKI": {
+    "n": 25,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7017,
+     "winner_rank_mean": 3.618,
+     "winner_top1": 189,
+     "winner_top3": 342,
+     "auc_gain": -0.0005
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.732,
+     "winner_rank_mean": 3.484,
+     "winner_top1": 136,
+     "winner_top3": 256,
+     "auc_gain": -0.0026
+    },
+    "verdict": "NO"
+   },
+   "P3-AKI": {
+    "n": 26,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.7017,
+     "winner_rank_mean": 3.618,
+     "winner_top1": 189,
+     "winner_top3": 342,
+     "auc_gain": -0.0005
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.732,
+     "winner_rank_mean": 3.484,
+     "winner_top1": 136,
+     "winner_top3": 256,
+     "auc_gain": -0.0026
+    },
+    "verdict": "NO"
+   },
+   "ASI": {
+    "n": 27,
+    "train": {
+     "races": 558,
+     "auc_top3": 0.6972,
+     "winner_rank_mean": 3.677,
+     "winner_top1": 180,
+     "winner_top3": 333,
+     "auc_gain": -0.005
+    },
+    "test": {
+     "races": 419,
+     "auc_top3": 0.7268,
+     "winner_rank_mean": 3.561,
+     "winner_top1": 128,
+     "winner_top3": 252,
+     "auc_gain": -0.0078
+    },
+    "verdict": "NO"
+   }
+  }
+ },
+ "day": "2026-12-14"
+}
