@@ -1,0 +1,47 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE27",
+ "registered_at": "2026-12-14T06:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE26.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。平地の凍結 FINAL で本番券面があり、正式の W・P2・P3 から馬単か三連単が1点以上できるレース"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n175": "Drive 中央フォルダ 04_結果・検証・PFS の KeibaMetrics_JRA_RESULT_Acceptance_20261028.html（1レースに76点・7,600円を集中させて全損。挑戦者案：1着=W上位2頭・2着=P2上位3頭・3着=P3上位4頭、馬単2×3＋三連単2×3×4〔重複除外〕、30点前後を上限、超過は見送り。同数対照：同じ点数で本番の券種別構成を均等縮小）。資料内の所見・未検証"
+ },
+ "adaptation": {
+  "n175": "役割（W/P2/P3）は正式のまま、各列の『上位』は凍結 Static 順位で並べる。券面を所見どおりの馬単＋三連単フォーメーション（各100円、重複除外）に置き換え、30点超は見送り（2×3＋2×3×4＝30 が上限のため通常は発生しない）。対照は所見の『券種別 Stake 構成の均等縮小』を、本番券面の券種別点数比を最大剰余法で保ち候補と同じ点数に縮める（各券種内は CORE 層→本番の順で残し、各100円）と読み替える。本番の点数が候補より少ないレースは同数にできないため両アームとも発火しない"
+ },
+ "inputs_rule": "凍結 FINAL の role_registry・static_prediction.ranking・final_ticket だけ。発走後の値は読まない",
+ "fire_rule": "候補と対照は同じレースで発火する（本番券面あり、フォーメーションが1〜30点、本番点数 >= 候補点数）",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する",
+ "known_result_context": "参考値は PR 本文に記す（結果を知った上の再計算、Forward OOS ではない）",
+ "budget_note": "候補と対照は同じ点数・同じ金額。本番より点数は少ないか同じ。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "ROLE_FORMATION_2X3X4",
+   "gap": "n175",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "W 上位2頭×P2 上位3頭の馬単と、W×P2×P3 上位4頭の三連単フォーメーション（Static 順、重複除外、各100円）。30点超は見送り",
+   "metric": "純損益・最大払戻1R除外の PFS・黒字レース率を同数対照・本番と比較",
+   "promote_if": "発火30R以上で純損益が対照を上回り、最大払戻1R除外の PFS も対照以上 → OWNER_DECISION として Owner に提示（本番の券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで純損益または最大払戻1R除外の PFS が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "PROD_PROPORTIONAL_SAME_COUNT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで本番券面を券種別点数比を保ったまま候補と同じ点数に縮小（各券種内は CORE 層→本番の順、各100円）",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算は変えない"
+}
