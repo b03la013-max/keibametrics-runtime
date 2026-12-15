@@ -3,7 +3,7 @@
 - class: HISTORICAL_BACKFILL_LEARNING (not Forward OOS)
 - popularity / odds are FINAL (post-race); at prediction time compare with the pre-race odds snapshot
 - period: ['2026-11-01', '2026-12-15']
-- skipped: {'TIED_POPULARITY': 27, 'POPULARITY_MISSING': 17}
+- skipped: {'TIED_POPULARITY': 28, 'POPULARITY_MISSING': 17}
 
 ## 1番人気頭固定 三連単2点 (1->2->3, 1->3->2), 100円均等
 
@@ -48,10 +48,10 @@
 | KSM|MULTI_OTHER | 316 | 0.1867 | 1.151 | 1.139 | 0.642 |
 | KSM|SINGLE | 590 | 0.3186 | 1.003 | 0.488 | 0.644 |
 | KSM|UNKNOWN (n<30) | 15 | 0.2667 | 1.136 | 0.22 | 0.58 |
-| MIZ|MULTI_BEST | 229 | 0.4017 | 0.988 | 0.423 | 0.686 |
-| MIZ|MULTI_OTHER | 260 | 0.1692 | 1.026 | 0.224 | 0.645 |
-| MIZ|SINGLE | 1304 | 0.2784 | 0.999 | 0.828 | 0.69 |
-| MIZ|UNKNOWN (n<30) | 8 | 0.25 | 1.282 | 1.438 | 0.475 |
+| MIZ|MULTI_BEST | 230 | 0.4 | 0.984 | 0.421 | 0.683 |
+| MIZ|MULTI_OTHER | 261 | 0.1686 | 1.024 | 0.223 | 0.642 |
+| MIZ|SINGLE | 1312 | 0.279 | 1.0 | 0.826 | 0.691 |
+| MIZ|UNKNOWN (n<30) | 8 | 0.25 | 1.287 | 1.438 | 0.475 |
 | MON|MULTI_BEST | 115 | 0.4 | 1.055 | 0.613 | 0.709 |
 | MON|MULTI_OTHER | 129 | 0.1085 | 0.946 | 0.271 | 0.508 |
 | MON|SINGLE | 580 | 0.269 | 0.991 | 0.735 | 0.621 |
