@@ -241,3 +241,21 @@ def test_handoff_waits_for_due_race_work():
     wf = open('.github/workflows/km-local-race-day-autopilot.yml', encoding='utf-8').read()
     assert 'if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then' in wf
     assert wf.index('--pending') < wf.index('"$EL" -gt 19500')   # PENDING is computed before the handoff check
+
+
+def test_budget_cut_keeps_trio_protection_forward_only():
+    from runtime.local_autopilot import budget_series as bs, formal_mix as fm
+    rank = [str(i) for i in range(1, 13)]
+    tk = [{'bet_type': 'TRIFECTA', 'selection': [a, b, c], 'mec_tier': 'CORE'}
+          for a in (1, 2) for b in (1, 2, 3, 4) for c in range(1, 10) if len({a, b, c}) == 3][:40]
+    tk += [{'bet_type': 'TRIO', 'selection': [1, 2, c], 'mec_tier': None} for c in (8, 9, 10)]
+    old = bs._half(tk, rank, 30)
+    new = bs._half(tk, rank, 30, keep_trio=True)
+    assert not any(t['bet_type'] == 'TRIO' for t in old)          # the old cut dropped every protected trio
+    assert sum(t['bet_type'] == 'TRIO' for t in new) == 3 and len(new) == 30
+    summ = {'ranking': rank, 'signed_final_tickets': [t for t in tk if t['bet_type'] != 'TRIO']}
+    tt = [(t['bet_type'], t['selection']) for t in tk]
+    assert not any(b == 'TRIO' for b, _ in fm.budget_cut30(summ, tt, '2026-12-16'))   # before the rule: unchanged
+    assert sum(b == 'TRIO' for b, _ in fm.budget_cut30(summ, tt, '2026-12-17')) == 3
+    plan = bs.plan_for([t for t in tk if t['bet_type'] != 'TRIO'], rank, None, None, keep_trio=True)
+    assert plan['B6_ALL30'] == bs._half([t for t in tk if t['bet_type'] != 'TRIO'], rank, 30)   # no TRIO: identical

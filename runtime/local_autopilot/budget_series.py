@@ -19,21 +19,30 @@ FIRST = PREREG['first_eligible_day']
 HALF = 30
 
 
-def _half(tickets, ranking, n=HALF):
+KEEP_TRIO_FROM = '2026-12-17'   # races on/after this day: the cut keeps the trio protection (forward only)
+
+
+def _half(tickets, ranking, n=HALF, keep_trio=False):
+    """Cut to n tickets: MEC tier, then the ranking. keep_trio: TRIO tickets first, so a trio-protection variant
+    (C32-C34) still delivers its trios; until 12/16 the cut dropped every one of them, and the delivered ticket set
+    did not contain them (212R since 12/10). The 60-point R54 tickets hold no TRIO, so it changes nothing for them."""
     tier = {'CORE': 0, 'PROTECTION': 1, 'TAIL': 2}
     pos = {int(h): i for i, h in enumerate(ranking)}
-    order = sorted(range(len(tickets)), key=lambda i: (tier.get(str(tickets[i].get('mec_tier')), 3),
+    order = sorted(range(len(tickets)), key=lambda i: (-1 if keep_trio and tickets[i].get('bet_type') == 'TRIO'
+                                                        else tier.get(str(tickets[i].get('mec_tier')), 3),
                                                         sum(pos.get(int(x), 99) for x in tickets[i]['selection']), i))
     return [tickets[i] for i in order[:n]]
 
 
-def plan_for(tk, rank, gap, robust):
+def plan_for(tk, rank, gap, robust, keep_trio=False):
     """Ticket plan of every series for one race (also used live by auto_policy.apply_budget)."""
     low_gap = gap is not None and gap <= GAP
     krs_d = robust == 'D'
-    return {'B0_DELIVERED': tk, 'B1_GAP_SKIP': [] if low_gap else tk, 'B2_GAP_HALF': _half(tk, rank) if low_gap else tk,
-            'B3_KRSD_SKIP': [] if krs_d else tk, 'B4_ANY_HALF': _half(tk, rank) if (low_gap or krs_d) else tk,
-            'B5_ALL20': _half(tk, rank, 20), 'B6_ALL30': _half(tk, rank, 30)}
+    def cut(n=HALF):   # same cut, with the trio rule for this race
+        return _half(tk, rank, n, keep_trio)
+    return {'B0_DELIVERED': tk, 'B1_GAP_SKIP': [] if low_gap else tk, 'B2_GAP_HALF': cut() if low_gap else tk,
+            'B3_KRSD_SKIP': [] if krs_d else tk, 'B4_ANY_HALF': cut() if (low_gap or krs_d) else tk,
+            'B5_ALL20': cut(20), 'B6_ALL30': cut(30)}
 
 
 def race_rows(root):

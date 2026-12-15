@@ -133,7 +133,8 @@ def apply_budget(capped, ranking, numerical, krs_utility, root, race_date):
     gap = (ov[0] - ov[1]) if len(ov) > 1 else None
     rob = {int(x['horse_no']): x.get('Robustness') for x in (krs_utility or {}).get('summary') or []}
     rank = [int(x) for x in ranking]
-    plan = budget_series.plan_for(capped['tickets'], rank, gap, rob.get(rank[0]) if rank else None)
+    plan = budget_series.plan_for(capped['tickets'], rank, gap, rob.get(rank[0]) if rank else None,
+                                  keep_trio=str(race_date) >= budget_series.KEEP_TRIO_FROM)
     t = plan[a['series']]
     if len(t) >= len(capped['tickets']) or not t:
         return capped, {'series': a['series'], 'applied': False}
