@@ -217,3 +217,19 @@ def test_unverified_readback_reverified_by_get_not_repost(monkeypatch):
     monkeypatch.setattr(run, '_gh', lambda m, p, b=None: {'body': 'other', 'created_at': '2026-12-14T11:30:00Z'})
     run.reverify_formal_readbacks({'races': {'KAW_12': r}})
     assert r['formal']['delivery']['READBACK_VERIFIED'] is False and r['formal']['delivery']['readback_mismatch']
+
+
+def test_continuation_issue_assigned_to_owner(monkeypatch):
+    from runtime.local_autopilot import run
+    calls = []
+
+    def gh(method, path, body=None):
+        calls.append((method, path, body))
+        if path.endswith('/issues/424'):
+            return {'title': 'LOCAL 本人配信', 'user': {'login': 'owner', 'type': 'User'}, 'assignees': []}
+        if '/issues?state=all' in path:
+            return [{'number': 720, 'title': 'LOCAL 本人配信（続き1）', 'state': 'open', 'comments': 5, 'assignees': []}]
+        return {'number': 720}
+    monkeypatch.setattr(run, '_gh', gh)
+    assert run._continuation_issue('424') == '720'
+    assert ('POST', f'/repos/{run.DELIVERY_REPO}/issues/720/assignees', {'assignees': ['owner']}) in calls
