@@ -1,19 +1,19 @@
-# 地方版 配送台帳 2026-12-15（14:09時点）
+# 地方版 配送台帳 2026-12-15（14:23時点）
 
-- 管理Race 46／発走済み 13
-- PAPER：凍結 46・Push検証 46・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 46／発走済み 14
+- PAPER：凍結 46・Push検証 45・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 17・Signed FINAL 17（NO-BET 0）・発走前送信 17・読み戻し一致 17
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 14／重要変更 10／Revision 2署名 0
+- 10分前チェック：確認 15／重要変更 11／Revision 2署名 1
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KAW_01 | 15:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_01 | 15:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_02 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_03 | 16:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_04 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -42,8 +42,8 @@
 | KSM_03 | 12:05 | POSTRESULT_DIAGNOSTIC | 11:23 | ○ | SIGNED_FINAL | 11:23 | ○ |  |
 | KSM_04 | 12:40 | POSTRESULT_DIAGNOSTIC | 11:59 | ○ | SIGNED_FINAL | 11:59 | ○ |  |
 | KSM_05 | 13:15 | POSTRESULT_DIAGNOSTIC | 12:34 | ○ | SIGNED_FINAL | 12:35 | ○ |  |
-| KSM_06 | 13:50 | PRESTART_PUSH_VERIFIED | 13:09 | ○ | SIGNED_FINAL | 13:09 | ○ |  |
-| KSM_07 | 14:30 | PRESTART_PUSH_VERIFIED | 13:54 | ○ | SIGNED_FINAL | 13:55 | ○ |  |
+| KSM_06 | 13:50 | POSTRESULT_DIAGNOSTIC | 13:09 | ○ | SIGNED_FINAL | 13:09 | ○ |  |
+| KSM_07 | 14:30 | PRESTART_PUSH_VERIFIED | 13:54 | ○ | SIGNED_FINAL | 14:22 | ○ |  |
 | KSM_08 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_09 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_10 | 16:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
