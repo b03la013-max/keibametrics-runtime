@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-15（12:33時点）
+# 地方版 配送台帳 2026-12-15（12:43時点）
 
-- 管理Race 46／発走済み 7
-- PAPER：凍結 46・Push検証 45・送信 9（発走前 9）・読み戻し一致 9（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 9・Signed FINAL 9（NO-BET 0）・発走前送信 9・読み戻し一致 9
+- 管理Race 46／発走済み 8
+- PAPER：凍結 46・Push検証 45・送信 10（発走前 10）・読み戻し一致 10（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 10・Signed FINAL 10（NO-BET 0）・発走前送信 10・読み戻し一致 10
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 8／重要変更 6／Revision 2署名 0
+- 10分前チェック：確認 9／重要変更 7／Revision 2署名 0
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -41,7 +41,7 @@
 | KSM_02 | 11:30 | POSTRESULT_DIAGNOSTIC | 10:48 | ○ | SIGNED_FINAL | 10:49 | ○ |  |
 | KSM_03 | 12:05 | POSTRESULT_DIAGNOSTIC | 11:23 | ○ | SIGNED_FINAL | 11:23 | ○ |  |
 | KSM_04 | 12:40 | PRESTART_PUSH_VERIFIED | 11:59 | ○ | SIGNED_FINAL | 11:59 | ○ |  |
-| KSM_05 | 13:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_05 | 13:15 | PRESTART_PUSH_VERIFIED | 12:34 | ○ | SIGNED_FINAL | 12:35 | ○ |  |
 | KSM_06 | 13:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_07 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_08 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -50,9 +50,9 @@
 | MIZ_01 | 10:30 | POSTRESULT_DIAGNOSTIC | 09:47 | ○ | SIGNED_FINAL | 09:48 | ○ |  |
 | MIZ_02 | 11:05 | POSTRESULT_DIAGNOSTIC | 10:25 | ○ | SIGNED_FINAL | 10:26 | ○ |  |
 | MIZ_03 | 11:40 | POSTRESULT_DIAGNOSTIC | 10:59 | ○ | SIGNED_FINAL | 11:00 | ○ |  |
-| MIZ_04 | 12:15 | PRESTART_PUSH_VERIFIED | 11:35 | ○ | SIGNED_FINAL | 11:36 | ○ |  |
+| MIZ_04 | 12:15 | POSTRESULT_DIAGNOSTIC | 11:35 | ○ | SIGNED_FINAL | 11:36 | ○ |  |
 | MIZ_05 | 12:50 | PRESTART_PUSH_VERIFIED | 12:09 | ○ | SIGNED_FINAL | 12:10 | ○ |  |
-| MIZ_06 | 13:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_06 | 13:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_09 | 15:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
