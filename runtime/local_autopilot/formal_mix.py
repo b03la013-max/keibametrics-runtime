@@ -102,6 +102,11 @@ def gen_variant(summary, name, base=None):
             order = mk + extra
             return w_plus_market(dict(summary, _market_order=order), base, rank, w, p2, add=len(order))
         return w_plus_market(dict(summary, _market_order=top), base, rank, w, p2, add=k['n'])
+    if fam == 'PYR':            # KPH 可変ピラミッド (ChatGPT 12/16): the PAPER engine's pre-race formation type
+        # (aki.form 1-2-4 / 1-3-6 / 2-2-6 / 1-3-7 / 2-3-7 / 2-4-8 / 1-2-5 and its point cap 5/7/8) laid on the FORMAL
+        # ranking as 三連複 columns; same budget (they replace the lowest-priority 三連単 of the 60-point base).
+        # v=0 shape by race; v=1 fixed 1-3-6 with 6 points (control for "variable vs fixed").
+        return pyramid_trio(base, rank, summary.get('_paper_aki') or {}, fixed=bool(k.get('v')))
     if fam == 'TRIOPROT':       # SCTP (Owner 2026-11-28 「実装してください」): C24 with k 三連複 protection tickets
         return trio_protect(w_plus_market(summary, base, rank, w, p2), rank, w, p2, k['k'])
     if fam == 'WPLUS':          # W + the `add` shortest-odds horses as extra heads (same rule as C24)
@@ -321,6 +326,50 @@ def core_layer(summary, base, w, p2, core_n=3):
     return out
 
 
+PYR_THIRD = {'1-2-4': 4, '1-3-6': 6, '1-3-7': 7, '2-2-6': 6, '2-3-7': 7, '2-4-8': 8, '1-2-5': 5, '2-2-4': 4,
+             '1-2-6': 6, '3-7-6': 6}
+
+
+def pyramid_trio(main, rank, aki, fixed=False):
+    """三連複 formation on the formal ranking (columns as engine.trio: first column 1 or 2 heads, second the next
+    b horses, third the top-c pool), at most CAP points (5 / 7 / 8 by the race's chaos total, as PAPER).
+    The added 三連複 replace the lowest-priority 三連単 of `main` (same budget; points never grow)."""
+    form, total = ('1-3-6', 50) if fixed else (aki.get('form'), aki.get('total'))
+    if not form or len(rank) < 4:
+        return main
+    a, b, c = (int(x) for x in form.split('-'))
+    cap = 6 if fixed else (5 if (total or 0) < 50 else 7 if total < 65 else 8)
+    first = rank[:min(a, 2)]
+    second = list(dict.fromkeys(rank[:a] + rank[a:a + b]))
+    third = rank[:max(c, a + b)]
+    seen, add = set(), []
+    for x in first:
+        for y in second:
+            for z in third:
+                key = tuple(sorted({x, y, z}))
+                if len(key) == 3 and key not in seen:
+                    seen.add(key)
+                    add.append(('TRIO', list(key)))
+    have = {tuple(sorted(t[1])) for t in main if t[0] == 'TRIO'}
+    add = [t for t in add if tuple(t[1]) not in have][:cap]
+    pos = {h: i for i, h in enumerate(rank)}
+    tri = [i for i, t in enumerate(main) if t[0] == 'TRIFECTA']
+    drop = set(sorted(tri, key=lambda i: (-sum(pos.get(x, 99) for x in main[i][1]), -i))[:len(add)])
+    add = add[:len(drop)]
+    return [t for i, t in enumerate(main) if i not in drop] + add
+
+
+def _paper_aki(day_dir, key):
+    """The PAPER engine's pre-race formation judgement of the latest PAPER revision (frozen before the start)."""
+    try:
+        q = json.loads((Path(day_dir) / 'queue.json').read_text())
+        ed = [e for e in q['races'][key].get('editions') or [] if e.get('rev')]
+        d = json.loads((Path(day_dir) / 'rev' / f"{ed[-1]['rev']}.json").read_text())
+        return (d.get('prediction') or {}).get('aki') or {}
+    except Exception:
+        return {}
+
+
 def trio_protect(main, rank, w, p2, k):
     """SCTP 単系主戦・三連複保護層 (same budget): the k lowest-priority 三連単 of `main` (largest sum of formal ranking
     positions, later first on ties) are replaced by k 三連複 not already in `main`, taken first from W∪P2 and then
@@ -390,6 +439,7 @@ def races(root, since=None):
         ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
         row = {'day': row_day, 'key': key}
         summ['_market_order'] = _market_order(Path(root) / row_day, key)
+        summ['_paper_aki'] = _paper_aki(Path(root) / row_day, key)
         for kp in (sp.parent / f'{key}.krs_prediction_utility.json', Path(root) / row_day / 'formal' / f'{key}.krs_prediction_utility.json'):
             if kp.exists():
                 try:

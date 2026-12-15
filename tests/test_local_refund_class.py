@@ -259,3 +259,17 @@ def test_budget_cut_keeps_trio_protection_forward_only():
     assert sum(b == 'TRIO' for b, _ in fm.budget_cut30(summ, tt, '2026-12-17')) == 3
     plan = bs.plan_for([t for t in tk if t['bet_type'] != 'TRIO'], rank, None, None, keep_trio=True)
     assert plan['B6_ALL30'] == bs._half([t for t in tk if t['bet_type'] != 'TRIO'], rank, 30)   # no TRIO: identical
+
+
+def test_pyramid_trio_same_budget():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 13))
+    main = [('EXACTA', [1, 2])] + [('TRIFECTA', [a, b, c]) for a in (1, 2) for b in (1, 2, 3) for c in range(1, 9)
+                                   if len({a, b, c}) == 3][:59]
+    out = fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30})
+    trios = [t for t in out if t[0] == 'TRIO']
+    assert len(out) == len(main) and 0 < len(trios) <= 5
+    assert all(1 in t[1] for t in trios)                      # 1-頭: the formal top horse is in every trio
+    assert fm.pyramid_trio(main, rank, {}) == main           # no PAPER judgement: unchanged
+    fixed = fm.pyramid_trio(main, rank, {}, fixed=True)
+    assert sum(t[0] == 'TRIO' for t in fixed) == 6

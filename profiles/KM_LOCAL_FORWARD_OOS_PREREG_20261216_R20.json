@@ -1,0 +1,29 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261216-R20",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-16T10:30:00+09:00",
+ "first_eligible_post": "2026-12-17T00:00:00+09:00",
+ "origin": "ChatGPT 12/16 KPH 可変ピラミッド研究指令。三連複の買い目の考え方（安定型 1-2-4・2-2-4／標準型 1-2-6・2-2-6／波乱型 1-3-7・2-3-7／超波乱型 3-7-6）。Owner 2026-11-28「改善は承認無しで」",
+ "existing_assets": {
+  "PAPER engine.judge": "実装済み。荒れ度 total（W・P・RSI・堅決着補正）と ASI で 1-2-4 / 1-3-6 / 2-2-6 / 1-3-7 / 2-3-7 / 2-4-8 / 1-2-5 を選び、上限 5/7/8 点で三連複を組む。判定は発走前の PAPER 版に凍結保存（prediction.aki）",
+  "PAPER 表示と列の不一致": "第2列は promote（3列目昇格）で増えることがあり、型の中央の数字と一致しない場合がある",
+  "正式": "未接続。正式の 60 点は 馬単＋三連単のみで三連複が無い（12/10〜12/15 の正解三連複 14 件はすべて 60 点に届かず）",
+  "30点の絞り込み": "12/16 まで三連複をすべて落としていた。12/17 以降は三連複を先に残す（KEEP_TRIO_FROM）"
+ },
+ "candidates": {
+  "C40-PYR-VAR-60": {"variant": "GEN:PYR:v=0", "rule": "PAPER の発走前の型と上限点数（5/7/8）を正式順位に当てはめた三連複を、60 点の最も優先度の低い三連単と入れ替える（同予算）"},
+  "C41-PYR-FIXED136-60": {"variant": "GEN:PYR:v=1", "rule": "対照：型を 1-3-6・6 点に固定（可変か固定かの比較）"}
+ },
+ "replay_diagnostic": {"kind": "REPLAY（12/10〜12/16、結果既知。30点は三連複を残す規則を当てはめた再計算）", "races": 220,
+  "60pt": {"R54_60": {"pfs": 60.49, "pfs_ex_top1": 52.83, "hit_races": 101},
+           "C40_var": {"pfs": 65.54, "pfs_ex_top1": 57.79, "hit_races": 107, "diff_95ci": [3.2, 7.3]},
+           "C41_fixed": {"pfs": 66.47, "pfs_ex_top1": 58.72, "hit_races": 112, "diff_95ci": [3.5, 8.7]}},
+  "30pt": {"R54_60": {"pfs": 78.39, "pfs_ex_top1": 63.08, "hit_races": 97},
+           "C40_var": {"pfs": 85.08, "pfs_ex_top1": 69.58, "hit_races": 103, "diff_95ci": [1.4, 11.6]},
+           "C41_fixed": {"pfs": 82.2, "pfs_ex_top1": 66.7, "hit_races": 109, "diff_95ci": [-2.9, 10.7]}},
+  "reading": "三連複を入れること自体の効果ははっきり出る。可変と固定の差は小さく、どちらが良いかは未決"},
+ "not_done": "D（着順別の適性で階層を決める）・E（Head-local P2・SCTP との統合）は未実装。表示上の列と実際の列の一致は PAPER 側の課題として記録のみ",
+ "kind": "AUTO_PROMOTION（auto_promote 100R・場別 venue_improve 60R。60点と配信30点の両方で対照に勝つこと）",
+ "unchanged": "本番配信・予算・毎レース購入の方針・既存の採否条件",
+ "note": "未較正の値から EV・Kelly は作らない"
+}

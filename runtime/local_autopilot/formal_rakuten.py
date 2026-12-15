@@ -513,6 +513,8 @@ def run_formal(r, out_dir, deadline):
                             rr = stat_model.build(r['race_date'], key, arts.get('full29'), _sr._odds(src),
                                                   stat_model._load(Path(out_dir) / f'{key}.json'))
                             abl['statpl'] = stat_model.predict(mdl, rr)['tickets']
+                    if str(promo.get('variant')).startswith('GEN:PYR'):   # KPH pyramid: PAPER's pre-race formation type
+                        abl['paper_aki'] = formal_mix._paper_aki(Path(out_dir), key)
                     if str(promo.get('variant')).startswith('GEN:JRACLS'):   # P0-03 candidate, only once promoted
                         from runtime.local_autopilot import jra_transfer
                         abl['jracls'] = {promo['variant']: jra_transfer.build(
