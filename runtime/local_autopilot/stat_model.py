@@ -132,9 +132,11 @@ def build(day, key, full29, odds, paper):
     return r
 
 
-def dataset(root, before=None, since=None):
-    """Settled races with the frozen inputs of the effective revision (Rev2 where it took effect)."""
+def dataset(root, before=None, since=None, drops=None):
+    """Settled races with the frozen inputs of the effective revision (Rev2 where it took effect).
+    drops: optional list; every formal race left out here is appended with its reasons (n350: never dropped silently)."""
     out = []
+    drop = (lambda dd, key, why: drops.append({'day': dd.name, 'key': key, 'reasons': [why]})) if drops is not None else (lambda *a: None)
     for dd in sorted(Path(root).glob('20??-??-??')):
         if (before and dd.name >= before) or (since and dd.name < since):
             continue
@@ -142,15 +144,18 @@ def dataset(root, before=None, since=None):
             key = sp.name.split('.')[0]
             res = _load(dd / f'{key}.result.json') or {}
             if not res.get('order'):
+                drop(dd, key, 'NO_RESULT_ORDER')
                 continue
             f, odds = stat_rank.race_src(dd, key)
             if not f:
+                drop(dd, key, 'NO_FROZEN_29_INDEX_SOURCE')
                 continue
             paper = _load(dd / f'{key}.json')
             r = build(dd.name, key, f, odds, paper)
             r.ns = set(int(x) for x in (res.get('non_starters') or [])) | set(int(x) for x in (res.get('non_starters_inferred') or []))
             r.top = [int(h) for h in res['order'] if int(h) not in r.ns and int(h) in r.hs][:3]
             if len(r.top) < 2 or len(r.hs) < 4:
+                drop(dd, key, 'TOO_FEW_FINISHERS' if len(r.top) < 2 else 'FIELD_UNDER_4')
                 continue
             r.static = static_scores(dd, key, r.hs)
             r.paper = paper_pwin(paper, r.hs)
@@ -583,7 +588,12 @@ def _settle(t, r):
 def evaluate(root, since=None, until=None, frozen_only=False, races=None, models=None):
     """Same race set for every arm: winner log loss / Brier / winner rank / top-3 capture, and the same-point tickets
     of A and B against the delivered tickets (PFS, hits, PFS without the largest payout, hit-but-loss), by venue."""
-    races = races if races is not None else dataset(root, since=since)
+    drops = None
+    if races is None:
+        drops = []
+        races = dataset(root, since=since, drops=drops)
+        if until:
+            drops = [d for d in drops if d['day'] <= until]
     models = models if models is not None else {}
     rows, excluded = [], []
     for r in races:
@@ -624,7 +634,13 @@ def evaluate(root, since=None, until=None, frozen_only=False, races=None, models
             i, pay, h = _settle(t, r)
             row[name] = (i, pay, h, len(t))
         rows.append(row)
+    considered = len(rows) + len(excluded) + len(drops or [])
     return {'profile': PROFILE, 'races': len(rows), 'excluded': excluded, 'days': sorted({x['day'] for x in rows}),
+            'dataset_excluded': drops,
+            # n350: formal races considered = evaluated + excluded at evaluation + left out when the data set was built
+            'reconcile': {'formal_races_considered': considered if drops is not None else None, 'evaluated': len(rows),
+                          'excluded_at_evaluation': len(excluded),
+                          'excluded_at_dataset': len(drops) if drops is not None else None},
             'aggregate': aggregate(rows), 'by_venue': {v: aggregate([x for x in rows if x['venue'] == v])
                                                          for v in sorted({x['venue'] for x in rows})}}
 
@@ -700,6 +716,15 @@ def md(ev, title='独立統計モデル A/B（記録のみ・発走前凍結）'
         if arm in a:
             x = a[arm]
             L.append(f"| {J[arm]} | {x['win_logloss']} | {x['brier']} | {x['winner_top1']}% | {x['mean_winner_rank']} | {x['top3_capture']} |")
+    rc = ev.get('reconcile') or {}
+    ex = list(ev.get('excluded') or []) + list(ev.get('dataset_excluded') or [])
+    if rc or ex:   # n350: the race count is reconciled by Race ID (which races are missing and why)
+        L += ['', f"母数の照合：対象 {rc.get('formal_races_considered', '—')}R ＝ 評価 {rc.get('evaluated', ev.get('races', 0))}R"
+                  f" ＋ 評価時の除外 {rc.get('excluded_at_evaluation', len(ev.get('excluded') or []))}R"
+                  f" ＋ データ作成時の除外 {rc.get('excluded_at_dataset') if rc.get('excluded_at_dataset') is not None else '—'}R"]
+        if ex:
+            L.append('除外した Race ID：' + '、'.join(f"{x['day']}:{x['key']}（{'/'.join(x['reasons'])}）" for x in ex[:30])
+                     + (f" ほか{len(ex) - 30}R" if len(ex) > 30 else ''))
     L += ['', '| 券面（同じレース・同点数） | PFS | 最大払戻除く | 的中R | 的中でも赤字 | 点/R |', '|---|---|---|---|---|---|']
     for name in ('DELIVERED', 'DELIVERED_LIVE', 'TICKET_A', 'TICKET_B'):
         if name in a:

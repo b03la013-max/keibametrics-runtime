@@ -69,6 +69,20 @@ def market_mirror(tickets, payouts, model_order, pop_order):
     return {'stake': stake, 'payout': act, 'mirror_payout': mir, 'same_as_market': all(k == v for k, v in mp.items())}
 
 
+def market_mirror_missing_reason(tickets, mirror):
+    """n350 市場ミラーが無いレースの理由（証拠のみ。黙って母数から落とさない）。"""
+    if not mirror or not (mirror.get('pop_order') or []):
+        return 'NO_PREPOST_POPULARITY'
+    if not tickets:
+        return 'NO_TICKETS'
+    mp = mirror_map(mirror.get('model_order'), mirror.get('pop_order'))
+    if not mp:
+        return 'NO_RANK_MAP'
+    if any(int(h) not in mp for t in tickets for h in t['selection']):
+        return 'HORSE_NOT_IN_RANK_MAP'
+    return 'UNKNOWN'
+
+
 def mirror_summary(rows, n_boot=2000, seed=20261123):
     """rows: market_mirror() outputs. Δ = 実績PFS − ミラーPFS（pt）。"""
     import random
@@ -162,6 +176,7 @@ def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_o
     # 4) 低配当構造：1点の的中で収支が合うのに必要な倍率と、実際の的中の倍率
     eff = (total - sum(b['refund'] for b in by_type.values())) if effective_invest is None else effective_invest
     pay = sum(b['payout'] for b in by_type.values()) if payout is None else payout
+    mm = (market_mirror(tickets, payouts, mirror.get('model_order'), mirror.get('pop_order')) if mirror else None)
     return {
         'points': len(tickets), 'stake': total,
         'cross_bet_redundancy': {'skeletons_in_two_or_more_bet_types': multi, 'extra_stake': extra,
@@ -174,15 +189,19 @@ def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_o
                        'hit_but_loss': bool(pay and eff and pay < eff)},
         'random_same_points': {'expected_payout': round(rnd) if rnd_ok else None, 'field': nf},
         'roughness': dict(roughness(fav_odds, payouts), effective_invest=eff, payout=pay),
-        'market_mirror': (market_mirror(tickets, payouts, mirror.get('model_order'), mirror.get('pop_order'))
-                          if mirror else None),
+        'market_mirror': mm,
+        'market_mirror_missing': None if mm else market_mirror_missing_reason(tickets, mirror),
         'evidence_only': True,
     }
 
 
-def aggregate(rows):
-    """rows: list of race() outputs (None skipped). Sums for the daily / period summary."""
-    rows = [r for r in rows if r]
+def aggregate(rows, keys=None):
+    """rows: list of race() outputs (None skipped). Sums for the daily / period summary.
+    keys: optional race IDs aligned with rows (n350: races without a market mirror are listed by ID and reason)."""
+    keys = list(keys) if keys is not None else [None] * len(rows)
+    paired = [(r, k) for r, k in zip(rows, keys) if r]
+    rows = [r for r, _ in paired]
+    miss = [{'race': k, 'reason': r.get('market_mirror_missing') or 'NOT_RECORDED'} for r, k in paired if not r.get('market_mirror')]
     if not rows:
         return None
     stake = sum(r['stake'] for r in rows)
@@ -221,6 +240,7 @@ def aggregate(rows):
                       for k, v in sorted(d.items())} for dim, d in lay.items()}
     return {'races': len(rows), 'stake': stake, 'by_roughness': by_rough,
             'market_mirror': mirror_summary([r.get('market_mirror') for r in rows]),
+            'market_mirror_missing': {'races': len(miss), 'of': len(rows), 'list': miss},
             'cross_bet_extra_stake': extra, 'cross_bet_extra_share': round(extra / stake, 3) if stake else None,
             'protection_burden_ratio': round(sum(p * s for p, s in pb) / sum(s for _, s in pb), 3) if pb else None,
             'protection_races': len(pb),
@@ -251,4 +271,7 @@ def line(a):
                if a.get('by_roughness') else '')
             + (lambda m: f"／市場ミラーとの差 {m['races']}R：実績 {m['pfs']}% − ミラー {m['mirror_pfs']}% = Δ {m['delta']}pt"
                          f"（95%区間 {m['delta_ci95'][0]}〜{m['delta_ci95'][1]}、最高1R除き {m['delta_without_best']}pt）"
-               if m else '')(a.get('market_mirror')))
+               if m else '')(a.get('market_mirror'))
+            + (lambda x: (f"／市場ミラー対象外 {x['races']}/{x['of']}R（" + '、'.join(
+                f"{i['race'] or '?'} {i['reason']}" for i in x['list'][:12]) + ('…' if x['races'] > 12 else '') + '）')
+               if x and x.get('races') else '')(a.get('market_mirror_missing')))

@@ -652,7 +652,8 @@ def _aggregate(reviews):
                     key=lambda x: (tier_rank.get(x['tier'], 9), -x['count'], -x['impact_yen']))
     tot = lambda f: sum(v[f] for v in venues.values())
     from runtime.local_autopilot import robustness
-    rob = {tk: robustness.aggregate([(b.get(tk) or {}).get('robustness') for b in reviews])
+    rob = {tk: robustness.aggregate([(b.get(tk) or {}).get('robustness') for b in reviews],
+                                    keys=[f"{b.get('race_date')}:{b.get('race_key')}" for b in reviews])
            for tk in ('paper', 'formal_recommendation')}
     from runtime.local_autopilot import nonbuy_trace
     nbt = {tk: nonbuy_trace.aggregate([(b.get(tk) or {}).get('nonbuy_trace') for b in reviews
