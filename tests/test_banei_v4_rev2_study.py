@@ -49,11 +49,13 @@ def test_summarize_and_keep_rev1_plan():
     a = _rec(1, ODDS)
     hb = _rec(2, ODDS, trio=((1, 2, 4),))
     sb = _rec(1, ODDS, shape='SELECT', trio=((1, 2, 4),))
-    rows = [m.race_row('2026-12-14', '01', a, hb, _rv(0, 5000)),        # ◎入れ替わり：良くなった
-            m.race_row('2026-12-14', '02', a, sb, _rv(3000, 0)),        # ◎同じ・型だけ：悪くなった
-            m.race_row('2026-12-14', '03', a, json.loads(json.dumps(a)), _rv(100, 100)),
-            m.race_row('2026-12-05', '01', a, hb, _rv(0, 0))]           # MKT50 より前
-    assert [r['period'] for r in rows] == ['MKT50', 'MKT50', 'MKT50', 'PRE_MKT50']
+    V = 'KM-BAN-v4.0-static-r1+MKT50@20261212'
+    rows = [m.race_row('2026-12-14', '01', a, hb, _rv(0, 5000), V),        # ◎入れ替わり：良くなった
+            m.race_row('2026-12-14', '02', a, sb, _rv(3000, 0), V),        # ◎同じ・型だけ：悪くなった
+            m.race_row('2026-12-14', '03', a, json.loads(json.dumps(a)), _rv(100, 100), V),
+            m.race_row('2026-12-05', '01', a, hb, _rv(0, 0))]           # MKT50 より前（版の記録なし→日付で BASE）
+    assert [r['period'] for r in rows] == ['MKT50', 'MKT50', 'MKT50', 'BASE']
+    assert rows[3]['period_source'] == 'INFERRED_DATE'
     s = m.summarize(rows, 'MKT50')
     assert s['ALL']['R'] == 2                                          # 券面が変わったレースだけ
     assert s['HONMEI_CHANGED'] == {'R': 1, 'BETTER': 1, 'WORSE': 0, 'SAME': 0, 'net_diff': 5000, 'rev1': 0, 'rev2': 5000}
@@ -80,3 +82,21 @@ def test_collect_reads_public_layout(tmp_path):
 def test_record_only_does_not_touch_production():
     import engine
     assert not hasattr(engine, 'REV2_POLICY')                          # 本番の見直しの規則は変えていない
+
+
+def test_period_follows_production_version_not_date():
+    """司令部3 2026-12-16 P1：12/13 以降でも本番が変われば別の期間。MKT50_CLOSE を MKT50 と数えない。版が無ければ UNKNOWN。"""
+    assert m.period_of('2026-12-20', 'KM-BAN-v4.0-static-r1+MKT50@20261212+PREV@20261220') == ('PREV', 'PRODUCTION_VERSION')
+    assert m.period_of('2026-12-20', 'KM-BAN-v4.0-static-r1+MKT50_CLOSE@20261219') == ('MKT50_CLOSE', 'PRODUCTION_VERSION')
+    assert m.period_of('2026-12-20', 'KM-BAN-v4.0-static-r1') == ('BASE', 'PRODUCTION_VERSION')
+    assert m.period_of('2026-12-20', None) == ('UNKNOWN', 'MISSING')
+    assert m.period_of('2026-12-05', None) == ('BASE', 'INFERRED_DATE')
+
+
+def test_period_prefers_ruleset_version_frozen_in_prediction():
+    a = _rec(1, ODDS)
+    b = _rec(2, ODDS, trio=((1, 2, 4),))
+    for r in (a, b):
+        r['evaluation']['ruleset_version'] = 'KM-BAN-v4.0-static-r1+MKT50@20261212'
+    row = m.race_row('2026-12-13', '10', a, b, _rv(0, 0))         # shadow の版の記録が無いレース（12/13 10R）
+    assert (row['period'], row['period_source']) == ('MKT50', 'RULESET_VERSION')

@@ -169,20 +169,50 @@ def test_bta_full_ablation_candidate_20261206():
     assert registry.KCP_DIRECT_SCORE['bta'] == 'win_bta'
 
 
+def _x(d, i):
+    day = f'2026-12-{16 + d:02d}'
+    return {'day': day, 'post': f'{day}T{13 + i // 4:02d}:{(i % 4) * 10:02d}:00+09:00',
+            'meeting': '0418' if d % 2 else '0419', 'moisture_band': 'WET' if i % 2 else 'MID'}
+
+
 def test_money_guard_lets_prev_roll_back_on_money_not_rank():
     def row(ret, rank=3):
         return {'return': ret, 'stake': 3000, 'winner_win_rank': rank, 'top3_in_place5': 0.6}
-    # 6開催日・各20R：PREV は勝ち馬の順位では劣る（+0.5）が、毎日払戻で上回る
-    P3 = []
-    for d in range(6):
-        for i in range(20):
-            P3.append((row(2000 if i % 3 else 0, 3), row(2600 if i % 3 else 0, 3.5), {'day': f'2026-12-{10 + d:02d}'}))
+    # 登録後の6開催日・各20R：PREV は勝ち馬の順位では劣る（+0.5）が、毎日払戻で上回る
+    P3 = [(row(2000 if i % 3 else 0, 3), row(2600 if i % 3 else 0, 3.5), _x(d, i)) for d in range(6) for i in range(20)]
     mg = registry.money_guard(P3)
-    assert mg['ok'] and mg['days'] == 6 and mg['lower'] > 0
+    assert mg['ok'] and mg['days'] == 6 and mg['lower'] > 0 and mg['races_after_registration'] == 120
+    assert mg['decision_basis'] == 'after_registration_only' and mg['strength'] > 0
     # 日によって勝ち負けが入れ替わるなら戻さない
     P3b = [(row(2000), row(2600 if (int(x['day'][-2:]) % 2) else 1400), x) for _, _, x in P3]
     assert not registry.money_guard(P3b)['ok']
     assert registry.ROLLBACK_MONEY['min_races'] == 100
+
+
+def test_money_guard_decides_on_after_registration_races_only():
+    """司令部3 2026-12-16 P0-3：安全弁を作るときに見えていた登録前の比較では戻さない（参考として all_period に残す）。"""
+    def row(ret):
+        return {'return': ret, 'stake': 3000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}
+    before = [(row(2000), row(2600), {'day': f'2026-12-{1 + d:02d}', 'post': f'2026-12-{1 + d:02d}T14:00:00+09:00',
+                                       'meeting': '0418' if d % 2 else '0419', 'moisture_band': 'WET' if d % 3 else 'MID'})
+              for d in range(10) for _ in range(12)]
+    mg = registry.money_guard(before)
+    assert not mg['ok'] and mg['races_after_registration'] == 0 and mg['all_period']['sum_net_diff'] == 72000
+    after = [(row(2000), row(2600), _x(d, i)) for d in range(3) for i in range(20)]       # 登録後 60R：100R に足りない
+    mg2 = registry.money_guard(before + after)
+    assert not mg2['ok'] and mg2['checks']['races'] is False and mg2['checks']['primary'] is True
+
+
+def test_money_guard_equal_stake_and_top_race():
+    """同額換算の差と最高1本を除いた差を併記する（記録のみ）。"""
+    b = {'return': 3000, 'stake': 3000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}
+    c = {'return': 4000, 'stake': 6000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}   # 点数を倍にして払戻も増えたが資金効率は悪い
+    P3 = [(b, c, _x(d, i)) for d in range(2) for i in range(5)]
+    mg = registry.money_guard(P3)
+    assert mg['sum_net_diff'] == -10 * 2000 and mg['sum_equal_stake_diff'] == -10 * 1000
+    big = dict(c, **{'return': 90000})
+    mg2 = registry.money_guard(P3[:-1] + [(b, big, P3[-1][2])])
+    assert mg2['sum_net_diff'] > 0 and mg2['net_diff_ex_top_race'] < 0                # 1本の高配当に頼った差
 
 
 def test_money_guard_uses_net_not_gross_return():
@@ -192,7 +222,6 @@ def test_money_guard_uses_net_not_gross_return():
         for i in range(10):
             b = {'return': 2000, 'stake': 2000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}
             c = {'return': 2900, 'stake': 3000, 'winner_win_rank': 3, 'top3_in_place5': 0.6}
-            P3.append((b, c, {'day': f'2026-12-{1 + d:02d}', 'post': f'2026-12-{1 + d:02d}T14:00:00+09:00'}))
+            P3.append((b, c, _x(d % 6, i)))
     mg = registry.money_guard(P3)
-    assert not mg['ok'] and mg['sum_net_diff'] < 0
-    assert mg['races_after_registration'] == 0                     # 登録（12/14 23:50）より前のレースは別に数える
+    assert not mg['ok'] and mg['sum_net_diff'] < 0 and mg['sum_equal_stake_diff'] < 0

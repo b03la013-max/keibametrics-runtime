@@ -63,8 +63,16 @@ OBJECTIVE_CLASS = {'registered_at': '2026-12-15T23:00:00+09:00',
                    'decided': 'Owner 2026-12-15 22時台「2a」（OD-BAN-20261208-OBJECTIVE-CLASS）',
                    'place_keys': ('SECOND_EVAL', 'MARKET_W_PLACE'),
                    'TICKET': {'rank_tol': 0.10, 'top3_tol': 0.05, 'pfs_ex_top1_tol': 0.0},
-                   'PLACE': {'rank_tol': 0.10, 'pfs_ex_top1_tol': 5.0},
+                   'PLACE': {'rank_tol': 0.10, 'pfs_ex_top1_tol': 5.0, 'top3_tol': 0.05,
+                             'primary': 'place_capture_excess', 'primary_registered_at': '2026-12-16T01:00:00+09:00'},
                    'boot': 2000}
+# 司令部3 2026-12-16 P0-2：PLACE の主要評価を top3_in_place5（複勝順位上位5頭）から place_capture_excess に替えた。
+# SECOND_SPLIT は複勝順位を変えず 2着・3着の列だけを並べ替えるので、top3_in_place5 は全レースで本番と同じ（影の記録で確認）＝
+# PLACE の候補が構造的に昇格できなかった。place_capture_excess＝(実2着∈P2 − |P2|/頭数)+(実3着∈P3 − |P3|/頭数)（review.place_split_metrics）
+# は頭数を増やすだけでは上がらない（同じ頭数で比べる）。top3_in_place5 は悪化しない条件（−0.05 まで）に残す。
+# 目的別の判定の登録（12/15 23:00）から替えるまでに発走したレースは0R（結果を見て基準を選んだものではない）。
+# 役割の集合を凍結し始めたのは primary_registered_at 以降の影の記録なので、PLACE はそれより後のレースだけで数える。
+# 欠測（回収率が計算できない、roles が無い）は合格にしない（司令部3 P0-3）。
 MAX_ACTIVE = 16
 # 本番の数値設定の近傍（新しい候補の自動生成）。キー: (設定の場所, 名前) -> 候補を作る関数
 NEIGHBORS = [
@@ -398,7 +406,9 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
                pfs_ex_top1_base=round(pb, 1) if pb is not None else None,
                pfs_ex_top1_cand=round(pc, 1) if pc is not None else None)
     base_ok = bool(n >= PROMOTE['min_races'] and upper < 0 and t3 >= -PROMOTE['top3_tol']
-                   and (pb is None or pc is None or pc >= pb - PROMOTE['pfs_ex_top1_tol']))
+                   and pb is not None and pc is not None and pc >= pb - PROMOTE['pfs_ex_top1_tol'])   # 欠測は合格にしない（司令部3 P0-3）
+    res['pfs_missing'] = pb is None or pc is None
+    res['strength'] = _strength(-upper, boots)
     # 司令部3 2026-12-08（Drive q-1147）§3：勝ち順位を変えない候補（SECOND_SPLIT・券面だけの候補など）は d が全件0で upper=0、
     # 今の昇格条件（upper<0）を構造的に満たせない。判定は変えず、その事実を記録・表示するだけ（OD-BAN-20261208-OBJECTIVE-CLASS）。
     res['winner_rank_invariant'] = all(x == 0 for x in d)
@@ -412,12 +422,16 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
         if not res['promote'] and oe.get('promote_class'):
             res['promote'] = True
             res['promote_reason'] = 'OBJECTIVE_' + oe['objective']
+            res['strength'] = oe.get('strength')
+        elif res['promote']:
+            res['promote_reason'] = 'WINNER_RANK'
     if (cand or {}).get('guard_of') and not res['promote']:     # 昇格前の本番を戻す、資金の安全弁
         mg = money_guard(P3)
         res['money_guard'] = mg
-        res['promote'] = bool(mg.get('ok') and n >= ROLLBACK_MONEY['min_races'] and sp['spread_ok']
-                              and pb is not None and pc is not None and pc > pb)
+        res['promote'] = bool(mg.get('ok'))                      # 登録後のレースだけで 100R・広がり・最高1本除き回収率も判定
         res['promote_reason'] = 'MONEY_GUARD' if res['promote'] else None
+        if res['promote']:
+            res['strength'] = mg.get('strength')
     return res
 
 
@@ -455,6 +469,10 @@ def _after_objective_registration(x):
 def objective_eval(P3, objective, n_active):
     """目的別の判定（OBJECTIVE_CLASS）。P3 は (BASE 行, 候補行, レース)。登録時刻より後に発走したレースだけを使う。"""
     Q = [(b, c, x) for b, c, x in P3 if _after_objective_registration(x)]
+    if objective == 'PLACE':
+        r0 = _ts_strict(OBJECTIVE_CLASS['PLACE']['primary_registered_at'])
+        Q = [(b, c, x) for b, c, x in Q if _ts_strict((x or {}).get('post')) and _ts_strict(x['post']) > r0
+             and b.get('place_capture_excess') is not None and c.get('place_capture_excess') is not None]
     n = len(Q)
     out = {'objective': objective, 'n_class': n}
     if objective == 'WINNER_RANK' or n == 0:
@@ -472,8 +490,10 @@ def objective_eval(P3, objective, n_active):
     pb, pc = pfs_ex(0), pfs_ex(1)
     rng = random.Random(2)
     if objective == 'PLACE':
-        boots = sorted(mean(rng.choice(t3d) for _ in t3d) for _ in range(OBJECTIVE_CLASS['boot']))
-        primary = 'top3_in_place5_diff'
+        pdiff = [c['place_capture_excess'] - b['place_capture_excess'] for b, c, _ in Q]
+        boots = sorted(mean(rng.choice(pdiff) for _ in pdiff) for _ in range(OBJECTIVE_CLASS['boot']))
+        primary = 'place_capture_excess_diff'
+        out.update(place_split_class=_place_split_summary(Q))
     else:
         by_day = {}
         for b, c, x in Q:
@@ -485,8 +505,8 @@ def objective_eval(P3, objective, n_active):
     lower = boots[int(a * len(boots))] if boots else None
     ok_primary = lower is not None and lower > 0
     ok_rank = rank <= rule['rank_tol']
-    ok_pfs = pb is None or pc is None or pc >= pb - rule['pfs_ex_top1_tol']
-    ok_t3 = objective != 'TICKET' or mean(t3d) >= -rule['top3_tol']
+    ok_pfs = pb is not None and pc is not None and pc >= pb - rule['pfs_ex_top1_tol']     # 欠測は合格にしない（司令部3 P0-3）
+    ok_t3 = mean(t3d) >= -rule['top3_tol']
     sp = spread([x for _, _, x in Q])
     ok = bool(n >= PROMOTE['min_races'] and ok_primary and ok_rank and ok_pfs and ok_t3 and sp['spread_ok'])
     out.update(primary=primary, lower=None if lower is None else round(lower, 3), alpha=round(a, 4),
@@ -495,31 +515,87 @@ def objective_eval(P3, objective, n_active):
                pfs_ex_top1_cand_class=None if pc is None else round(pc, 1),
                meetings_class=sp['meetings'], moisture_bands_class=sp['moisture_bands'],
                checks={'primary': ok_primary, 'rank': ok_rank, 'pfs': ok_pfs, 'top3': ok_t3, 'spread': sp['spread_ok']},
+               pfs_missing=pb is None or pc is None, strength=_strength(lower, boots),
                promote_class=ok)
     return out
 
 
-def money_guard(P3):
-    """(BASE 行, 候補行, レース) の組から、開催日ごとの払戻の差（候補−本番）を開催日の塊でブートストラップし、
-    片側 ROLLBACK_MONEY['alpha'] で候補が上回るかを返す。"""
-    by_day = {}
-    after = 0                                     # 安全弁の登録後に発走したレース数（制度そのものの前向きの検証の数）
-    for b, c, x in P3:
+def _sd(xs):
+    if len(xs) < 2:
+        return None
+    m = sum(xs) / len(xs)
+    return (sum((x - m) ** 2 for x in xs) / (len(xs) - 1)) ** 0.5
+
+
+def _strength(margin, boots):
+    """合格の強さ：境界を越えた幅をブートストラップの標準偏差で割った値（目的が違う候補を同じ尺度で並べるための暫定の物差し、
+    司令部3 2026-12-16 P0-1）。計算できなければ None。"""
+    sd = _sd(boots or [])
+    if margin is None or sd is None:
+        return None
+    if sd == 0:                                   # ばらつきが無い（全開催日が同じ差）：越えていれば上限の 99
+        return 99.0 if margin > 0 else 0.0
+    return round(min(99.0, margin / sd), 3)
+
+
+def _place_split_summary(Q):
+    """PLACE の内訳（記録のみ）：2着∈P2・3着∈P3 の率、P2/P3 の平均頭数、条件付き順位の平均（本番・候補）。"""
+    def side(i):
+        rows = [q[i] for q in Q]
+        def avg(k):
+            v = [r[k] for r in rows if r.get(k) is not None]
+            return round(mean(v), 3) if v else None
+        return {'second_in_p2': avg('second_in_p2'), 'third_in_p3': avg('third_in_p3'), 'p2_size': avg('p2_size'),
+                'p3_size': avg('p3_size'), 'second_rank_cond': avg('second_rank_cond'), 'third_rank_cond': avg('third_rank_cond')}
+    return {'base': side(0), 'cand': side(1)}
+
+
+def _money_block(Q, seed=1):
+    """(BASE 行, 候補行, レース) の組の開催日ブロック・ブートストラップ（純収支の差、同額換算の差、最高1本を除いた差）。"""
+    by_day, eq_day = {}, {}
+    for b, c, x in Q:
         day = (x or {}).get('day') or ''
-        d = by_day.setdefault(day, [0, 0])
-        d[0] += (c['return'] - c['stake']) - (b['return'] - b['stake'])   # 純収支の差（点数が違う候補の払戻差だけでは比べない）
-        d[1] += 1                                                            # ChatGPT 司令部 2026-12-14 の合成反例への対応
-        if (x or {}).get('post', '') > ROLLBACK_MONEY['registered_at']:
-            after += 1
-    days = list(by_day.values())
-    if len(days) < 2:
-        return {'ok': False, 'days': len(days), 'races_after_registration': after}
-    rng = random.Random(1)
-    diffs = [v[0] for v in days]
+        by_day[day] = by_day.get(day, 0) + (c['return'] - c['stake']) - (b['return'] - b['stake'])
+        # 同額換算：候補の払戻を本番の投資額にそろえる（点数の違う候補の「投資を増やしただけの差」と「資金効率の差」を分ける）
+        eq = (c['return'] * b['stake'] / c['stake'] if c['stake'] else 0) - b['return']
+        eq_day[day] = eq_day.get(day, 0) + eq
+    per_race = [((c['return'] - c['stake']) - (b['return'] - b['stake']), max(c['return'], b['return'])) for b, c, _ in Q]
+    ex_top = sum(d for d, _ in per_race) - (max(per_race, key=lambda r: r[1])[0] if per_race else 0)
+    out = {'days': len(by_day), 'races': len(Q), 'sum_net_diff': sum(by_day.values()),
+           'sum_equal_stake_diff': round(sum(eq_day.values())), 'net_diff_ex_top_race': ex_top}
+    if len(by_day) < 2:
+        return out, None, []
+    rng = random.Random(seed)
+    diffs, eqs = list(by_day.values()), list(eq_day.values())
     boots = sorted(sum(rng.choice(diffs) for _ in diffs) for _ in range(ROLLBACK_MONEY['boot']))
+    eboots = sorted(sum(rng.choice(eqs) for _ in eqs) for _ in range(ROLLBACK_MONEY['boot']))
     lower = boots[int(ROLLBACK_MONEY['alpha'] * len(boots))]
-    return {'ok': lower > 0, 'days': len(days), 'sum_net_diff': sum(diffs), 'lower': lower,
-            'races_after_registration': after}
+    out.update(lower=lower, equal_stake_lower=round(eboots[int(ROLLBACK_MONEY['alpha'] * len(eboots))]))
+    return out, lower, boots
+
+
+def money_guard(P3):
+    """昇格前の本番（PREV）を戻す資金の安全弁。開催日ごとの純収支の差（候補−本番）を開催日の塊でブートストラップし、
+    片側 ROLLBACK_MONEY['alpha'] で候補が上回るかを返す。
+    司令部3 2026-12-16 P0-3：判定は安全弁の登録（registered_at）より後に発走したレースだけで行う（登録前の比較＝
+    安全弁を作るときに見えていたデータは all_period に参考として残し、判定に使わない）。100R・2開催期間・水分帯2つ・
+    最高1本除き回収率で PREV が上回ることも登録後のレースで判定する。同額換算の差と最高1本を除いた差を併記する（記録のみ）。"""
+    after = [(b, c, x) for b, c, x in P3 if (x or {}).get('post', '') > ROLLBACK_MONEY['registered_at']]
+    ref, _, _ = _money_block(P3)
+    cur, lower, boots = _money_block(after)
+
+    def pfs_ex(side):
+        st = sum(p[side]['stake'] for p in after)
+        rt = sorted((p[side]['return'] for p in after), reverse=True)
+        top_stake = next((p[side]['stake'] for p in after if p[side]['return'] == rt[0]), 0) if rt else 0
+        return 100 * (sum(rt) - (rt[0] if rt else 0)) / (st - top_stake) if st - top_stake > 0 else None
+    pb, pc = pfs_ex(0), pfs_ex(1)
+    sp = spread([x for _, _, x in after])
+    checks = {'races': len(after) >= ROLLBACK_MONEY['min_races'], 'primary': lower is not None and lower > 0,
+              'spread': sp['spread_ok'], 'pfs_ex_top1': pb is not None and pc is not None and pc > pb}
+    return dict(cur, ok=all(checks.values()), checks=checks, races_after_registration=len(after),
+                pfs_ex_top1_base=None if pb is None else round(pb, 1), pfs_ex_top1_cand=None if pc is None else round(pc, 1),
+                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only')
 
 
 # KCP-BAN（Owner 2026-11-26 21:25「KCP は永続的に実施」）: 指数の成分の識別力（review.component_auc）を毎晩集計し、
@@ -589,6 +665,29 @@ def _all_reviews(root):
 PRODUCTION_SUPPORT = (('tpatch', 'SINGLE_MODE', 'EXACTA_PRODUCTION_READY'),)
 
 
+# 司令部3 2026-12-16 P0-1：同じ夜に複数の候補が昇格条件を満たしたときの選び方。以前は勝ち順位の平均差だけで並べていたため、
+# 目的別（PLACE・TICKET）や資金の安全弁（PREV）で合格した候補が、勝ち順位で少し良い候補に負けていた。
+#   1. 資金の安全弁で合格した PREV（昇格前の本番へ戻す）を最優先（守りの判定を後回しにしない）
+#   2. 残りは合格の強さ（各目的の主要評価の境界を越えた幅÷ブートストラップの標準偏差）の大きい順
+#   3. 同じなら勝ち順位の平均差の小さい順、最後に候補名
+# 選ばれなかった合格候補は co_winners として記録し、新しい本番のもとで比べ直す（従来どおり）。
+SELECTION = {'registered_at': '2026-12-16T01:00:00+09:00',
+             'rule': 'MONEY_GUARD_FIRST > strength desc > mean_rank_diff asc > cid'}
+
+
+def select_winner(table, reg):
+    """昇格条件を満たし本番で扱える候補を、SELECTION の順に並べて返す [(並べ順の鍵, cid), ...]。"""
+    out = []
+    for cid, t in table.items():
+        if not t.get('promote') or needs_support(reg['candidates'][cid].get('config')):
+            continue
+        st = t.get('strength')
+        out.append(((0 if t.get('promote_reason') == 'MONEY_GUARD' else 1,
+                     -(st if st is not None else float('-inf')),
+                     t.get('mean_rank_diff') if t.get('mean_rank_diff') is not None else float('inf'), cid), cid))
+    return sorted(out)
+
+
 def needs_support(cfg):
     """本番でまだ扱えない設定を使う候補なら、足りない旗の名前を返す（無ければ None）。"""
     import tickets as T
@@ -614,10 +713,11 @@ def step(root, log=lambda *a: None):
         if t.get('promote') and flag and not c.get('support_needed_at'):
             c['support_needed_at'] = _now()
             events.append(('NEEDS_PRODUCTION_SUPPORT', cid, dict(t, flag=flag)))
-    winners = sorted([(t['mean_rank_diff'], cid) for cid, t in table.items()
-                      if t.get('promote') and not needs_support(reg['candidates'][cid].get('config'))])
+    winners = select_winner(table, reg)
     if winners:
         cid = winners[0][1]
+        table[cid] = dict(table[cid], co_winners=[w[1] for w in winners[1:]],
+                          selection_rule=SELECTION['rule'])
         prev = reg['production']
         c = reg['candidates'][cid]
         ver = prev['version'].split('+')[0] + f"+{cid}@{datetime.now(JST):%Y%m%d}"
@@ -741,7 +841,14 @@ def _status_md(root, reg, table):
          "券面（TICKET：tpatch だけの候補）は純収支の差が開催日の塊で片側に有意に良く、勝ち順位の平均差 +0.10 以内・3着内捕捉差 −0.05 以上・"
          "最高1本除き回収率が本番以上。2・3着の捕捉（PLACE：2・3着の列だけの設定）は3着内捕捉の差が片側に有意に良く、勝ち順位の平均差 +0.10 以内・"
          "最高1本除き回収率が本番 −5 ポイント以上。どちらも 100R・2開催期間・水分帯2つ・候補数で割った有意水準は同じ。"
-         "引退は目的別に数えたレースで判定。それ以外の候補（勝ち順位）は上の従来の条件のまま。", '',
+         "引退は目的別に数えたレースで判定。それ以外の候補（勝ち順位）は上の従来の条件のまま。",
+         f"- 2・3着の捕捉の主要評価（{OBJECTIVE_CLASS['PLACE']['primary_registered_at']} から、司令部3 12/16 P0-2）: "
+         "3着内捕捉（複勝上位5頭）ではなく、頭数で補正した 2着∈P2・3着∈P3（place_capture_excess）。3着内捕捉は −0.05 までの悪化しない条件に残す。"
+         "回収率が計算できない・役割の記録が無いレースは合格にしない。",
+         f"- 複数の候補が同じ夜に合格したとき（{SELECTION['registered_at']} から、司令部3 12/16 P0-1）: 資金の安全弁の PREV を最優先、"
+         "次に合格の強さ（主要評価の境界を越えた幅÷ブートストラップの標準偏差）、次に勝ち順位の平均差。選ばれなかった合格候補は記録して比べ直す。",
+         f"- 資金の安全弁の判定は登録（{ROLLBACK_MONEY['registered_at']}）より後に発走したレースだけ（司令部3 12/16 P0-3）。"
+         "登録前の比較・同額換算の差・最高1本を除いた差は参考として記録する。", '',
          '| 候補 | 内容 | R | 順位差(平均) | 上側 | 3着内捕捉差 | 回収率(最高1本除く) 本番→候補 | 開催期間・水分帯 | 昇格条件 |',
          '|---|---|---|---|---|---|---|---|---|']
     for cid, t in sorted(table.items()):

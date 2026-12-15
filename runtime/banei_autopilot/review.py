@@ -830,6 +830,26 @@ def _race_review_core(out, key, r):
             'primary': primary_issue(P, res['pfs'])}
 
 
+def place_split_metrics(c, w, s, t):
+    """2着・3着を別々に測る（司令部3 2026-12-16 P0-2、PRED-SECOND・Pair-local Third）。凍結した roles が無い古い記録は空。
+    - second_in_p2 / third_in_p3：実2着∈P2・実3着∈P3、p2_size / p3_size：その集合の頭数、field：出走頭数
+    - place_capture_excess：(2着∈P2 − |P2|/頭数) + (3着∈P3 − |P3|/頭数)（無作為に同じ頭数を選んだときの期待を引いた捕捉。
+      頭数を増やすだけでは上がらない＝Coverage と Discrimination を分ける）
+    - second_rank_cond：実1着を除いた2着の列での実2着の順位、third_rank_cond：実1・2着を除いた3着の列での実3着の順位"""
+    roles = c.get('roles')
+    if not roles or not c.get('second_order'):
+        return {}
+    n = len(c['second_order'])
+    p2, p3 = set(roles.get('P2') or []), set(roles.get('P3') or [])
+    so = [x for x in c['second_order'] if x != w]
+    to = [x for x in c.get('third_order') or [] if x not in (w, s)]
+    s2, t3 = s in p2, t in p3
+    return {'second_in_p2': s2, 'third_in_p3': t3, 'p2_size': len(p2), 'p3_size': len(p3), 'field': n,
+            'place_capture_excess': round((s2 - len(p2) / n) + (t3 - len(p3) / n), 4) if n else None,
+            'second_rank_cond': so.index(s) + 1 if s in so else None,
+            'third_rank_cond': to.index(t) + 1 if t in to else None}
+
+
 def shadow_metrics(out, key, eff, res, rec):
     """Same yardsticks for BASE and every pre-registered challenger (challengers.PREREG)."""
     sh = _j(out / f'R{key}{eff}.shadow.json')
@@ -854,6 +874,7 @@ def shadow_metrics(out, key, eff, res, rec):
                   **({'exacta_hit': ea > 0, 'by_kind': {'exacta': [len(c['exacta']) * 100, ea], 'trifecta': [len(c['exact']) * 100, ex],
                                                         'trio': [len(c['trio']) * 100, tr]}, 'single': c.get('single')}
                      if 'exacta' in c else {}),
+                  **place_split_metrics(c, w, s, t),
                   'stake': c['points'] * 100, 'return': tr + ex + ea,
                   'config_sha': c.get('config_sha'), 'frozen_at': sh.get('frozen_at'),
                   'race_id': sh.get('race_id'), 'shadow_revision': sh.get('revision'),          # 司令部3 2026-12-10 対の Receipt（記録のみ）

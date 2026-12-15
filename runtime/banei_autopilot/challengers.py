@@ -60,6 +60,11 @@ def _summary(ev, tk):
     return {'win_order': [r['no'] for r in sorted(rows, key=lambda r: r['win_rank'])],
             'place_order': [r['no'] for r in sorted(rows, key=lambda r: r['place_rank'])],
             'honmei': ev.get('honmei'), 'marks': ev.get('marks'),
+            # 司令部3 2026-12-16 P0-2：2着・3着の評価を候補ごとに測るため、役割の集合と2着・3着の列の並びも凍結する
+            # （SECOND_SPLIT は複勝順位を変えないので top3_in_place5 では違いが出ない。記録のみ・券面不変）
+            'roles': {k: [r['no'] for r in rows if r.get(f'role_{k.lower()}')] for k in ('W', 'P2', 'P3')},
+            'second_order': [r['no'] for r in sorted(rows, key=lambda r: (r.get('second_rank') or r['place_rank'], r['place_rank']))],
+            'third_order': [r['no'] for r in sorted(rows, key=lambda r: (r.get('third_rank') or r['place_rank'], r['place_rank']))],
             'trio': tk['trio'], 'exact': tk['exact'], 'points': tk['points'], 'shape': tk.get('shape'),
             **({'exacta': tk['exacta'], 'single': tk.get('single')} if 'exacta' in tk else {})}
 
