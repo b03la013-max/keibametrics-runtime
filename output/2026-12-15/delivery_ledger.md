@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-15（15:03時点）
+# 地方版 配送台帳 2026-12-15（15:13時点）
 
-- 管理Race 46／発走済み 18
-- PAPER：凍結 46・Push検証 46・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 22・Signed FINAL 22（NO-BET 0）・発走前送信 22・読み戻し一致 22
+- 管理Race 46／発走済み 20
+- PAPER：凍結 46・Push検証 43・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 23・Signed FINAL 23（NO-BET 0）・発走前送信 23・読み戻し一致 23
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 20／重要変更 15／Revision 2署名 1
+- 10分前チェック：確認 21／重要変更 16／Revision 2署名 1
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -28,7 +28,7 @@
 | KNZ_01 | 14:10 | POSTRESULT_DIAGNOSTIC | 13:28 | ○ | SIGNED_FINAL | 13:29 | ○ |  |
 | KNZ_02 | 14:45 | PRESTART_PUSH_VERIFIED | 14:06 | ○ | SIGNED_FINAL | 14:07 | ○ |  |
 | KNZ_03 | 15:20 | PRESTART_PUSH_VERIFIED | 14:54 | ○ | SIGNED_FINAL | 14:53 | ○ |  |
-| KNZ_04 | 15:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_04 | 15:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_05 | 16:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_06 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_07 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -45,7 +45,7 @@
 | KSM_06 | 13:50 | POSTRESULT_DIAGNOSTIC | 13:09 | ○ | SIGNED_FINAL | 13:09 | ○ |  |
 | KSM_07 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:54 | ○ | SIGNED_FINAL | 14:22 | ○ |  |
 | KSM_08 | 15:10 | PRESTART_PUSH_VERIFIED | 14:32 | ○ | SIGNED_FINAL | 14:34 | ○ |  |
-| KSM_09 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_09 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 15:13 | ○ |  |
 | KSM_10 | 16:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | POSTRESULT_DIAGNOSTIC | 09:47 | ○ | SIGNED_FINAL | 09:48 | ○ |  |
 | MIZ_02 | 11:05 | POSTRESULT_DIAGNOSTIC | 10:25 | ○ | SIGNED_FINAL | 10:26 | ○ |  |
@@ -54,7 +54,7 @@
 | MIZ_05 | 12:50 | POSTRESULT_DIAGNOSTIC | 12:09 | ○ | SIGNED_FINAL | 12:10 | ○ |  |
 | MIZ_06 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:45 | ○ | SIGNED_FINAL | 12:46 | ○ |  |
 | MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED | 13:21 | ○ | SIGNED_FINAL | 13:22 | ○ |  |
-| MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED | 13:54 | ○ | SIGNED_FINAL | 13:56 | ○ |  |
+| MIZ_08 | 14:35 | POSTRESULT_DIAGNOSTIC | 13:54 | ○ | SIGNED_FINAL | 13:56 | ○ |  |
 | MIZ_09 | 15:10 | PRESTART_PUSH_VERIFIED | 14:32 | ○ | SIGNED_FINAL | 14:35 | ○ |  |
 | MIZ_10 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_11 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
