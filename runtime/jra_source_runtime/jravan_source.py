@@ -58,7 +58,11 @@ def surface_of(track: str):
 # jra_official_runner_universe）から外す。JRA 公式経路（jra_runner_universe.enrich_source_artifact）と同じく、
 # 全登録馬は jra_declared_runner_universe（DECLARED）に、出走する馬だけを ACTIVE に置く。R2 以前は取消馬も順位・買い目の母集団に
 # 入っていた（試験 P0C-20261214T0930 の KM-JRA-NKY-20261217-R10 で取消の 14 番が 10 位に入った）。R2 以前の記録は記録どおり再生成する。
-ADAPTER_REVISION = "R3"
+# R4（2026-12-16 P0 KS・CH マスタ重複プローブで検出）：蓄積 DB の保存キーが仕様キー（コード 5 桁）より細かく、同じ騎手・調教師コードの
+# 行が 2 行残ることがある（抹消区分などが違う）。R3 以前は束の中で後の行が勝ち、データ作成日の古い行が使われる場合があった
+# （2026-11-01 以降に騎乗・管理したコードで KS 1・CH 1）。R4 から同じコードはデータ作成日（ヘッダ 4〜11 桁）の最新の行を使う
+# （同日は後の行）。R3 以前の記録は記録どおり再生成する。
+ADAPTER_REVISION = "R4"
 
 
 def hurdle_surface(turf_going_code: str, dirt_going_code: str):
@@ -435,6 +439,21 @@ def _source_entry(kind: str, raws: List[bytes], fetched_at: str, cutoff: dt.date
     return snap
 
 
+def latest_person_records(raws: List[bytes]) -> List[bytes]:
+    """同じコード（12 桁目から 5 桁）の行が複数あれば、データ作成日（4 桁目から 8 桁）の最新を 1 行だけ残す（同日は後の行）。
+    並びは各コードが最初に現れた順を保つ。"""
+    best: Dict[str, bytes] = {}
+    order: List[str] = []
+    for b in raws:
+        code = F(b, 12, 5)
+        if code not in best:
+            order.append(code)
+            best[code] = b
+        elif F(b, 4, 8) >= F(best[code], 4, 8):
+            best[code] = b
+    return [best[c] for c in order]
+
+
 def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
     """revision：未指定は最新（ADAPTER_REVISION）。再生成（verify_artifact_raw）は記録された版で作り直す。"""
     rev = revision or ADAPTER_REVISION
@@ -543,8 +562,11 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         past.setdefault(s["horse_id"], []).append(s)
     um = {u["horse_id"]: u for u in (parse_um(b) for b in decode_records(recs.get("UM"), "UM"))}
     year = d8[:4]
-    ks = {p["code"]: p for p in (parse_person(b, "jockey", year) for b in decode_records(recs.get("KS"), "KS"))}
-    ch = {p["code"]: p for p in (parse_person(b, "trainer", year) for b in decode_records(recs.get("CH"), "CH"))}
+    ks_raw, ch_raw = decode_records(recs.get("KS"), "KS"), decode_records(recs.get("CH"), "CH")
+    if rev >= "R4":
+        ks_raw, ch_raw = latest_person_records(ks_raw), latest_person_records(ch_raw)
+    ks = {p["code"]: p for p in (parse_person(b, "jockey", year) for b in ks_raw)}
+    ch = {p["code"]: p for p in (parse_person(b, "trainer", year) for b in ch_raw)}
 
     def run_row(s):
         r = past_ra.get(s["key"]) or {}
