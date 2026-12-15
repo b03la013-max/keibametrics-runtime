@@ -233,3 +233,11 @@ def test_continuation_issue_assigned_to_owner(monkeypatch):
     monkeypatch.setattr(run, '_gh', gh)
     assert run._continuation_issue('424') == '720'
     assert ('POST', f'/repos/{run.DELIVERY_REPO}/issues/720/assignees', {'assignees': ['owner']}) in calls
+
+
+def test_handoff_waits_for_due_race_work():
+    # 金沢11R 12/14: a worker gap (cancel + 10-min checkout) swallowed its T-10 window; the automatic handoff
+    # must wait while race work is due and be forced only near the job limit
+    wf = open('.github/workflows/km-local-race-day-autopilot.yml', encoding='utf-8').read()
+    assert 'if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then' in wf
+    assert wf.index('--pending') < wf.index('"$EL" -gt 19500')   # PENDING is computed before the handoff check
