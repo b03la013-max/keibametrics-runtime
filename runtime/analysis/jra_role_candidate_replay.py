@@ -156,6 +156,13 @@ Candidates
   CONTROL settles the same rebuilt MEC tickets on the same number of purchased races of the same dates (sha256(race_id)
   order). freeze_forward stores the virtual tickets of no-bet FINALs before the post (pre_result.json nobet_virtual).
   Production, the no-bet gates and the budget are never changed.
+- DRIVE34 (Drive 精読 J1 2026-12-15, PFS Rev.7 の Pair-conditioned Third 欠落 n176 と v2.7-CANDIDATE 第27条 n229・未検証、全場):
+  P3_HOLD_TRIFECTA (三連単だけ: 1着 = 正式 W の Static 最上位、2着 = その頭の head-local P2 上位2頭〔pair_dispositions の
+  PURCHASE/PROTECT を Static 順、足りなければ正式 P2 の Static 順〕、3着 = 正式 P3 の Static 上位4頭〔頭・2着を除く〕を
+  third_dispositions の pair-local 除外をかけず全保持。最大 1x2x4 = 8点、各100円、券面だけ置き換え) と STATIC_ORDER_TRIFECTA_
+  SAME_COUNT_CONTROL (役割を見ず Static 順位だけ: 1着 1位、2着 2・3位、3着 2〜6位〔頭・2着を除く〕を同じ順で候補と同じ点数に切る).
+  drive34_pair_local_drop(f) は候補の三連単のうち本番の third_dispositions に PURCHASE/PROTECT で無い組がある (= pair-local で
+  落ちた Global P3 を拾った) レースを PAIR_LOCAL_DROP の層として示す (評価時の層分け用、発火条件ではない).
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2737,6 +2744,84 @@ CANDIDATES.update({
     'STRUCT_BET_ALLOCATION': _drive31_arm(False, 'STRUCT_BET_ALLOCATION'),
     'STRUCT_PROD_SAME_COUNT_CONTROL': _drive31_arm(True, 'STRUCT_PROD_SAME_COUNT_CONTROL'),
 })
+
+# DRIVE34 (地方/ばんえい Drive 精読タスク J1, 2026-12-15 06時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE34.json).
+# 記録のみ（指数・重み・役割・正式券面は不変）。資料内の所見で未検証.
+#  n176 / n229 P3_HOLD_TRIFECTA: Global P3 にいた3着馬が正解ペア下の pair-local 除外で消える所見（9/22 R12 #13）から、
+#       『P3保持型』三連単 1着=W の Static 最上位 × 2着=head-local P2 上位2 × 3着=Global P3 上位4（pair-local 除外なし）を記録する。
+#       対照は所見どおり Static 順位だけの三連単（1着1位→2着2・3位→3着2〜6位）を候補と同じ点数に切る.
+DRIVE34_P2, DRIVE34_P3 = 2, 4
+DRIVE34_PAIR_LIVE = ('PURCHASE', 'PROTECT')
+
+
+def _d34_ticket(sel, tag):
+    return {'bet_type': 'TRIFECTA', 'selection': [int(x) for x in sel], 'stake': 100, 'orientation': '>'.join(sel),
+            'mec_tier': 'CORE', 'coverage_ids': ['EXACT_THIRD:' + '>'.join(sel)], 'mec_reason': tag}
+
+
+def drive34_head_local_p2(f, h):
+    local = [str(x['second']) for x in f.get('pair_dispositions') or []
+             if str(x.get('head')) == h and x.get('status') in DRIVE34_PAIR_LIVE and str(x.get('second')) != h]
+    out = _static_sorted(f, list(dict.fromkeys(local)))
+    for s2 in _static_sorted(f, _live(f, 'P2')):
+        if s2 != h and s2 not in out:
+            out.append(s2)
+    return out[:DRIVE34_P2]
+
+
+def drive34_tickets(f):
+    """P3-hold trifecta from the formal roles, or None."""
+    W = _static_sorted(f, _live(f, 'W'))
+    if not W:
+        return None
+    h = W[0]
+    P3 = _static_sorted(f, _live(f, 'P3'))
+    tk = []
+    for s2 in drive34_head_local_p2(f, h):
+        for t in [x for x in P3 if x not in (h, s2)][:DRIVE34_P3]:
+            tk.append(_d34_ticket([h, s2, t], 'DRIVE34_P3_HOLD'))
+    return tk or None
+
+
+def drive34_static_control(f, n):
+    rank = [str(r) for r in ((f.get('static_prediction') or {}).get('ranking') or [])]
+    if len(rank) < 3 or n <= 0:
+        return None
+    h, tk = rank[0], []
+    for s2 in rank[1:3]:
+        for t in [x for x in rank[1:6] if x not in (h, s2)][:DRIVE34_P3]:
+            tk.append(_d34_ticket([h, s2, t], 'DRIVE34_STATIC_ORDER_CONTROL'))
+    return tk[:n] if len(tk) >= n else None
+
+
+def drive34_pair_local_drop(f, tickets=None):
+    """Candidate trifectas whose (head, second, third) is not PURCHASE/PROTECT in the production third_dispositions."""
+    tickets = drive34_tickets(f) if tickets is None else tickets
+    have = {(str(x.get('head')), str(x.get('second')), str(x.get('third'))) for x in f.get('third_dispositions') or []
+            if x.get('status') in DRIVE34_PAIR_LIVE}
+    return [t['orientation'] for t in tickets or [] if tuple(t['orientation'].split('>')) not in have]
+
+
+def _drive34_arm(control, tag):
+    def fn(f):
+        prod = (f.get('final_ticket') or {}).get('tickets') or []
+        cand = drive34_tickets(f)
+        if not prod or cand is None:
+            return False
+        ctl = drive34_static_control(f, len(cand))
+        if ctl is None:
+            return False
+        f['_replace_tickets'] = ctl if control else cand
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'P3_HOLD_TRIFECTA': _drive34_arm(False, 'P3_HOLD_TRIFECTA'),
+    'STATIC_ORDER_TRIFECTA_SAME_COUNT_CONTROL': _drive34_arm(True, 'STATIC_ORDER_TRIFECTA_SAME_COUNT_CONTROL'),
+})
+
 
 def _settle(f, official):
     s = settle_final(f, official)
