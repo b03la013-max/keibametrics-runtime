@@ -24,6 +24,25 @@ from pathlib import Path
 
 ODDS_MOVE_BANDS = ((0.25, 'SMALL'), (0.5, 'MID'), (float('inf'), 'LARGE'))   # 1〜3番人気の最大 |log 比|
 MKT50_SINCE = '2026-12-13'    # MKT50 の本番（12/12 夜の自動昇格）で凍結した最初の開催日。これより前は「見直しの効果が出ない設定だった期間」
+# 期間は本番の版（shadow.json の production_version・production_config_sha）で分ける（ChatGPT 司令部3 2026-12-16 P1：
+# 日付で分けると、MKT30 への昇格や PREV への戻しの後も「12/13 以降＝MKT50」と数えてしまう）。順に、予想に凍結した
+# evaluation.ruleset_version（券を作った版）→ shadow.json の production_version → 日付。版の記録が無い日だけ日付で補い、
+# 12/13 より前は最初の昇格の前なので BASE（period_source=INFERRED_DATE）、12/13 以降で版が無いものは UNKNOWN（推測しない）。
+
+
+def production_id(version):
+    """'KM-BAN-v4.0-static-r1+MKT50@20261212' → 'MKT50'。'+' が無ければ 'BASE'。"""
+    if not version:
+        return None
+    tail = version.rsplit('+', 1)
+    return tail[1].split('@', 1)[0] if len(tail) == 2 else 'BASE'
+
+
+def period_of(day, production_version):
+    pid = production_id(production_version)
+    if pid:
+        return pid, 'PRODUCTION_VERSION'
+    return ('BASE', 'INFERRED_DATE') if day < MKT50_SINCE else ('UNKNOWN', 'MISSING')
 
 
 def _tickets(t):
@@ -88,7 +107,7 @@ def compare(r1, r2):
             'odds_band': odds_band(top_move)}
 
 
-def race_row(day, key, r1, r2, review, production_version=None):
+def race_row(day, key, r1, r2, review, production_version=None, production_config_sha=None):
     c = compare(r1, r2)
     ra = (review or {}).get('rev_audit') or {}
     cond = (review or {}).get('condition') or {}
@@ -97,8 +116,13 @@ def race_row(day, key, r1, r2, review, production_version=None):
     c.update(day=day, key=key, rev1_return=r1ret, rev2_return=r2ret, net_diff=diff,
              outcome=None if diff is None else ('BETTER' if diff > 0 else 'WORSE' if diff < 0 else 'SAME'),
              structure=(review or {}).get('structure'), age=cond.get('age'), klass=cond.get('class'),
-             production_version=production_version,
-             period='MKT50' if (production_version and 'MKT50' in production_version) or day >= MKT50_SINCE else 'PRE_MKT50')
+             production_version=production_version, production_config_sha=production_config_sha)
+    rv = (r2.get('evaluation') or {}).get('ruleset_version') or (r1.get('evaluation') or {}).get('ruleset_version')
+    c['ruleset_version'] = rv
+    if rv:                                        # 予想そのものに凍結した本番の版（券を作った版）を最優先
+        c['period'], c['period_source'] = production_id(rv), 'RULESET_VERSION'
+    else:
+        c['period'], c['period_source'] = period_of(day, production_version)
     return c
 
 
@@ -115,12 +139,13 @@ def collect(root):
             r1, r2, rv = (json.loads(p.read_text()) for p in (f1, f2, fr))
         except (OSError, ValueError):
             continue
-        pv = None
+        pv = ps = None
         try:
-            pv = json.loads((f2.parent / f'R{key}.rev2.shadow.json').read_text()).get('production_version')
+            sh = json.loads((f2.parent / f'R{key}.rev2.shadow.json').read_text())
+            pv, ps = sh.get('production_version'), sh.get('production_config_sha')
         except (OSError, ValueError):
             pass
-        out.append(race_row(day, key, r1, r2, rv, pv))
+        out.append(race_row(day, key, r1, r2, rv, pv, ps))
     return out
 
 
@@ -164,9 +189,33 @@ def keep_rev1_unless(rows, reason='HONMEI', period=None):
     return {'R': len(rows), 'rev1': rev1, 'rev2': rev2, 'plan': plan, 'races_where_plan_differs_from_rev2': differ}
 
 
+# 司令部3 2026-12-16 P1-1：成功・悪化の対照として固定して残すレース（Rev2 の変え方を研究するとき毎回この2Rの結果を並べる）
+CONTROLS = {('2026-12-14', '05'): 'SUCCESS：◎の入れ替わり（W・P2・P3・券の型も変化）で的中、純収支 +12,900円',
+            ('2026-12-14', '11'): 'WORSE：◎は同じまま AKI 30→42・券の型 SELECT→STANDARD で Rev1 の三連複 3,570円を失った'}
+
+
+def controls_md(rows):
+    lines = ['| 対照 | 日 | R | 変えた理由 | AKI Rev1→Rev2 | ◎のオッズ対数比 | 純収支の差 |', '|---|---|---|---|---|---|---|']
+    for r in rows:
+        why = CONTROLS.get((r['day'], r['key']))
+        if why:
+            lines.append(f"| {why} | {r['day']} | {r['key']} | {','.join(r['reasons'])} | {r['aki'][0]}→{r['aki'][1]} | "
+                         f"{r['honmei_odds_logratio']} | {r['net_diff']:+,} |")
+    return '\n'.join(lines)
+
+
+def periods(rows):
+    """現れた順の期間（本番の版）。"""
+    out = []
+    for r in rows:
+        if r['period'] not in out:
+            out.append(r['period'])
+    return out
+
+
 def summary_md(rows):
-    lines = ['| 期間 | 条件 | R | 良 | 悪 | 同 | Rev1→Rev2 払戻 | 純収支の差 |', '|---|---|---|---|---|---|---|---|']
-    for period in ('PRE_MKT50', 'MKT50'):
+    lines = ['| 期間（本番の版） | 条件 | R | 良 | 悪 | 同 | Rev1→Rev2 払戻 | 純収支の差 |', '|---|---|---|---|---|---|---|---|']
+    for period in periods(rows):
         for g, c in sorted(summarize(rows, period).items()):
             lines.append(f"| {period} | {g} | {c['R']} | {c['BETTER']} | {c['WORSE']} | {c['SAME']} | "
                          f"{c['rev1']:,}→{c['rev2']:,} | {c['net_diff']:+,} |")
@@ -177,5 +226,6 @@ if __name__ == '__main__':
     import sys
     rs = collect(sys.argv[1] if len(sys.argv) > 1 else 'output_ban')
     print(summary_md(rs))
-    for p in ('PRE_MKT50', 'MKT50'):
+    print(controls_md(rs))
+    for p in periods(rs):
         print(p, keep_rev1_unless(rs, 'HONMEI', p))
