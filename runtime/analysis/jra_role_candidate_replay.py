@@ -163,6 +163,12 @@ Candidates
   SAME_COUNT_CONTROL (役割を見ず Static 順位だけ: 1着 1位、2着 2・3位、3着 2〜6位〔頭・2着を除く〕を同じ順で候補と同じ点数に切る).
   drive34_pair_local_drop(f) は候補の三連単のうち本番の third_dispositions に PURCHASE/PROTECT で無い組がある (= pair-local で
   落ちた Global P3 を拾った) レースを PAIR_LOCAL_DROP の層として示す (評価時の層分け用、発火条件ではない).
+- DRIVE35 (Drive 精読 J1 2026-12-15, 04_結果・検証・PFS の W=P2 単頭重複 n198・資料内の所見で未検証、全場):
+  WP2_DUP_P3_SECONDS (正式 P2 に正式 W 以外の馬が居ない〔W=P2 重複〕レースで、頭 = 正式 W の Static 最上位、2着候補 = 正式 P3 の
+  Static 上位2頭〔頭を除く〕a・b: 馬単 h>a・h>b と三連単 h>a>b・h>b>a の4点、各100円、券面だけ置き換え) と
+  MARKET_TOP3_SAME_SHAPE_CONTROL (発走前の人気順 1番人気を頭、2・3番人気を a・b にした同じ形の4点)。本番券面のあるレースは
+  CANDIDATES の2アーム、券面の無い FINAL (PAPER / NO-BET) は freeze_forward が pre_result.json の drive35_nobet に同じ2案を凍結し、
+  drive35_review(dates) / evaluate_drive35_forward() が本番券面の有無で層を分けて精算する。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2823,6 +2829,67 @@ CANDIDATES.update({
 })
 
 
+# DRIVE35 (地方/ばんえい Drive 精読タスク J1, 2026-12-15 09時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE35.json).
+# 記録のみ（指数・重み・閾値・役割・正式券面は不変）。資料内の所見で未検証.
+#  n198 WP2_DUP_P3_SECONDS: W と P2 が同じ馬だけになると券面が出ない／細る所見から、W=P2 重複のレースで 2着候補を P3 から取る
+#       馬単2点＋三連単2点を記録する。対照は所見どおり市場1番人気を頭、2・3番人気を2着・3着に流す同じ形の4点.
+def drive35_dup(f):
+    """True when no live P2 runner is outside the live W set (the W=P2 duplication of n198)."""
+    W = _live(f, 'W')
+    return bool(W) and not [x for x in _live(f, 'P2') if x not in W]
+
+
+def _d35_shape(h, a, b, tag):
+    ex = [{'bet_type': 'EXACTA', 'selection': [int(h), int(s)], 'stake': 100, 'orientation': f'{h}>{s}',
+           'mec_tier': 'CORE', 'coverage_ids': [f'ORDERED_PAIR:{h}>{s}'], 'mec_reason': tag} for s in (a, b)]
+    tri = [{'bet_type': 'TRIFECTA', 'selection': [int(h), int(s), int(t)], 'stake': 100, 'orientation': f'{h}>{s}>{t}',
+            'mec_tier': 'CORE', 'coverage_ids': [f'EXACT_THIRD:{h}>{s}>{t}'], 'mec_reason': tag} for s, t in ((a, b), (b, a))]
+    return ex + tri
+
+
+def drive35_tickets(f):
+    """W=P2 duplication: head = Static-best live W, seconds/thirds = Static top 2 of live P3 (head excluded), else None."""
+    if not drive35_dup(f):
+        return None
+    h = _static_sorted(f, _live(f, 'W'))[0]
+    p3 = [x for x in _static_sorted(f, _live(f, 'P3')) if x != h]
+    return _d35_shape(h, p3[0], p3[1], 'DRIVE35_WP2_DUP_P3_SECONDS') if len(p3) >= 2 else None
+
+
+def drive35_market_control(f, mk=None):
+    """Same 4-ticket shape on the pre-cutoff market order (1 > 2,3), or None without the market."""
+    mk = market_ranking(f) if mk is None else mk
+    if not mk or len(mk) < 3:
+        return None
+    return _d35_shape(mk[0], mk[1], mk[2], 'DRIVE35_MARKET_TOP3_CONTROL')
+
+
+def drive35_pair(f):
+    """(candidate, control) tickets when both form on this FINAL, else None (tickets or not)."""
+    cand = drive35_tickets(f)
+    ctl = drive35_market_control(f) if cand else None
+    return (cand, ctl) if cand and ctl else None
+
+
+def _drive35_arm(control, tag):
+    def fn(f):
+        if not (f.get('final_ticket') or {}).get('tickets'):
+            return False
+        pair = drive35_pair(f)
+        if not pair:
+            return False
+        f['_replace_tickets'] = pair[1] if control else pair[0]
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'WP2_DUP_P3_SECONDS': _drive35_arm(False, 'WP2_DUP_P3_SECONDS'),
+    'MARKET_TOP3_SAME_SHAPE_CONTROL': _drive35_arm(True, 'MARKET_TOP3_SAME_SHAPE_CONTROL'),
+})
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -2985,6 +3052,9 @@ def freeze_forward(date8, root=ROOT, now=None):
         body['noninterference'] = authority_noninterference(final)  # DRIVE32 (n204/n206), record only
         if not (final.get('final_ticket') or {}).get('tickets'):
             body['nobet_virtual'] = {**nobet_virtual(final), 'gate': nobet_gate(final)}  # DRIVE33 (n178/n184), record only
+            d35 = drive35_pair(final)  # DRIVE35 (n198), record only
+            if d35:
+                body['drive35_nobet'] = {'WP2_DUP_P3_SECONDS': d35[0], 'MARKET_TOP3_SAME_SHAPE_CONTROL': d35[1]}
         body['sha256'] = _sha(body)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(body, ensure_ascii=False, indent=1) + '\n')
@@ -3185,6 +3255,80 @@ def evaluate_nobet_forward(root=ROOT):
             'classes': dict(Counter(r['class'] for r in rows)), 'summary': _agg_virtual(rows), 'rows': rows}
 
 
+# ---- DRIVE35: W=P2 duplication on every FINAL (n198), record only ----
+def _d35_settle(final, tickets, official):
+    return _virtual_settle(final, {'tickets': tickets, 'investment': 100 * len(tickets)}, official)
+
+
+def _d35_row(rid, final, official, cand, ctl):
+    ci, cp = _d35_settle(final, cand, official)
+    ki, kp = _d35_settle(final, ctl, official)
+    return {'race_id': rid, 'layer': 'PURCHASED' if (final.get('final_ticket') or {}).get('tickets') else 'NO_BET',
+            'WP2_DUP_P3_SECONDS': {'investment': ci, 'payout': cp},
+            'MARKET_TOP3_SAME_SHAPE_CONTROL': {'investment': ki, 'payout': kp}, 'same_tickets': cand == ctl}
+
+
+def _d35_agg(rows):
+    out = {}
+    for layer in ('ALL', 'PURCHASED', 'NO_BET'):
+        rs = [r for r in rows if layer == 'ALL' or r['layer'] == layer]
+        out[layer] = {}
+        for arm in ('WP2_DUP_P3_SECONDS', 'MARKET_TOP3_SAME_SHAPE_CONTROL'):
+            a = {k: v for k, v in _agg_virtual([r[arm] for r in rs]).items() if k != 'W_hit'}
+            pays = sorted(r[arm]['payout'] for r in rs)
+            a['pfs_excl_max_payout'] = round((a['payout'] - pays[-1]) / a['investment'] * 100, 2) if a['investment'] else None
+            out[layer][arm] = a
+        out[layer]['races'] = len(rs)
+    return out
+
+
+def drive35_review(dates, root=ROOT):
+    """KNOWN_RESULT replay over every stored FINAL (purchased and no-bet) where the W=P2 duplication fires."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rid = Path(p).stem
+            rp = root / 'runtime/results' / f'{rid}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            official = json.loads(rp.read_text())['official_result']
+            pair = drive35_pair(final) if official.get('finish_order') else None
+            if not pair:
+                continue
+            try:
+                rows.append(_d35_row(rid, final, official, *pair))
+            except Exception as exc:  # e.g. OFFICIAL_PAYOUT_INVALID on a result without payouts
+                rows.append({'race_id': rid, 'error': type(exc).__name__})
+    ok = [r for r in rows if 'error' not in r]
+    return {'profile': 'KM-JRA-DRIVE35-WP2-DUP-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION',
+            'summary': _d35_agg(ok), 'errors': len(rows) - len(ok), 'rows': rows}
+
+
+def evaluate_drive35_forward(root=ROOT):
+    """Forward version for the no-bet layer: only drive35_nobet frozen before the post counts
+    (the purchased layer is in evaluate_forward through the two CANDIDATES arms)."""
+    rows = []
+    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
+        pre = json.loads(Path(p).read_text())
+        d35 = pre.get('drive35_nobet')
+        if not d35:
+            continue
+        rid = pre['race_id']
+        rp = root / 'runtime/results' / f'{rid}.json'
+        if not rp.exists():
+            continue
+        official = json.loads(rp.read_text())['official_result']
+        if (not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']
+                or not official.get('finish_order')):
+            continue
+        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
+        rows.append(_d35_row(rid, final, official, d35['WP2_DUP_P3_SECONDS'], d35['MARKET_TOP3_SAME_SHAPE_CONTROL']))
+    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
+            'summary': _d35_agg(rows), 'rows': rows}
+
+
 def evaluate_forward(root=ROOT):
     rows = []
     for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
@@ -3233,8 +3377,13 @@ def evaluate_forward(root=ROOT):
             'summary': agg, 'by_arm': by_arm}
 
 
-if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward'):
-    if sys.argv[1] in ('nobet', 'nobet-forward'):
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
+                                                              'drive35', 'drive35-forward'):
+    if sys.argv[1] in ('drive35', 'drive35-forward'):
+        rep = (drive35_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'drive35'
+               else evaluate_drive35_forward())
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] in ('nobet', 'nobet-forward'):
         rep = (nobet_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'nobet'
                else evaluate_nobet_forward())
         print(json.dumps({k: v for k, v in rep.items() if k not in ('rows', 'control_rows')}, ensure_ascii=False, indent=1))
