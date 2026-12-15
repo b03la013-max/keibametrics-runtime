@@ -190,6 +190,11 @@ Candidates
   (KRS top_trifecta_occurrence の順位 5 以内の候補、shadow の KRS_TOP5 と同じ定義) と STATIC_SAME_COUNT_CONTINUITY_CONTROL
   (同じ候補から KRS を見ずに同じ件数を Static 順〔頭・2着・3着の Static 位置の合計、同点は3着→頭→2着の順〕で選ぶ) を三連単 各100円。
   件数0・集合が同じレースは発火しない。drive39_review(dates) が参考精算を出す。本番・閾値は変えない.
+- DRIVE40 (Drive 精読 J1 2026-12-16, 中央版 v2.5 完全統合改定追補 第471条 Core Horse Column Coverage『◎/Strong-W は1着固定を
+  意味せず、Core 馬の Third=0 を固定規則にしない』n223・資料内の規定で未検証、全場): 本番の三連単に正式 W（CORE の Static 最上位）が
+  3着の券が1枚も無いレースで、正式 P2 の生きている馬（W 以外）の Static 上位2頭 a・b について CORE_W_THIRD_COVERAGE
+  (a>b>W と b>a>W の三連単 各100円) と STATIC_P3_THIRD_SAME_PAIR_CONTROL (同じ a・b の両向きで、3着を W 以外・a・b 以外の
+  正式 P3 の Static 最上位にする、各100円)。drive40_review(dates) が参考精算と W の着順分布を出す。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -3381,6 +3386,105 @@ def drive39_review(dates, root=ROOT):
             'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
 
 
+# ---- DRIVE40: Core W third-column coverage vs same-pair Static P3 third control (n223), record only ----
+# (地方/ばんえい Drive 精読タスク J1, 2026-12-16 03時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE40.json)
+# 出典：Drive 中央フォルダ『01_ケイバメトリクス中央版_v2.5_完全統合改定追補』第471条。資料内の規定・未検証.
+DRIVE40_ARMS = ('CORE_W_THIRD_COVERAGE', 'STATIC_P3_THIRD_SAME_PAIR_CONTROL')
+
+
+def _d40_static_pos(f):
+    order = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
+    pos = {r: i for i, r in enumerate(order)}
+    return lambda r: (pos.get(str(r), len(order)), int(r))
+
+
+def drive40_plan(f):
+    """(w, a, b, x) or None. w: formal W (CORE, best Static); a, b: top-2 Static live P2 other than w;
+    x: best Static live P3 outside {w, a, b}. Fires only when production trifectas never have w in third."""
+    tri = [t for t in (f.get('final_ticket') or {}).get('tickets') or [] if str(t.get('bet_type') or '').upper() == 'TRIFECTA']
+    if not tri:
+        return None
+    key = _d40_static_pos(f)
+    ws = sorted({str(x['runner_id']) for x in f.get('role_registry') or [] if x['column'] == 'W' and x['status'] == 'CORE'}, key=key)
+    if not ws:
+        return None
+    w = ws[0]
+    if any(len(t.get('selection') or []) == 3 and str(t['selection'][2]) == w for t in tri):
+        return None
+    p2 = sorted([r for r in set(_live(f, 'P2')) if r != w], key=key)
+    if len(p2) < 2:
+        return None
+    a, b = p2[0], p2[1]
+    p3 = sorted([r for r in set(_live(f, 'P3')) if r not in (w, a, b)], key=key)
+    if not p3:
+        return None
+    return w, a, b, p3[0]
+
+
+def drive40_tickets(f, control=False):
+    plan = drive40_plan(f)
+    if plan is None:
+        return None
+    w, a, b, x = plan
+    third, tag = (x, 'DRIVE40_STATIC_P3_THIRD') if control else (w, 'DRIVE40_CORE_W_THIRD')
+    return [_d31_ticket('TRIFECTA', [a, b, third], tag), _d31_ticket('TRIFECTA', [b, a, third], tag)]
+
+
+def _drive40_arm(control, tag):
+    def fn(f):
+        tk = drive40_tickets(f, control)
+        if tk is None:
+            return False
+        f['_replace_tickets'] = tk
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'CORE_W_THIRD_COVERAGE': _drive40_arm(False, 'CORE_W_THIRD_COVERAGE'),
+    'STATIC_P3_THIRD_SAME_PAIR_CONTROL': _drive40_arm(True, 'STATIC_P3_THIRD_SAME_PAIR_CONTROL'),
+})
+
+
+def drive40_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS): both DRIVE40 arms vs Production, plus W finishing-position distribution."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            plan = drive40_plan(final)
+            if plan is None:
+                continue
+            official = json.loads(rp.read_text())['official_result']
+            try:
+                row = {'race_id': Path(p).stem, 'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
+                for name in DRIVE40_ARMS:
+                    tk = drive40_tickets(final, control=name != DRIVE40_ARMS[0])
+                    g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
+                                                   'total_investment': sum(int(t['stake']) for t in tk)}}
+                    inv, pay = _settle(g, official)
+                    row[name] = {'investment': inv, 'payout': pay, 'tickets': len(tk)}
+            except Exception:
+                continue  # e.g. OFFICIAL_PAYOUT_INVALID
+            fin = [str(v) for v in (official.get('finish_order') or official.get('top3') or [])][:3]
+            row['w_finish'] = fin.index(plan[0]) + 1 if plan[0] in fin else 0
+            rows.append(row)
+    agg = {}
+    for name in ('baseline', *DRIVE40_ARMS):
+        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
+        mx = max((r[name]['payout'] for r in rows), default=0)
+        agg[name] = {'races': len(rows), 'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
+    agg['w_finish_distribution'] = {str(k): sum(r['w_finish'] == k for r in rows) for k in (1, 2, 3, 0)}
+    return {'profile': 'KM-JRA-DRIVE40-CORE-W-THIRD-COVERAGE-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -3870,8 +3974,11 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39'):
-    if sys.argv[1] == 'drive39':
+                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39', 'drive40'):
+    if sys.argv[1] == 'drive40':
+        rep = drive40_review([d.replace('-', '') for d in sys.argv[2:]])
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] == 'drive39':
         rep = drive39_review([d.replace('-', '') for d in sys.argv[2:]])
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
     elif sys.argv[1] == 'drive38':
