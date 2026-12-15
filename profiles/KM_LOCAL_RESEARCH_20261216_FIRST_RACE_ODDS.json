@@ -2,16 +2,65 @@
  "profile": "KM-LOCAL-RESEARCH-20261216-FIRST-RACE-ODDS",
  "origin": "ChatGPT 12/15 次期指令 第4条（開催初戦のオッズ欠損）",
  "classification": "DIAGNOSTIC / REPLAY。本番は変更しない",
- "cases": {"frozen_receipts_scanned": 1037, "no_win_odds_at_freeze": 27, "first_races": 23,
-           "by_venue": {"SON": 12, "KSM": 6, "MIZ": 5, "KOC": 3, "SAG": 1},
-           "note": "12/06 の高知・佐賀4件は荒天中止日。残る23件はすべて開催1R（発走45分前の確定時点で楽天の単勝オッズが未公開）"},
+ "cases": {
+  "frozen_receipts_scanned": 1037,
+  "no_win_odds_at_freeze": 27,
+  "first_races": 23,
+  "by_venue": {
+   "SON": 12,
+   "KSM": 6,
+   "MIZ": 5,
+   "KOC": 3,
+   "SAG": 1
+  },
+  "note": "12/06 の高知・佐賀4件は荒天中止日。残る23件はすべて開催1R（発走45分前の確定時点で楽天の単勝オッズが未公開）"
+ },
  "comparison_same_races_same_budget": {
-   "races": 20, "basis": "予算で絞る前の券（60点）。結果は凍結時点の結果ファイル",
-   "A_rev1_kept_no_odds": {"invest": 120000, "payout": 9470, "pfs": 7.89, "hit_races": 6},
-   "C_rev2_with_T10_odds": {"invest": 120000, "payout": 10360, "pfs": 8.63, "hit_races": 6},
-   "winner_rank": "Rev2 で上がった 5R・下がった 4R・同じ 11R",
-   "B_odds_recovery_only": "未計算。正式の再計算を Rev1 の入力＋T-10 オッズだけで行う仕組みが無い。1R では T-45→T-10 の主な違いがオッズなので C で近似"},
+  "races": 20,
+  "basis": "予算で絞る前の券（60点）。結果は凍結時点の結果ファイル",
+  "A_rev1_kept_no_odds": {
+   "invest": 120000,
+   "payout": 9470,
+   "pfs": 7.89,
+   "hit_races": 6
+  },
+  "C_rev2_with_T10_odds": {
+   "invest": 120000,
+   "payout": 10360,
+   "pfs": 8.63,
+   "hit_races": 6
+  },
+  "winner_rank": "Rev2 で上がった 5R・下がった 4R・同じ 11R",
+  "B_odds_recovery_only": "未計算。正式の再計算を Rev1 の入力＋T-10 オッズだけで行う仕組みが無い。1R では T-45→T-10 の主な違いがオッズなので C で近似"
+ },
  "finding": "オッズを取り戻しても成績はほぼ変わらない（7.89 % → 8.63 %、偶然の範囲）。開催1R はオッズの有無に関係なく極端に成績が悪い（20R で約8 %）。オッズ欠損回復を本番に接続する根拠はない",
  "not_changed": "毎レース購入の方針（Owner 保持）・予算方式・Revision 規則",
- "rollback": "このファイルの削除"
+ "rollback": "このファイルの削除",
+ "correction_20261216": {
+  "all_first_races_with_formal_settlement": {
+   "races": 49,
+   "pfs": 72.5,
+   "pfs_ex_top1": 53.2,
+   "hit_rate": 40.8
+  },
+  "by_race_number_pfs": {
+   "1R": 72.5,
+   "2R": 117.9,
+   "3-6R": 48.1,
+   "7-10R": 61.7,
+   "11R+": 56.3
+  },
+  "first_races_no_odds_vs_with_odds": {
+   "no_odds": {
+    "races": 11,
+    "pfs": 19.6
+   },
+   "with_odds": {
+    "races": 38,
+    "pfs": 88.2
+   }
+  },
+  "finding": "「開催1R は極端に悪い」は誤り（1R 全体 72.5 % は他の番組と同程度）。悪いのは楽天オッズ未公開の1R（園田・笠松・水沢の早い時刻）の小さな部分集合で、同じレースで T-10 オッズを入れた Rev2 も 8.6 % と悪い。オッズ欠損そのものより、その時間帯のレース（2歳・下級条件）の識別の難しさと考えるのが自然。母数 11〜20R で結論は暫定",
+  "ChatGPT_ruling": "効果がないと証明されたのではなく、現時点で採用根拠がない（12/16）。B 方式は未検証"
+ }
 }
