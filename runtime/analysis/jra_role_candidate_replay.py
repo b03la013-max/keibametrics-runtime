@@ -147,6 +147,15 @@ Candidates
   (ON) and once more (OFF twice = determinism control), and runs every arm a second time to compare the arm outputs.
   Any FINAL hash change is AUTHORITY_LEAKAGE (named arms); differing arm outputs are NONDETERMINISTIC. freeze_forward
   records the result in each pre_result.json; audit_dates() summarises it over stored FINALs. Production is never written.
+- DRIVE33 (Drive 精読 J1 2026-12-15, PFS Rev.7 §30 No-Bet Review n178 と 10/25 Execution Acceptance の PAPER 機会費用 n184):
+  NOBET_COUNTERFACTUAL_REVIEW is not a betting arm. For every FINAL without tickets (PAPER / NO-BET) the frozen roles are
+  run through build_mec_plan once more (no budget gate) and the virtual tickets are settled after the result, then the
+  race is put in one of the §30 classes (ADAPT): EXECUTION_BLOCK (no live W / MEC refused), PREDICTION_CORRECT_BUDGET_
+  INCOMPATIBLE or CAPITAL_ABSTENTION (capital gate, roles right / wrong), OPPORTUNITY_LOSS (virtual payout > virtual
+  investment), PREDICTION_WEAK (winner outside W) and APPROPRIATE_LOSS_AVOIDANCE (the rest). NOBET_PURCHASED_SAME_COUNT_
+  CONTROL settles the same rebuilt MEC tickets on the same number of purchased races of the same dates (sha256(race_id)
+  order). freeze_forward stores the virtual tickets of no-bet FINALs before the post (pre_result.json nobet_virtual).
+  Production, the no-bet gates and the budget are never changed.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2889,6 +2898,8 @@ def freeze_forward(date8, root=ROOT, now=None):
                                   if f.get('_post_mec_cap') else mec['minimum_required_capital'],
                                   'post_mec_cap': f.get('_post_mec_cap')}
         body['noninterference'] = authority_noninterference(final)  # DRIVE32 (n204/n206), record only
+        if not (final.get('final_ticket') or {}).get('tickets'):
+            body['nobet_virtual'] = {**nobet_virtual(final), 'gate': nobet_gate(final)}  # DRIVE33 (n178/n184), record only
         body['sha256'] = _sha(body)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(body, ensure_ascii=False, indent=1) + '\n')
@@ -2957,6 +2968,138 @@ def audit_dates(dates, root=ROOT):
             'status': dict(Counter(r['status'] for r in rows)), 'rows': rows}
 
 
+# ---- DRIVE33: No-Bet / PAPER counterfactual review (n178 / n184), record only ----
+NOBET_CLASSES = ('EXECUTION_BLOCK', 'PREDICTION_CORRECT_BUDGET_INCOMPATIBLE', 'CAPITAL_ABSTENTION',
+                 'OPPORTUNITY_LOSS', 'PREDICTION_WEAK', 'APPROPRIATE_LOSS_AVOIDANCE')
+
+
+def nobet_gate(final):
+    """Why the FINAL has no tickets, from the frozen bet_type_dispositions (CAPITAL / INFORMATION / OTHER)."""
+    rs = ' '.join(str(d.get('reason') or '') for d in (final.get('final_ticket') or {}).get('bet_type_dispositions') or [])
+    if 'capital exceeds' in rs or 'budget' in rs.lower():
+        return 'CAPITAL'
+    if 'PAPER' in rs or 'information gate' in rs:
+        return 'INFORMATION'
+    return 'OTHER'
+
+
+def nobet_virtual(final):
+    """The MEC tickets the frozen roles would have produced, without the budget / PAPER gate.
+
+    Works on a deepcopy; returns {'tickets', 'investment'} or {'error'}."""
+    f = copy.deepcopy(final)
+    if not _live(f, 'W'):
+        return {'error': 'NO_LIVE_W'}
+    try:
+        mec = build_mec_plan(f)
+    except Exception as exc:
+        return {'error': 'MEC_REFUSED:' + str(exc)[:120]}
+    tk = list(mec.get('tickets') or [])
+    if not tk:
+        return {'error': 'MEC_EMPTY'}
+    return {'tickets': tk, 'investment': sum(int(t.get('stake', 100)) for t in tk)}
+
+
+def _virtual_settle(final, virt, official):
+    f = copy.deepcopy(final)
+    f['final_ticket'] = {**(f.get('final_ticket') or {}), 'tickets': virt['tickets'],
+                         'total_investment': virt['investment'], 'no_bet': False}
+    return _settle(f, official)
+
+
+def classify_nobet(final, official, virt=None):
+    """§30 No-Bet Review class of one no-bet FINAL (ADAPT, see module docstring)."""
+    top3 = [str(x) for x in official['finish_order'][:3]]
+    virt = nobet_virtual(final) if virt is None else virt
+    gate = nobet_gate(final)
+    roles_ok = (len(top3) == 3 and top3[0] in _live(final, 'W') and top3[1] in _live(final, 'P2')
+                and top3[2] in _live(final, 'P3'))
+    row = {'race_id': final.get('race_id'), 'gate': gate, 'top3': top3, 'roles_correct': roles_ok,
+           'W_hit': bool(top3) and top3[0] in _live(final, 'W')}
+    if 'error' in virt:
+        return {**row, 'class': 'EXECUTION_BLOCK', 'error': virt['error'], 'investment': 0, 'payout': 0}
+    inv, pay = _virtual_settle(final, virt, official)
+    row.update({'investment': inv, 'payout': pay, 'tickets': len(virt['tickets']), 'virtual_profit': pay > inv})
+    if gate == 'CAPITAL':
+        row['class'] = 'PREDICTION_CORRECT_BUDGET_INCOMPATIBLE' if roles_ok else 'CAPITAL_ABSTENTION'
+    elif pay > inv:
+        row['class'] = 'OPPORTUNITY_LOSS'
+    elif not row['W_hit']:
+        row['class'] = 'PREDICTION_WEAK'
+    else:
+        row['class'] = 'APPROPRIATE_LOSS_AVOIDANCE'
+    return row
+
+
+def _agg_virtual(rows):
+    inv = sum(r.get('investment', 0) for r in rows)
+    pay = sum(r.get('payout', 0) for r in rows)
+    return {'races': len(rows), 'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 2) if inv else None,
+            'hit_races': sum(1 for r in rows if r.get('payout', 0) > 0),
+            'W_hit': sum(1 for r in rows if r.get('W_hit'))}
+
+
+def nobet_review(dates, root=ROOT):
+    """KNOWN_RESULT review: no-bet FINALs vs the same count of purchased FINALs, both with rebuilt MEC tickets."""
+    import hashlib
+    from collections import Counter
+    nob, paid = [], []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rid = Path(p).stem
+            rp = root / 'runtime/results' / f'{rid}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            official = json.loads(rp.read_text())['official_result']
+            if not official.get('finish_order'):
+                continue  # e.g. 20260921 acceptance results carry no finish order
+            if (final.get('final_ticket') or {}).get('tickets'):
+                paid.append((hashlib.sha256(rid.encode()).hexdigest(), rid, final, official))
+            else:
+                nob.append(classify_nobet(final, official))
+    ctl = []
+    for _, rid, final, official in sorted(paid)[:len(nob)]:
+        virt = nobet_virtual(final)
+        top3 = [str(x) for x in official['finish_order'][:3]]
+        row = {'race_id': rid, 'W_hit': bool(top3) and top3[0] in _live(final, 'W')}
+        if 'error' in virt:
+            ctl.append({**row, 'error': virt['error'], 'investment': 0, 'payout': 0})
+            continue
+        inv, pay = _virtual_settle(final, virt, official)
+        ctl.append({**row, 'investment': inv, 'payout': pay, 'tickets': len(virt['tickets'])})
+    return {'profile': 'KM-JRA-NOBET-COUNTERFACTUAL-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION',
+            'classes': {c: n for c, n in Counter(r['class'] for r in nob).items()},
+            'gates': dict(Counter(r['gate'] for r in nob)),
+            'NOBET_COUNTERFACTUAL_REVIEW': _agg_virtual(nob),
+            'NOBET_PURCHASED_SAME_COUNT_CONTROL': _agg_virtual(ctl),
+            'rows': nob, 'control_rows': ctl}
+
+
+def evaluate_nobet_forward(root=ROOT):
+    """Forward version: only virtual tickets frozen before the post (pre_result.json nobet_virtual) count."""
+    from collections import Counter
+    rows = []
+    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
+        pre = json.loads(Path(p).read_text())
+        virt = pre.get('nobet_virtual')
+        if not virt:
+            continue
+        rid = pre['race_id']
+        rp = root / 'runtime/results' / f'{rid}.json'
+        if not rp.exists():
+            continue
+        official = json.loads(rp.read_text())['official_result']
+        if (not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']
+                or not official.get('finish_order')):
+            continue
+        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
+        rows.append(classify_nobet(final, official, virt))
+    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
+            'classes': dict(Counter(r['class'] for r in rows)), 'summary': _agg_virtual(rows), 'rows': rows}
+
+
 def evaluate_forward(root=ROOT):
     rows = []
     for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
@@ -3005,8 +3148,12 @@ def evaluate_forward(root=ROOT):
             'summary': agg, 'by_arm': by_arm}
 
 
-if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference'):
-    if sys.argv[1] == 'noninterference':
+if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward'):
+    if sys.argv[1] in ('nobet', 'nobet-forward'):
+        rep = (nobet_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'nobet'
+               else evaluate_nobet_forward())
+        print(json.dumps({k: v for k, v in rep.items() if k not in ('rows', 'control_rows')}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] == 'noninterference':
         rep = audit_dates([d.replace('-', '') for d in sys.argv[2:]])
         print(json.dumps({k: rep[k] for k in ('classification', 'races', 'status')}, ensure_ascii=False))
     elif sys.argv[1] == 'freeze':
