@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-15（20:32時点）
+# 地方版 配送台帳 2026-12-15（20:41時点）
 
-- 管理Race 46／発走済み 44
+- 管理Race 46／発走済み 45
 - PAPER：凍結 46・Push検証 46・送信 46（発走前 46）・読み戻し一致 46（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 46・Signed FINAL 46（NO-BET 0）・発走前送信 46・読み戻し一致 46
 - 発走前PAPER配送なしで発走：なし
@@ -8,7 +8,7 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 45／重要変更 35／Revision 2署名 2
+- 10分前チェック：確認 46／重要変更 36／Revision 2署名 2
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -23,7 +23,7 @@
 | KAW_08 | 18:30 | POSTRESULT_DIAGNOSTIC | 17:55 | ○ | SIGNED_FINAL | 17:56 | ○ |  |
 | KAW_09 | 19:05 | POSTRESULT_DIAGNOSTIC | 18:24 | ○ | SIGNED_FINAL | 18:25 | ○ |  |
 | KAW_10 | 19:40 | POSTRESULT_DIAGNOSTIC | 19:10 | ○ | SIGNED_FINAL | 19:11 | ○ |  |
-| KAW_11 | 20:15 | PRESTART_PUSH_VERIFIED | 19:35 | ○ | SIGNED_FINAL | 19:36 | ○ |  |
+| KAW_11 | 20:15 | POSTRESULT_DIAGNOSTIC | 19:35 | ○ | SIGNED_FINAL | 19:36 | ○ |  |
 | KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED | 20:11 | ○ | SIGNED_FINAL | 20:13 | ○ |  |
 | KNZ_01 | 14:10 | POSTRESULT_DIAGNOSTIC | 13:28 | ○ | SIGNED_FINAL | 13:29 | ○ |  |
 | KNZ_02 | 14:45 | POSTRESULT_DIAGNOSTIC | 14:06 | ○ | SIGNED_FINAL | 14:07 | ○ |  |
