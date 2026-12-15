@@ -174,6 +174,11 @@ Candidates
   入っていない＝Role→Pair/Third で終端されなかった馬を、全ての生きている組の下に PROTECTED 3着として補い MEC で組み直す) と
   P3_CLOSURE_STATIC_SAME_COUNT_CONTROL (同じレースで、正式 P3 にも終端済み3着にも居ない馬を Static 順に同じ頭数だけ同じ形で補う)。
   p3_termination(f) が期待（正式 P3）→終端（3着処分）の数を返し、drive36_review(dates) が終端率と2アームの参考精算を出す.
+- DRIVE37 (Drive 精読 J1 2026-12-15, 10/25 Protection 系3対照 n189・資料内の所見で未検証、全場):
+  PROTECTION_FIRST (本番と同じ点数 n・各100円で、正式の生きている組〔PURCHASE/PROTECT〕と組ごとの生きている3着から作る券の
+  候補集合を、馬単 頭>2着 → 三連複 → 三連単 の順に並べて先頭 n 点を取る＝保護券を先に確保し残りを三連単へ) と
+  TRIFECTA_FIRST_SAME_POOL_CONTROL (同じ候補集合・同じ n 点を 三連単 → 三連複 → 馬単 の順で取る)。候補集合が n 点より
+  多いレースだけ発火。drive37_review(dates) が参考精算を出す。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -3041,6 +3046,112 @@ def drive36_review(dates, root=ROOT):
             'summary': agg, 'rows': rows}
 
 
+# ---- DRIVE37: PROTECTION_FIRST vs TRIFECTA_FIRST on the same pool (n189), record only ----
+# (地方/ばんえい Drive 精読タスク J1, 2026-12-15 15時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE37.json)
+# 出典：Drive 中央フォルダ 04_結果・検証・PFS（10/24・10/25 の Protection 系3対照 PROTECTION_FIRST・PROTECTED_HEAD_PAIR_DIVERSITY・
+# BET_TYPE_ROUND_ROBIN が2日続けて基準を上回ったが Forward の shadow arm に無い）。資料内の数値・未検証.
+DRIVE37_LIVE = ('PURCHASE', 'PROTECT')
+DRIVE37_ORDER = ('EXACTA', 'TRIO', 'TRIFECTA')
+
+
+def drive37_pool(f):
+    """Tickets from the formal live pairs and their pair-local live thirds, grouped by bet type (deduplicated)."""
+    rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
+    pos = {r: i for i, r in enumerate(rank)}
+    pairs = [x for x in f.get('pair_dispositions') or [] if x.get('status') in DRIVE37_LIVE
+             and str(x.get('head')) != str(x.get('second'))]
+    pairs = sorted(pairs, key=lambda x: x.get('status') != 'PURCHASE')  # PURCHASE first, stable
+    thirds = {}
+    for x in f.get('third_dispositions') or []:
+        if x.get('status') in DRIVE37_LIVE:
+            thirds.setdefault((str(x.get('head')), str(x.get('second'))), []).append(str(x.get('third')))
+    pool = {b: [] for b in DRIVE37_ORDER}
+    seen = set()
+    for p in pairs:
+        h, s2 = str(p['head']), str(p['second'])
+        key = ('EXACTA', (h, s2))
+        if key not in seen:
+            seen.add(key); pool['EXACTA'].append(_d31_ticket('EXACTA', [h, s2], 'DRIVE37_POOL'))
+        ts = [t for t in dict.fromkeys(thirds.get((h, s2), [])) if t not in (h, s2)]
+        ts = sorted(ts, key=lambda r: (pos.get(r, len(rank)), ts.index(r)))
+        for t in ts:
+            trio = tuple(sorted((h, s2, t), key=int))
+            if ('TRIO', trio) not in seen:
+                seen.add(('TRIO', trio)); pool['TRIO'].append(_d31_ticket('TRIO', list(trio), 'DRIVE37_POOL'))
+            if ('TRIFECTA', (h, s2, t)) not in seen:
+                seen.add(('TRIFECTA', (h, s2, t))); pool['TRIFECTA'].append(_d31_ticket('TRIFECTA', [h, s2, t], 'DRIVE37_POOL'))
+    return pool
+
+
+def drive37_tickets(f, control=False):
+    """Same count as Production (each 100 yen) taken from the pool in priority order, or None when it would not differ."""
+    n = len((f.get('final_ticket') or {}).get('tickets') or [])
+    pool = drive37_pool(f)
+    if n <= 0 or sum(len(v) for v in pool.values()) <= n:
+        return None
+    order = DRIVE37_ORDER[::-1] if control else DRIVE37_ORDER
+    tag = 'DRIVE37_TRIFECTA_FIRST_CONTROL' if control else 'DRIVE37_PROTECTION_FIRST'
+    out = []
+    for b in order:
+        out += [dict(t, mec_reason=tag) for t in pool[b]]
+    return out[:n]
+
+
+def _drive37_arm(control, tag):
+    def fn(f):
+        tk = drive37_tickets(f, control)
+        if tk is None:
+            return False
+        f['_replace_tickets'] = tk
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+DRIVE37_ARMS = ('PROTECTION_FIRST', 'TRIFECTA_FIRST_SAME_POOL_CONTROL')
+CANDIDATES.update({
+    'PROTECTION_FIRST': _drive37_arm(False, 'PROTECTION_FIRST'),
+    'TRIFECTA_FIRST_SAME_POOL_CONTROL': _drive37_arm(True, 'TRIFECTA_FIRST_SAME_POOL_CONTROL'),
+})
+
+
+def drive37_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS): the two DRIVE37 arms vs Production on paid FINALs where both fire."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            if not (final.get('final_ticket') or {}).get('tickets') or drive37_tickets(final) is None:
+                continue
+            official = json.loads(rp.read_text())['official_result']
+            try:
+                row = {'race_id': Path(p).stem, 'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
+                for name in DRIVE37_ARMS:
+                    f = copy.deepcopy(final)
+                    CANDIDATES[name](f)
+                    tk = f['_replace_tickets']
+                    g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
+                                                   'total_investment': sum(int(t['stake']) for t in tk)}}
+                    inv, pay = _settle(g, official)
+                    row[name] = {'investment': inv, 'payout': pay, 'tickets': len(tk),
+                                 'mix': {b: sum(t['bet_type'] == b for t in tk) for b in DRIVE37_ORDER}}
+            except Exception:
+                continue  # e.g. OFFICIAL_PAYOUT_INVALID
+            rows.append(row)
+    agg = {}
+    for name in ('baseline', *DRIVE37_ARMS):
+        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
+        mx = max((r[name]['payout'] for r in rows), default=0)
+        agg[name] = {'races': len(rows), 'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
+    return {'profile': 'KM-JRA-DRIVE37-PROTECTION-FIRST-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -3530,8 +3641,11 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward', 'drive36'):
-    if sys.argv[1] == 'drive36':
+                                                              'drive35', 'drive35-forward', 'drive36', 'drive37'):
+    if sys.argv[1] == 'drive37':
+        rep = drive37_review([d.replace('-', '') for d in sys.argv[2:]])
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] == 'drive36':
         rep = drive36_review([d.replace('-', '') for d in sys.argv[2:]])
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
     elif sys.argv[1] in ('drive35', 'drive35-forward'):
