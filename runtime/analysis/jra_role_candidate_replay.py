@@ -179,6 +179,11 @@ Candidates
   候補集合を、馬単 頭>2着 → 三連複 → 三連単 の順に並べて先頭 n 点を取る＝保護券を先に確保し残りを三連単へ) と
   TRIFECTA_FIRST_SAME_POOL_CONTROL (同じ候補集合・同じ n 点を 三連単 → 三連複 → 馬単 の順で取る)。候補集合が n 点より
   多いレースだけ発火。drive37_review(dates) が参考精算を出す。本番・閾値は変えない.
+- DRIVE38 (Drive 精読 J1 2026-12-15, 中央アーカイブ §6.2 Head-local P2 の条件付き再順位 n202・資料内の指摘で未検証、全場):
+  HEAD_LOCAL_P2_RERANK (正式 W〔CORE/PROTECTED〕の頭ごとに、本番の生きている組〔PURCHASE/PROTECT〕の数と2の小さい方 k を幅として、
+  正式 P2 の生きている馬を KRS top_exacta_occurrence のその頭の条件付き順〔出現順、無い馬は Static 順で後ろ〕で上位 k 頭 →
+  馬単 頭>2着 各100円) と GLOBAL_P2_COPY_SAME_COUNT_CONTROL (同じ頭・同じ k で、正式 P2 を Static の全体順のまま上位 k 頭)。
+  どの頭でも2着集合が同じレースは発火しない。drive38_review(dates) が参考精算と、勝ち頭の下での2着捕捉を出す。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -3152,6 +3157,108 @@ def drive37_review(dates, root=ROOT):
             'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
 
 
+# ---- DRIVE38: Head-local P2 conditional re-rank vs Global P2 copy, same heads / width / count (n202), record only ----
+# (地方/ばんえい Drive 精読タスク J1, 2026-12-15 18時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE38.json)
+# 出典：Drive 中央フォルダ アーカイブ §6.2『Head-local P2 の条件付き再順位と Global 順位のコピーを、同じ Head 集合・評価幅・券数で
+# 比べた試験がない。順位を変えられることは順位予測の改善ではない』。資料内の指摘・未検証.
+DRIVE38_LIVE = ('PURCHASE', 'PROTECT')
+DRIVE38_K = 2  # evaluation width per head: min(DRIVE38_K, production live-pair count for that head)
+DRIVE38_ARMS = ('HEAD_LOCAL_P2_RERANK', 'GLOBAL_P2_COPY_SAME_COUNT_CONTROL')
+
+
+def drive38_widths(f):
+    """{head: k} = min(DRIVE38_K, production live-pair count) per formal live W head (Static order), k>=1 only."""
+    out = {}
+    for h in _static_sorted(f, _live(f, 'W')):
+        k = len({str(x['second']) for x in f.get('pair_dispositions') or []
+                 if str(x.get('head')) == h and x.get('status') in DRIVE38_LIVE and str(x.get('second')) != h})
+        if k:
+            out[h] = min(k, DRIVE38_K)
+    return out
+
+
+def drive38_seconds(f, h, k, local=True):
+    P2 = [r for r in _static_sorted(f, _live(f, 'P2')) if r != h]
+    if local:
+        occ = (f.get('krs_prediction_utility') or {}).get('top_exacta_occurrence') or []
+        cond = [str(o['P2']) for o in occ if str(o.get('W')) == h]
+        cond = [r for r in dict.fromkeys(cond) if r in P2]
+        P2 = cond + [r for r in P2 if r not in cond]
+    return P2[:k]
+
+
+def drive38_tickets(f, control=False):
+    """Exacta head>second (each 100 yen) for both arms with identical heads and widths, or None when they would not differ."""
+    if not (f.get('final_ticket') or {}).get('tickets'):
+        return None
+    widths = drive38_widths(f)
+    loc = {h: drive38_seconds(f, h, k) for h, k in widths.items()}
+    glo = {h: drive38_seconds(f, h, k, local=False) for h, k in widths.items()}
+    if not widths or all(set(loc[h]) == set(glo[h]) for h in widths) \
+            or any(len(loc[h]) != len(glo[h]) for h in widths):
+        return None
+    pick, tag = (glo, 'DRIVE38_GLOBAL_COPY_CONTROL') if control else (loc, 'DRIVE38_HEAD_LOCAL_RERANK')
+    return [_d31_ticket('EXACTA', [h, s2], tag) for h in widths for s2 in pick[h]]
+
+
+def _drive38_arm(control, tag):
+    def fn(f):
+        tk = drive38_tickets(f, control)
+        if tk is None:
+            return False
+        f['_replace_tickets'] = tk
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'HEAD_LOCAL_P2_RERANK': _drive38_arm(False, 'HEAD_LOCAL_P2_RERANK'),
+    'GLOBAL_P2_COPY_SAME_COUNT_CONTROL': _drive38_arm(True, 'GLOBAL_P2_COPY_SAME_COUNT_CONTROL'),
+})
+
+
+def drive38_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS): both DRIVE38 arms vs Production, plus second capture under a winning head."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            if drive38_tickets(final) is None:
+                continue
+            official = json.loads(rp.read_text())['official_result']
+            try:
+                row = {'race_id': Path(p).stem, 'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
+                order = [str(x) for x in (official.get('finish_order') or official.get('order') or [])][:2]
+                for name in DRIVE38_ARMS:
+                    tk = drive38_tickets(final, control=name != DRIVE38_ARMS[0])
+                    g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
+                                                   'total_investment': sum(int(t['stake']) for t in tk)}}
+                    inv, pay = _settle(g, official)
+                    heads = {t['orientation'].split('>')[0] for t in tk}
+                    row[name] = {'investment': inv, 'payout': pay, 'tickets': len(tk),
+                                 'winner_head': bool(order) and order[0] in heads,
+                                 'second_caught': len(order) == 2 and f'{order[0]}>{order[1]}' in {t['orientation'] for t in tk}}
+            except Exception:
+                continue  # e.g. OFFICIAL_PAYOUT_INVALID
+            rows.append(row)
+    agg = {}
+    for name in ('baseline', *DRIVE38_ARMS):
+        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
+        mx = max((r[name]['payout'] for r in rows), default=0)
+        agg[name] = {'races': len(rows), 'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
+        if name != 'baseline':
+            agg[name]['winner_head_races'] = sum(r[name]['winner_head'] for r in rows)
+            agg[name]['second_caught_races'] = sum(r[name]['second_caught'] for r in rows)
+    return {'profile': 'KM-JRA-DRIVE38-HEAD-LOCAL-P2-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -3641,8 +3748,11 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward', 'drive36', 'drive37'):
-    if sys.argv[1] == 'drive37':
+                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38'):
+    if sys.argv[1] == 'drive38':
+        rep = drive38_review([d.replace('-', '') for d in sys.argv[2:]])
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] == 'drive37':
         rep = drive37_review([d.replace('-', '') for d in sys.argv[2:]])
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
     elif sys.argv[1] == 'drive36':
