@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-16（21:48時点）
+# 地方版 配送台帳 2026-12-16（21:56時点）
 
 - 管理Race 47／発走済み 0
-- PAPER：凍結 26・Push検証 19・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 34・Push検証 26・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -13,9 +13,9 @@
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KAW_01 | 14:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_02 | 15:15 | DISCOVERED |  | … | - | - | - |  |
-| KAW_03 | 15:45 | DISCOVERED |  | … | - | - | - |  |
+| KAW_01 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_02 | 15:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_03 | 15:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_04 | 16:15 | DISCOVERED |  | … | - | - | - |  |
 | KAW_05 | 16:45 | DISCOVERED |  | … | - | - | - |  |
 | KAW_06 | 17:15 | DISCOVERED |  | … | - | - | - |  |
@@ -31,10 +31,10 @@
 | KSM_04 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_05 | 13:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_06 | 13:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KSM_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KSM_08 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KSM_09 | 15:05 | DISCOVERED |  | … | - | - | - |  |
-| KSM_10 | 15:35 | DISCOVERED |  | … | - | - | - |  |
+| KSM_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_08 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_09 | 15:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_10 | 15:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_11 | 16:10 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 11:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -42,10 +42,10 @@
 | MIZ_04 | 12:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_05 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_06 | 13:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_08 | 14:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_09 | 15:10 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_10 | 15:50 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_09 | 15:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_10 | 15:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | MIZ_11 | 16:25 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_12 | 17:00 | DISCOVERED |  | … | - | - | - |  |
 | SON_01 | 10:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -55,10 +55,10 @@
 | SON_05 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_06 | 13:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_07 | 13:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SON_08 | 14:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_09 | 14:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_10 | 15:25 | DISCOVERED |  | … | - | - | - |  |
-| SON_11 | 16:00 | DISCOVERED |  | … | - | - | - |  |
+| SON_08 | 14:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_09 | 14:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_10 | 15:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_11 | 16:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_12 | 16:35 | DISCOVERED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
