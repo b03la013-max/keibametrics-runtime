@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-15（17:09時点）
+# 地方版 配送台帳 2026-12-15（17:23時点）
 
-- 管理Race 46／発走済み 32
-- PAPER：凍結 46・Push検証 46・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 46／発走済み 33
+- PAPER：凍結 46・Push検証 45・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 35・Signed FINAL 35（NO-BET 0）・発走前送信 35・読み戻し一致 35
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 33／重要変更 26／Revision 2署名 2
+- 10分前チェック：確認 34／重要変更 27／Revision 2署名 2
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -17,9 +17,9 @@
 | KAW_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:53 | ○ | SIGNED_FINAL | 14:54 | ○ |  |
 | KAW_03 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:24 | ○ | SIGNED_FINAL | 15:51 | ○ |  |
 | KAW_04 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:49 | ○ | SIGNED_FINAL | 15:50 | ○ |  |
-| KAW_05 | 17:00 | PRESTART_PUSH_VERIFIED | 16:24 | ○ | SIGNED_FINAL | 16:24 | ○ |  |
+| KAW_05 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:24 | ○ | SIGNED_FINAL | 16:24 | ○ |  |
 | KAW_06 | 17:30 | PRESTART_PUSH_VERIFIED | 16:56 | ○ | SIGNED_FINAL | 16:57 | ○ |  |
-| KAW_07 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_07 | 18:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_08 | 18:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_09 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_10 | 19:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -58,6 +58,6 @@
 | MIZ_09 | 15:10 | POSTRESULT_DIAGNOSTIC | 14:32 | ○ | SIGNED_FINAL | 14:35 | ○ |  |
 | MIZ_10 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:14 | ○ | SIGNED_FINAL | 15:14 | ○ |  |
 | MIZ_11 | 16:20 | POSTRESULT_DIAGNOSTIC | 15:49 | ○ | SIGNED_FINAL | 15:49 | ○ |  |
-| MIZ_12 | 16:50 | PRESTART_PUSH_VERIFIED | 16:09 | ○ | SIGNED_FINAL | 16:12 | ○ |  |
+| MIZ_12 | 16:50 | POSTRESULT_DIAGNOSTIC | 16:09 | ○ | SIGNED_FINAL | 16:12 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
