@@ -707,7 +707,7 @@
    "post_initial": "2026-12-15T11:40:00+09:00",
    "post_current": "2026-12-15T11:40:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "editions": [
     {
      "edition": "朝版",
@@ -965,6 +965,73 @@
      ]
     },
     "finished_at": "2026-12-15T11:32:23.378025+09:00"
+   },
+   "result_attempts": 1,
+   "settlement": {
+    "order": [
+     7,
+     11,
+     10,
+     1,
+     3,
+     6,
+     4,
+     8,
+     5,
+     9,
+     2
+    ],
+    "invest": 800,
+    "refund": 0,
+    "effective_invest": 800,
+    "payout": 190,
+    "win_hit": 1,
+    "top_in3": 1,
+    "top3_capture": 1,
+    "ordered_pair": 0,
+    "exact_triple": 0,
+    "settled_at": "2026-12-15T12:07:24.088471+09:00",
+    "revision": "MIZ_03.r2",
+    "ticket_sha256": "9d5492f46482ef4ce6e176eb21c68af390116af9203ae7eb7c4579b9ef8f4f72",
+    "diagnosis": {
+     "winner_rank": 1,
+     "second_rank": 10,
+     "third_rank": 7,
+     "first_failure": "P2_MISS",
+     "scope": "RANK_ONLY_NOT_TICKET_FACE"
+    },
+    "non_starters": [],
+    "non_starters_inferred": []
+   },
+   "formal_result_attempts": 1,
+   "formal_settlement": {
+    "invest": 3000,
+    "refund": 0,
+    "effective_invest": 3000,
+    "payout": 0,
+    "pfs": 0.0,
+    "win_hit": 1,
+    "diagnosis": {
+     "winner_rank": 1,
+     "second_rank": 7,
+     "third_rank": 8,
+     "first_failure": "P2_MISS",
+     "scope": "RANK_ONLY_NOT_TICKET_FACE"
+    },
+    "signed_final_settlement": {
+     "invest": 14400,
+     "refund": 0,
+     "effective_invest": 14400,
+     "payout": 0,
+     "pfs": 0.0
+    },
+    "result_receipt_sha256": "9237838f912014cc7d72c8a0bf6e3d6012a715ce23b21630a08fc2f83ddaa84a",
+    "result_receipt_verified": true,
+    "runtime_pfs": 0.0,
+    "first_material_failure": "PREDICTION_ROLE_P2",
+    "first_material_failure_runtime_full_mec": "PREDICTION_ROLE_P2",
+    "learning_state_id": "KM-LOCAL-MIZ-20261215-R03-RKT-LEARNING-NEXT",
+    "learning_production_change_authorized": false
    }
   },
   "MIZ_04": {
@@ -1158,6 +1225,61 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-15T12:05:05.146652+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-15T12:05:05.599318+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "2"
+      ],
+      "out": [
+       "8"
+      ]
+     }
+    },
+    "rank_up": [
+     "2"
+    ],
+    "rank_down": [
+     "5",
+     "8",
+     "3"
+    ],
+    "rev1_source_raw_sha256": "2095cd308de8fa91138f1cbd718621a158c2f9a0460ba019428106ac3203bc82",
+    "new_source_raw_sha256": "eff2be462df9483aca8ededea9b3ad0c312980b02642354a94d0f6a13aa71232",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      2.9,
+      3.0
+     ],
+     "wind_speed_ms": [
+      2.5,
+      2.6
+     ],
+     "humidity_pct": [
+      46,
+      41
+     ]
+    },
+    "finished_at": "2026-12-15T12:06:21.882845+09:00"
    }
   },
   "MIZ_05": {
@@ -1169,7 +1291,7 @@
    "post_initial": "2026-12-15T12:50:00+09:00",
    "post_current": "2026-12-15T12:50:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -1221,11 +1343,60 @@
       "sha256": "7f27e37f8da86709f5b44c79adbfd6432a265fcec4539cc9eb10bad8613e4ab1"
      },
      "market_snapshot_id": "RKT:202612151106090205:WIN:20261214211935:fb49be94e74e"
+    },
+    {
+     "edition": "直前版",
+     "rev": "MIZ_05.r2",
+     "stage_timing": {
+      "fetch_s": 1.469,
+      "compute_s": 0.353,
+      "shadow_s": 0.074,
+      "render_write_s": 0.761,
+      "total_s": 2.657,
+      "margin_to_cutoff_s": 2435.5,
+      "source_age_at_save_s": 1.2,
+      "slowest_stage": "fetch_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "73631e46741c09c458254754dd8e81ed59f54d39d425834f2b2c554d82b3db17",
+     "ticket_sha256": "fb5186a80ced6ce58cecd468e97c9f415b88566999155158cbf68a2db5eb6e50",
+     "source_fetched_at": "2026-12-15T12:06:23.352666+09:00",
+     "saved_at": "2026-12-15T12:06:24.523439+09:00",
+     "frozen_at": "2026-12-15T12:06:24.523439+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-15T12:06:24.523439+09:00",
+      "FROZEN": "2026-12-15T12:06:24.523439+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 2,
+     "quad": 3,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-15T12:06:23.695465+09:00",
+      "sha256": "974f7e08e2f5e8ba3b41514ba5b683702ff654c56b557d8830376635c8bed1a6",
+      "coverage": 12,
+      "active": 12
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-15T00:20:41.545Z",
+      "sha256": "a00c4259b27ccf0d1f7a836a87562e56f89ab52d14a18436abdc1585c5eea3a1"
+     },
+     "market_snapshot_id": "RKT:202612151106090205:WIN:20261215120623:73631e46741c"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-14T21:19:35.770149+09:00",
+   "source_fetched_at": "2026-12-15T12:06:23.352666+09:00",
    "active_runners": 12,
    "scratched": [],
    "push_verified_at": "2026-12-14T21:20:44+09:00"
@@ -4139,6 +4310,17 @@
     "first_material_failure_runtime_full_mec": "PREDICTION_ROLE_W",
     "learning_state_id": "KM-LOCAL-KSM-20261215-R02-RKT-LEARNING-NEXT",
     "learning_production_change_authorized": false
+   },
+   "review_attempts": 0,
+   "review": {
+    "sha256": "770f9a373deac9bee2eaba15046d05dd08d71f62ad207a350483f194db711be9",
+    "formal": true,
+    "first_material_failure": "PREDICTION_ROLE_W",
+    "proposals": [
+     "P1:ROLE_W_MISS",
+     "P2:CALIBRATION_BACKLOG"
+    ],
+    "reviewed_at": "2026-12-15T11:59:45.473656+09:00"
    }
   },
   "KSM_03": {
@@ -4399,7 +4581,7 @@
    "post_initial": "2026-12-15T12:40:00+09:00",
    "post_current": "2026-12-15T12:40:00+09:00",
    "post_changes": [],
-   "status": "PREDICTION_COMPLETE",
+   "status": "PRESTART_PUSH_VERIFIED",
    "editions": [
     {
      "edition": "朝版",
@@ -4476,12 +4658,17 @@
      "delivery": {
       "GENERATED": "2026-12-15T11:57:20.755151+09:00",
       "FROZEN": "2026-12-15T11:57:20.755151+09:00",
-      "COMMITTED": null,
-      "PUSH_VERIFIED": null,
-      "LINK_AVAILABLE": null,
-      "USER_DELIVERY_SENT": "NOT_CONNECTED",
-      "USER_REACHED": "NOT_CONNECTED",
-      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+      "COMMITTED": "2026-12-15T11:58:30+09:00",
+      "PUSH_VERIFIED": "2026-12-15T11:58:30+09:00",
+      "LINK_AVAILABLE": "https://github.com/b03la013-max/keibametrics-runtime/blob/local-autopilot-data/output/2026-12-15/rev/KSM_04.r2.json",
+      "USER_DELIVERY_SENT": "2026-12-15T02:59:27Z",
+      "USER_REACHED": "UNVERIFIABLE_GITHUB_NOTIFICATION",
+      "USER_ACK_VERIFIED": "NOT_REQUIRED",
+      "commit_sha": "b1a03f9ce632fd2d7d6b18ff063db4c271e72a43",
+      "remote_commit_sha": "b1a03f9ce632fd2d7d6b18ff063db4c271e72a43",
+      "delivery_comment_url": "https://github.com/b03la013-max/keibametrics-runtime/issues/720#issuecomment-7721766675",
+      "delivery_body_sha256": "3b54c0c6e383caf44886715a0b9c5f775f931da6add1e6972150e941a40a7cd8",
+      "DELIVERY_READBACK_VERIFIED": true
      },
      "before_cutoff": true,
      "top": 8,
@@ -4507,7 +4694,74 @@
    "source_fetched_at": "2026-12-15T11:57:20.238938+09:00",
    "active_runners": 8,
    "scratched": [],
-   "push_verified_at": "2026-12-14T21:20:44+09:00"
+   "push_verified_at": "2026-12-15T11:58:30+09:00",
+   "delivery_attempts": 1,
+   "delivered_rev": "KSM_04.r2",
+   "formal_attempts": 1,
+   "formal": {
+    "status": "SIGNED_FINAL",
+    "first_failed_stage": null,
+    "error": null,
+    "race_id": "KM-LOCAL-KSM-20261215-R04-RKT",
+    "final_receipt_sha256": "ab943df0dd503e7f51e3d758da255b9860789e841929377af3deec5b11b1a6a5",
+    "final_verified_remote": true,
+    "final_verified_local": true,
+    "ticket_count": 30,
+    "total_investment": 3000,
+    "no_bet": false,
+    "krs_actual_run_count": 5000,
+    "before_cutoff": true,
+    "elapsed_s": 13.3,
+    "stages": [
+     "SOURCE_FREEZE",
+     "RUNNER_UNIVERSE",
+     "NUMERICAL_MATERIALIZATION",
+     "INDEX_PROVENANCE",
+     "EXT_CONNECTION",
+     "STATIC_FREEZE",
+     "PRE_KRS",
+     "KRS",
+     "KRS_UTILITY",
+     "MEC",
+     "CAPITAL",
+     "FINAL_TICKET_FREEZE",
+     "AUTO_PROMOTION",
+     "AUTO_POLICY_BUDGET",
+     "LOCAL_TICKET_CAP",
+     "LEARNING_BINDING",
+     "SIGNED_FINAL"
+    ],
+    "delivery": {
+     "USER_DELIVERY_SENT": "2026-12-15T02:59:44Z",
+     "url": "https://github.com/b03la013-max/keibametrics-runtime/issues/720#issuecomment-7721772100",
+     "comment_id": 7721772100,
+     "DELIVERY_READBACK_VERIFIED": true,
+     "READBACK_VERIFIED": true,
+     "delivery_body_sha256": "55b1a027734efc509668206e51b4709966572bb06e0d3dba572178a6f28e2eda",
+     "USER_REACHED": "UNVERIFIED (GitHub notification arrival/viewing not observable; set only on the Owner's explicit 受信確認 for this race)",
+     "USER_ACK_VERIFIED": false
+    }
+   },
+   "krs_attempts": 1,
+   "research_krs": {
+    "KSM_04.r2": {
+     "actual_run_count": 5000,
+     "input_sha256": "76b9ae20464590b1a43a46a7eff48b82e2ca21eaa5063aa20f75858a45255e25",
+     "output_sha256": "50138f8cbaa95827c8f44a242a6dc27231e94be09afbf5124e847a89f048461e",
+     "receipt_sha256": "2a5bd196f01fb632df25839e35bfb463c621a8e4bab9f4aff9374df5c75ae894",
+     "elapsed_s": 5.4,
+     "http_status": 200,
+     "ran_before_post": true,
+     "stages": [
+      "REQUESTED",
+      "ATTEMPTED",
+      "COMPLETED",
+      "OUTPUT_CAPTURED",
+      "RECEIPT_ISSUED",
+      "RECEIPT_VERIFIED"
+     ]
+    }
+   }
   },
   "KSM_05": {
    "venue_id": "KSM",
@@ -4938,14 +5192,14 @@
   "plan_complete_at": "2026-12-14T21:06:04.629329+09:00",
   "first_tick_at": "2026-12-14T21:01:11.171434+09:00",
   "calloff_probe": {
-   "MIZ": "2026-12-15T11:41:41.689290+09:00",
+   "MIZ": "2026-12-15T11:58:49.094605+09:00",
    "KSM": "2026-12-15T11:55:04.584887+09:00",
    "KNZ": "2026-12-15T11:22:48.450540+09:00",
    "KAW": "2026-12-15T11:30:05.070106+09:00"
   },
   "first_prediction_at": "2026-12-14T21:07:06.596394+09:00",
-  "requests": 135,
-  "wait_seconds": 3877.5879323482513,
+  "requests": 139,
+  "wait_seconds": 3968.8461544513702,
   "all_first_editions_at": "2026-12-14T22:16:29.906398+09:00",
   "rediscovered_at": "2026-12-15T06:00:14.809561+09:00"
  },
