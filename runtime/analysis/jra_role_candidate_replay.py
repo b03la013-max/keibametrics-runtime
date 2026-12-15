@@ -184,6 +184,12 @@ Candidates
   正式 P2 の生きている馬を KRS top_exacta_occurrence のその頭の条件付き順〔出現順、無い馬は Static 順で後ろ〕で上位 k 頭 →
   馬単 頭>2着 各100円) と GLOBAL_P2_COPY_SAME_COUNT_CONTROL (同じ頭・同じ k で、正式 P2 を Static の全体順のまま上位 k 頭)。
   どの頭でも2着集合が同じレースは発火しない。drive38_review(dates) が参考精算と、勝ち頭の下での2着捕捉を出す。本番・閾値は変えない.
+- DRIVE39 (Drive 精読 J1 2026-12-15, Astra Rev2 PredictionUtility 監査 §9『KRS の価値は KRS を見る案と見ない案を同じ情報・予算で
+  比べなければ測れない』n212・資料内の指摘で未検証、全場): 共通 Exact 継続 shadow（common_exact_continuity_shadow.py）と同じ候補
+  〔本番の生きている組 PURCHASE/PROTECT/MATERIAL × 正式 P3、硬い除外と本番の三連単は除く〕から、KRS_TOP5_CONTINUITY
+  (KRS top_trifecta_occurrence の順位 5 以内の候補、shadow の KRS_TOP5 と同じ定義) と STATIC_SAME_COUNT_CONTINUITY_CONTROL
+  (同じ候補から KRS を見ずに同じ件数を Static 順〔頭・2着・3着の Static 位置の合計、同点は3着→頭→2着の順〕で選ぶ) を三連単 各100円。
+  件数0・集合が同じレースは発火しない。drive39_review(dates) が参考精算を出す。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -3259,6 +3265,122 @@ def drive38_review(dates, root=ROOT):
             'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
 
 
+# ---- DRIVE39: KRS-ranked common Exact continuation vs Static same-count control (n212), record only ----
+# (地方/ばんえい Drive 精読タスク J1, 2026-12-15 21時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE39.json)
+# 出典：Drive 中央フォルダ アーカイブ『Astra Rev2 PredictionUtility 監査』§9。資料内の指摘・未検証.
+DRIVE39_PAIR = ('PURCHASE', 'PROTECT', 'MATERIAL')
+DRIVE39_TOP = 5
+DRIVE39_HARD = ('STRUCTURAL', 'NOT_APPLICABLE', 'IMPOSSIBLE', 'SCRATCH', 'WITHDRAWN',
+                'ROLE_INELIGIBLE', 'UNIVERSE_MISMATCH', 'FORMAL_OUT_OF_SCOPE')
+DRIVE39_ARMS = ('KRS_TOP5_CONTINUITY', 'STATIC_SAME_COUNT_CONTINUITY_CONTROL')
+
+
+def drive39_pool(f):
+    """Common Exact continuation candidates [(h,s,t), ...] (same rule as common_exact_continuity_shadow.build_shadow)."""
+    p3 = set(_live(f, 'P3'))
+    hard = {(str(x.get('head')), str(x.get('second')), str(x.get('third')))
+            for x in f.get('third_dispositions') or []
+            if str(x.get('status') or '').upper() == 'EXCLUDE'
+            and any(m in str(x.get('reason') or '').upper() for m in DRIVE39_HARD)}
+    prod = {tuple(str(v) for v in t.get('selection') or []) for t in (f.get('final_ticket') or {}).get('tickets') or []
+            if str(t.get('bet_type') or '').upper() == 'TRIFECTA'}
+    out = []
+    for x in f.get('pair_dispositions') or []:
+        if str(x.get('status') or '').upper() not in DRIVE39_PAIR:
+            continue
+        h, s2 = str(x['head']), str(x['second'])
+        for t in sorted(p3, key=int):
+            k = (h, s2, t)
+            if t in (h, s2) or k in hard or k in prod or k in out:
+                continue
+            out.append(k)
+    return sorted(out, key=lambda k: tuple(int(v) for v in k))
+
+
+def drive39_selections(f):
+    """(krs, static) lists of (h,s,t) with identical length, or None when no fire."""
+    if not (f.get('final_ticket') or {}).get('tickets'):
+        return None
+    pool = drive39_pool(f)
+    occ = (f.get('krs_prediction_utility') or {}).get('top_trifecta_occurrence') or []
+    rank = {}
+    for i, o in enumerate(occ, start=1):
+        try:
+            rank.setdefault((str(o['W']), str(o['P2']), str(o['P3'])), i)
+        except KeyError:
+            continue
+    krs = sorted([k for k in pool if rank.get(k, 10 ** 9) <= DRIVE39_TOP], key=lambda k: rank[k])
+    if not krs:
+        return None
+    order = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
+    pos = {r: i for i, r in enumerate(order)}
+    big = len(order)
+    st = sorted(pool, key=lambda k: (sum(pos.get(v, big) for v in k), pos.get(k[2], big), pos.get(k[0], big), pos.get(k[1], big)))
+    st = st[:len(krs)]
+    if set(st) == set(krs):
+        return None
+    return krs, st
+
+
+def drive39_tickets(f, control=False):
+    sel = drive39_selections(f)
+    if sel is None:
+        return None
+    pick, tag = (sel[1], 'DRIVE39_STATIC_SAME_COUNT') if control else (sel[0], 'DRIVE39_KRS_TOP5')
+    return [_d31_ticket('TRIFECTA', list(k), tag) for k in pick]
+
+
+def _drive39_arm(control, tag):
+    def fn(f):
+        tk = drive39_tickets(f, control)
+        if tk is None:
+            return False
+        f['_replace_tickets'] = tk
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'KRS_TOP5_CONTINUITY': _drive39_arm(False, 'KRS_TOP5_CONTINUITY'),
+    'STATIC_SAME_COUNT_CONTINUITY_CONTROL': _drive39_arm(True, 'STATIC_SAME_COUNT_CONTINUITY_CONTROL'),
+})
+
+
+def drive39_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS): both DRIVE39 arms vs Production on the same races."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            if drive39_selections(final) is None:
+                continue
+            official = json.loads(rp.read_text())['official_result']
+            try:
+                row = {'race_id': Path(p).stem, 'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
+                for name in DRIVE39_ARMS:
+                    tk = drive39_tickets(final, control=name != DRIVE39_ARMS[0])
+                    g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
+                                                   'total_investment': sum(int(t['stake']) for t in tk)}}
+                    inv, pay = _settle(g, official)
+                    row[name] = {'investment': inv, 'payout': pay, 'tickets': len(tk)}
+            except Exception:
+                continue  # e.g. OFFICIAL_PAYOUT_INVALID
+            rows.append(row)
+    agg = {}
+    for name in ('baseline', *DRIVE39_ARMS):
+        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
+        mx = max((r[name]['payout'] for r in rows), default=0)
+        agg[name] = {'races': len(rows), 'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
+    return {'profile': 'KM-JRA-DRIVE39-KRS-STATIC-CONTINUITY-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -3748,8 +3870,11 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38'):
-    if sys.argv[1] == 'drive38':
+                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39'):
+    if sys.argv[1] == 'drive39':
+        rep = drive39_review([d.replace('-', '') for d in sys.argv[2:]])
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] == 'drive38':
         rep = drive38_review([d.replace('-', '') for d in sys.argv[2:]])
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
     elif sys.argv[1] == 'drive37':

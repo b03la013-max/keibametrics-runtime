@@ -1,0 +1,52 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE39",
+ "registered_at": "2026-12-15T21:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE38.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。凍結 FINAL に本番券面があり、共通 Exact 継続の候補に KRS 順位5以内のものがあり、Static 順で同じ件数を選んだ集合と異なるレースのみ"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n212": "Drive 中央フォルダ アーカイブ『ケイバメトリクスAstra_Rev2_PredictionUtility監査_20260913』§9：KRS の価値は KRS 信号を見る案と見ない案を同じ情報・予算・時間で比べなければ測れない。共通 Exact 継続 shadow には KRS_TOP1/3/5 と全件案はあるが、KRS を使わず同じ件数を Static 順で選ぶ対照がない。資料内の指摘・未検証"
+ },
+ "adaptation": {
+  "n212": "既存の共通 Exact 継続 shadow（runtime/common_exact_continuity_shadow.py、事前登録済みプロファイル）は書き換えず、同じ候補規則を jra_role_candidate_replay に写して KRS_TOP5 と同数の Static 順対照を並べる。TOP1/TOP3 は発火が少ないため TOP5 の1組だけ（候補数を増やさない）"
+ },
+ "definitions": {
+  "pool": "本番の組（pair_dispositions の PURCHASE/PROTECT/MATERIAL）× 正式 P3（role_registry の P3 で CORE/PROTECTED）の三連単 頭>2着>3着。third_dispositions で硬い理由（STRUCTURAL・SCRATCH 等）の EXCLUDE と本番の三連単は除く",
+  "candidate": "pool のうち KRS top_trifecta_occurrence の順位が5以内のもの（KRS 順）→ 三連単 各100円",
+  "control": "同じ pool から KRS を見ずに同じ件数を Static 順（頭・2着・3着の Static 位置の合計が小さい順、同点は3着→頭→2着の位置）で選ぶ → 三連単 各100円"
+ },
+ "inputs_rule": "凍結 FINAL の役割・組と3着の処分・KRS の出現表・Static 順位・本番券面だけ。オッズ・人気・結果は選択に使わない",
+ "fire_rule": "本番券面があり、KRS 候補が1件以上で、対照の集合が候補と異なるレース（同じレースで候補と対照が必ず両方発火、券数は同じ）",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する。主要指標は候補と対照の PFS・最大払戻1R除外 PFS・的中レース数",
+ "known_result_context": "参考値（結果既知 92R の再計算、9/21〜12/06、Forward OOS ではない）：候補 0.0%（的中0R、投資17,200円）、対照 102.1%（最大払戻1R除外 0.0%、的中1R、17,300円）、同じレースの本番 40.8%（36.6%、27R）。判断には使わない",
+ "budget_note": "券数は両案同じ・各100円で本番より少額。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "KRS_TOP5_CONTINUITY",
+   "gap": "n212",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "共通 Exact 継続の候補のうち KRS 順位5以内 → 三連単",
+   "metric": "PFS・最大払戻1R除外 PFS・的中レース数を対照と比較",
+   "promote_if": "発火60R以上（3日・2場以上）で、候補の的中レース数と最大払戻1R除外 PFS がともに対照を上回る → 『共通 Exact 継続の選択に KRS 順位を使う価値がある』を OWNER_DECISION として Owner に提示（本番は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火100Rで候補の的中レース数が対照以下、または最大払戻1R除外 PFS が対照以下 → 不採用で記録を閉じる（KRS 順位は継続候補の選択に付加価値なしと記録）"
+  },
+  {
+   "id": "STATIC_SAME_COUNT_CONTINUITY_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same races, same pool, same ticket count, Static order without KRS",
+   "rule": "同じ候補から同じ件数を Static 順で → 三連単",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算・KRS の扱いは変えない"
+}
