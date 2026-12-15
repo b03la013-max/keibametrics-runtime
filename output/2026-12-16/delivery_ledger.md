@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-16（22:10時点）
+# 地方版 配送台帳 2026-12-16（00:00時点）
 
 - 管理Race 47／発走済み 0
-- PAPER：凍結 47・Push検証 42・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 47・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -20,11 +20,11 @@
 | KAW_05 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_06 | 17:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_07 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KAW_08 | 18:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_09 | 18:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_10 | 19:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_08 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_09 | 18:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_01 | 10:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_02 | 11:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_03 | 11:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
