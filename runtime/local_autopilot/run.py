@@ -633,10 +633,21 @@ def _continuation_issue(base):
              and int(i['number']) > int(base)]
     room = [i for i in conts if i.get('state') == 'open' and not i.get('locked')
             and int(i.get('comments') or 0) < DELIVERY_ISSUE_CAP]
+    # the Owner gets e-mail for an issue they are subscribed to; #424 was theirs, #720 was made by the bot and sent
+    # nothing on 12/15 morning (Owner 12/15). The continuation is assigned to the base issue's people (no bots).
+    people = sorted({u['login'] for u in [root.get('user') or {}] + (root.get('assignees') or [])
+                     if u.get('login') and not u['login'].endswith('[bot]') and u.get('type') != 'Bot'})
     if room:
-        return str(max(int(i['number']) for i in room))
+        num = max(int(i['number']) for i in room)
+        have = {u.get('login') for i in room if int(i['number']) == num for u in i.get('assignees') or []}
+        if people and not set(people) <= have:
+            try:
+                _gh('POST', f'/repos/{DELIVERY_REPO}/issues/{num}/assignees', {'assignees': people})
+            except Exception as exc:
+                log('DELIVERY_ISSUE_ASSIGN_FAIL', num, f'{type(exc).__name__}:{str(exc)[:80]}')
+        return str(num)
     new = _gh('POST', f'/repos/{DELIVERY_REPO}/issues',
-              {'title': f'{title}（続き{len(conts) + 1}）',
+              {'title': f'{title}（続き{len(conts) + 1}）', 'assignees': people,
                'body': f'#{base} がコメント上限（2,500件）に達したため、配信をこちらに続けます。'})
     log('DELIVERY_ISSUE_ROLLOVER', base, new['number'])
     return str(new['number'])
