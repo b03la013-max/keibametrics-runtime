@@ -11,7 +11,7 @@ run-name: LOCAL Mac failover check
 permissions:
   actions: write
   contents: read
-  issues: write   # one failover notice on the Owner delivery issue #424
+  issues: write   # one failover notice on the Owner delivery issue (#424, or its open continuation once #424 is full)
 
 on:
   schedule:
@@ -61,9 +61,28 @@ jobs:
           subprocess.run(['gh', 'workflow', 'run', wf, '-R', repo, '--ref', 'main', '-f', 'mode=loop', '-f', 'runner=github'],
                          check=True)
           print(f'FAILOVER: Mac not picking up for {age:.0f} min -> dispatched runner=github')
-          subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/issues/424/comments', '-f',
-                          f'body=【地方版】Macが{age:.0f}分間応答しないため、GitHub側の実行に自動で切り替えました（外部情報の接続は止まりますが、正式予想・配信・精算は続きます）。Macを起こすと翌日からMacに戻ります。'],
-                         check=False)
+          # 司令部20 2026-12-14 P0-01: do not hard-code #424 (full at 2,500 comments since 12/14). Use #424 while it has
+          # room, else the newest open continuation issue made by the delivery rollover (run.py _continuation_issue).
+          gj = lambda path: json.loads(subprocess.run(['gh', 'api', path], capture_output=True, text=True, check=True).stdout)
+          target = '424'
+          try:
+              root = gj(f'repos/{repo}/issues/424')
+              if int(root.get('comments') or 0) >= 2450 or root.get('state') != 'open' or root.get('locked'):
+                  title = (root.get('title') or '').split('（続き')[0]
+                  listed = gj(f'repos/{repo}/issues?state=open&per_page=100&sort=created&direction=desc')
+                  room = [i for i in listed if not i.get('pull_request') and int(i['number']) > 424
+                          and (i.get('title') or '').startswith(title + '（続き') and not i.get('locked')
+                          and int(i.get('comments') or 0) < 2450]
+                  if room:
+                      target = str(max(int(i['number']) for i in room))
+                  else:
+                      print('WARN: #424 is full and no open continuation issue has room; trying #424 anyway')
+          except Exception as exc:
+              print(f'WARN: could not resolve the delivery issue ({type(exc).__name__}); using #424')
+          res = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/issues/{target}/comments', '-f',
+                                f'body=【地方版】Macが{age:.0f}分間応答しないため、GitHub側の実行に自動で切り替えました（外部情報の接続は止まりますが、正式予想・配信・精算は続きます）。Macを起こすと翌日からMacに戻ります。'],
+                               check=False, capture_output=True, text=True)
+          print(f'NOTICE: issue #{target} rc={res.returncode}' + ('' if res.returncode == 0 else f' {res.stderr.strip()[:200]}'))
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
               f.write(f'FAILOVER: Mac not picking up the LOCAL autopilot for {age:.0f} min -> GitHub-hosted run dispatched\n')
           PY
