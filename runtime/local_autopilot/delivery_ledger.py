@@ -65,6 +65,43 @@ def _track(states, post, cut):
             'before_cutoff_delivery': bool(sub and cut and _t(sub) < cut)}
 
 
+# ChatGPT 司令部20 12/16 夜間独立監査 P0: the audit recomputed Check10 at 5.472 / 8.897 / 9.961 min before the post
+# (min / median / max) while a report said 6.5 / 9.9. The ledger now writes the minutes with one fixed definition so
+# both sides read the same number. Evidence only; nothing here changes when or whether a check runs.
+TIMING_DEFINITIONS = {
+    'check10_minutes_before_post': 'official_post（post_current, 変更後の発走時刻）− check10.checked_at, 分',
+    'submitted_minutes_before_cutoff': 'cutoff（official_post − cutoff_min）− DELIVERY_SUBMITTED.at, 分',
+    'submitted_minutes_before_post': 'official_post − DELIVERY_SUBMITTED.at, 分',
+}
+
+
+def _mins(a, b):
+    return round((a - b).total_seconds() / 60, 3) if a and b else None
+
+
+def _check10(c, post):
+    out = {k: c.get(k) for k in ('checked_at', 'material', 'reasons', 'decision')}
+    out['minutes_before_post'] = _mins(post, _t(c.get('checked_at')))
+    return out
+
+
+def _margins(paper, formal, post, cut):
+    out = {}
+    for name, tr in (('paper', paper), ('formal', formal)):
+        at = _t((tr or {}).get('states', {}).get('DELIVERY_SUBMITTED', {}).get('at')) if tr else None
+        out[name] = {'minutes_before_cutoff': _mins(cut, at), 'minutes_before_post': _mins(post, at)}
+    return out
+
+
+def _dist(vals):
+    v = sorted(x for x in vals if x is not None)
+    if not v:
+        return None
+    n = len(v)
+    med = v[n // 2] if n % 2 else round((v[n // 2 - 1] + v[n // 2]) / 2, 3)
+    return {'n': n, 'min': v[0], 'median': med, 'max': v[-1]}
+
+
 def race_entry(q, key, r, acks, now, cutoff_min, max_attempts):
     post = _t(r.get('post_current'))
     cut = post - timedelta(minutes=cutoff_min) if post else None
@@ -120,8 +157,8 @@ def race_entry(q, key, r, acks, now, cutoff_min, max_attempts):
     return {'race': key, 'venue': r.get('venue_name'), 'race_no': r.get('race_no'), 'status': status,
             'official_post': _iso(post), 'post_changes': r.get('post_changes') or [], 'cutoff': _iso(cut),
             'paper': paper, 'formal': formal, 'first_stop': stop, 'waiting_for': waiting, 'recovery': retry,
-            'check10': {k: (r.get('check10') or {}).get(k) for k in ('checked_at', 'material', 'reasons', 'decision')}
-            if r.get('check10') else None, 'formal_revision': (r.get('formal') or {}).get('revision', 1 if f else None),
+            'check10': _check10(r.get('check10'), post) if r.get('check10') else None,
+            'margins': _margins(paper, formal, post, cut), 'formal_revision': (r.get('formal') or {}).get('revision', 1 if f else None),
             'delivery_attempts': r.get('delivery_attempts', 0), 'abandoned': r.get('abandoned')}
 
 
@@ -170,7 +207,14 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
         'duplicate_attempts': [x['race'] for x in rows if x['delivery_attempts'] > 1],
         'check10': {'checked': sum(1 for x in rows if x['check10']),
                     'material': sum(1 for x in rows if (x['check10'] or {}).get('material')),
-                    'revision2_signed': sum(1 for x in rows if x['formal_revision'] == 2)},
+                    'revision2_signed': sum(1 for x in rows if x['formal_revision'] == 2),
+                    'minutes_before_post': _dist((x['check10'] or {}).get('minutes_before_post') for x in rows
+                                                 if x['status'] not in CALLED_OFF)},
+        'timing': {'definitions': TIMING_DEFINITIONS,
+                   'paper_minutes_before_cutoff': _dist(x['margins']['paper']['minutes_before_cutoff'] for x in rows
+                                                        if x['status'] not in CALLED_OFF),
+                   'formal_minutes_before_cutoff': _dist(x['margins']['formal']['minutes_before_cutoff'] for x in rows
+                                                         if x['status'] not in CALLED_OFF)},
     }
     return {'profile': PROFILE, 'race_date': q.get('race_date'), 'generated_at': now.isoformat(),
             'note': 'USER_REACHED counts only the Owner\'s own confirmation; GitHub post/read-back is not proof of reading.',
@@ -184,6 +228,16 @@ def _mark(x, track):
         return '○'
     post = _t(x['official_post'])
     return '×' if post and datetime.now(JST) >= post else '…'
+
+
+def _timing_line(s):
+    def f(d):
+        return f"{d['min']}／{d['median']}／{d['max']}分（{d['n']}R）" if d else '-'
+    t = s.get('timing') or {}
+    return ("- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 " + f(s['check10'].get('minutes_before_post'))
+            + "・PAPER送信の締切前 " + f(t.get('paper_minutes_before_cutoff'))
+            + "・正式送信の締切前 " + f(t.get('formal_minutes_before_cutoff'))
+            + "（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）")
 
 
 def md(L):
@@ -203,6 +257,7 @@ def md(L):
                for y in s.get('formal_sent_to_called_off') or []) or 'なし'),
            f"- 正式の停止工程：{s['formal_stops'] or 'なし'}",
            f"- 10分前チェック：確認 {s['check10']['checked']}／重要変更 {s['check10']['material']}／Revision 2署名 {s['check10']['revision2_signed']}",
+           _timing_line(s),
            f"- 停止工程：{s['first_stops'] or 'なし'}／配送再試行：{s['duplicate_attempts'] or 'なし'}", '',
            '| Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |', '|---|---|---|---|---|---|---|---|---|']
     for x in L['races']:
