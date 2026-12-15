@@ -47,6 +47,24 @@ PROMOTE_SPREAD = {'registered_at': '2026-12-07T10:00:00+09:00', 'decided': 'Owne
 ROLLBACK_MONEY = {'registered_at': '2026-12-14T23:50:00+09:00', 'min_races': 100, 'alpha': 0.05, 'boot': 2000,
                   'metric': 'net'}   # 2026-12-15 00:0x：払戻の差 → 純収支の差（払戻−投資）に直した（ChatGPT 司令部の合成反例）
 RETIRE_AT = 300
+# Owner 2026-12-15 22時台「2a」決定（OD-BAN-20261208-OBJECTIVE-CLASS）：影の候補を目的別（勝ち順位／2・3着の捕捉／券面）に
+# 分け、目的ごとに事前に固定した主要評価と悪化しない条件で昇格・引退を判定する。100R・2開催期間・水分帯2つ・事前登録・
+# 候補数での多重補正（alpha / 候補数）は弱めない。比較中の候補に結果を見た後で新しい基準を当てないため、目的別の判定は
+# この登録時刻より後に発走したレースだけで数える（それまでの比較は従来の勝ち順位の判定のまま続く）。
+# 目的は候補の config の、本番と違うキーで機械的に決める（候補の登録時に objective があればそれを使う）：
+# - TICKET（券面）：変更が tickets の tpatch だけ。主要評価＝純収支（払戻−投資）の差の開催日ブロック・ブートストラップの
+#   下側（alpha/候補数）> 0。悪化しない条件＝勝ち順位の平均差 ≤ +0.10、3着内捕捉差 ≥ −0.05、最高1本除き回収率 ≥ 本番。
+# - PLACE（2・3着の捕捉）：変更が 2・3着の列だけに効く engine のキー（PLACE_KEYS）と tpatch だけ。主要評価＝3着内捕捉
+#   （top3_in_place5）の差のブートストラップ下側（alpha/候補数）> 0。悪化しない条件＝勝ち順位の平均差 ≤ +0.10、
+#   最高1本除き回収率 ≥ 本番 − 5 ポイント。
+# - WINNER_RANK（勝ち順位）：それ以外。従来の PROMOTE のまま（変更なし）。
+# 引退：TICKET・PLACE は目的別の判定に数えたレースが RETIRE_AT に達して昇格しなければ引退（従来の数え方の R では引退させない）。
+OBJECTIVE_CLASS = {'registered_at': '2026-12-15T23:00:00+09:00',
+                   'decided': 'Owner 2026-12-15 22時台「2a」（OD-BAN-20261208-OBJECTIVE-CLASS）',
+                   'place_keys': ('SECOND_EVAL', 'MARKET_W_PLACE'),
+                   'TICKET': {'rank_tol': 0.10, 'top3_tol': 0.05, 'pfs_ex_top1_tol': 0.0},
+                   'PLACE': {'rank_tol': 0.10, 'pfs_ex_top1_tol': 5.0},
+                   'boot': 2000}
 MAX_ACTIVE = 16
 # 本番の数値設定の近傍（新しい候補の自動生成）。キー: (設定の場所, 名前) -> 候補を作る関数
 NEIGHBORS = [
@@ -387,6 +405,13 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     res.update(strict_forward_summary(P3, cand, base_cfg))     # 司令部3 2026-12-09 §3：記録のみ（promote は従来の数え方のまま）
     res.update(sp, promote_without_spread=base_ok)               # 100R 等の従来の条件だけの判定（比較用に残す）
     res['promote'] = bool(base_ok and sp['spread_ok'])           # Owner 2026-12-07 決定8：2開催期間以上かつ水分帯2つ以上
+    if not (cand or {}).get('guard_of'):                        # Owner 2026-12-15「2a」：目的別の判定（登録後のレースのみ）
+        oe = objective_eval(P3, objective_of(cand, base_cfg), n_active)
+        res['objective_eval'] = oe
+        res['objective'] = oe['objective']
+        if not res['promote'] and oe.get('promote_class'):
+            res['promote'] = True
+            res['promote_reason'] = 'OBJECTIVE_' + oe['objective']
     if (cand or {}).get('guard_of') and not res['promote']:     # 昇格前の本番を戻す、資金の安全弁
         mg = money_guard(P3)
         res['money_guard'] = mg
@@ -394,6 +419,84 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
                               and pb is not None and pc is not None and pc > pb)
         res['promote_reason'] = 'MONEY_GUARD' if res['promote'] else None
     return res
+
+
+def _changed_keys(cfg, base_cfg):
+    out = {}
+    for where, d in (cfg or {}).items():
+        if not isinstance(d, dict):
+            continue
+        b = (base_cfg or {}).get(where) or {}
+        ks = {k for k, v in d.items() if b.get(k) != v}
+        if ks:
+            out[where] = ks
+    return out
+
+
+def objective_of(cand, base_cfg=None):
+    """候補の目的（TICKET / PLACE / WINNER_RANK）。登録時の objective があればそれ、無ければ本番と違う設定のキーで決める。"""
+    if (cand or {}).get('objective') in ('TICKET', 'PLACE', 'WINNER_RANK'):
+        return cand['objective']
+    ch = _changed_keys((cand or {}).get('config') or {}, base_cfg)
+    if not ch:
+        return 'WINNER_RANK'
+    if set(ch) == {'tpatch'}:
+        return 'TICKET'
+    if set(ch) <= {'patch', 'tpatch'} and (ch.get('patch') or set()) <= set(OBJECTIVE_CLASS['place_keys']):
+        return 'PLACE'
+    return 'WINNER_RANK'
+
+
+def _after_objective_registration(x):
+    p, r = _ts_strict((x or {}).get('post')), _ts_strict(OBJECTIVE_CLASS['registered_at'])
+    return bool(p and r and p > r)
+
+
+def objective_eval(P3, objective, n_active):
+    """目的別の判定（OBJECTIVE_CLASS）。P3 は (BASE 行, 候補行, レース)。登録時刻より後に発走したレースだけを使う。"""
+    Q = [(b, c, x) for b, c, x in P3 if _after_objective_registration(x)]
+    n = len(Q)
+    out = {'objective': objective, 'n_class': n}
+    if objective == 'WINNER_RANK' or n == 0:
+        return out
+    rule = OBJECTIVE_CLASS[objective]
+    a = PROMOTE['alpha'] / max(1, n_active)
+    rank = mean(c['winner_win_rank'] - b['winner_win_rank'] for b, c, _ in Q)
+    t3d = [c['top3_in_place5'] - b['top3_in_place5'] for b, c, _ in Q]
+
+    def pfs_ex(side):
+        st = sum(p[side]['stake'] for p in Q)
+        rt = sorted((p[side]['return'] for p in Q), reverse=True)
+        top_stake = next((p[side]['stake'] for p in Q if p[side]['return'] == rt[0]), 0) if rt else 0
+        return 100 * (sum(rt) - (rt[0] if rt else 0)) / (st - top_stake) if st - top_stake > 0 else None
+    pb, pc = pfs_ex(0), pfs_ex(1)
+    rng = random.Random(2)
+    if objective == 'PLACE':
+        boots = sorted(mean(rng.choice(t3d) for _ in t3d) for _ in range(OBJECTIVE_CLASS['boot']))
+        primary = 'top3_in_place5_diff'
+    else:
+        by_day = {}
+        for b, c, x in Q:
+            by_day[(x or {}).get('day') or ''] = by_day.get((x or {}).get('day') or '', 0) + \
+                (c['return'] - c['stake']) - (b['return'] - b['stake'])
+        diffs = list(by_day.values())
+        boots = sorted(sum(rng.choice(diffs) for _ in diffs) for _ in range(OBJECTIVE_CLASS['boot'])) if len(diffs) >= 2 else []
+        primary = 'net_diff_by_day'
+    lower = boots[int(a * len(boots))] if boots else None
+    ok_primary = lower is not None and lower > 0
+    ok_rank = rank <= rule['rank_tol']
+    ok_pfs = pb is None or pc is None or pc >= pb - rule['pfs_ex_top1_tol']
+    ok_t3 = objective != 'TICKET' or mean(t3d) >= -rule['top3_tol']
+    sp = spread([x for _, _, x in Q])
+    ok = bool(n >= PROMOTE['min_races'] and ok_primary and ok_rank and ok_pfs and ok_t3 and sp['spread_ok'])
+    out.update(primary=primary, lower=None if lower is None else round(lower, 3), alpha=round(a, 4),
+               rank_diff_class=round(rank, 3), top3_diff_class=round(mean(t3d), 3),
+               pfs_ex_top1_base_class=None if pb is None else round(pb, 1),
+               pfs_ex_top1_cand_class=None if pc is None else round(pc, 1),
+               meetings_class=sp['meetings'], moisture_bands_class=sp['moisture_bands'],
+               checks={'primary': ok_primary, 'rank': ok_rank, 'pfs': ok_pfs, 'top3': ok_t3, 'spread': sp['spread_ok']},
+               promote_class=ok)
+    return out
 
 
 def money_guard(P3):
@@ -533,7 +636,8 @@ def step(root, log=lambda *a: None):
             if v['status'] == 'SHADOW' and k not in ('PREV',):
                 v['registered'] = _now()
     for cid, t in table.items():                                  # 引退
-        if reg['candidates'][cid]['status'] == 'SHADOW' and t.get('n', 0) >= RETIRE_AT and not t.get('promote'):
+        n_ret = t.get('n', 0) if t.get('objective', 'WINNER_RANK') == 'WINNER_RANK' else (t.get('objective_eval') or {}).get('n_class', 0)
+        if reg['candidates'][cid]['status'] == 'SHADOW' and n_ret >= RETIRE_AT and not t.get('promote'):
             reg['candidates'][cid]['status'] = 'RETIRED'
             events.append(('RETIRED', cid, t))
     # 新しい候補（本番の近傍）
@@ -606,6 +710,22 @@ def step(root, log=lambda *a: None):
     return events
 
 
+_OBJ_JA = {'TICKET': '券面', 'PLACE': '2・3着の捕捉', 'WINNER_RANK': '勝ち順位'}
+
+
+def _cond_text(t):
+    oe = t.get('objective_eval') or {}
+    obj = oe.get('objective') or t.get('objective')
+    head = f"[{_OBJ_JA.get(obj, obj)}] " if obj else ''
+    if t.get('promote'):
+        return head + ('満たす（目的別）' if str(t.get('promote_reason') or '').startswith('OBJECTIVE_') else '満たす')
+    if obj in ('TICKET', 'PLACE'):
+        return head + f"目的別 {oe.get('n_class', 0)}R"
+    if t.get('promote_without_spread'):
+        return head + '広がり不足'
+    return head + ('勝ち順位不変（今の条件では昇格できない構造）' if t.get('winner_rank_invariant') else '')
+
+
 def _status_md(root, reg, table):
     p = reg['production']
     L = ['# ばんえい 改善の状況（自動）', '',
@@ -616,7 +736,12 @@ def _status_md(root, reg, table):
          f"比較に入ったレースが {PROMOTE_SPREAD['min_meetings']} 開催期間以上かつ水分帯 {PROMOTE_SPREAD['min_moisture_bands']} つ以上"
          f"（{PROMOTE_SPREAD['decided']}：「2場以上」の読み替え。開催期間＝楽天の開催コードの開催回、水分帯＝DRY/MID/WET）。"
          "満たせば自動昇格、PREV が勝てば自動で戻す。"
-         f"{RETIRE_AT}R で昇格しない候補は引退。", '',
+         f"{RETIRE_AT}R で昇格しない候補は引退。",
+         f"- 目的別の判定（{OBJECTIVE_CLASS['decided']}、{OBJECTIVE_CLASS['registered_at']} 登録・固定、この時刻より後に発走したレースだけ）: "
+         "券面（TICKET：tpatch だけの候補）は純収支の差が開催日の塊で片側に有意に良く、勝ち順位の平均差 +0.10 以内・3着内捕捉差 −0.05 以上・"
+         "最高1本除き回収率が本番以上。2・3着の捕捉（PLACE：2・3着の列だけの設定）は3着内捕捉の差が片側に有意に良く、勝ち順位の平均差 +0.10 以内・"
+         "最高1本除き回収率が本番 −5 ポイント以上。どちらも 100R・2開催期間・水分帯2つ・候補数で割った有意水準は同じ。"
+         "引退は目的別に数えたレースで判定。それ以外の候補（勝ち順位）は上の従来の条件のまま。", '',
          '| 候補 | 内容 | R | 順位差(平均) | 上側 | 3着内捕捉差 | 回収率(最高1本除く) 本番→候補 | 開催期間・水分帯 | 昇格条件 |',
          '|---|---|---|---|---|---|---|---|---|']
     for cid, t in sorted(table.items()):
@@ -624,7 +749,7 @@ def _status_md(root, reg, table):
         L.append(f"| {cid} | {c.get('what', '')} | {t.get('n', 0)} | {t.get('mean_rank_diff', '')} | {t.get('upper', '')} | "
                  f"{t.get('top3_diff', '')} | {t.get('pfs_ex_top1_base', '')}→{t.get('pfs_ex_top1_cand', '')} | "
                  f"{len(t.get('meetings') or [])}期間・{'/'.join(t.get('moisture_bands') or []) or '-'} | "
-                 f"{'満たす' if t.get('promote') else ('広がり不足' if t.get('promote_without_spread') else ('勝ち順位不変（今の条件では昇格できない構造）' if t.get('winner_rank_invariant') else ''))} |")
+                 f"{_cond_text(t)} |")
     pt = reg.get('prereg_times') or {}
     rows = [(cid, d) for cid, d in sorted(pt.items()) if isinstance(d, dict) and cid in table]
     if rows:
