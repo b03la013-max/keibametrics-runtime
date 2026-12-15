@@ -169,6 +169,11 @@ Candidates
   MARKET_TOP3_SAME_SHAPE_CONTROL (発走前の人気順 1番人気を頭、2・3番人気を a・b にした同じ形の4点)。本番券面のあるレースは
   CANDIDATES の2アーム、券面の無い FINAL (PAPER / NO-BET) は freeze_forward が pre_result.json の drive35_nobet に同じ2案を凍結し、
   drive35_review(dates) / evaluate_drive35_forward() が本番券面の有無で層を分けて精算する。本番・閾値は変えない.
+- DRIVE36 (Drive 精読 J1 2026-12-15, Astra_Family 独立監査 R2 §11.3/R2-15 n201・資料内の所見で未検証、全場):
+  P3_ROLE_CLOSURE (正式 P3〔CORE/PROTECTED/CONDITIONAL〕のうち、生きている組〔PURCHASE/PROTECT〕の下でどの3着処分にも
+  入っていない＝Role→Pair/Third で終端されなかった馬を、全ての生きている組の下に PROTECTED 3着として補い MEC で組み直す) と
+  P3_CLOSURE_STATIC_SAME_COUNT_CONTROL (同じレースで、正式 P3 にも終端済み3着にも居ない馬を Static 順に同じ頭数だけ同じ形で補う)。
+  p3_termination(f) が期待（正式 P3）→終端（3着処分）の数を返し、drive36_review(dates) が終端率と2アームの参考精算を出す.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -2890,6 +2895,152 @@ CANDIDATES.update({
 })
 
 
+# DRIVE36 (地方/ばんえい Drive 精読タスク J1, 2026-12-15 12時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE36.json).
+# 記録のみ（指数・重み・閾値・役割・正式券面は不変）。資料内の所見で未検証.
+#  n201 P3_ROLE_CLOSURE: Role 台帳で P3 の馬が全 Pair から欠落する（R9 は9番が全30 Pair、R12 は9番が全22 Pair）所見から、
+#       正式 P3 のうち生きている組の3着処分で終端されなかった馬を全組の下に PROTECTED 3着として補う。対照は同じ頭数を Static 順で.
+DRIVE36_P3_STATUSES = ('CORE', 'PROTECTED', 'CONDITIONAL')
+DRIVE36_LIVE = ('PURCHASE', 'PROTECT')
+
+
+def _d36_live_pairs(f):
+    return [(str(x['head']), str(x['second'])) for x in f.get('pair_dispositions') or [] if x.get('status') in DRIVE36_LIVE]
+
+
+def _d36_terminated(f):
+    pairs = set(_d36_live_pairs(f))
+    return {str(x['third']) for x in f.get('third_dispositions') or []
+            if x.get('status') in DRIVE36_LIVE and (str(x.get('head')), str(x.get('second'))) in pairs}
+
+
+def p3_termination(f):
+    """Role -> Pair/Third closure of the formal P3 roles: expected, terminated, open (open = closable under some live pair)."""
+    p3 = _static_sorted(f, [str(x['runner_id']) for x in f.get('role_registry') or []
+                            if x['column'] == 'P3' and x['status'] in DRIVE36_P3_STATUSES])
+    term, pairs = _d36_terminated(f), _d36_live_pairs(f)
+    open_ = [r for r in p3 if r not in term and any(r not in hs for hs in pairs)]
+    na = [r for r in p3 if r not in term and r not in open_]  # head/second of every live pair (or no live pair)
+    return {'expected': len(p3), 'terminated': sum(r in term for r in p3), 'not_applicable': len(na),
+            'open': open_, 'live_pairs': len(pairs)}
+
+
+def _d36_close(f, picks, tag):
+    """Promote picks to PROTECTED P3 (CONDITIONAL / EXCLUDED rows) and add PROTECT thirds under every live pair."""
+    if not picks:
+        return False
+    for r in picks:
+        for x in f['role_registry']:
+            if x['column'] == 'P3' and str(x['runner_id']) == r and x['status'] not in LIVE:
+                x.update(status='PROTECTED', review_mode='REVIEW', reason=f'SHADOW_CANDIDATE:{tag}')
+    thirds = f.setdefault('third_dispositions', [])
+    have = {(str(x['head']), str(x['second']), str(x['third'])): x for x in thirds}
+    added = 0
+    for h, s2 in _d36_live_pairs(f):
+        for t in picks:
+            if t in (h, s2):
+                continue
+            old = have.get((h, s2, t))
+            if old is not None and old.get('status') in DRIVE36_LIVE:
+                continue
+            if old is not None:
+                old.update(status='PROTECT', reason='SHADOW_CANDIDATE:' + tag)
+            else:
+                thirds.append({'head': h, 'second': s2, 'third': t, 'status': 'PROTECT',
+                               'reason': 'SHADOW_CANDIDATE:' + tag, 'rule_matches': []})
+            added += 1
+    return added > 0
+
+
+def drive36_picks(f):
+    """(candidate, control) runner lists when both form on this FINAL, else None."""
+    cand = p3_termination(f)['open']
+    if not cand:
+        return None
+    p3 = {str(x['runner_id']) for x in f.get('role_registry') or [] if x['column'] == 'P3' and x['status'] in DRIVE36_P3_STATUSES}
+    term, pairs = _d36_terminated(f), _d36_live_pairs(f)
+    rank = [str(r) for r in ((f.get('static_prediction') or {}).get('ranking') or [])]
+    pool = [r for r in rank if r not in p3 and r not in term and any(r not in hs for hs in pairs)
+            and any(str(x['runner_id']) == r and x['column'] == 'P3' for x in f.get('role_registry') or [])]
+    ctl = pool[:len(cand)]
+    return (cand, ctl) if len(ctl) == len(cand) else None
+
+
+def _drive36_arm(control, tag):
+    def fn(f):
+        if not (f.get('final_ticket') or {}).get('tickets'):
+            return False
+        pk = drive36_picks(f)
+        return bool(pk) and _d36_close(f, pk[1] if control else pk[0], tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'P3_ROLE_CLOSURE': _drive36_arm(False, 'P3_ROLE_CLOSURE'),
+    'P3_CLOSURE_STATIC_SAME_COUNT_CONTROL': _drive36_arm(True, 'P3_CLOSURE_STATIC_SAME_COUNT_CONTROL'),
+})
+DRIVE36_ARMS = ('P3_ROLE_CLOSURE', 'P3_CLOSURE_STATIC_SAME_COUNT_CONTROL')
+
+
+def _d36_settle_arm(final, official, name):
+    f = copy.deepcopy(final)
+    if not CANDIDATES[name](f):
+        return None
+    try:
+        mec = build_mec_plan(f)
+    except Exception as exc:  # MEC refusal is itself a result
+        return {'mec_refused': str(exc)[:160]}
+    f['final_ticket'] = {**f['final_ticket'], 'tickets': mec['tickets'], 'total_investment': mec['minimum_required_capital']}
+    inv, pay = _settle(f, official)
+    third = str(official['finish_order'][2]) if len(official['finish_order']) > 2 else None
+    return {'investment': inv, 'payout': pay, 'tickets': len(mec['tickets']),
+            'third_terminated': third in _d36_terminated(f)}
+
+
+def drive36_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS): P3 termination rate on every FINAL, and the two DRIVE36 arms
+    settled on the paid FINALs where both fire."""
+    rows, exp, term, na, races_open, open_races = [], 0, 0, 0, 0, []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            final = json.loads(Path(p).read_text())
+            pt = p3_termination(final)
+            exp += pt['expected']; term += pt['terminated']; na += pt['not_applicable']; races_open += bool(pt['open'])
+            if pt['open']:
+                open_races.append({'race_id': Path(p).stem, 'open': pt['open']})
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists() or not (final.get('final_ticket') or {}).get('tickets') or not drive36_picks(final):
+                continue
+            official = json.loads(rp.read_text())['official_result']
+            try:
+                base = _settle(final, official)
+            except Exception:
+                continue  # e.g. OFFICIAL_PAYOUT_INVALID
+            row = {'race_id': Path(p).stem, 'open': pt['open'], 'baseline': {'investment': base[0], 'payout': base[1]},
+                   'third': str(official['finish_order'][2]) if len(official['finish_order']) > 2 else None}
+            for name in DRIVE36_ARMS:
+                try:
+                    row[name] = _d36_settle_arm(final, official, name)
+                except Exception as exc:
+                    row[name] = {'error': str(exc)[:120]}
+            rows.append(row)
+    agg = {}
+    for name in ('baseline', *DRIVE36_ARMS):
+        ok = [r for r in rows if all('investment' in (r.get(a) or {}) for a in DRIVE36_ARMS)]
+        inv = sum(r[name]['investment'] for r in ok); pay = sum(r[name]['payout'] for r in ok)
+        mx = max((r[name]['payout'] for r in ok), default=0)
+        agg[name] = {'races': len(ok), 'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in ok)}
+        if name != 'baseline':
+            agg[name]['third_terminated'] = sum(bool(r[name].get('third_terminated')) for r in ok)
+    return {'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION',
+            'termination': {'expected': exp, 'terminated': term, 'not_applicable': na,
+                            'rate': round(term / (exp - na), 4) if exp - na else None,
+                            'races_with_open_p3': races_open, 'open_races': open_races},
+            'summary': agg, 'rows': rows}
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -3050,6 +3201,7 @@ def freeze_forward(date8, root=ROOT, now=None):
                                   if f.get('_post_mec_cap') else mec['minimum_required_capital'],
                                   'post_mec_cap': f.get('_post_mec_cap')}
         body['noninterference'] = authority_noninterference(final)  # DRIVE32 (n204/n206), record only
+        body['p3_termination'] = p3_termination(final)  # DRIVE36 (n201), record only
         if not (final.get('final_ticket') or {}).get('tickets'):
             body['nobet_virtual'] = {**nobet_virtual(final), 'gate': nobet_gate(final)}  # DRIVE33 (n178/n184), record only
             d35 = drive35_pair(final)  # DRIVE35 (n198), record only
@@ -3378,8 +3530,11 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward'):
-    if sys.argv[1] in ('drive35', 'drive35-forward'):
+                                                              'drive35', 'drive35-forward', 'drive36'):
+    if sys.argv[1] == 'drive36':
+        rep = drive36_review([d.replace('-', '') for d in sys.argv[2:]])
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] in ('drive35', 'drive35-forward'):
         rep = (drive35_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'drive35'
                else evaluate_drive35_forward())
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
