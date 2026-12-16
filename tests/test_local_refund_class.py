@@ -345,3 +345,13 @@ def test_krsf_records_choice_and_fallback():
     b = dict(s)                                           # no model probabilities at all
     fm.gen_variant(b, 'GEN:KRSF:v=0', base)
     assert b['_krsf_choice']['reason'] == 'FALLBACK_NO_MODEL_PROBABILITIES'
+
+
+def test_b7_weighs_third_horse_less():
+    from runtime.local_autopilot import budget_series as bs
+    rank = [str(i) for i in range(1, 13)]
+    tk = [{'bet_type': 'TRIFECTA', 'selection': [1, 2, 7], 'mec_tier': 'CORE'},
+          {'bet_type': 'TRIFECTA', 'selection': [1, 4, 3], 'mec_tier': 'CORE'}]
+    assert bs._half(tk, rank, 1)[0]['selection'] == [1, 4, 3]            # sum 0+3+2 < 0+1+6
+    assert bs._half(tk, rank, 1, w3=0.5)[0]['selection'] == [1, 2, 7]    # 0+1+3 < 0+3+1
+    assert 'B7_ALL30_W3H' in bs.plan_for(tk, rank, None, None)

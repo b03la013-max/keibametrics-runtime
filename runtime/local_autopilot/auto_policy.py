@@ -29,7 +29,8 @@ MIN_RACES = 100
 SIGNIF_FROM = '2026-12-15'   # Owner 2026-12-14: adoption also needs the 90% bootstrap interval above 0
 MIN_VENUE_RACES = 12
 MIN_VENUES = 2
-BUDGET_SERIES = ('B2_GAP_HALF', 'B4_ANY_HALF', 'B5_ALL20', 'B6_ALL30')
+BUDGET_SERIES = ('B2_GAP_HALF', 'B4_ANY_HALF', 'B5_ALL20', 'B6_ALL30', 'B7_ALL30_W3H')
+SERIES_FROM = {'B7_ALL30_W3H': '2026-12-17'}   # R24: forward only (found on 12/10-12/16)
 KRS_VARIANTS = ('HOLD15',)
 
 
@@ -98,7 +99,7 @@ def decide_budget(root, today, rows=None):
     else:
         best = None
         for nm in BUDGET_SERIES:
-            start = max(FIRST_ELIGIBLE, st.get('blocked', {}).get('BUDGET:' + nm, ''))
+            start = max(FIRST_ELIGIBLE, SERIES_FROM.get(nm, ''), st.get('blocked', {}).get('BUDGET:' + nm, ''))
             rs = [r for r in rows if r['day'] >= start and nm in r]
             cmpd = budget_compare(rs, nm)
             rec.setdefault('evaluated', {})[nm] = {'races': len(rs), 'checks': cmpd['checks'], 'pfs': cmpd['series']['pfs'],

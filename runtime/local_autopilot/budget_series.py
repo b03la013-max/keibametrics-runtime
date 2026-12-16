@@ -22,7 +22,7 @@ HALF = 30
 KEEP_TRIO_FROM = '2026-12-17'   # races on/after this day: the cut keeps the trio protection (forward only)
 
 
-def _half(tickets, ranking, n=HALF, keep_trio=False):
+def _half(tickets, ranking, n=HALF, keep_trio=False, w3=1.0):
     """Cut to n tickets: MEC tier, then the ranking. keep_trio: TRIO tickets first, so a trio-protection variant
     (C32-C34) still delivers its trios; until 12/16 the cut dropped every one of them, and the delivered ticket set
     did not contain them (212R since 12/10). The 60-point R54 tickets hold no TRIO, so it changes nothing for them."""
@@ -30,8 +30,16 @@ def _half(tickets, ranking, n=HALF, keep_trio=False):
     pos = {int(h): i for i, h in enumerate(ranking)}
     order = sorted(range(len(tickets)), key=lambda i: (-1 if keep_trio and tickets[i].get('bet_type') == 'TRIO'
                                                         else tier.get(str(tickets[i].get('mec_tier')), 3),
-                                                        sum(pos.get(int(x), 99) for x in tickets[i]['selection']), i))
+                                                        _rank_sum(tickets[i], pos, w3), i))
     return [tickets[i] for i in order[:n]]
+
+
+def _rank_sum(t, pos, w3=1.0):
+    """Sum of the horses' ranking positions; w3 < 1 weighs a 三連単's third horse less (KSDF-001: the third place is
+    flatter than the product of win probabilities; on 12/16 the cut removed correct 三連単 whose third was ranked 6-7)."""
+    sel = [int(x) for x in t['selection']]
+    ws = (1.0, 1.0, w3) if t.get('bet_type') == 'TRIFECTA' else (1.0,) * len(sel)
+    return sum(w * pos.get(h, 99) for w, h in zip(ws, sel))
 
 
 def plan_for(tk, rank, gap, robust, keep_trio=False):
@@ -42,7 +50,8 @@ def plan_for(tk, rank, gap, robust, keep_trio=False):
         return _half(tk, rank, n, keep_trio)
     return {'B0_DELIVERED': tk, 'B1_GAP_SKIP': [] if low_gap else tk, 'B2_GAP_HALF': cut() if low_gap else tk,
             'B3_KRSD_SKIP': [] if krs_d else tk, 'B4_ANY_HALF': cut() if (low_gap or krs_d) else tk,
-            'B5_ALL20': cut(20), 'B6_ALL30': cut(30)}
+            'B5_ALL20': cut(20), 'B6_ALL30': cut(30),
+            'B7_ALL30_W3H': _half(tk, rank, 30, keep_trio, w3=0.5)}   # R24: research series (third horse weighed 0.5)
 
 
 def race_rows(root):
