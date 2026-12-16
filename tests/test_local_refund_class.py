@@ -319,3 +319,15 @@ def test_pyr2_paper_column_meaning():
     c40 = {tuple(t[1]) for t in fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30}) if t[0] == 'TRIO'}
     c46 = {tuple(t[1]) for t in fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30}, exclusive=True) if t[0] == 'TRIO'}
     assert max(max(t) for t in c40) == 4 and max(max(t) for t in c46) == 5   # third column 3 vs 4 others
+
+
+def test_krsf_switch_by_structure():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 10))
+    t = [('EXACTA', [5, 3])] + [('TRIFECTA', [5, 3, c]) for c in (1, 2, 4, 6, 7, 8, 9)]
+    base = [('TRIFECTA', [1, 2, c]) for c in range(3, 10)]
+    one = {1: .5, 2: .1, 3: .1, 4: .08, 5: .07, 6: .06, 7: .05, 8: .02, 9: .02}
+    flat = {h: 1 / 9 for h in rank}
+    s = {'ranking': [str(h) for h in rank], 'roles': {}, '_statpl': {'A': t}, '_paper_aki': {'form': '1-2-4', 'total': 30}}
+    assert any(5 in x[1] for x in fm.gen_variant(dict(s, _statwin=one), 'GEN:KRSF:v=0', base))      # 一強 -> model
+    assert not any(x[1][0] == 5 for x in fm.gen_variant(dict(s, _statwin=flat), 'GEN:KRSF:v=0', base))  # 混戦 -> C40

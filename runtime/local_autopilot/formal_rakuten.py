@@ -506,14 +506,16 @@ def run_formal(r, out_dir, deadline):
                             od = stat_rank._odds(src)
                             abl['stat'] = {'own': stat_rank.rank(mdl, arts.get('full29'), od, 'OWN')[0],
                                            'both': stat_rank.rank(mdl, arts.get('full29'), od, 'BOTH')[0]}
-                    if str(promo.get('variant')).startswith(('GEN:STATPL', 'GEN:STATPYR')):   # stat_model A/B tickets
+                    if str(promo.get('variant')).startswith(('GEN:STATPL', 'GEN:STATPYR', 'GEN:KRSF')):   # stat_model A/B
                         from runtime.local_autopilot import stat_model, stat_rank as _sr
                         mdl = stat_model.ensure_model(Path(out_dir).parent, r['race_date'])
                         if mdl:
                             rr = stat_model.build(r['race_date'], key, arts.get('full29'), _sr._odds(src),
                                                   stat_model._load(Path(out_dir) / f'{key}.json'))
-                            abl['statpl'] = stat_model.predict(mdl, rr)['tickets']
-                    if str(promo.get('variant')).startswith(('GEN:PYR', 'GEN:STATPYR')):   # KPH: PAPER's pre-race formation type
+                            pdct = stat_model.predict(mdl, rr)
+                            abl['statpl'] = pdct['tickets']
+                            abl['statwin'] = dict(zip([int(h) for h in rr.hs], list(pdct['probs']['A'])))
+                    if str(promo.get('variant')).startswith(('GEN:PYR', 'GEN:STATPYR', 'GEN:KRSF')):   # PAPER's pre-race type
                         abl['paper_aki'] = formal_mix._paper_aki(Path(out_dir), key)
                     if str(promo.get('variant')).startswith('GEN:JRACLS'):   # P0-03 candidate, only once promoted
                         from runtime.local_autopilot import jra_transfer

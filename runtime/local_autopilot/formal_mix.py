@@ -228,6 +228,15 @@ def gen_variant(summary, name, base=None):
             if ok(t) and t not in keep:
                 keep.append(t)
         return keep
+    if fam == 'KRSF':           # race-structure switch (ChatGPT 12/16 KRSF; hypothesis found on 12/10-12/16, R23):
+        # 一強 / 三強 by the frozen stat_model A win probabilities -> C43 tickets (model tickets + pyramid 三連複);
+        # 二強 / 上位混戦 / 全面混戦 or no model -> C40 (pyramid 三連複 on the 60-point base). Same budget.
+        win = summary.get('_statwin') or {}
+        if win and kph_structure(list(win.values())) in ('一強', '三強'):
+            v = gen_variant(summary, 'GEN:STATPYR:arm=0', base)
+            if v is not base:
+                return v
+        return pyramid_trio(base, rank, summary.get('_paper_aki') or {})
     if fam == 'KPH':            # KPH stage 3 (ChatGPT 12/16): explicit variable pyramid, then tickets
         return kph(summary.get('_statwin') or {}, rank, base, reversal=not k.get('v'))[0]
     if fam == 'PYR2':           # C40 with the PAPER column meaning: columns 2/3 hold b / c horses EXCLUDING the
@@ -574,13 +583,13 @@ def races(root, since=None):
                     summ['_stat'] = {'own': stat_rank.rank(mdl, f29, odds, 'OWN')[0], 'both': stat_rank.rank(mdl, f29, odds, 'BOTH')[0]}
             except Exception:
                 pass
-        if any(str(g).startswith(('GEN:STATPL', 'GEN:STATPYR')) for g in gen):   # frozen tickets of stat_model A/B
+        if any(str(g).startswith(('GEN:STATPL', 'GEN:STATPYR', 'GEN:KRSF')) for g in gen):   # frozen stat_model A/B
             try:
                 from runtime.local_autopilot import stat_model
                 summ['_statpl'] = {a: stat_model.frozen_tickets(root, row_day, key, a)[0] for a in ('A', 'B')}
             except Exception:
                 pass
-        if any(str(g).startswith('GEN:KPH') for g in gen):   # frozen win probabilities of stat_model A (pre-race)
+        if any(str(g).startswith(('GEN:KPH', 'GEN:KRSF')) for g in gen):   # frozen stat_model A win probabilities
             try:
                 from runtime.local_autopilot import stat_model
                 rec = stat_model.frozen_record(root, row_day, key)
