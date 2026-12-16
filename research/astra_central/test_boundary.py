@@ -145,7 +145,7 @@ def test_receipt_contract_is_not_signature_verification():
         checks.receipt_consistency(p, run)
 
 
-def synthetic_final():
+def synthetic_final(prepare=None):
     b64 = lambda b: base64.b64encode(b).decode()
     key = Ed25519PrivateKey.generate()
     signer = dict(
@@ -169,6 +169,8 @@ def synthetic_final():
         final_prediction_package={"synthetic": True},
         final_ticket=dict(no_bet=True, tickets=[], total_investment=0),
     )
+    if prepare is not None:
+        prepare(final)
     receipt = dict(
         phase="FINAL",
         status="PASS",
