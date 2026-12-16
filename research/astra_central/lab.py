@@ -100,9 +100,16 @@ def static(q, src):
     )
 
 
-def trial(seed, n=10):
+def trial(seed, n=10, *, grouped=False):
     rng = random.Random(seed)
     rows = [runner(i, rng) for i in range(1, n + 1)]
+    if grouped:
+        # Distinct alternative population to challenge the sparse uniform-band result.
+        for row in rows:
+            level = rng.gauss(3, 1.0)
+            for key in row["evidence_features"]:
+                category = SCALE[max(0, min(8, round(rng.gauss(level, 1.5))))]
+                row["evidence_features"][key] = feature(key, category)
     src = synthetic_source([r["runner_id"] for r in rows])
     q = static(full(rows), src)
     a = apply_authorized_v21(q, src, AUTH, root=ROOT)

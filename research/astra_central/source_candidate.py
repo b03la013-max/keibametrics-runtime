@@ -50,12 +50,37 @@ def _masters(raws, kind, freeze):
         _check(len(dates[max(dates)]) == 1, "AMBIGUOUS_LATEST:" + kind)
 
 
+# Last byte actually consulted in the public readers, 1-based. These
+# lower bounds are intentionally independent of any private record spec.
+MINIMUM = dict(
+    RA=890, SE=535, UM=434, KS=3199, CH=2888, HC=58, WC=103, O1=267, WH=845, AV=37, WE=40, JC=158, TC=43
+)
+
+
 def preflight(bundle, prediction_cutoff):
     freeze = _instant(bundle.get("collected_at"))
     _check(freeze <= _instant(prediction_cutoff), "FREEZE_AFTER_CUTOFF")
 
+    decoded = {}
+
     def rows(k):
-        return J.decode_records(bundle["records"].get(k), k)
+        if k not in decoded:
+            decoded[k] = J.decode_records(bundle["records"].get(k), k)
+            for row in decoded[k]:
+                _check(len(row) >= MINIMUM[k[-2:]], "TRUNCATED:" + k)
+        return decoded[k]
+
+    # A supplied creation date must be a real calendar date by freeze
+    # (day precision alone cannot prove same-day availability).
+    for kind in ("RA", "SE", "UM", "PAST_RA", "PAST_SE", "HC", "WC", "SD_RA", "SD_SE"):
+        for row in rows(kind):
+            made = J.F(row, 4, 8)
+            if made:
+                _check(_date(made, kind) <= freeze.date(), "MADE_AFTER_FREEZE:" + kind)
+            if kind in ("HC", "WC") and J.F(row, 3, 1) != "0":
+                day = _date(J.F(row, 13, 8), kind)
+                _check(day <= freeze.date(), "TRAINING_AFTER_FREEZE:" + kind)
+                _id(J.F(row, 25, 10), 10, kind)
 
     ra = rows("RA")
     _check(len(ra) == 1, "TARGET_RA_COUNT")
@@ -88,6 +113,15 @@ def preflight(bundle, prediction_cutoff):
                 if J.race_key(row) != key:
                     continue
                 at = J.F(row, 28, 8)
+            if kind == "JC":
+                _check(J.I(row, 36, 2) in numbers, "UNKNOWN_JC_NUMBER")
+            if kind in ("O1", "WH"):
+                offsets = range(44, 268, 8) if kind == "O1" else range(36, 846, 45)
+                present = [number for pos in offsets if (number := J.I(row, pos, 2))]
+                _check(len(set(present)) == len(present), "DUPLICATE_ENTRY:" + kind)
+                _check(set(present) <= numbers, "UNKNOWN_ENTRY:" + kind)
+            if at == J.UNANNOUNCED and kind in {"O1", "JC", "TC"}:
+                continue
             ident = (at, J.I(row, 36, 2) if kind == "JC" else None)
             _check(seen.setdefault(ident, row) == row, "AMBIGUOUS_ANNOUNCEMENT:" + kind)
     for row in rows("AV"):
@@ -108,6 +142,9 @@ def preflight(bundle, prediction_cutoff):
             identity = identify(row)
             _check(identity not in seen, "DUPLICATE:" + kind)
             seen.add(identity)
+            if kind in ("PAST_RA", "PAST_SE"):
+                day = _date(J.race_key(row)[:8], kind)
+                _check(day <= freeze.date() and day < _date(d8, "RA"), "PAST_AFTER_FREEZE:" + kind)
             if kind == "SD_RA":
                 _check(identity[:14] == key[:14], "OTHER_MEETING")
                 post = J.F(row, 874, 4)

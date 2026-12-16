@@ -72,3 +72,25 @@ def chronology(final, source):
         raise ValueError("NAIVE_TIME")
     if not (freeze <= cutoff < post_at and freeze <= final_at <= signed < post_at):
         raise ValueError("INCONSISTENT_CHRONOLOGY")
+
+
+def krs_inputs_consistent(request, response):
+    """For rank comparison only. Missing ranks must remain unmeasured."""
+    from math import isfinite
+
+    rows = response["output"]["summary"]
+    ids = [r["horse_no"] for r in rows]
+    expected = [int(r["runner_id"]) for r in request["runners"]]
+    if (
+        not ids
+        or len(set(ids)) != len(ids)
+        or any(type(x) is not int for x in ids)
+        or sorted(ids) != sorted(expected)
+    ):
+        raise ValueError("UNIVERSE_MISMATCH")
+    for k in ("SSR-W", "SSR-P2", "SSR-P3", "SSR-T3"):
+        values = [r.get(k) for r in rows]
+        if not all(type(v) in (int, float) and isfinite(v) and v >= 0 for v in values) or not any(
+            values
+        ):
+            raise ValueError("RANK_UNAVAILABLE:" + k)

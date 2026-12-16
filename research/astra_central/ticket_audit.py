@@ -106,12 +106,12 @@ def hit_set(tickets, n):
     }
 
 
-def simulate(count=500, n=10):
+def simulate(count=500, n=10, *, grouped=False):
     stats = Counter()
     examples = []
     for seed in range(count):
         try:
-            a, w, m, p, r, cap = L.trial(seed, n)
+            a, w, m, p, r, cap = L.trial(seed, n, grouped=grouped)
         except AKICapitalError as error:
             stats[str(error)] += 1
             continue
@@ -127,6 +127,10 @@ def simulate(count=500, n=10):
         old = r["baseline_tickets"]
         assert sum(t["stake"] for t in old) == diag["required_yen"]
         before, after = (hit_set(t, n) for t in (old, p["tickets"]))
+        stats["unchanged_tickets"] += int(old == p["tickets"])
+        stats["changed_hit_set"] += int(before != after)
+        if before != after and "first_changed_seed" not in stats:
+            stats["first_changed_seed"] = seed
         stats["lost_orders"] += len(before - after)
         stats["gained_orders"] += len(after - before)
         stats["old_hit_orders"] += len(before)
@@ -135,8 +139,10 @@ def simulate(count=500, n=10):
         stats["added_head_absent"] += int(int(r["added_head"]) not in diag["ordered_heads"])
         if diag["missing"] and len(examples) < 3:
             examples.append(dict(seed=seed, added=r["added_head"], **diag))
-    return dict(seeds=count, runners=n, counts=dict(stats), examples=examples)
+    return dict(grouped=grouped, seeds=count, runners=n, counts=dict(stats), examples=examples)
 
 
 if __name__ == "__main__":
-    print(json.dumps(simulate(), indent=2, sort_keys=True))
+    print(
+        json.dumps({"uniform": simulate(), "grouped": simulate(grouped=True)}, indent=2, sort_keys=True)
+    )

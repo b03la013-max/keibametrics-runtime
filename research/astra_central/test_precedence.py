@@ -68,3 +68,19 @@ def test_without_identification_preserve_supplement():
     b.pop("keibabook_final_workouts")
     x = prepare_candidate(b, pack("C"))
     assert x["runners"][0]["evidence_features"]["workout_speed"]["category"] == "CAUTION"
+
+
+def test_isolated_speed_numeric_impact():
+    base = flow.sample()
+    expected = {"C": (48.68, 78.779786), "X": (59.68, 79.951509)}
+    plain = L.values(bridge.prepare(base)[2]["prepared_numerical_request"]["runners"][0])
+    assert (plain["TRI"], plain["ZAI_WIN"]) == (57.04, 79.670296)
+    for band, scores in expected.items():
+        synthetic = dict(
+            date="20990101", captured_at=L.FREEZE, res={"05": [["209901050111", "1-" + band + "-"]]}
+        )
+        p = build_packs(None, None, ingested_at=L.FREEZE, keibabook=synthetic)[L.RACE]
+        row = bridge.prepare(base, p)[2]["prepared_numerical_request"]["runners"][0]
+        val = L.values(row)
+        assert (val["TRI"], val["ZAI_WIN"]) == scores
+        assert L.values(prepare_candidate(base, p)["runners"][0]) == plain

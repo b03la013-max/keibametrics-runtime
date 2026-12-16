@@ -184,3 +184,59 @@ def test_identical_we_entries_do_not_cause_false_alarm():
         O1=f.ent([f.o1("01011430", {1: 2, 2: 3, 3: 4}), f.o1("01011445", {1: 2, 2: 3, 3: 4})]),
     )
     assert build_candidate(b, CUTOFF) == baseline(b)
+
+
+@pytest.mark.parametrize("kind,end", [("UM", 25), ("KS", 25), ("CH", 25), ("SE", 316)])
+def test_rehashed_short_rows(kind, end):
+    b = race()
+    rows = J.decode_records(b["records"][kind], kind)
+    rows[0] = rows[0][:end]
+    b["records"][kind] = f.ent(rows)
+    a = baseline(b)
+    if kind == "UM":
+        assert a["jra_official_race_card_detail"]["runners"][0]["sire"] == ""
+    reject(b, "TRUNCATED:" + kind)
+
+
+@pytest.mark.parametrize("kind", ["UM", "PAST_RA", "PAST_SE", "RA", "SE", "HC", "WC"])
+def test_creation_by_previous_day_freeze(kind):
+    b = race()
+    b["collected_at"] = "2098-12-31T23:59:59+09:00"
+    if kind in {"HC", "WC"}:
+        factory = f.hc if kind == "HC" else f.wc
+        b["records"][kind] = f.ent([factory("2095100001", "20981226", "0700", "120", made="20990101")])
+    else:
+        records = J.decode_records(b["records"][kind], kind)
+        records[0] = records[0][:3] + b"20990101" + records[0][11:]
+        b["records"][kind] = f.ent(records)
+    baseline(b)
+    reject(b, "MADE_AFTER_FREEZE:" + kind)
+
+
+@pytest.mark.parametrize("kind", ["O1", "WH"])
+def test_duplicate_position_is_lossy(kind):
+    if kind == "O1":
+        raw = f.o1("01011445", {1: 2, 2: 4, 3: 9})
+        raw = raw[:51] + b"01" + raw[53:]
+        assert J.parse_o1(raw)["win"][1][0] == 4
+    else:
+        raw = f.rec(
+            "WH", 846, {3: "1", **f.KEY, 28: "01011410", 36: "01", 74: "456", 81: "01", 119: "501"}
+        )
+        assert J.parse_wh(raw)["rows"][1][0] == 501
+    b = race(**{kind: f.ent([raw])})
+    baseline(b)
+    reject(b, "DUPLICATE_ENTRY:" + kind)
+
+
+def test_unknown_horse_in_jockey_change():
+    b = race(JC=f.ent([f.jc(7, "01001")]))
+    baseline(b)
+    reject(b, "UNKNOWN_JC_NUMBER")
+
+
+def test_expanded_sidecar_preserves_valid_sample():
+    import flow
+
+    b = flow.sample()
+    assert build_candidate(b, CUTOFF) == baseline(b)
