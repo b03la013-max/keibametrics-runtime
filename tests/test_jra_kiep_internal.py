@@ -99,3 +99,10 @@ def test_rejected_s3_shape_is_not_reregistered(tmp_path, monkeypatch):
     out = R.register_shadow(tmp_path, [{"race_id": "KM-JRA-TKY-20261011-R01"}, {"race_id": "KM-JRA-TKY-20261206-R01"}])
     ids = [c["candidate_id"] for c in out["candidates"]]
     assert "NEW" not in ids and "NEW2" in ids
+
+
+def test_weak_index_scope_includes_gci_from_20261216():
+    import inspect
+    assert inspect.signature(K.run).parameters["targets"].default == ("PRI", "BVI", "GCI")
+    # combos stay fixed as registered on 2026-12-09 (no GCI combo was added after looking at results)
+    assert set(K.COMBOS) == {"PRI", "BVI"}
