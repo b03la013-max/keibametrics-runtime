@@ -56,13 +56,14 @@ def plan_for(tk, rank, gap, robust, keep_trio=False):
 
 
 def _fixed_mix(tk, rank, keep_trio=False):
-    """B7 with B6's bet-type mix: as many 馬単 as B6 keeps, the rest by the w3=0.5 order (isolates the third-horse
-    weight from the change of 馬単 / 三連単 shares)."""
-    b6 = _half(tk, rank, 30, keep_trio)
-    nex = sum(1 for x in b6 if x.get('bet_type') == 'EXACTA')
-    ex = _half([x for x in tk if x.get('bet_type') == 'EXACTA'], rank, nex, keep_trio)
-    rest = _half([x for x in tk if x.get('bet_type') != 'EXACTA'], rank, 30 - len(ex), keep_trio, w3=0.5)
-    return ex + rest
+    """B7 with B6's bet-type mix fixed for EVERY bet type (ChatGPT 12/17 art.2): per bet type as many tickets as B6
+    keeps, chosen within that type by the w3=0.5 order, so only the third-horse weight differs from B6."""
+    from collections import Counter
+    n = Counter(x.get('bet_type') for x in _half(tk, rank, 30, keep_trio))
+    out = []
+    for bt, k in n.items():
+        out += _half([x for x in tk if x.get('bet_type') == bt], rank, k, keep_trio, w3=0.5)
+    return out
 
 
 def race_rows(root):
@@ -82,6 +83,8 @@ def race_rows(root):
             sp = sp.parent / 'rev2' / sp.name   # the delivered revision (as live), not Rev1 (ChatGPT 12/16 R24 audit)
         sm_ = five._load(sp) or {}
         res = five._load(Path(root) / day / f'{key}.result.json') or {}
+        if r:   # 能力差・KRS頑健度 from the same revision as the tickets (ChatGPT 12/17 art.2; five reads Rev1)
+            r = dict(r, **_gap_robust(sp.parent, key, sm_.get('ranking')))
         tk = sm_.get('tickets_before_budget') or sm_.get('tickets')
         if not r or not res.get('payouts') or not tk:
             continue
@@ -97,6 +100,16 @@ def race_rows(root):
     return out
 
 
+def _gap_robust(fd, key, ranking):
+    """Top-2 overall gap and the KRS robustness of the top horse, from one revision's own files (as live apply_budget)."""
+    num = five._load(fd / f'{key}.numerical_prediction.json') or {}
+    ov = sorted((float(x['overall']) for x in num.get('runner_scores') or []), reverse=True)
+    ku = five._load(fd / f'{key}.krs_prediction_utility.json') or {}
+    rob = {int(x['horse_no']): x.get('Robustness') for x in ku.get('summary') or []}
+    rank = [int(x) for x in ranking or []]
+    return {'gap': (ov[0] - ov[1]) if len(ov) > 1 else None, 'robust': rob.get(rank[0]) if rank else None}
+
+
 SERIES_FROM = {'B7_ALL30_W3H': '2026-12-17', 'B7F_FIXED_MIX': '2026-12-17'}   # own forward start; earlier = REPLAY
 EXCLUDED = []   # races left out of the series, with the reason (filled by race_rows)
 
@@ -110,12 +123,13 @@ def ticket_path(summary, res):
                                                          else map(int, x['selection'])))) for x in lst or []}
     mec, t60 = keyset(summary.get('signed_final_tickets')), keyset(summary.get('tickets_before_budget') or summary.get('tickets'))
     t30 = keyset(summary.get('tickets'))
+    nf = 'NOT_FORMED' if summary.get('signed_final_tickets') else 'SOURCE_MISSING'   # no MEC original: unknown, not NOT_FORMED
     out = {}
     for bt in ('EXACTA', 'TRIO', 'TRIFECTA'):
         for combo in (pay.get(bt) or {}):
             k = (bt, combo)
             out[f'{bt}:{combo}'] = ('KEPT' if k in t30 else 'LOST_60_TO_30' if k in t60 else
-                                    'LOST_MEC_TO_60' if k in mec else 'NOT_FORMED')
+                                    'LOST_MEC_TO_60' if k in mec else nf)
     return out
 
 
@@ -141,7 +155,7 @@ def loss_stage(summary, res):
         return 'LOST_60_TO_30'
     if mec:
         return 'LOST_MEC_TO_60'
-    return 'NOT_FORMED'
+    return 'NOT_FORMED' if summary.get('signed_final_tickets') else 'SOURCE_MISSING'   # ChatGPT 12/17 art.2
 
 
 def series(root, rows=None):
@@ -157,11 +171,15 @@ def series(root, rows=None):
 
 
 def b6_b7(rows, since='2026-12-17'):
-    """B6 and B7 on the same races (same 60-point tickets, same 30 points), from B7's forward start."""
+    """B6, B7F (B6's bet mix) and B7 on the same races (same 60-point tickets, same 30 points), from B7's forward
+    start. Investment excludes refunded tickets (shadow_measure.settle), so net = payout - investment after refunds."""
     rs = [r for r in rows if r['day'] >= since and 'B6_ALL30' in r and 'B7_ALL30_W3H' in r]
     f = lambda nm: (sum(r[nm][0] for r in rs), sum(r[nm][1] for r in rs))
     (i6, p6), (i7, p7) = f('B6_ALL30'), f('B7_ALL30_W3H')
+    i7f, p7f = f('B7F_FIXED_MIX') if all('B7F_FIXED_MIX' in r for r in rs) else (0, 0)
     return {'races': len(rs), 'B6': round(100 * p6 / i6, 2) if i6 else None, 'B7': round(100 * p7 / i7, 2) if i7 else None,
+            'B7F': round(100 * p7f / i7f, 2) if i7f else None,
+            'net': {'B6': p6 - i6, 'B7F': p7f - i7f, 'B7': p7 - i7},
             'B7_better_races': sum(1 for r in rs if r['B7_ALL30_W3H'][1] > r['B6_ALL30'][1]),
             'B6_better_races': sum(1 for r in rs if r['B6_ALL30'][1] > r['B7_ALL30_W3H'][1])}
 
@@ -196,7 +214,8 @@ def md(rep):
     bb = rep.get('b6_b7') or {}
     if bb.get('races'):
         L += ['', f"B6 と B7 の同じレースでの比較（12/17〜、同じ60点・30点）：{bb['races']}R、B6 {bb['B6']}% / B7 {bb['B7']}%、"
-                  f"B7 が良かった {bb['B7_better_races']}R・B6 が良かった {bb['B6_better_races']}R"]
+                  f"B7 が良かった {bb['B7_better_races']}R・B6 が良かった {bb['B6_better_races']}R。"
+                  f"B7F（B6と同じ券種配分）{bb.get('B7F')}%。返還控除後の純損益 B6 {bb['net']['B6']:+,}円 / B7F {bb['net']['B7F']:+,}円 / B7 {bb['net']['B7']:+,}円"]
     tp = rep.get('ticket_paths') or {}
     if tp:
         L += ['', '正解の組合せ（券単位、12/17〜）：' + '、'.join(f'{k} {v}' for k, v in sorted(tp.items()))]

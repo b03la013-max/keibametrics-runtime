@@ -876,6 +876,15 @@ def auto_promotion_daily(q, out):
         log('FACTOR4', f4.get('races'), f4.get('effects_pt'))
     except Exception as exc:
         log('FACTOR4_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # C40-C47 x B6/B7 on the same races (ChatGPT 12/17 art.2), from 12/17
+        from runtime.local_autopilot import formal_mix
+        ix = formal_mix.interaction(ROOT)
+        dump(out / 'review' / 'interaction.json', ix)
+        (out / 'review' / 'interaction.md').write_text(formal_mix.interaction_md(ix))
+        text += formal_mix.interaction_md(ix)
+        log('INTERACTION', ix.get('races'))
+    except Exception as exc:
+        log('INTERACTION_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # C47 forward follow-up by race structure (ChatGPT 12/16 KRSF), from 12/17
         from runtime.local_autopilot import formal_mix
         kr = formal_mix.krsf_report(ROOT)

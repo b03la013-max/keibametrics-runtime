@@ -414,3 +414,31 @@ def test_rev2_delivered_without_rev2_source_is_excluded(tmp_path, monkeypatch):
     monkeypatch.setattr(fm, '_gen_names', lambda root: ())
     assert fm.races(tmp_path) == []
     assert fm.EXCLUDED == [{'day': '2026-12-17', 'key': 'KAW_01', 'reason': 'REV2_DELIVERED_SOURCE_MISSING'}]
+
+
+def test_fixed_mix_keeps_b6_mix_for_every_bet_type():
+    from collections import Counter
+    from runtime.local_autopilot import budget_series as bs
+    tk = ([{'bet_type': 'EXACTA', 'selection': [a, b], 'mec_tier': 'CORE'} for a in range(1, 6) for b in range(1, 6) if a != b]
+          + [{'bet_type': 'TRIO', 'selection': [1, 2, c], 'mec_tier': 'PROTECTION'} for c in range(3, 9)]
+          + [{'bet_type': 'TRIFECTA', 'selection': [1, b, c], 'mec_tier': 'CORE'} for b in range(2, 8) for c in range(2, 9) if b != c])
+    rank = list(range(1, 10))
+    for kt in (False, True):
+        assert Counter(x['bet_type'] for x in bs._fixed_mix(tk, rank, kt)) == Counter(x['bet_type'] for x in bs._half(tk, rank, 30, kt))
+
+
+def test_missing_mec_original_is_source_missing_not_not_formed():
+    from runtime.local_autopilot import budget_series as bs
+    res = {'payouts': {'EXACTA': {'3-4': 900}}}
+    t = [{'bet_type': 'EXACTA', 'selection': [1, 2]}]
+    assert bs.loss_stage({'tickets': t}, res) == 'SOURCE_MISSING'
+    assert bs.ticket_path({'tickets': t}, res) == {'EXACTA:3-4': 'SOURCE_MISSING'}
+    assert bs.loss_stage({'tickets': t, 'signed_final_tickets': t}, res) == 'NOT_FORMED'
+
+
+def test_gap_robust_read_from_given_revision_dir(tmp_path):
+    import json
+    from runtime.local_autopilot import budget_series as bs
+    (tmp_path / 'K_01.numerical_prediction.json').write_text(json.dumps({'runner_scores': [{'overall': 60}, {'overall': 55}]}))
+    (tmp_path / 'K_01.krs_prediction_utility.json').write_text(json.dumps({'summary': [{'horse_no': 4, 'Robustness': 'D'}]}))
+    assert bs._gap_robust(tmp_path, 'K_01', ['4', '1']) == {'gap': 5.0, 'robust': 'D'}

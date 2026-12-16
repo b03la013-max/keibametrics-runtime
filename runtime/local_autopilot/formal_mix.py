@@ -639,6 +639,9 @@ def races(root, since=None):
                     t = budget_cut30(summ, vv[name], row_day)
                     i, p, h = sm.settle(t, res['payouts'], ns)
                     row['B6x' + name] = (i, p, h, len(t))
+                    t = budget_cut30(summ, vv[name], row_day, w3=0.5)   # B7 cut of every variant (interaction)
+                    i, p, h = sm.settle(t, res['payouts'], ns)
+                    row['B7x' + name] = (i, p, h, len(t))
         except Exception:
             pass
         # REV1_MIX (evidence only, Owner 2026-11-23 22:22): what the delivered policy would have paid had the
@@ -661,14 +664,14 @@ def races(root, since=None):
 FACTOR_INDEX = ('R54_60', 'GEN:IDXABL:drop=27', 'GEN:KRSCAP:mode=1')   # 60-point base, G018, C29 (active from 12/13)
 
 
-def budget_cut30(summary, tickets, day=None):
+def budget_cut30(summary, tickets, day=None, w3=1.0):
     """The live B6_ALL30 cut (budget_series._half, tier then ranking) applied to replayed (bet_type, selection) tickets."""
     from runtime.local_autopilot import budget_series
     tier = {(x['bet_type'], tuple(int(y) for y in x['selection'])): x.get('mec_tier')
             for x in summary.get('signed_final_tickets') or []}
     d = [{'bet_type': b, 'selection': list(s_), 'mec_tier': tier.get((b, tuple(s_)))} for b, s_ in tickets]
     cut = budget_series._half(d, [int(x) for x in summary['ranking']], 30,
-                              keep_trio=bool(day) and str(day) >= budget_series.KEEP_TRIO_FROM)
+                              keep_trio=bool(day) and str(day) >= budget_series.KEEP_TRIO_FROM, w3=w3)
     return [(x['bet_type'], [int(y) for y in x['selection']]) for x in cut]
 
 
@@ -760,6 +763,35 @@ def factor4_md(f):
 
 
 KRSF_ARMS = {'現行': 'R54_60', 'C40': 'GEN:PYR:v=0', 'C43': 'GEN:STATPYR:arm=0', 'C47': 'GEN:KRSF:v=0'}
+
+
+INTERACT = {'現行R54': 'R54_60', 'C40': 'GEN:PYR:v=0', 'C41': 'GEN:PYR:v=1', 'C42': 'GEN:STATPL:arm=0',
+            'C43': 'GEN:STATPYR:arm=0', 'C46': 'GEN:PYR2:v=0', 'C47': 'GEN:KRSF:v=0'}
+
+
+def interaction(root, since='2026-12-17'):
+    """C40-C47 (60-point layer) x B6/B7 (30-point cut) on the same races (ChatGPT 12/17 art.2). Descriptive only:
+    combinations are not candidates; adoption stays with each layer's pre-registered rule."""
+    from datetime import datetime as _dt
+    sn = _dt.fromisoformat(since + 'T00:00:00+09:00')
+    rows = [r for r in races(root, sn) if all(p + v in r for v in INTERACT.values() for p in ('', 'B6x', 'B7x'))]
+    out = {'since': since, 'races': len(rows), 'arms': {}}
+    for lab, n in INTERACT.items():
+        d = {}
+        for cut, k in (('60', n), ('B6', 'B6x' + n), ('B7', 'B7x' + n)):
+            inv = sum(r[k][0] for r in rows); pay = sum(r[k][1] for r in rows)
+            d[cut] = {'pfs': round(100 * pay / inv, 2) if inv else None, 'net': pay - inv,
+                      'hits': sum(1 for r in rows if r[k][2])}
+        out['arms'][lab] = d
+    return out
+
+
+def interaction_md(x):
+    L = ['', f"**60点層（C40〜C47）× 30点の絞り方（B6・B7）の相互作用（{x['since']}〜・同じ{x['races']}R・記述のみ、組合せは候補にしない）**", '',
+         '| 方式 | 60点 PFS | B6 PFS | B7 PFS | B7−B6 純損益差 |', '|---|---|---|---|---|']
+    for lab, d in x['arms'].items():
+        L.append(f"| {lab} | {d['60']['pfs']}% | {d['B6']['pfs']}% | {d['B7']['pfs']}% | {d['B7']['net'] - d['B6']['net']:+,}円 |")
+    return '\n'.join(L) + '\n'
 
 
 def krsf_report(root, since='2026-12-17'):
