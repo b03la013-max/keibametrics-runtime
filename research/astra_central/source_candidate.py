@@ -1,6 +1,7 @@
 """Offline preflight for synthetic JRA-VAN cases. No runtime registration.
 Keep the historical R1–R4 replayers unchanged. Check *before* build, not during replay.
 """
+
 import datetime as dt
 import jravan_source as J
 
@@ -29,8 +30,10 @@ def _instant(value):
 
 
 def _id(value, size, label):
-    _check(len(value) == size and value.isascii() and value.isdigit()
-           and int(value) > 0, "INVALID_ID:" + label)
+    _check(
+        len(value) == size and value.isascii() and value.isdigit() and int(value) > 0,
+        "INVALID_ID:" + label,
+    )
     return value
 
 
@@ -71,6 +74,22 @@ def preflight(bundle, prediction_cutoff):
         _check(x["data_kubun"] not in J.SAME_DAY_FINAL_KUBUN, "RESULT_SE")
         _id(x["jockey_code"], 5, "SE_KS")
         _id(x["trainer_code"], 5, "SE_CH")
+    # Evidence containing two states for the same publication instant cannot
+    # establish their order. Distinguish type and meeting before comparing.
+    for kind in ("WE", "O1", "WH", "TC", "JC"):
+        seen = {}
+        for row in rows(kind):
+            if kind == "WE":
+                if J.F(row, 12, 10) != key[:10]:
+                    continue
+                _check(J.F(row, 12, 14) == key[:14], "WE_MEETING_MISMATCH")
+                at = J.F(row, 26, 8)
+            else:
+                if J.race_key(row) != key:
+                    continue
+                at = J.F(row, 28, 8)
+            ident = (at, J.I(row, 36, 2) if kind == "JC" else None)
+            _check(seen.setdefault(ident, row) == row, "AMBIGUOUS_ANNOUNCEMENT:" + kind)
     for row in rows("AV"):
         if J.race_key(row) == key:
             _check(J.announced_at(d8, J.F(row, 28, 8)) <= freeze, "AV_AFTER_FREEZE")
@@ -79,7 +98,8 @@ def preflight(bundle, prediction_cutoff):
         _masters(rows(kind), kind, freeze)
     for kind, identify in (
         ("UM", lambda b: _id(J.F(b, 12, 10), 10, "UM")),
-        ("PAST_RA", J.race_key), ("SD_RA", J.race_key),
+        ("PAST_RA", J.race_key),
+        ("SD_RA", J.race_key),
         ("PAST_SE", lambda b: (J.race_key(b), _id(J.F(b, 31, 10), 10, "PAST_SE"))),
         ("SD_SE", lambda b: (J.race_key(b), J.I(b, 29, 2))),
     ):

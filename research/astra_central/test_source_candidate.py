@@ -1,4 +1,5 @@
 """All records fabricated in memory. Run with pytest research/astra_central."""
+
 from pathlib import Path
 import sys
 
@@ -15,13 +16,27 @@ CUTOFF = "2099-01-01T15:00:00+09:00"
 def master(kind, made="20981231", wins=2):
     if kind == "KS":
         return f.ks("01001", made, wins)
-    return f.rec("CH", 3862, {3: "1", 4: made, 12: "01101", 42: "テスト調教師",
-                              705: "2099", 749: f"{wins:06d}", 755: "000012"})
+    return f.rec(
+        "CH",
+        3862,
+        {
+            3: "1",
+            4: made,
+            12: "01101",
+            42: "テスト調教師",
+            705: "2099",
+            749: f"{wins:06d}",
+            755: "000012",
+        },
+    )
 
 
 def pedigree(i, sire="テスト父"):
-    return f.rec("UM", 1609, {3: "1", 4: "20981230", 12: f"209510000{i}", 215: sire,
-                               261: "テスト母", 399: "テスト母父"})
+    return f.rec(
+        "UM",
+        1609,
+        {3: "1", 4: "20981230", 12: f"209510000{i}", 215: sire, 261: "テスト母", 399: "テスト母父"},
+    )
 
 
 def race(**changes):
@@ -60,7 +75,10 @@ def test_boundary_and_year(when):
 @pytest.mark.parametrize("kind,person", [("KS", "jockey"), ("CH", "trainer")])
 def test_master_order(kind, person):
     def wins(b):
-        return baseline(b)["jra_official_person_stats"]["runners"]["1"][person]["current_year_flat"]["wins"]
+        return baseline(b)["jra_official_person_stats"]["runners"]["1"][person]["current_year_flat"][
+            "wins"
+        ]
+
     a, b, c = master(kind), master(kind, wins=7), master(kind, "20990101", 9)
     for rows, expected in (([a, b], 7), ([b, a], 2)):
         case = race(**{kind: f.ent(rows)})
@@ -81,11 +99,17 @@ def test_bad_master_date(kind, date):
     reject(b, "INVALID_DATE|MASTER_AFTER_FREEZE")
 
 
-@pytest.mark.parametrize("kind,err", [
-    ("horse", "DUPLICATE_HORSE"), ("um", "DUPLICATE:UM"),
-    ("past", "DUPLICATE:PAST_SE"), ("av", "UNKNOWN_AV_NUMBER"),
-    ("ra", "RESULT_RA"), ("se", "RESULT_SE"),
-])
+@pytest.mark.parametrize(
+    "kind,err",
+    [
+        ("horse", "DUPLICATE_HORSE"),
+        ("um", "DUPLICATE:UM"),
+        ("past", "DUPLICATE:PAST_SE"),
+        ("av", "UNKNOWN_AV_NUMBER"),
+        ("ra", "RESULT_RA"),
+        ("se", "RESULT_SE"),
+    ],
+)
 def test_id_and_target(kind, err):
     b = race()
     r = b["records"]
@@ -115,8 +139,12 @@ def test_id_and_target(kind, err):
 @pytest.mark.parametrize("post", ["1450", "1505"])
 def test_lower_number_does_not_prove_earlier_start(post):
     k = {**f.KEY, 26: "10"}
-    b = race(SD_RA=f.ent([f.ra(key=k, post=post, kubun="6")]),
-             SD_SE=f.ent([f.se(i, f"20951001{i:02d}", key=k, kubun="6", finish=f"{i:02d}") for i in range(1, 4)]))
+    b = race(
+        SD_RA=f.ent([f.ra(key=k, post=post, kubun="6")]),
+        SD_SE=f.ent(
+            [f.se(i, f"20951001{i:02d}", key=k, kubun="6", finish=f"{i:02d}") for i in range(1, 4)]
+        ),
+    )
     assert baseline(b)["jra_official_same_day_results"]["race_count"] == 1
     reject(b, "SD_NOT_STARTED")
 
@@ -125,3 +153,34 @@ def test_missing_timezone():
     b = race()
     b["collected_at"] = "2099-01-01T14:50:00"
     reject(b, "INVALID_INSTANT")
+
+
+@pytest.mark.parametrize("when", ["01011440", "00000000"])
+def test_we_equal_timestamp(when):
+    b = race(
+        WE=f.ent([f.we(when, "2", "1"), f.we(when, "1", "2")]),
+        O1=f.ent([f.o1("01011430", {1: 2, 2: 3, 3: 4}), f.o1("01011445", {1: 2, 2: 3, 3: 4})]),
+    )
+    reject(b, "AMBIGUOUS_ANNOUNCEMENT:WE")
+    # R4 compares dicts when tuple timestamps tie.
+    with pytest.raises(TypeError):
+        J.build_artifact(b, CUTOFF, "R4")
+
+
+def test_o1_equal_timestamp():
+    old = f.o1("01011430", {1: 2, 2: 3, 3: 4})
+    a = f.o1("01011445", {1: 2, 2: 3, 3: 4})
+    b = f.o1("01011445", {1: 6, 2: 3, 3: 4})
+    for rows, expected in (([old, a, b], 6), ([old, b, a], 2)):
+        case = race(O1=f.ent(rows))
+        assert baseline(case)["aki_external_observations"][-1]["win_odds"]["1"] == expected
+        reject(case, "AMBIGUOUS_ANNOUNCEMENT:O1")
+
+
+def test_identical_we_entries_do_not_cause_false_alarm():
+    x = f.we("01011440", "2", "1")
+    b = race(
+        WE=f.ent([x, x]),
+        O1=f.ent([f.o1("01011430", {1: 2, 2: 3, 3: 4}), f.o1("01011445", {1: 2, 2: 3, 3: 4})]),
+    )
+    assert build_candidate(b, CUTOFF) == baseline(b)
