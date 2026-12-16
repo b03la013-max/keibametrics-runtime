@@ -296,7 +296,7 @@ def test_hurdle_past_runs_use_official_surface_representation_r2_and_r1_records_
     art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
     run = art["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]
     assert (run["surface"], run["going"]) == ("芝ダ", "稍重/重")
-    assert art["jravan_provenance"]["adapter_revision"] == "R3"
+    assert art["jravan_provenance"]["adapter_revision"] == J.ADAPTER_REVISION
     assert J.verify_artifact_raw(art)[0]
     old = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R1")     # 12/13 以前の記録（R1）は R1 で再生成して一致
     assert old["jra_official_race_card_detail"]["runners"][0]["recent_runs"][0]["surface"] == "障"
@@ -415,7 +415,7 @@ def test_r3_scratched_runner_leaves_active_universe_but_stays_declared():
     """P0-C 架空レース試験で検出：取消馬（AV）が順位・買い目の母集団に入っていた。R3 から出走する馬の集合から外す。"""
     b = bundle(AV=ent([av(2)]))
     art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
-    assert art["jravan_provenance"]["adapter_revision"] == "R3"
+    assert art["jravan_provenance"]["adapter_revision"] == J.ADAPTER_REVISION
     act = [r["runner_id"] for r in art["jra_official_runner_universe"]["runners"]]
     assert act == ["1", "3"] and art["official_runner_universe"]["universe_type"] == "ACTIVE"
     dec = {r["runner_id"]: r["status"] for r in art["jra_declared_runner_universe"]["runners"]}
@@ -434,3 +434,26 @@ def test_r2_records_regenerate_unchanged_with_scratched_runner_in_universe():
     assert [r["runner_id"] for r in art["jra_official_runner_universe"]["runners"]] == ["1", "2", "3"]
     assert art["jravan_provenance"]["adapter_revision"] == "R2"
     assert J.verify_artifact_raw(art)[0]
+
+
+def ks(code, made, wins, kubun="0"):
+    """架空の騎手マスタ（KS 1016 桁目から今年の平地成績）。保存キーの違い（抹消区分）だけで同じコードが 2 行ある場合を作る。"""
+    return rec("KS", 4173, {3: "1", 4: made, 12: code, 17: kubun, 42: "テスト騎手", 1016: "2099", 1016 + 44: f"{wins:06d}",
+                            1016 + 50: "000010"})
+
+
+def test_r4_person_master_duplicate_uses_latest_made_row():
+    """P0 KS・CH 重複プローブで検出：同じコードの 2 行は、束の後ろの行ではなくデータ作成日の最新を使う（R4）。"""
+    new, old = ks("01001", "20981230", 7), ks("01001", "20980101", 3, kubun="1")
+    b = bundle(KS=ent([new, old]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    assert art["jravan_provenance"]["adapter_revision"] == "R4"
+    pj = art["jra_official_person_stats"]["runners"]["1"]["jockey"]
+    assert pj["current_year_flat"]["wins"] == 7
+    assert J.verify_artifact_raw(art)[0]
+    # 同じ作成日なら後の行（R3 と同じ）
+    assert J.latest_person_records([ks("01001", "20980101", 1), ks("01001", "20980101", 2)])[0][1016 + 43:1016 + 49] == b"000002"
+    # R3 の記録は記録どおり（後の行が勝つ）再生成して一致する
+    art3 = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R3")
+    assert art3["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] == 3
+    assert J.verify_artifact_raw(art3)[0]
