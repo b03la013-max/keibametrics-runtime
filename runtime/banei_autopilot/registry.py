@@ -495,6 +495,9 @@ def objective_eval(P3, objective, n_active):
         primary = 'place_capture_excess_diff'
         out.update(place_split_class=_place_split_summary(Q))
     else:
+        sq = _sequential_info(Q)
+        if sq['applied']:
+            a = a / SEQUENTIAL['looks_div']
         by_day = {}
         for b, c, x in Q:
             by_day[(x or {}).get('day') or ''] = by_day.get((x or {}).get('day') or '', 0) + \
@@ -509,6 +512,13 @@ def objective_eval(P3, objective, n_active):
     ok_t3 = mean(t3d) >= -rule['top3_tol']
     sp = spread([x for _, _, x in Q])
     ok = bool(n >= PROMOTE['min_races'] and ok_primary and ok_rank and ok_pfs and ok_t3 and sp['spread_ok'])
+    if objective == 'TICKET':
+        sq = _sequential_info(Q)
+        if sq['applied']:
+            sc = _sequential_checks(Q, a)
+            sq.update(sc)
+            ok = bool(ok and sc['ex_top'] and sc['equal_stake'])
+        out['sequential'] = sq
     out.update(primary=primary, lower=None if lower is None else round(lower, 3), alpha=round(a, 4),
                rank_diff_class=round(rank, 3), top3_diff_class=round(mean(t3d), 3),
                pfs_ex_top1_base_class=None if pb is None else round(pb, 1),
@@ -518,6 +528,51 @@ def objective_eval(P3, objective, n_active):
                pfs_missing=pb is None or pc is None, strength=_strength(lower, boots),
                promote_class=ok)
     return out
+
+
+# (n) 昇格制度の反証（開催の無い日 2026-12-16、seqtest_sim.py）：毎晩の step が同じ候補を 100R〜300R の間に約17回判定する
+# ことと、開催日ブロックのブートストラップ（100R＝9開催日前後と塊が少なく、払戻の裾が重い）の下側が甘くなることで、
+# 本当の差が0の合成データでも、券面（TICKET）の候補が 3〜9%、資金の安全弁（PREV を戻す）が 22〜41% の割合で 300R までの
+# どこかで誤って合格した（勝ち順位・PLACE は 0.5〜2% で補正不要）。合格を厳しくする方向だけの補正を、この登録時刻より後に
+# 発走したレースを含む判定から当てる（TICKET の目的別判定は 12/15 23:00、安全弁は 12/14 23:50 より後のレースだけで数え、
+# その数はこの登録時点で0R＝結果を見た後で当てるものではない）：
+#   1. 有意水準を判定の回数（100R〜300R の開催日の数 17）で割る（見る回数の Bonferroni）
+#   2. 最高1本（本番・候補の払戻の大きい方が最大のレース）を除いた純収支の差でも下側 > 0
+#   3. 同額換算の差（候補の払戻を本番の投資にそろえる）でも下側 > 0（点数を減らして平時の節約で勝つ形を通さない）
+SEQUENTIAL = {'registered_at': '2026-12-16T21:30:00+09:00', 'applies_to': ('TICKET', 'MONEY_GUARD'),
+              'looks_div': 17, 'ex_top': True, 'equal_stake': True,
+              'study': 'seqtest_sim.py（IMPROVEMENT_LOG.md「(n) 昇格制度の反証」）'}
+
+
+def _sequential_info(Q):
+    """逐次補正（SEQUENTIAL）を当てるか：登録時刻より後に発走したレースを含む判定に当てる。"""
+    after = sum(1 for _, _, x in Q if (x or {}).get('post', '') > SEQUENTIAL['registered_at'])
+    return {'applied': after > 0, 'races_after': after, 'looks_div': SEQUENTIAL['looks_div'],
+            'registered_at': SEQUENTIAL['registered_at']}
+
+
+def _day_lower(Q, value, alpha, seed):
+    """(BASE 行, 候補行, レース) ごとの値 value(b, c) を開催日で足し、開催日ブロック・ブートストラップの下側を返す。"""
+    by_day = {}
+    for b, c, x in Q:
+        k = (x or {}).get('day') or ''
+        by_day[k] = by_day.get(k, 0) + value(b, c)
+    v = list(by_day.values())
+    if len(v) < 2:
+        return None
+    rng = random.Random(seed)
+    boots = sorted(sum(rng.choice(v) for _ in v) for _ in range(OBJECTIVE_CLASS['boot']))
+    return boots[int(alpha * len(boots))]
+
+
+def _sequential_checks(Q, alpha):
+    """最高1本を除いた純収支の差・同額換算の差の下側（alpha は looks_div で割った後の値）。"""
+    top = max(range(len(Q)), key=lambda i: max(Q[i][0]['return'], Q[i][1]['return'])) if Q else None
+    Qx = [q for i, q in enumerate(Q) if i != top]
+    ex = _day_lower(Qx, lambda b, c: (c['return'] - c['stake']) - (b['return'] - b['stake']), alpha, 3)
+    eq = _day_lower(Q, lambda b, c: (c['return'] * b['stake'] / c['stake'] if c['stake'] else 0) - b['return'], alpha, 4)
+    return {'ex_top_lower': None if ex is None else round(ex), 'equal_stake_lower': None if eq is None else round(eq),
+            'ex_top': ex is not None and ex > 0, 'equal_stake': eq is not None and eq > 0}
 
 
 def _sd(xs):
@@ -550,7 +605,7 @@ def _place_split_summary(Q):
     return {'base': side(0), 'cand': side(1)}
 
 
-def _money_block(Q, seed=1):
+def _money_block(Q, seed=1, alpha=None):
     """(BASE 行, 候補行, レース) の組の開催日ブロック・ブートストラップ（純収支の差、同額換算の差、最高1本を除いた差）。"""
     by_day, eq_day = {}, {}
     for b, c, x in Q:
@@ -569,8 +624,9 @@ def _money_block(Q, seed=1):
     diffs, eqs = list(by_day.values()), list(eq_day.values())
     boots = sorted(sum(rng.choice(diffs) for _ in diffs) for _ in range(ROLLBACK_MONEY['boot']))
     eboots = sorted(sum(rng.choice(eqs) for _ in eqs) for _ in range(ROLLBACK_MONEY['boot']))
-    lower = boots[int(ROLLBACK_MONEY['alpha'] * len(boots))]
-    out.update(lower=lower, equal_stake_lower=round(eboots[int(ROLLBACK_MONEY['alpha'] * len(eboots))]))
+    a = ROLLBACK_MONEY['alpha'] if alpha is None else alpha
+    lower = boots[int(a * len(boots))]
+    out.update(lower=lower, equal_stake_lower=round(eboots[int(a * len(eboots))]))
     return out, lower, boots
 
 
@@ -582,7 +638,11 @@ def money_guard(P3):
     最高1本除き回収率で PREV が上回ることも登録後のレースで判定する。同額換算の差と最高1本を除いた差を併記する（記録のみ）。"""
     after = [(b, c, x) for b, c, x in P3 if (x or {}).get('post', '') > ROLLBACK_MONEY['registered_at']]
     ref, _, _ = _money_block(P3)
-    cur, lower, boots = _money_block(after)
+    sq = _sequential_info(after)
+    a = ROLLBACK_MONEY['alpha'] / (SEQUENTIAL['looks_div'] if sq['applied'] else 1)
+    cur, lower, boots = _money_block(after, alpha=a)
+    if sq['applied']:
+        sq.update(_sequential_checks(after, a))
 
     def pfs_ex(side):
         st = sum(p[side]['stake'] for p in after)
@@ -592,10 +652,12 @@ def money_guard(P3):
     pb, pc = pfs_ex(0), pfs_ex(1)
     sp = spread([x for _, _, x in after])
     checks = {'races': len(after) >= ROLLBACK_MONEY['min_races'], 'primary': lower is not None and lower > 0,
-              'spread': sp['spread_ok'], 'pfs_ex_top1': pb is not None and pc is not None and pc > pb}
+              'spread': sp['spread_ok'], 'pfs_ex_top1': pb is not None and pc is not None and pc > pb,
+              'ex_top': sq.get('ex_top', True) if sq['applied'] else True,
+              'equal_stake': sq.get('equal_stake', True) if sq['applied'] else True}
     return dict(cur, ok=all(checks.values()), checks=checks, races_after_registration=len(after),
                 pfs_ex_top1_base=None if pb is None else round(pb, 1), pfs_ex_top1_cand=None if pc is None else round(pc, 1),
-                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only')
+                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only', sequential=sq)
 
 
 # KCP-BAN（Owner 2026-11-26 21:25「KCP は永続的に実施」）: 指数の成分の識別力（review.component_auc）を毎晩集計し、
