@@ -1935,6 +1935,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         double_count.write_daily(out)
                     except Exception as e:
                         log('DOUBLE_COUNT_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B5 n9: XDI-G external top-3 x internal bottom half re-check flag (evidence only)
+                        from runtime.local_autopilot import xdi_gate
+                        xdi_gate.write_daily(out, ROOT / 'backfill' / 'results')
+                    except Exception as e:
+                        log('XDI_GATE_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # Blue/Red/Purple governance (KAG; Owner 2026-11-27 22:49): ledger daily. Purple SHADOW becomes an
                         from runtime.local_autopilot import kag   # automatic candidate (Owner 2026-11-28 23:32 「改善は承認無しで」)
                         kag.write_daily(ROOT, out.name)
