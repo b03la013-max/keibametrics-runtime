@@ -1,13 +1,13 @@
 # 2026-12-16 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 47R：PAPER で使える 40R（404頭・勝ちイベント 40・3着内イベント 120）、KRS で使える 42R。
-- 使えない理由（PAPER）：NO_RESULT 5、MARKET_MISSING 4／（KRS）：KRS_NO_OUTPUT 3、NO_RESULT 5
+- 凍結 47R：PAPER で使える 41R（414頭・勝ちイベント 41・3着内イベント 123）、KRS で使える 43R。
+- 使えない理由（PAPER）：NO_RESULT 4、MARKET_MISSING 3／（KRS）：KRS_NO_OUTPUT 2、NO_RESULT 4
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/9（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | KAW/L | 1 | 1 | 14 | 1 | 1 | — | — | UNCALIBRATED |
-| KAW/M | 8 | 4 | 49 | 4 | 4 | NO_RESULT 4、MARKET_MISSING 2 | KRS_NO_OUTPUT 3、NO_RESULT 4 | UNCALIBRATED |
+| KAW/M | 8 | 5 | 59 | 5 | 5 | NO_RESULT 3、MARKET_MISSING 1 | KRS_NO_OUTPUT 2、NO_RESULT 3 | UNCALIBRATED |
 | KAW/S | 3 | 2 | 19 | 2 | 2 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | KSM/M | 11 | 11 | 89 | 11 | 11 | — | — | UNCALIBRATED |
 | MIZ/M | 10 | 9 | 101 | 9 | 10 | MARKET_MISSING 1 | — | UNCALIBRATED |
@@ -20,8 +20,8 @@
 
 # 〜2026-12-16 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1210R：PAPER で使える 1141R（12111頭・勝ちイベント 1141・3着内イベント 3423）、KRS で使える 1066R。
-- 使えない理由（PAPER）：NO_RESULT 22、MARKET_MISSING 60／（KRS）：KRS_NO_OUTPUT 133、NO_RESULT 22
+- 凍結 1210R：PAPER で使える 1142R（12121頭・勝ちイベント 1142・3着内イベント 3426）、KRS で使える 1067R。
+- 使えない理由（PAPER）：NO_RESULT 21、MARKET_MISSING 59／（KRS）：KRS_NO_OUTPUT 132、NO_RESULT 21
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：13/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -30,7 +30,7 @@
 | FNB/M | 16 | 16 | 193 | 16 | 16 | — | — | UNCALIBRATED |
 | FNB/S | 37 | 37 | 425 | 37 | 37 | — | — | ELIGIBLE |
 | KAW/L | 3 | 3 | 41 | 3 | 2 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| KAW/M | 30 | 26 | 278 | 26 | 22 | NO_RESULT 4、MARKET_MISSING 2 | KRS_NO_OUTPUT 7、NO_RESULT 4 | ELIGIBLE |
+| KAW/M | 30 | 27 | 288 | 27 | 23 | NO_RESULT 3、MARKET_MISSING 1 | KRS_NO_OUTPUT 6、NO_RESULT 3 | ELIGIBLE |
 | KAW/S | 9 | 8 | 85 | 8 | 7 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | KNZ/L | 7 | 7 | 71 | 7 | 5 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
 | KNZ/M | 136 | 136 | 1243 | 136 | 112 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
