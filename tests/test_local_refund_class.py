@@ -331,3 +331,17 @@ def test_krsf_switch_by_structure():
     s = {'ranking': [str(h) for h in rank], 'roles': {}, '_statpl': {'A': t}, '_paper_aki': {'form': '1-2-4', 'total': 30}}
     assert any(5 in x[1] for x in fm.gen_variant(dict(s, _statwin=one), 'GEN:KRSF:v=0', base))      # 一強 -> model
     assert not any(x[1][0] == 5 for x in fm.gen_variant(dict(s, _statwin=flat), 'GEN:KRSF:v=0', base))  # 混戦 -> C40
+
+
+def test_krsf_records_choice_and_fallback():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 10))
+    base = [('TRIFECTA', [1, 2, c]) for c in range(3, 10)]
+    s = {'ranking': [str(h) for h in rank], 'roles': {}, '_paper_aki': {'form': '1-2-4', 'total': 30}}
+    one = {1: .5, 2: .1, 3: .1, 4: .08, 5: .07, 6: .06, 7: .05, 8: .02, 9: .02}
+    a = dict(s, _statwin=one, _statpl={'A': None})       # 一強 but no model tickets -> C40 as a fallback
+    fm.gen_variant(a, 'GEN:KRSF:v=0', base)
+    assert a['_krsf_choice'] == {'structure': '一強', 'choice': 'C40', 'reason': 'FALLBACK_NO_MODEL_TICKETS'}
+    b = dict(s)                                           # no model probabilities at all
+    fm.gen_variant(b, 'GEN:KRSF:v=0', base)
+    assert b['_krsf_choice']['reason'] == 'FALLBACK_NO_MODEL_PROBABILITIES'

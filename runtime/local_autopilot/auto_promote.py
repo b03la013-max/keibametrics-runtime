@@ -329,6 +329,8 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
             '_statpl': (abl_src or {}).get('statpl'), '_paper_aki': (abl_src or {}).get('paper_aki') or {},
             '_statwin': (abl_src or {}).get('statwin') or {}}
     vt = formal_mix.variant_of(summ, promo['variant'])
+    if summ.get('_krsf_choice'):   # C47: which arm was used and why (structure or fallback), kept with the cap
+        capped = dict(capped, krsf_choice=summ['_krsf_choice'])
     by_key = {(str(t.get('bet_type')), tuple(str(x) for x in t['selection'])): t for t in signed_tickets}
     out = []
     for bt, sel in vt:

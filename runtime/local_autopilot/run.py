@@ -876,6 +876,15 @@ def auto_promotion_daily(q, out):
         log('FACTOR4', f4.get('races'), f4.get('effects_pt'))
     except Exception as exc:
         log('FACTOR4_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
+    try:   # C47 forward follow-up by race structure (ChatGPT 12/16 KRSF), from 12/17
+        from runtime.local_autopilot import formal_mix
+        kr = formal_mix.krsf_report(ROOT)
+        dump(out / 'review' / 'krsf.json', kr)
+        (out / 'review' / 'krsf.md').write_text(formal_mix.krsf_md(kr))
+        text += formal_mix.krsf_md(kr)
+        log('KRSF_REPORT', kr.get('races'), kr.get('choices'))
+    except Exception as exc:
+        log('KRSF_REPORT_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # independent statistical challenger: model for tomorrow + walk-forward comparison (ChatGPT 12/03)
         from runtime.local_autopilot import stat_rank
         m = stat_rank.nightly(ROOT, out.name)

@@ -232,10 +232,16 @@ def gen_variant(summary, name, base=None):
         # 一強 / 三強 by the frozen stat_model A win probabilities -> C43 tickets (model tickets + pyramid 三連複);
         # 二強 / 上位混戦 / 全面混戦 or no model -> C40 (pyramid 三連複 on the 60-point base). Same budget.
         win = summary.get('_statwin') or {}
-        if win and kph_structure(list(win.values())) in ('一強', '三強'):
+        st = kph_structure(list(win.values())) if win else None
+        if st in ('一強', '三強'):
             v = gen_variant(summary, 'GEN:STATPYR:arm=0', base)
             if v is not base:
+                summary['_krsf_choice'] = {'structure': st, 'choice': 'C43', 'reason': 'STRUCTURE'}
                 return v
+            summary['_krsf_choice'] = {'structure': st, 'choice': 'C40', 'reason': 'FALLBACK_NO_MODEL_TICKETS'}
+        else:
+            summary['_krsf_choice'] = {'structure': st, 'choice': 'C40',
+                                       'reason': 'STRUCTURE' if st else 'FALLBACK_NO_MODEL_PROBABILITIES'}
         return pyramid_trio(base, rank, summary.get('_paper_aki') or {})
     if fam == 'KPH':            # KPH stage 3 (ChatGPT 12/16): explicit variable pyramid, then tickets
         return kph(summary.get('_statwin') or {}, rank, base, reversal=not k.get('v'))[0]
@@ -593,7 +599,7 @@ def races(root, since=None):
             try:
                 from runtime.local_autopilot import stat_model
                 rec = stat_model.frozen_record(root, row_day, key)
-                if rec:
+                if rec:   # the effective revision's frozen record (Rev2 where it was delivered)
                     summ['_statwin'] = dict(zip([int(h) for h in rec['horses']], rec['win_prob']['A']))
             except Exception:
                 pass
@@ -607,6 +613,13 @@ def races(root, since=None):
             except (OSError, ValueError, KeyError):
                 pass
         vv = variants(summ, gen)
+        if summ.get('_statwin'):
+            row['struct'] = kph_structure(list(summ['_statwin'].values()))
+            win = summ['_statwin']
+            row['struct_top'] = max(win, key=win.get)
+            row['order3'] = [int(x) for x in (res.get('order') or [])[:3]]
+        if summ.get('_krsf_choice'):
+            row['krsf_choice'] = summ['_krsf_choice']
         for name, t in vv.items():
             i, p, h = sm.settle(t, res['payouts'], ns)
             row[name] = (i, p, h, len(t))
@@ -733,4 +746,55 @@ def factor4_md(f):
     L += ['', f"- ASI除去の効果：60点で {e['index_at_60']:+}pt／30点で {e['index_at_30']:+}pt",
           f"- 30点化の効果：60点方式で {e['cut30_on_R54']:+}pt／G018で {e['cut30_on_G018']:+}pt（記述統計。採否は auto_promote・auto_policy の事前登録条件）",
           f"- C29（12/13から）と G018 の差：60点で {e['c29_vs_g018_at_60']:+}pt／30点で {e['c29_vs_g018_at_30']:+}pt", '']
+    return '\n'.join(L)
+
+
+KRSF_ARMS = {'現行': 'R54_60', 'C40': 'GEN:PYR:v=0', 'C43': 'GEN:STATPYR:arm=0', 'C47': 'GEN:KRSF:v=0'}
+
+
+def krsf_report(root, since='2026-12-17'):
+    """C47 forward follow-up (ChatGPT 12/16 KRSF): same races, 60 and delivered 30 points, overall and by structure,
+    against the current method and BOTH fixed arms (C40 always / C43 always), so the value of switching itself shows.
+    Also how readable each structure is (model top horse wins / winner in model top-2) and C47's choices (incl.
+    fallbacks). Descriptive; adoption stays with auto_promote's pre-registered rule."""
+    from datetime import datetime as _dt
+    sn = _dt.fromisoformat(since + 'T00:00:00+09:00') if isinstance(since, str) else since
+    rows = [r for r in races(root, sn) if all(v in r and 'B6x' + v in r for v in KRSF_ARMS.values())]
+
+    def agg(rs, name):
+        v = [r[name] for r in rs]
+        inv = sum(x[0] for x in v); pay = sum(x[1] for x in v); top = max((x[1] for x in v), default=0)
+        return {'races': len(v), 'pfs': round(100 * pay / inv, 2) if inv else None,
+                'pfs_ex_top1': round(100 * (pay - top) / inv, 2) if inv else None,
+                'hit_rate': round(100 * sum(1 for x in v if x[2]) / len(v), 1) if v else None}
+    out = {'since': str(since), 'races': len(rows), 'overall': {}, 'by_structure': {}, 'readability': {}, 'choices': {}}
+    for lab, n in KRSF_ARMS.items():
+        out['overall'][lab] = {'60': agg(rows, n), '30': agg(rows, 'B6x' + n)}
+    for st in ('一強', '二強', '三強', '上位混戦', '全面混戦', None):
+        rs = [r for r in rows if r.get('struct') == st]
+        if not rs:
+            continue
+        k = st or 'モデルなし'
+        out['by_structure'][k] = {lab: {'60': agg(rs, n), '30': agg(rs, 'B6x' + n)} for lab, n in KRSF_ARMS.items()}
+        rr = [r for r in rs if r.get('order3')]
+        if rr:
+            out['readability'][k] = {'races': len(rr),
+                                     'model_top_wins': round(100 * sum(r['order3'][0] == r['struct_top'] for r in rr) / len(rr), 1)}
+    for r in rows:
+        c = r.get('krsf_choice') or {}
+        key = f"{c.get('choice')}:{c.get('reason')}"
+        out['choices'][key] = out['choices'].get(key, 0) + 1
+    return out
+
+
+def krsf_md(f):
+    L = ['## KRSF 構造切替（C47）の追跡', '', f"- 対象 {f['races']}R（{f['since']} 以降、同じレース・凍結券）。採否は事前登録の自動判定", '',
+         '| 方式 | 60点 | 30点 | 30点・最大払戻除外 | 的中率(30) |', '|---|---|---|---|---|']
+    for lab, v in f['overall'].items():
+        L.append(f"| {lab} | {v['60']['pfs']}% | {v['30']['pfs']}% | {v['30']['pfs_ex_top1']}% | {v['30']['hit_rate']}% |")
+    L += ['', '| 構造 | R | 1位の馬の勝率 | 現行(30) | C40(30) | C43(30) | C47(30) |', '|---|---|---|---|---|---|---|']
+    for st, v in f['by_structure'].items():
+        rd = (f['readability'].get(st) or {}).get('model_top_wins')
+        L.append(f"| {st} | {v['現行']['30']['races']} | {rd}% | " + ' | '.join(f"{v[a]['30']['pfs']}%" for a in ('現行', 'C40', 'C43', 'C47')) + ' |')
+    L += ['', '- C47 の選択：' + '、'.join(f'{k} {n}R' for k, n in sorted(f['choices'].items())), '']
     return '\n'.join(L)
