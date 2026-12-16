@@ -16,6 +16,10 @@
   - 地方 2026-12-07 全48R反省（n343、B5）: 返還があったレースでは券種別の投資が返還前のまま。
     券種別に返還額（取消・除外の馬を含む組の購入額）と返還後の有効投資・有効投資基準の PFS を並べる。
     gone（発走しなかった馬の集合）を渡したときだけ数える。渡さなければ refund 0 として従来の列と同じ。
+  - KM-Ticket-Constructor Shadow v0.1 第13節 Recoverability（n52、B5）: 予測の上位決着 omega_j が来たと仮定したとき
+    R_j = Σ[券 i が omega_j で的中] × stake_i × 発走前オッズ_i、Q_j = R_j / 総投資。確率でも EV でもない条件付きの払戻構造。
+    市場オッズが無い券（地方平地は単勝しか発走前に取れない）は Q=UNKNOWN（0で埋めない）。決着は予測順位上位4頭の
+    着順つき3頭（24通り）。評価（精算）は公式払戻のまま、この列は診断だけで券面・点数・予算・採用規則には使わない。
 """
 from collections import defaultdict
 
@@ -83,6 +87,91 @@ def market_mirror_missing_reason(tickets, mirror):
     return 'UNKNOWN'
 
 
+RECOVER_TOP = 4
+
+
+def _hits_under(bt, sel, outcome, field=None):
+    """券 (bt, sel) が着順つきの決着 outcome=(a,b,c) で的中するか。判定できない券種は None。"""
+    a, b, c = outcome
+    if bt == 'WIN':
+        return sel == [a]
+    if bt == 'PLACE':
+        if field is None:
+            return None
+        return sel[0] in ((a, b, c) if field >= 8 else (a, b))
+    if bt == 'QUINELLA':
+        return set(sel) == {a, b}
+    if bt == 'EXACTA':
+        return sel == [a, b]
+    if bt == 'WIDE':
+        return set(sel) <= {a, b, c}
+    if bt == 'TRIO':
+        return set(sel) == {a, b, c}
+    if bt == 'TRIFECTA':
+        return sel == [a, b, c]
+    return None
+
+
+def recoverability(tickets, model_order, win_odds=None, odds=None, field=None, top=RECOVER_TOP):
+    """n52 Recoverability Q_j（証拠のみ）。win_odds: {馬番: 単勝オッズ}（締切前固定）。
+    odds: {'TRIO': {'4-8-14': 21.2}, ...}（券種別の発走前オッズ、取れたときだけ）。
+    的中する券のオッズが1つでも無い決着は UNKNOWN。全決着が計算できたときだけ Q_min を出す。"""
+    from itertools import permutations
+    mo = [int(x) for x in model_order or []][:top]
+    if not tickets:
+        return None
+    if len(mo) < 3:
+        return {'status': 'UNKNOWN', 'reason': 'MODEL_ORDER_UNDER_3', 'outcomes': 0, 'evidence_only': True}
+    win_odds = {int(k): float(v) for k, v in (win_odds or {}).items() if v}
+    odds = odds or {}
+    total = sum(int(t.get('stake') or UNIT) for t in tickets)
+    rows, missing = [], defaultdict(int)
+    for om in permutations(mo, 3):
+        R, unknown = 0.0, False
+        for t in tickets:
+            bt, st = t['bet_type'], int(t.get('stake') or UNIT)
+            sel = [int(x) for x in t['selection']]
+            h = _hits_under(bt, sel, om, field)
+            if h is None:
+                unknown = True
+                missing['UNJUDGEABLE_' + bt] += 1
+                continue
+            if not h:
+                continue
+            o = win_odds.get(sel[0]) if bt == 'WIN' else (odds.get(bt) or {}).get(_key(bt, sel))
+            if not o:
+                unknown = True
+                missing['NO_PRE_RACE_ODDS_' + bt] += 1
+                continue
+            R += float(o) * st
+        rows.append({'outcome': list(om), 'q': None if unknown else round(R / total, 3)})
+    known = [r['q'] for r in rows if r['q'] is not None]
+    st = 'COMPUTED' if len(known) == len(rows) else ('PARTIAL' if known else 'UNKNOWN')
+    return {'status': st, 'outcomes': len(rows), 'known': len(known),
+            'q_min': min(known) if st == 'COMPUTED' else None,
+            'q_max': max(known) if known else None,
+            'fail_outcomes': sum(1 for q in known if q < 1.0),
+            'missing': dict(sorted(missing.items())), 'ledger': rows, 'stake': total, 'evidence_only': True}
+
+
+def recover_summary(items):
+    items = [x for x in items if x]
+    if not items:
+        return None
+    st = defaultdict(int)
+    reasons = defaultdict(int)
+    for x in items:
+        st[x['status']] += 1
+        for k in x.get('missing') or {}:
+            reasons[k] += 1
+        if x.get('reason'):
+            reasons[x['reason']] += 1
+    comp = [x for x in items if x['status'] == 'COMPUTED']
+    return {'races': len(items), 'status': dict(sorted(st.items())), 'missing_reasons_races': dict(sorted(reasons.items())),
+            'q_min_mean': round(sum(x['q_min'] for x in comp) / len(comp), 3) if comp else None,
+            'races_with_fail_outcome': sum(1 for x in comp if x['fail_outcomes'])}
+
+
 def mirror_summary(rows, n_boot=2000, seed=20261123):
     """rows: market_mirror() outputs. Δ = 実績PFS − ミラーPFS（pt）。"""
     import random
@@ -106,7 +195,7 @@ def mirror_summary(rows, n_boot=2000, seed=20261123):
             'races_same_as_market': sum(1 for r in rows if r.get('same_as_market')), 'evidence_only': True}
 
 
-def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_odds=None, mirror=None, gone=None):
+def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_odds=None, mirror=None, gone=None, recover=None):
     """tickets: [{'bet_type', 'selection':[int], 'stake':int, 'tier':str|None}] (delivered set only).
     order: official finishing order. payouts: {'TRIO': {'4-8-14': 2120}, ...} (per 100 yen)."""
     order = [int(x) for x in order or []]
@@ -191,6 +280,8 @@ def race(tickets, order, payouts=None, effective_invest=None, payout=None, fav_o
         'roughness': dict(roughness(fav_odds, payouts), effective_invest=eff, payout=pay),
         'market_mirror': mm,
         'market_mirror_missing': None if mm else market_mirror_missing_reason(tickets, mirror),
+        'recoverability': (recoverability(tickets, recover.get('model_order'), recover.get('win_odds'), recover.get('odds'),
+                                          recover.get('field')) if recover else None),
         'evidence_only': True,
     }
 
@@ -241,6 +332,7 @@ def aggregate(rows, keys=None):
     return {'races': len(rows), 'stake': stake, 'by_roughness': by_rough,
             'market_mirror': mirror_summary([r.get('market_mirror') for r in rows]),
             'market_mirror_missing': {'races': len(miss), 'of': len(rows), 'list': miss},
+            'recoverability': recover_summary([r.get('recoverability') for r in rows]),
             'cross_bet_extra_stake': extra, 'cross_bet_extra_share': round(extra / stake, 3) if stake else None,
             'protection_burden_ratio': round(sum(p * s for p, s in pb) / sum(s for _, s in pb), 3) if pb else None,
             'protection_races': len(pb),
@@ -274,4 +366,10 @@ def line(a):
                if m else '')(a.get('market_mirror'))
             + (lambda x: (f"／市場ミラー対象外 {x['races']}/{x['of']}R（" + '、'.join(
                 f"{i['race'] or '?'} {i['reason']}" for i in x['list'][:12]) + ('…' if x['races'] > 12 else '') + '）')
-               if x and x.get('races') else '')(a.get('market_mirror_missing')))
+               if x and x.get('races') else '')(a.get('market_mirror_missing'))
+            + (lambda q: (f"／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）{q['races']}R：" + '・'.join(
+                f"{k} {v}R" for k, v in q['status'].items())
+                + (f"、Q_min 平均 {q['q_min_mean']}・回収割れの決着を含む {q['races_with_fail_outcome']}R" if q.get('q_min_mean') is not None else '')
+                + ('（UNKNOWN の理由：' + '、'.join(f"{k} {v}R" for k, v in list(q['missing_reasons_races'].items())[:6]) + '）'
+                   if q.get('missing_reasons_races') else ''))
+               if q else '')(a.get('recoverability')))

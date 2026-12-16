@@ -352,10 +352,18 @@ def build(day_dir, key, r):
             paper_mirror = {'model_order': [int(x['no']) for x in rk], 'pop_order': pop}
             fo = [int(x) for x in (sm or {}).get('ranking') or []]
             formal_mirror = {'model_order': fo or paper_mirror['model_order'], 'pop_order': pop}
+    # n52 Recoverability Q（証拠のみ）：締切前に固定した PAPER の単勝オッズだけを使う（券種別オッズは未取得→UNKNOWN）
+    paper_rec = formal_rec = None
+    if pf:
+        rk = [x for x in pf['prediction'].get('ranking') or [] if x.get('no') is not None]
+        wo = {int(x['no']): x['win'] for x in rk if isinstance(x.get('win'), (int, float)) and x['win'] > 0}
+        paper_rec = {'model_order': [int(x['no']) for x in rk], 'win_odds': wo, 'field': len(rk)}
+        fo2 = [int(x) for x in (sm or {}).get('ranking') or []]
+        formal_rec = dict(paper_rec, model_order=fo2 or paper_rec['model_order'])
     if paper:
         paper['robustness'] = robustness.race([{'bet_type': bt, 'selection': sel, 'stake': 100}
                                                for bt, sel in _paper_tickets(pf['prediction'])], order, off_pay, fav_odds=fav_odds,
-                                               mirror=paper_mirror, gone=gone)
+                                               mirror=paper_mirror, gone=gone, recover=paper_rec)
     if formal:
         tier = {(t.get('bet_type'), tuple(int(x) for x in t.get('selection') or [])): t.get('mec_tier')
                 for t in sm.get('signed_final_tickets') or []}
@@ -365,7 +373,7 @@ def build(day_dir, key, r):
               or ('AUTO_ADDED' if str(t.get('source') or '').startswith('AUTO_PROMOTED') else None)}
              for t in sm.get('tickets') or []],
             order, off_pay, effective_invest=formal['settlement']['effective_invest'], payout=formal['settlement']['payout'], fav_odds=fav_odds,
-            mirror=formal_mirror, gone=gone)
+            mirror=formal_mirror, gone=gone, recover=formal_rec)
     # B1 非購入理由と経路の記録（Drive 精読 gap_tracker B1、証拠のみ・券面は変えない）
     from runtime.local_autopilot import nonbuy_trace
     try:

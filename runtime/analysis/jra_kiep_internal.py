@@ -4,7 +4,9 @@ Owner 2026-11-26 21:43「永続的に実施してください」(ChatGPT KIEP v1
 Known-result context only: nothing here is a forward result, a promotion or a Production change.
 
 For a weak base index (chosen from formula_ledger discrimination + the ablation of
-jra_kiep_component.py; currently BVI and PRI) this measures, with the real Production consumer
+jra_kiep_component.py; currently BVI and PRI, and GCI from 2026-12-16 because removing it from
+ZAI-WIN v1.2 improves the top-3 mean rank by -0.044 [-0.075, -0.014] on 465R and its single-index AUC
+0.594 is the next weakest) this measures, with the real Production consumer
 (jra_evidence_to_base_production._weighted_index on each frozen FORMAL request):
   * index-internal variants: drop one input feature from that index only (all profiles), or
     scale its weight x0.5 / x2 (the other indices keep the feature, unlike KIEP-03 which drops
@@ -160,7 +162,7 @@ def load_races(since):
     return races
 
 
-def run(since="20261011", targets=("PRI", "BVI")):
+def run(since="20261011", targets=("PRI", "BVI", "GCI")):
     mapping = FC._mapping()
     w = B.ZAI_WIN_WEIGHTS[ZAI_VERSION]
     races = load_races(since)
@@ -408,7 +410,7 @@ def update_ledger(week, internal_since="20261011", ablation_since="20261115", ro
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run"); r.add_argument("--since", default="20261011"); r.add_argument("--targets", default="PRI,BVI")
+    r = sub.add_parser("run"); r.add_argument("--since", default="20261011"); r.add_argument("--targets", default="PRI,BVI,GCI")
     sub.add_parser("register")
     lg = sub.add_parser("ledger"); lg.add_argument("--week", required=True)
     x = ap.parse_args()

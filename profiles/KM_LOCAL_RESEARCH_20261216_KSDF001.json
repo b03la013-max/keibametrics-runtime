@@ -1,0 +1,21 @@
+{
+ "profile": "KM-LOCAL-RESEARCH-20261216-KSDF001",
+ "origin": "ChatGPT 12/16 KSDF 自律構造発見研究指令 第4条（個体の確率の積だけで表せない依存関係があるか）",
+ "classification": "DIAGNOSTIC。前半で当てはめ・後半で検証（時系列分割）。本番・候補は変えない",
+ "data": {"races": 404, "period": "2026-12-04〜2026-12-15", "inputs": "統計モデルの凍結勝率（配信版 Rev の記録）、市場の勝率、PAPER の発走前の想定位置（PACE）、確定着順",
+          "pre_race_only": true},
+ "finding_1_order_dependency": {
+   "question": "勝ち馬が決まった後の2着・3着は、残りの馬の勝率の比（Harville＝確率の積）で決まるか",
+   "calibration_2nd": "勝率の比で 30〜55 % と見込まれた強い馬は、実際には 30〜36 % しか2着に来ない（見込み過大）。弱い馬はほぼ見込みどおり",
+   "fit": {"model_A": {"lambda2": 0.95, "lambda3": 0.75, "test_logloss_harville": 3.7509, "test_logloss_fitted": 3.7257},
+           "market": {"lambda2": 0.8, "lambda3": 0.65, "test_logloss_harville": 3.8242, "test_logloss_fitted": 3.7339}},
+   "reading": "2着・3着は確率の積が示すより『平ら』で、特に3着は強い馬に偏らない。2着・3着の確率を p^λ（λ<1）で弱めると、後半のレースでも当てはまりが良くなる。人間の階層（本命・対抗・ヒモ）ではなく、着順ごとに確率の偏りを弱める形の構造",
+   "existing_asset": "stat_model の B 版はすでに λ を当てはめている（最新 0.8 / 0.6）。A 版は λ=1.0 に固定。C42・C43・C47 は A 版の券を使う"},
+ "finding_2_style_pair": {
+   "question": "勝ち馬と同じ想定位置（前・後ろ）の馬が2着・3着に来やすいか（確率の積が示すより）",
+   "result": {"2nd_same_style": {"observed": 56.4, "expected": 52.5, "z": 1.58}, "3rd_same_style": {"observed": 52.5, "expected": 51.9, "z": 0.25}},
+   "reading": "2着にはわずかな傾向（展開が合う馬が一緒に来る）が見えるが、404R では偶然と区別できない。3着には無い。採用根拠にならない"},
+ "decision": "新しい候補は作らない（ChatGPT 12/16：候補の乱立を避け、C40〜C47 の未知未来検証を優先）。A 版の λ 当てはめは、登録済みの C42/C43/C47 の券を変えてしまうので、それらの判定後に別候補として検討する",
+ "next": "想定位置の依存は母数が増えたら再検定（事前に z>2.5 を基準として固定）。順序の依存は 2着・3着の取りこぼし（三連単の正解消失）との関係を調べる",
+ "rollback": "このファイルの削除"
+}

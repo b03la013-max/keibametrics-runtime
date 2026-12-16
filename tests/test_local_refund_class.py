@@ -259,3 +259,89 @@ def test_budget_cut_keeps_trio_protection_forward_only():
     assert sum(b == 'TRIO' for b, _ in fm.budget_cut30(summ, tt, '2026-12-17')) == 3
     plan = bs.plan_for([t for t in tk if t['bet_type'] != 'TRIO'], rank, None, None, keep_trio=True)
     assert plan['B6_ALL30'] == bs._half([t for t in tk if t['bet_type'] != 'TRIO'], rank, 30)   # no TRIO: identical
+
+
+def test_pyramid_trio_same_budget():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 13))
+    main = [('EXACTA', [1, 2])] + [('TRIFECTA', [a, b, c]) for a in (1, 2) for b in (1, 2, 3) for c in range(1, 9)
+                                   if len({a, b, c}) == 3][:59]
+    out = fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30})
+    trios = [t for t in out if t[0] == 'TRIO']
+    assert len(out) == len(main) and 0 < len(trios) <= 5
+    assert all(1 in t[1] for t in trios)                      # 1-頭: the formal top horse is in every trio
+    assert fm.pyramid_trio(main, rank, {}) == main           # no PAPER judgement: unchanged
+    fixed = fm.pyramid_trio(main, rank, {}, fixed=True)
+    assert sum(t[0] == 'TRIO' for t in fixed) == 6
+
+
+def test_pyramid_formation_integrity_and_or_type():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 13))
+    main = [('TRIFECTA', [a, b, c]) for a in range(1, 4) for b in range(1, 6) for c in range(1, 9)
+            if len({a, b, c}) == 3][:60]
+    for form, total, cap in (('1-2-4', 30, 5), ('2-2-6', 45, 5), ('1-3-7', 55, 7), ('2-4-8', 70, 8)):
+        out = fm.pyramid_trio(main, rank, {'form': form, 'total': total})
+        trios = [t[1] for t in out if t[0] == 'TRIO']
+        a, b, c = (int(x) for x in form.split('-'))
+        assert len(out) == 60 and 0 < len(trios) <= cap and len({tuple(t) for t in trios}) == len(trios)
+        assert all(set(t) <= set(rank[:max(c, a + b)]) for t in trios)
+        if a == 1:
+            assert all(1 in t for t in trios)                       # one head: axis required
+        else:
+            assert all({1, 2} & set(t) for t in trios)             # two heads: either one (OR type)
+
+
+def test_statpyr_uses_model_tickets():
+    from runtime.local_autopilot import formal_mix as fm
+    t = [('EXACTA', [5, 3])] + [('TRIFECTA', [5, 3, c]) for c in (1, 2, 4, 6, 7, 8, 9)]
+    summ = {'ranking': [str(i) for i in range(1, 11)], 'roles': {}, '_statpl': {'A': t},
+            '_paper_aki': {'form': '1-2-4', 'total': 30}}
+    out = fm.gen_variant(summ, 'GEN:STATPYR:arm=0', [('EXACTA', [1, 2])])
+    assert len(out) == len(t) and any(x[0] == 'TRIO' and 5 in x[1] for x in out)
+
+
+def test_kph_tiers_decided_before_tickets():
+    from runtime.local_autopilot import formal_mix as fm
+    win = {1: .45, 2: .12, 3: .1, 4: .08, 5: .07, 6: .06, 7: .05, 8: .04, 9: .03}
+    t, tiers = fm.kph(win, list(range(1, 10)), [('EXACTA', [1, 2])])
+    assert tiers['structure'] == '一強' and tiers['honmei'] == [1] and len(tiers['taiko']) == 3
+    assert not set(tiers['honmei']) & set(tiers['taiko']) and not set(tiers['taiko']) & set(tiers['himo'])
+    assert len(t) == 60 and set(tiers['paths'].values()) >= {'BASIC', 'REV_TAIKO_WIN'}
+    tb, _ = fm.kph(win, list(range(1, 10)), [], reversal=False)
+    assert all(v == 'BASIC' for v in fm.kph(win, list(range(1, 10)), [], reversal=False)[1]['paths'].values())
+
+
+def test_pyr2_paper_column_meaning():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 13))
+    main = [('TRIFECTA', [a, b, c]) for a in range(1, 4) for b in range(1, 6) for c in range(1, 9) if len({a, b, c}) == 3][:60]
+    c40 = {tuple(t[1]) for t in fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30}) if t[0] == 'TRIO'}
+    c46 = {tuple(t[1]) for t in fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30}, exclusive=True) if t[0] == 'TRIO'}
+    assert max(max(t) for t in c40) == 4 and max(max(t) for t in c46) == 5   # third column 3 vs 4 others
+
+
+def test_krsf_switch_by_structure():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 10))
+    t = [('EXACTA', [5, 3])] + [('TRIFECTA', [5, 3, c]) for c in (1, 2, 4, 6, 7, 8, 9)]
+    base = [('TRIFECTA', [1, 2, c]) for c in range(3, 10)]
+    one = {1: .5, 2: .1, 3: .1, 4: .08, 5: .07, 6: .06, 7: .05, 8: .02, 9: .02}
+    flat = {h: 1 / 9 for h in rank}
+    s = {'ranking': [str(h) for h in rank], 'roles': {}, '_statpl': {'A': t}, '_paper_aki': {'form': '1-2-4', 'total': 30}}
+    assert any(5 in x[1] for x in fm.gen_variant(dict(s, _statwin=one), 'GEN:KRSF:v=0', base))      # 一強 -> model
+    assert not any(x[1][0] == 5 for x in fm.gen_variant(dict(s, _statwin=flat), 'GEN:KRSF:v=0', base))  # 混戦 -> C40
+
+
+def test_krsf_records_choice_and_fallback():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 10))
+    base = [('TRIFECTA', [1, 2, c]) for c in range(3, 10)]
+    s = {'ranking': [str(h) for h in rank], 'roles': {}, '_paper_aki': {'form': '1-2-4', 'total': 30}}
+    one = {1: .5, 2: .1, 3: .1, 4: .08, 5: .07, 6: .06, 7: .05, 8: .02, 9: .02}
+    a = dict(s, _statwin=one, _statpl={'A': None})       # 一強 but no model tickets -> C40 as a fallback
+    fm.gen_variant(a, 'GEN:KRSF:v=0', base)
+    assert a['_krsf_choice'] == {'structure': '一強', 'choice': 'C40', 'reason': 'FALLBACK_NO_MODEL_TICKETS'}
+    b = dict(s)                                           # no model probabilities at all
+    fm.gen_variant(b, 'GEN:KRSF:v=0', base)
+    assert b['_krsf_choice']['reason'] == 'FALLBACK_NO_MODEL_PROBABILITIES'
