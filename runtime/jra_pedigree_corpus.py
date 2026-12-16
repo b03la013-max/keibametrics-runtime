@@ -28,6 +28,25 @@ HARVEST_PROFILE = "KM-JRA-OFFICIAL-PEDIGREE-HARVEST-v1.0-20261010"
 REPO = "b03la013-max/keibametrics-runtime"
 _CACHE: dict[str, dict] = {}
 _ATTEST_CACHE: dict[tuple, tuple[bool, list[datetime]]] = {}
+_ATTEST_TRANSIENT_RETRIES = 2
+# Observed 2026-12-17 (PE docs/shadow/bvi_db_pool/probe): ~2/440 correctly
+# signed artifacts per pass failed with the trust-root selection error below,
+# yet verified on the other passes. Only these markers are treated as transient.
+_ATTEST_TRANSIENT_MARKERS = (
+    "failed to choose verifier based on provided bundle issuer",
+    "failed to fetch trusted root", "timeout", "timed out",
+    "connection reset", "connection refused", "502 bad gateway", "503 service unavailable", "504 gateway timeout",
+)
+
+
+def _attest_failure_is_transient(stderr: str | None) -> bool:
+    text = (stderr or "").lower()
+    return any(m in text for m in _ATTEST_TRANSIENT_MARKERS)
+
+
+def _attest_sleep(seconds: float) -> None:
+    import time
+    time.sleep(seconds)
 
 
 def _sha(obj: Any) -> str:
@@ -120,10 +139,27 @@ def _attested(path: Path, *, signer: str | None = None,
     if bundle_digest:
         cmd += ["--bundle", str(bundle)]
     try:
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           text=True, timeout=20, check=False)
+        # A Sigstore trust-root / network hiccup is NOT evidence that the
+        # artifact is unsigned. Retry only those transient failures; success
+        # still requires `gh attestation verify` to exit 0 (fail-closed), and a
+        # failure that stayed transient is not cached so a later call in the
+        # same process re-verifies instead of silently dropping the input.
+        r = None
+        for attempt in range(_ATTEST_TRANSIENT_RETRIES + 1):
+            try:
+                r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, timeout=20, check=False)
+            except subprocess.TimeoutExpired:
+                r = None
+            if r is not None and (r.returncode == 0 or not _attest_failure_is_transient(getattr(r, "stderr", ""))):
+                break
+            if attempt < _ATTEST_TRANSIENT_RETRIES:
+                _attest_sleep(1.5 * (attempt + 1))
+        if r is None:
+            return False
         if r.returncode != 0:
-            _ATTEST_CACHE[cache_key] = (False, [])
+            if not _attest_failure_is_transient(getattr(r, "stderr", "")):
+                _ATTEST_CACHE[cache_key] = (False, [])
             return False
         data = json.loads(r.stdout)
         witnessed = []
