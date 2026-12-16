@@ -1,0 +1,54 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261219-DRIVE40",
+ "registered_at": "2026-12-16T03:45:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J1、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE39.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。凍結 FINAL に本番の三連単があり、正式 W（CORE）が3着の本番三連単が1枚も無く、W 以外の生きている P2 が2頭以上、W・その2頭以外の生きている P3 が1頭以上のレースのみ"
+ },
+ "first_eligible_card": "2026-12-19",
+ "eligibility_note": "main にマージされた後に jra_role_candidate_replay.py freeze_forward で発走前に凍結したレースだけを Forward OOS に数える。マージ前のレースは参考値。",
+ "sources": {
+  "n223": "Drive 中央フォルダ『01_ケイバメトリクス中央版_v2.5_完全統合改定追補』第471条 Core Horse Column Coverage：◎/Strong-W は1着固定を意味せず、Core 馬の Third=0 や Strong-W の Second=0 を固定規則にしない（各列の到達性を監査）。資料内の規定・未検証"
+ },
+ "adaptation": {
+  "n223": "資料の挑戦者案『◎を2・3着列にも置く券（同点数で最下位セルと入替）』は本番の最下位セルの定義が凍結 FINAL に無いため、独立の2点（同じ P2 の2頭の両向き）にして、3着だけを W と正式 P3 の Static 最上位で入れ替えた同数対照と比べる形に読み替えた。W の2着列（Second=0）は既存の役割候補（W=P2 重複・DRIVE35 等）と重なるため今回は3着列だけ"
+ },
+ "definitions": {
+  "w": "role_registry の W 列で status=CORE の馬のうち Static 順位が最上位",
+  "fire": "本番の三連単に selection[2]==w の券が1枚も無い",
+  "pair": "W 列以外で P2 列の生きている馬（CORE/PROTECTED、w を除く）の Static 上位2頭 a・b",
+  "candidate": "a>b>w と b>a>w の三連単 各100円",
+  "control": "a>b>x と b>a>x の三連単 各100円（x は w・a・b 以外の生きている P3 の Static 最上位）"
+ },
+ "inputs_rule": "凍結 FINAL の役割・Static 順位・本番券面だけ。オッズ・人気・結果は選択に使わない",
+ "fire_rule": "同じレースで候補と対照が必ず両方発火、券数は同じ2枚",
+ "evidence_rule": "DRIVE01 と同じ。前向きの件数で判断する。主要指標は候補と対照の PFS・最大払戻1R除外 PFS・的中レース数。補助：W の着順分布（1/2/3着/圏外）",
+ "known_result_context": "参考値（結果既知 214R の再計算、9/20〜12/06、Forward OOS ではない）：候補 39.5%（最大払戻1R除外 18.8%、的中3R、投資42,400円）、対照 15.4%（0.0%、1R、42,600円）、同じレースの本番 52.1%（47.3%、41R）。W の着順 1着53・2着35・3着24・圏外102。判断には使わない",
+ "budget_note": "券数は両案同じ2枚・各100円で本番より少額。60点上限・資金方針は変えない",
+ "arms": [
+  {
+   "id": "CORE_W_THIRD_COVERAGE",
+   "gap": "n223",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "本番三連単で W の3着が0のとき、P2 上位2頭の両向き＞W の三連単2点",
+   "metric": "PFS・最大払戻1R除外 PFS・的中レース数を対照と比較",
+   "promote_if": "発火60R以上（3日・2場以上）で、候補の的中レース数と最大払戻1R除外 PFS がともに対照を上回る → 『Core W の3着列を空けない』を OWNER_DECISION として Owner に提示（本番は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火100Rで候補の的中レース数が対照以下、または最大払戻1R除外 PFS が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "STATIC_P3_THIRD_SAME_PAIR_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same races, same pair, same ticket count, third = best Static live P3",
+   "rule": "同じ a・b の両向き＞正式 P3 の Static 最上位",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。本番の順位・指数・役割・券面・MEC・予算・KRS の扱いは変えない"
+}
