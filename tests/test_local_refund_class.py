@@ -355,3 +355,33 @@ def test_b7_weighs_third_horse_less():
     assert bs._half(tk, rank, 1)[0]['selection'] == [1, 4, 3]            # sum 0+3+2 < 0+1+6
     assert bs._half(tk, rank, 1, w3=0.5)[0]['selection'] == [1, 2, 7]    # 0+1+3 < 0+3+1
     assert 'B7_ALL30_W3H' in bs.plan_for(tk, rank, None, None)
+
+
+def test_research_cut_equals_live_cut_from_keep_trio_day(tmp_path, monkeypatch):
+    # R24 audit P0-1/2: the research rows and the delivered 30 points use the same cut (incl. the trio rule)
+    from runtime.local_autopilot import auto_policy as ap, budget_series as bs
+    rank = list(range(1, 13))
+    tk = [{'bet_type': 'TRIFECTA', 'selection': [a, b, c], 'mec_tier': 'CORE'}
+          for a in (1, 2) for b in (1, 2, 3, 4) for c in range(1, 10) if len({a, b, c}) == 3][:57]
+    tk += [{'bet_type': 'TRIO', 'selection': [1, 2, c], 'mec_tier': None} for c in (8, 9, 10)]
+    monkeypatch.setattr(ap, '_enabled', lambda: True)
+    monkeypatch.setattr(ap, 'active', lambda st, kind, day: {'series': 'B6_ALL30', 'effective_from': '2026-12-10'})
+    monkeypatch.setattr(ap, 'load', lambda root: {})
+    for day in ('2026-12-16', '2026-12-17'):
+        live, _ = ap.apply_budget({'tickets': tk}, rank, None, None, tmp_path, day)
+        research = bs.plan_for(tk, rank, None, None, keep_trio=day >= bs.KEEP_TRIO_FROM)['B6_ALL30']
+        assert live['tickets'] == research
+    assert any(t['bet_type'] == 'TRIO' for t in live['tickets'])
+
+
+def test_b7_forward_separated_and_loss_stage():
+    from runtime.local_autopilot import budget_series as bs
+    rows = [{'day': '2026-12-16', 'phase': 'forward', 'B6_ALL30': (3000, 0), 'B7_ALL30_W3H': (3000, 9000)},
+            {'day': '2026-12-17', 'phase': 'forward', 'B6_ALL30': (3000, 1000), 'B7_ALL30_W3H': (3000, 500)}]
+    s = bs.series(None, rows)
+    assert [d for d, _, _ in s['forward']['B7_ALL30_W3H']] == ['2026-12-17']
+    assert [d for d, _, _ in s['reference']['B7_ALL30_W3H']] == ['2026-12-16']
+    assert bs.b6_b7(rows)['races'] == 1
+    smy = {'signed_final_tickets': [{'bet_type': 'TRIO', 'selection': [1, 8, 11]}],
+           'tickets_before_budget': [{'bet_type': 'TRIFECTA', 'selection': [1, 2, 3]}], 'tickets': []}
+    assert bs.loss_stage(smy, {'payouts': {'TRIO': {'1-8-11': 5000}}}) == 'LOST_MEC_TO_60'
