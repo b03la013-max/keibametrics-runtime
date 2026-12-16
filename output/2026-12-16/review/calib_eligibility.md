@@ -1,7 +1,7 @@
 # 2026-12-16 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 47R：PAPER で使える 35R（343頭・勝ちイベント 35・3着内イベント 105）、KRS で使える 37R。
-- 使えない理由（PAPER）：NO_RESULT 10、MARKET_MISSING 7／（KRS）：KRS_NO_OUTPUT 6、NO_RESULT 10
+- 凍結 47R：PAPER で使える 36R（354頭・勝ちイベント 36・3着内イベント 108）、KRS で使える 38R。
+- 使えない理由（PAPER）：NO_RESULT 9、MARKET_MISSING 7／（KRS）：KRS_NO_OUTPUT 6、NO_RESULT 9
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/9（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -13,15 +13,15 @@
 | MIZ/M | 10 | 8 | 89 | 8 | 9 | NO_RESULT 1、MARKET_MISSING 1 | NO_RESULT 1 | UNCALIBRATED |
 | MIZ/S | 2 | 2 | 20 | 2 | 2 | — | — | UNCALIBRATED |
 | SON/L | 1 | 1 | 8 | 1 | 1 | — | — | UNCALIBRATED |
-| SON/M | 10 | 8 | 81 | 8 | 9 | NO_RESULT 1、MARKET_MISSING 1 | NO_RESULT 1 | UNCALIBRATED |
+| SON/M | 10 | 9 | 92 | 9 | 10 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | SON/S | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-16 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1210R：PAPER で使える 1136R（12050頭・勝ちイベント 1136・3着内イベント 3408）、KRS で使える 1061R。
-- 使えない理由（PAPER）：NO_RESULT 27、MARKET_MISSING 63／（KRS）：KRS_NO_OUTPUT 136、NO_RESULT 27
+- 凍結 1210R：PAPER で使える 1137R（12061頭・勝ちイベント 1137・3着内イベント 3411）、KRS で使える 1062R。
+- 使えない理由（PAPER）：NO_RESULT 26、MARKET_MISSING 63／（KRS）：KRS_NO_OUTPUT 136、NO_RESULT 26
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：13/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -53,7 +53,7 @@
 | SAG/M | 116 | 107 | 1120 | 107 | 86 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
 | SAG/S | 8 | 7 | 78 | 7 | 6 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 13 | 13 | 122 | 13 | 13 | — | — | UNCALIBRATED |
-| SON/M | 127 | 108 | 1119 | 108 | 126 | NO_RESULT 1、MARKET_MISSING 18 | NO_RESULT 1 | ELIGIBLE |
+| SON/M | 127 | 109 | 1130 | 109 | 127 | MARKET_MISSING 18 | — | ELIGIBLE |
 | SON/S | 16 | 16 | 173 | 16 | 16 | — | — | UNCALIBRATED |
 | URW/L | 7 | 7 | 80 | 7 | 7 | — | — | UNCALIBRATED |
 | URW/M | 33 | 33 | 389 | 33 | 33 | — | — | ELIGIBLE |
