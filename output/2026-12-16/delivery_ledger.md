@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-16（19:22時点）
+# 地方版 配送台帳 2026-12-16（19:27時点）
 
 - 管理Race 47／発走済み 44
-- PAPER：凍結 47・Push検証 47・送信 45（発走前 45）・読み戻し一致 45（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 46・送信 45（発走前 45）・読み戻し一致 45（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 45・Signed FINAL 45（NO-BET 0）・発走前送信 45・読み戻し一致 45
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -24,7 +24,7 @@
 | KAW_08 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:39 | ○ | SIGNED_FINAL | 17:40 | ○ |  |
 | KAW_09 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:15 | ○ | SIGNED_FINAL | 18:16 | ○ |  |
 | KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED | 18:50 | ○ | SIGNED_FINAL | 18:51 | ○ |  |
-| KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_11 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_01 | 10:55 | POSTRESULT_DIAGNOSTIC | 10:24 | ○ | SIGNED_FINAL | 10:23 | ○ |  |
 | KSM_02 | 11:25 | POSTRESULT_DIAGNOSTIC | 10:48 | ○ | SIGNED_FINAL | 10:49 | ○ |  |
