@@ -457,25 +457,24 @@ def _source_entry(kind: str, raws: List[bytes], fetched_at: str, cutoff: dt.date
 def latest_person_records(raws: List[bytes], deterministic_tie: bool = False, count_conflicts: bool = False):
     """同じコード（12 桁目から 5 桁）の行が複数あれば、データ作成日（4 桁目から 8 桁）の最新を 1 行だけ残す。
     同じ作成日：R4（deterministic_tie=False）は後の行、R5（True）は束の並び順に依らないよう行の内容（バイト列）の大きい方。
-    並びは各コードが最初に現れた順を保つ。count_conflicts=True なら（行, 同じ作成日で内容が違う行の組の数）を返す。"""
-    best: Dict[str, bytes] = {}
+    並びは各コードが最初に現れた順を保つ。count_conflicts=True なら（行, 競合コード数）を返す。
+    競合コード数＝最新の作成日に内容の異なる行が 2 つ以上あるコードの数（古い日付の行どうしの違いは数えない。Astra #749 の定義の提案）。"""
+    groups: Dict[str, List[bytes]] = {}
     order: List[str] = []
-    conflicts = 0
     for b in raws:
         code = F(b, 12, 5)
-        if code not in best:
+        if code not in groups:
             order.append(code)
-            best[code] = b
-            continue
-        mb, mc = F(b, 4, 8), F(best[code], 4, 8)
-        if mb == mc and b != best[code]:
+            groups[code] = []
+        groups[code].append(b)
+    out, conflicts = [], 0
+    for code in order:
+        rows = groups[code]
+        top = max(F(b, 4, 8) for b in rows)
+        latest = [b for b in rows if F(b, 4, 8) == top]
+        if len(set(latest)) > 1:
             conflicts += 1
-        if deterministic_tie:
-            if (mb, b) > (mc, best[code]):
-                best[code] = b
-        elif mb >= mc:
-            best[code] = b
-    out = [best[c] for c in order]
+        out.append(max(latest) if deterministic_tie else latest[-1])
     return (out, conflicts) if count_conflicts else out
 
 

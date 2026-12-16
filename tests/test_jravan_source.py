@@ -518,3 +518,16 @@ def test_r5_revision_compared_by_number_not_string():
     for rv in ("R1", "R2", "R3", "R4", "R5"):
         art = J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", rv)
         assert J.verify_artifact_raw(art)[0], rv
+
+
+def test_r5_conflict_count_is_codes_with_differing_rows_on_latest_date():
+    """競合の数え方（Astra #749 の提案）：最新の作成日に内容の違う行がある「コード」の数。古い日付どうしの違いは数えない。"""
+    import itertools
+    o1, o2, new = ks("01001", "20980101", 1), ks("01001", "20980101", 2, kubun="1"), ks("01001", "20981230", 3)
+    for perm in itertools.permutations([o1, o2, new]):
+        rows, n = J.latest_person_records(list(perm), True, True)
+        assert rows == [new] and n == 0
+    a, b2 = ks("01001", "20981230", 4), ks("01001", "20981230", 6, kubun="1")
+    for perm in itertools.permutations([o1, a, b2]):
+        rows, n = J.latest_person_records(list(perm), True, True)
+        assert rows == [max(a, b2)] and n == 1
