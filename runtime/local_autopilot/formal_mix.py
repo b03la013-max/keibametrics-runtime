@@ -228,6 +228,11 @@ def gen_variant(summary, name, base=None):
             if ok(t) and t not in keep:
                 keep.append(t)
         return keep
+    if fam == 'KPH':            # KPH stage 3 (ChatGPT 12/16): explicit variable pyramid, then tickets
+        return kph(summary.get('_statwin') or {}, rank, base, reversal=not k.get('v'))[0]
+    if fam == 'PYR2':           # C40 with the PAPER column meaning: columns 2/3 hold b / c horses EXCLUDING the
+        # first column (as engine.trio for 1-head types); 2-head types: column 2 = the 2 heads + b-2 others
+        return pyramid_trio(base, rank, summary.get('_paper_aki') or {}, exclusive=True)
     if fam == 'STATPYR':        # KPH stage 2 (ChatGPT 12/16, D+E): roles from the statistical model (its own head /
         # second / third tickets by Plackett-Luce probability, arm A or B) plus the PAPER pyramid 三連複 laid on the
         # model's order, same budget. Reuses stat_model (no new index) and pyramid_trio.
@@ -338,7 +343,7 @@ PYR_THIRD = {'1-2-4': 4, '1-3-6': 6, '1-3-7': 7, '2-2-6': 6, '2-3-7': 7, '2-4-8'
              '1-2-6': 6, '3-7-6': 6}
 
 
-def pyramid_trio(main, rank, aki, fixed=False):
+def pyramid_trio(main, rank, aki, fixed=False, exclusive=False):
     """三連複 formation on the formal ranking (columns as engine.trio: first column 1 or 2 heads, second the next
     b horses, third the top-c pool), at most CAP points (5 / 7 / 8 by the race's chaos total, as PAPER).
     The added 三連複 replace the lowest-priority 三連単 of `main` (same budget; points never grow)."""
@@ -348,8 +353,12 @@ def pyramid_trio(main, rank, aki, fixed=False):
     a, b, c = (int(x) for x in form.split('-'))
     cap = 6 if fixed else (5 if (total or 0) < 50 else 7 if total < 65 else 8)
     first = rank[:min(a, 2)]
-    second = list(dict.fromkeys(rank[:a] + rank[a:a + b]))
-    third = rank[:max(c, a + b)]
+    if exclusive:   # C46: the type's numbers are the horses of each column besides the first column (PAPER meaning)
+        second = rank[a:a + b] if a == 1 else list(dict.fromkeys(rank[:a] + rank[a:a + max(b - a, 1)]))
+        third = rank[a:a + c] if a == 1 else rank[:max(c, a + 1)]
+    else:           # C40/C41 as registered: column sets include the first column (combos with a repeat drop out)
+        second = list(dict.fromkeys(rank[:a] + rank[a:a + b]))
+        third = rank[:max(c, a + b)]
     seen, add = set(), []
     for x in first:
         for y in second:
@@ -365,6 +374,100 @@ def pyramid_trio(main, rank, aki, fixed=False):
     drop = set(sorted(tri, key=lambda i: (-sum(pos.get(x, 99) for x in main[i][1]), -i))[:len(add)])
     add = add[:len(drop)]
     return [t for i, t in enumerate(main) if i not in drop] + add
+
+
+KPH_SHAPES = {   # structure -> (本命, 対抗, ヒモ) tier sizes; ヒモ excludes the higher tiers
+    '一強': (1, 3, 5), '二強': (2, 3, 6), '三強': (3, 3, 6), '上位混戦': (3, 4, 7), '全面混戦': (4, 5, 8)}
+
+
+def kph_structure(p):
+    """Race structure from the model's win probabilities (descending)."""
+    p = sorted(p, reverse=True) + [0, 0, 0, 0, 0]
+    if p[0] >= 0.40 and p[0] >= 2 * p[1]:
+        return '一強'
+    if p[0] + p[1] >= 0.55 and p[1] >= 0.6 * p[0]:
+        return '二強'
+    if p[0] + p[1] + p[2] >= 0.65:
+        return '三強'
+    if sum(p[:5]) >= 0.70:
+        return '上位混戦'
+    return '全面混戦'
+
+
+def kph(win, rank, base, reversal=True, n=60):
+    """Explicit variable pyramid (KPH, ChatGPT 12/16 stage 3), decided BEFORE any ticket:
+    structure from the frozen stat_model A win probabilities; 本命 = best P(win); 対抗 = best P(top-2) among the rest;
+    ヒモ = best P(top-3) among the rest (Harville); sizes by structure. Tickets (same 60 points, by probability):
+    basic paths 本命→対抗 (馬単), 本命→対抗→対抗∪ヒモ (三連単), 本命×対抗×(対抗∪ヒモ) (三連複, ≤6); reversal paths
+    (reversal=True): 対抗→本命 (馬単), 対抗→本命→対抗∪ヒモ, 本命不在の 対抗∪ヒモ 三連単. Returns (tickets, tiers)."""
+    hs = [h for h in rank if win.get(h, 0) > 0]
+    if len(hs) < 5:
+        return base, None
+    tot = sum(win[h] for h in hs)
+    p = {h: win[h] / tot for h in hs}
+
+    def top2(h):
+        return p[h] + sum(p[o] * p[h] / (1 - p[o]) for o in hs if o != h)
+
+    def top3(h):
+        s = top2(h)
+        for a in hs:
+            for b in hs:
+                if len({a, b, h}) == 3:
+                    s += p[a] * p[b] / (1 - p[a]) * p[h] / (1 - p[a] - p[b])
+        return s
+    shape = kph_structure([p[h] for h in hs])
+    nh, nt, nm = KPH_SHAPES[shape]
+    honmei = sorted(hs, key=lambda h: -p[h])[:nh]
+    rest = [h for h in hs if h not in honmei]
+    taiko = sorted(rest, key=lambda h: -top2(h))[:nt]
+    rest = [h for h in rest if h not in taiko]
+    himo = sorted(rest, key=lambda h: -top3(h))[:nm]
+    pr2 = lambda a, b: p[a] * p[b] / (1 - p[a])
+    pr3 = lambda a, b, c: pr2(a, b) * p[c] / (1 - p[a] - p[b])
+    cand = {}
+    lower = taiko + himo
+
+    def add(bt, sel, path, pr):
+        key = (bt, tuple(sel) if bt != 'TRIO' else tuple(sorted(sel)))
+        if len(set(sel)) == len(sel) and (key not in cand or cand[key][1] < pr):
+            cand[key] = (path, pr)
+    for a in honmei:
+        for b in taiko + [x for x in honmei if x != a]:
+            add('EXACTA', [a, b], 'BASIC', pr2(a, b))
+            for c in lower + honmei:
+                add('TRIFECTA', [a, b, c], 'BASIC', pr3(a, b, c))
+    trios = []
+    for a in honmei:
+        for b in taiko:
+            for c in lower:
+                if len({a, b, c}) == 3:
+                    trios.append(tuple(sorted({a, b, c})))
+    if reversal:
+        for b in taiko:
+            for a in honmei:
+                add('EXACTA', [b, a], 'REV_TAIKO_WIN', pr2(b, a))
+                for c in lower:
+                    add('TRIFECTA', [b, a, c], 'REV_TAIKO_WIN', pr3(b, a, c))
+                    add('TRIFECTA', [b, c, a], 'REV_HONMEI_3RD', pr3(b, c, a))
+            for c in himo:
+                for d in honmei:
+                    add('TRIFECTA', [d, c, b], 'REV_HIMO_2ND', pr3(d, c, b))
+        for a in lower:
+            for b in lower:
+                for c in lower:
+                    add('TRIFECTA', [a, b, c], 'REV_NO_HONMEI', pr3(a, b, c) if len({a, b, c}) == 3 else 0)
+    trio_pr = lambda t: sum(pr3(*o) for o in ((t[0], t[1], t[2]), (t[0], t[2], t[1]), (t[1], t[0], t[2]),
+                                               (t[1], t[2], t[0]), (t[2], t[0], t[1]), (t[2], t[1], t[0])))
+    tr = sorted(dict.fromkeys(trios), key=lambda t: -trio_pr(t))[:6]
+    ex = sorted([k for k in cand if k[0] == 'EXACTA'], key=lambda k: -cand[k][1])[:18]
+    tf = sorted([k for k in cand if k[0] == 'TRIFECTA' and cand[k][1] > 0], key=lambda k: -cand[k][1])[:n - len(ex) - len(tr)]
+    tickets = [('TRIO', list(t)) for t in tr] + [(k[0], list(k[1])) for k in ex + tf]
+    tiers = {'structure': shape, 'honmei': honmei, 'taiko': taiko, 'himo': himo,
+             'outside': [h for h in rank if h not in honmei + taiko + himo],
+             'unknown': [h for h in rank if h not in hs],
+             'paths': {k[0] + ':' + '-'.join(map(str, k[1])): cand[k][0] for k in ex + tf}}
+    return tickets, tiers
 
 
 def _paper_aki(day_dir, key):
@@ -475,6 +578,14 @@ def races(root, since=None):
             try:
                 from runtime.local_autopilot import stat_model
                 summ['_statpl'] = {a: stat_model.frozen_tickets(root, row_day, key, a)[0] for a in ('A', 'B')}
+            except Exception:
+                pass
+        if any(str(g).startswith('GEN:KPH') for g in gen):   # frozen win probabilities of stat_model A (pre-race)
+            try:
+                from runtime.local_autopilot import stat_model
+                rec = stat_model.frozen_record(root, row_day, key)
+                if rec:
+                    summ['_statwin'] = dict(zip([int(h) for h in rec['horses']], rec['win_prob']['A']))
             except Exception:
                 pass
         jr = [g for g in gen if str(g).startswith('GEN:JRACLS')]

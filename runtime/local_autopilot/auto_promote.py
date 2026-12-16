@@ -53,6 +53,7 @@ CANDIDATES = {   # id -> (formal_mix variant, prereg file)
     'C41-PYR-FIXED136-60': ('GEN:PYR:v=1', 'KM_LOCAL_FORWARD_OOS_PREREG_20261216_R20.json'),
     'C42-STATPL-A-60': ('GEN:STATPL:arm=0', 'KM_LOCAL_FORWARD_OOS_PREREG_20261216_R21.json'),
     'C43-STATPYR-A-60': ('GEN:STATPYR:arm=0', 'KM_LOCAL_FORWARD_OOS_PREREG_20261216_R21.json'),
+    'C46-PYR2-PAPERCOLS-60': ('GEN:PYR2:v=0', 'KM_LOCAL_FORWARD_OOS_PREREG_20261216_R22.json'),
 }
 # Owner-decided promotions (not automatic). Applied once into the state: the variant becomes the delivered one from
 # effective_from, replacing whatever is active. Probation uses the pre-registered revert rule of the candidate.

@@ -299,3 +299,23 @@ def test_statpyr_uses_model_tickets():
             '_paper_aki': {'form': '1-2-4', 'total': 30}}
     out = fm.gen_variant(summ, 'GEN:STATPYR:arm=0', [('EXACTA', [1, 2])])
     assert len(out) == len(t) and any(x[0] == 'TRIO' and 5 in x[1] for x in out)
+
+
+def test_kph_tiers_decided_before_tickets():
+    from runtime.local_autopilot import formal_mix as fm
+    win = {1: .45, 2: .12, 3: .1, 4: .08, 5: .07, 6: .06, 7: .05, 8: .04, 9: .03}
+    t, tiers = fm.kph(win, list(range(1, 10)), [('EXACTA', [1, 2])])
+    assert tiers['structure'] == '一強' and tiers['honmei'] == [1] and len(tiers['taiko']) == 3
+    assert not set(tiers['honmei']) & set(tiers['taiko']) and not set(tiers['taiko']) & set(tiers['himo'])
+    assert len(t) == 60 and set(tiers['paths'].values()) >= {'BASIC', 'REV_TAIKO_WIN'}
+    tb, _ = fm.kph(win, list(range(1, 10)), [], reversal=False)
+    assert all(v == 'BASIC' for v in fm.kph(win, list(range(1, 10)), [], reversal=False)[1]['paths'].values())
+
+
+def test_pyr2_paper_column_meaning():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 13))
+    main = [('TRIFECTA', [a, b, c]) for a in range(1, 4) for b in range(1, 6) for c in range(1, 9) if len({a, b, c}) == 3][:60]
+    c40 = {tuple(t[1]) for t in fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30}) if t[0] == 'TRIO'}
+    c46 = {tuple(t[1]) for t in fm.pyramid_trio(main, rank, {'form': '1-2-4', 'total': 30}, exclusive=True) if t[0] == 'TRIO'}
+    assert max(max(t) for t in c40) == 4 and max(max(t) for t in c46) == 5   # third column 3 vs 4 others
