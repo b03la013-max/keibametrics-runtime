@@ -539,13 +539,23 @@ def w_plus_market(summary, base, rank, w, p2, add=2):
     return keep + extra
 
 
+EXCLUDED = []   # races left out of the comparison, with the reason (filled by races)
+
+
 def races(root, since=None):
+    EXCLUDED.clear()
     out = []
     gen = _gen_names(root)
     for sp in sorted(Path(root).glob('20*/formal/*.summary.json')):
         key = sp.name.split('.')[0]
         row_day = sp.parent.parent.name
         eff = sp.parent / 'rev2'                      # effective revision: a signed Revision 2 replaces Revision 1
+        from runtime.local_autopilot import checkpoint10
+        rev2_delivered = checkpoint10.delivered_revision(sp.parent.parent, key) == 2
+        if rev2_delivered and not ((eff / f'{key}.result.json').exists() and (eff / f'{key}.summary.json').exists()):
+            # never compare a delivered Rev2 race on Rev1 tickets (ChatGPT R24-P2 art.2): left out, with the reason
+            EXCLUDED.append({'day': row_day, 'key': key, 'reason': 'REV2_DELIVERED_SOURCE_MISSING'})
+            continue
         d = eff if (eff / f'{key}.result.json').exists() else sp.parent
         try:
             res = json.loads((d / f'{key}.result.json').read_text())

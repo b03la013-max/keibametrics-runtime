@@ -385,3 +385,32 @@ def test_b7_forward_separated_and_loss_stage():
     smy = {'signed_final_tickets': [{'bet_type': 'TRIO', 'selection': [1, 8, 11]}],
            'tickets_before_budget': [{'bet_type': 'TRIFECTA', 'selection': [1, 2, 3]}], 'tickets': []}
     assert bs.loss_stage(smy, {'payouts': {'TRIO': {'1-8-11': 5000}}}) == 'LOST_MEC_TO_60'
+
+
+def test_ticket_path_and_fixed_mix():
+    from runtime.local_autopilot import budget_series as bs
+    smy = {'signed_final_tickets': [{'bet_type': 'TRIFECTA', 'selection': [1, 2, 7]}, {'bet_type': 'EXACTA', 'selection': [1, 2]}],
+           'tickets_before_budget': [{'bet_type': 'TRIFECTA', 'selection': [1, 2, 7]}, {'bet_type': 'EXACTA', 'selection': [1, 2]}],
+           'tickets': [{'bet_type': 'EXACTA', 'selection': [1, 2]}]}
+    p = bs.ticket_path(smy, {'payouts': {'EXACTA': {'1-2': 500}, 'TRIFECTA': {'1-2-7': 9000}, 'TRIO': {'1-2-7': 3000}}})
+    assert p == {'EXACTA:1-2': 'KEPT', 'TRIFECTA:1-2-7': 'LOST_60_TO_30', 'TRIO:1-2-7': 'NOT_FORMED'}
+    rank = list(range(1, 13))
+    tk = [{'bet_type': 'EXACTA', 'selection': [a, b], 'mec_tier': 'CORE'} for a in (1, 2) for b in range(1, 9) if a != b]
+    tk += [{'bet_type': 'TRIFECTA', 'selection': [a, b, c], 'mec_tier': 'CORE'}
+           for a in (1, 2) for b in (1, 2, 3) for c in range(1, 9) if len({a, b, c}) == 3][:46]
+    f = bs._fixed_mix(tk, rank)
+    assert len(f) == 30 and sum(x['bet_type'] == 'EXACTA' for x in f) == sum(x['bet_type'] == 'EXACTA' for x in bs._half(tk, rank, 30))
+    assert 'B7F_FIXED_MIX' not in __import__('runtime.local_autopilot.auto_policy', fromlist=['x']).BUDGET_SERIES
+
+
+def test_rev2_delivered_without_rev2_source_is_excluded(tmp_path, monkeypatch):
+    import json
+    from runtime.local_autopilot import formal_mix as fm
+    d = tmp_path / '2026-12-17'
+    (d / 'formal').mkdir(parents=True)
+    (d / 'queue.json').write_text(json.dumps({'races': {'KAW_01': {'formal_effective': 'rev2', 'formal': {'status': 'SIGNED_FINAL'}}}}))
+    (d / 'formal' / 'KAW_01.summary.json').write_text(json.dumps({'ranking': ['1', '2', '3'], 'tickets': []}))
+    (d / 'formal' / 'KAW_01.result.json').write_text(json.dumps({'order': [1, 2, 3], 'payouts': {}}))
+    monkeypatch.setattr(fm, '_gen_names', lambda root: ())
+    assert fm.races(tmp_path) == []
+    assert fm.EXCLUDED == [{'day': '2026-12-17', 'key': 'KAW_01', 'reason': 'REV2_DELIVERED_SOURCE_MISSING'}]

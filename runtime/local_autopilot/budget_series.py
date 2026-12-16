@@ -51,19 +51,34 @@ def plan_for(tk, rank, gap, robust, keep_trio=False):
     return {'B0_DELIVERED': tk, 'B1_GAP_SKIP': [] if low_gap else tk, 'B2_GAP_HALF': cut() if low_gap else tk,
             'B3_KRSD_SKIP': [] if krs_d else tk, 'B4_ANY_HALF': cut() if (low_gap or krs_d) else tk,
             'B5_ALL20': cut(20), 'B6_ALL30': cut(30),
-            'B7_ALL30_W3H': _half(tk, rank, 30, keep_trio, w3=0.5)}   # R24: research series (third horse weighed 0.5)
+            'B7_ALL30_W3H': _half(tk, rank, 30, keep_trio, w3=0.5),   # R24: research series (third horse weighed 0.5)
+            'B7F_FIXED_MIX': _fixed_mix(tk, rank, keep_trio)}          # R24-P2: cause analysis only (not adoptable)
+
+
+def _fixed_mix(tk, rank, keep_trio=False):
+    """B7 with B6's bet-type mix: as many 馬単 as B6 keeps, the rest by the w3=0.5 order (isolates the third-horse
+    weight from the change of 馬単 / 三連単 shares)."""
+    b6 = _half(tk, rank, 30, keep_trio)
+    nex = sum(1 for x in b6 if x.get('bet_type') == 'EXACTA')
+    ex = _half([x for x in tk if x.get('bet_type') == 'EXACTA'], rank, nex, keep_trio)
+    rest = _half([x for x in tk if x.get('bet_type') != 'EXACTA'], rank, 30 - len(ex), keep_trio, w3=0.5)
+    return ex + rest
 
 
 def race_rows(root):
     """-> [{'day', 'key', 'phase', series: (invest, payout)}] in post order. B0 = the tickets before any automatic
     budget policy (auto_policy keeps them in summary['tickets_before_budget'])."""
     rows = {(r['day'], r['key']): r for r in five._race_rows(root)}
+    EXCLUDED.clear()
     out = []
     from runtime.local_autopilot import checkpoint10
     for sp in sorted(Path(root).glob('20??-??-??/formal/*.summary.json')):
         key, day = sp.name.split('.')[0], sp.parent.parent.name
         r = rows.get((day, key))
-        if checkpoint10.delivered_revision(sp.parent.parent, key) == 2 and (sp.parent / 'rev2' / sp.name).exists():
+        if checkpoint10.delivered_revision(sp.parent.parent, key) == 2:
+            if not (sp.parent / 'rev2' / sp.name).exists():   # never fall back to Rev1 (ChatGPT R24-P2 art.2)
+                EXCLUDED.append({'day': day, 'key': key, 'reason': 'REV2_DELIVERED_SOURCE_MISSING'})
+                continue
             sp = sp.parent / 'rev2' / sp.name   # the delivered revision (as live), not Rev1 (ChatGPT 12/16 R24 audit)
         sm_ = five._load(sp) or {}
         res = five._load(Path(root) / day / f'{key}.result.json') or {}
@@ -73,7 +88,7 @@ def race_rows(root):
         ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
         rank = [int(x) for x in sm_.get('ranking') or []]
         row = {'day': day, 'key': key, 'phase': 'forward' if day >= FIRST else 'reference',
-               'loss_stage': loss_stage(sm_, res)}
+               'loss_stage': loss_stage(sm_, res), 'ticket_path': ticket_path(sm_, res)}
         # same cut as live auto_policy.apply_budget: trio rule from KEEP_TRIO_FROM (ChatGPT 12/16 R24 audit P0-1)
         for nm, t in plan_for(tk, rank, r['gap'], r['robust'], keep_trio=day >= KEEP_TRIO_FROM).items():
             inv, pay, _ = sm.settle([(x['bet_type'], [int(y) for y in x['selection']]) for x in t], res['payouts'], ns)
@@ -82,7 +97,26 @@ def race_rows(root):
     return out
 
 
-SERIES_FROM = {'B7_ALL30_W3H': '2026-12-17'}   # a series' own forward start (R24); earlier rows are REPLAY
+SERIES_FROM = {'B7_ALL30_W3H': '2026-12-17', 'B7F_FIXED_MIX': '2026-12-17'}   # own forward start; earlier = REPLAY
+EXCLUDED = []   # races left out of the series, with the reason (filled by race_rows)
+
+
+def ticket_path(summary, res):
+    """Ticket-level path of the race's winning combinations (ChatGPT R24-P2 art.3): each paid combination is
+    NOT_FORMED (not in the signed MEC) / LOST_MEC_TO_60 / LOST_60_TO_30 / KEPT, so a race that hit the 馬単 but lost
+    the 三連単 is recorded as both."""
+    pay = res.get('payouts') or {}
+    keyset = lambda lst: {(x['bet_type'], '-'.join(map(str, sorted(map(int, x['selection'])) if x['bet_type'] == 'TRIO'
+                                                         else map(int, x['selection'])))) for x in lst or []}
+    mec, t60 = keyset(summary.get('signed_final_tickets')), keyset(summary.get('tickets_before_budget') or summary.get('tickets'))
+    t30 = keyset(summary.get('tickets'))
+    out = {}
+    for bt in ('EXACTA', 'TRIO', 'TRIFECTA'):
+        for combo in (pay.get(bt) or {}):
+            k = (bt, combo)
+            out[f'{bt}:{combo}'] = ('KEPT' if k in t30 else 'LOST_60_TO_30' if k in t60 else
+                                    'LOST_MEC_TO_60' if k in mec else 'NOT_FORMED')
+    return out
 
 
 def loss_stage(summary, res):
@@ -144,6 +178,10 @@ def report(root):
                 for nm, seq in d.items()} for ph, d in s.items()}
     out['b6_b7'] = b6_b7(rows)
     out['loss_stages'] = loss_stages(rows)
+    from collections import Counter
+    out['ticket_paths'] = dict(Counter(v for r in rows if r['day'] >= '2026-12-17'
+                                       for v in (r.get('ticket_path') or {}).values()))
+    out['excluded'] = {'races': len(EXCLUDED), 'reasons': dict(Counter(e['reason'] for e in EXCLUDED))}
     return out
 
 
@@ -159,6 +197,12 @@ def md(rep):
     if bb.get('races'):
         L += ['', f"B6 と B7 の同じレースでの比較（12/17〜、同じ60点・30点）：{bb['races']}R、B6 {bb['B6']}% / B7 {bb['B7']}%、"
                   f"B7 が良かった {bb['B7_better_races']}R・B6 が良かった {bb['B6_better_races']}R"]
+    tp = rep.get('ticket_paths') or {}
+    if tp:
+        L += ['', '正解の組合せ（券単位、12/17〜）：' + '、'.join(f'{k} {v}' for k, v in sorted(tp.items()))]
+    ex = rep.get('excluded') or {}
+    if ex.get('races'):
+        L += ['', f"比較から外したレース：{ex['races']}R（" + '、'.join(f'{k} {v}' for k, v in ex['reasons'].items()) + '）']
     ls = rep.get('loss_stages') or {}
     if ls:
         L += ['', '正解券の行方（12/17〜、配信版）：' + '、'.join(f'{k} {v}R' for k, v in sorted(ls.items()))]
