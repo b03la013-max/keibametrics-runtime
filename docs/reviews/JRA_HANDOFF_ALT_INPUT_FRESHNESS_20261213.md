@@ -1,4 +1,4 @@
-# 引き継ぎ：代替経路（区分 C）の入力の鮮度（状態 DONE：2026-12-16 平日の改善実装、PR #__PR__。1 は #695、2 は表示の部品 `provenance()`・`provenance_label()`・`stamp` を `runtime/analysis/jra_alt_input_freshness.py` に追加、3 は下の「代替予想を作るときの手順」。事前登録なし〔運用の修正で式・重み・券面は不変〕。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261216.md`）
+# 引き継ぎ：代替経路（区分 C）の入力の鮮度（状態 DONE：2026-12-16 平日の改善実装、PR #746。1 は #695、2 は表示の部品 `provenance()`・`provenance_label()`・`stamp` を `runtime/analysis/jra_alt_input_freshness.py` に追加、3 は下の「代替予想を作るときの手順」。事前登録なし〔運用の修正で式・重み・券面は不変〕。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261216.md`）
 
 起票：2026-12-13 開催日の反省（定期実行、LEVEL-1 自己監査）。担当：中央版 週末の全レース反省→改善の実装（月・水）、および開催日の代替予想を作るセッション。
 

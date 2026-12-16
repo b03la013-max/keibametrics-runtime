@@ -11,7 +11,7 @@ private `jra/2026-12-13/alt_predictions/alt_predict.py`・`jra/review/chatgpt/`�
 
 | ファイル | 状態 | 内容 |
 |---|---|---|
-| JRA_HANDOFF_ALT_INPUT_FRESHNESS_20261213.md | **DONE**（今回、PR #__PR__） | 2：券面の情報源表示に「パックの読み込み時刻と commit」を付ける部品を実装。3：代替予想を作る日の手順を引き継ぎに追記 |
+| JRA_HANDOFF_ALT_INPUT_FRESHNESS_20261213.md | **DONE**（今回、PR #746） | 2：券面の情報源表示に「パックの読み込み時刻と commit」を付ける部品を実装。3：代替予想を作る日の手順を引き継ぎに追記 |
 | JRA_HANDOFF_NEP_20261208.md | IN_PROGRESS（据え置き） | D・E(D) は次回以降（12/12・12/13 は本番 FINAL 0 件で、NEP の記録も前向きの母数が増えていない） |
 | JRA_HANDOFF_NON_OFFICIAL_SOURCE_20261212.md | IN_PROGRESS（据え置き） | 1〜4 は JRA-VAN SOURCE の引き継ぎと重なる |
 | JRA_HANDOFF_JRAVAN_SOURCE_20261212.md | OPEN | 別のセッションが進行中。このタスクでは触らない |
@@ -54,7 +54,7 @@ KAG（`runtime/jra_governance/2026-12-15.json`・`2026-12-16.json`）：対象�
 ## 2. 直した P0
 
 - 新しい P0 なし（12/14 以降に開催が無く、governance の P0 も 0）。
-- 12/13 の P0_C_TSL_STALE_CHECKOUT の再発防止を、引き継ぎの 2・3 として完了（§0、PR #__PR__）。
+- 12/13 の P0_C_TSL_STALE_CHECKOUT の再発防止を、引き継ぎの 2・3 として完了（§0、PR #746）。
 
 ## 3. 新しい候補
 
@@ -68,7 +68,7 @@ KAG（`runtime/jra_governance/2026-12-15.json`・`2026-12-16.json`）：対象�
 
 ## 4. 次の開催までに残っていること
 
-- PR #__PR__ のマージ（期限 12-18 21:00、今回の実行でマージ済みの予定）。
+- PR #746 のマージ（期限 12-18 21:00）。
 - 12/19 に区分 C の代替予想を作る場合：`check` → 必要なら pull → alt_predict.py の版に provenance の2か所を足す（引き継ぎの手順）。
 - 12/12 の race_reviews への勝ち馬順位の追記（12/14 から持ち越し、開催日の反省の担当）。
 - 次回（12/21 月）：NEP の D・E(D)、BVI_LAB3。
