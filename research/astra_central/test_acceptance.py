@@ -68,3 +68,40 @@ def test_deadline_and_readback():
     assert classify(rows)["failed"] == 2
     with pytest.raises(ValueError):
         classify(rows + rows[:1])
+
+
+def test_schedule_and_late_finals_are_never_dropped():
+    from acceptance_audit import reconcile_schedule
+
+    rows = sample(36)
+    sched = [{k: r[k] for k in ("id", "kind", "cutoff", "post")} for r in rows]
+    obs = [{k: r[k] for k in ("id", "at", "terminal", "signed_saved_readback")} for r in rows]
+    obs[-1].update(at="2099-01-01T15:00:01+09:00")
+    d = reconcile_schedule(sched, obs[1:], range(1, 35), range(1, 36))
+    assert d["c2"]["flat"] == 36 and d["c2"]["failed"] == 2 and d["c2"]["c2"] == "FAIL"
+    assert d["c3_membership"] == dict(required=35, absent=1, unexpected=0)
+    assert d["c4_membership"]["absent"] == 1
+    with pytest.raises(ValueError, match="SCHEDULE_OVERRIDE"):
+        reconcile_schedule(sched, [dict(obs[0], kind="JUMP")], [], [])
+
+
+def test_c1_no_variable_fields_or_empty_equality():
+    from acceptance_audit import compare_cards
+    from copy import deepcopy
+    import flow
+
+    a = flow.t.baseline(flow.sample())
+    b = deepcopy(a)
+    card = b["jra_official_race_card_detail"]["runners"]
+    ref = compare_cards(a, b)
+    card.reverse()
+    card[0].update(current_body_weight=500, win_odds=4.5)
+    assert compare_cards(a, b) == ref and ref["counts"]["equal"] > 0
+    card[0]["trainer"] = "架空の別調教師"
+    d = compare_cards(a, b)
+    assert d["counts"]["different"] == 1 and d["fields"]["trainer"] == 1
+    card[1]["trainer"] = None
+    assert compare_cards(a, b)["counts"]["unknown"] > 0
+    card.append(deepcopy(card[0]))
+    with pytest.raises(ValueError, match="C1_NUMBER"):
+        compare_cards(a, b)

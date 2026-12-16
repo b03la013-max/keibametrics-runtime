@@ -5,6 +5,7 @@ from itertools import combinations
 import json
 import numpy as np
 import lab as L
+from reduced import reconstruction_errors
 
 
 def close(x, y):
@@ -107,7 +108,21 @@ def assess():
         for i in range(0, len(rows), 15):
             calculated += L.full(rows[i : i + 15])["runners"]
         data = np.array([independent(r) for r in calculated])
+        errors = [reconstruction_errors(L.values(row)) for row in calculated]
+        maximum = {k: max(row[k] for row in errors) for k in errors[0]}
+        assert max(maximum.values()) <= 2e-6
         corr = np.corrcoef(data.T)
+        # A separate sensitivity check restricted to the primitive columns.
+        X = data[:, :13]
+        base_vif = np.diag(np.linalg.inv(np.corrcoef(X.T)))
+        vif13 = {k: round(float(x), 5) for k, x in zip(L.idx.BASE, base_vif)}
+        fit15 = np.column_stack([np.ones(len(data)), data[:, :15]])
+        coef = np.linalg.lstsq(fit15[:400], data[:400, 15:], rcond=None)[0]
+        heldout_error = np.max(abs(fit15[400:] @ coef - data[400:, 15:]), axis=0)
+        raw_sensitivity = {}
+        for name, blocks in dep.items():
+            impact = {b: weights[b][name] * L.idx.ZAI_WIN_WEIGHTS["v1.2"][b] for b in blocks}
+            raw_sensitivity[name] = dict(per_base=impact, full_coverage_WIN=sum(impact.values()))
         metrics = {}
         for i, k in enumerate(L.KEYS):
             y = data[:, i]
@@ -122,6 +137,11 @@ def assess():
             )
         out["profiles"][profile] = dict(
             rows=len(data),
+            six_derived_reconstruction_max=maximum,
+            reconstructions_exact=sum(max(x.values()) == 0 for x in errors),
+            linear15_validation_max=dict(zip(L.KEYS[15:], heldout_error.tolist())),
+            vif13=vif13,
+            WIN_feature_sensitivity=raw_sensitivity,
             indices=stats,
             stats=metrics,
             duplicated_features={k: v for k, v in dep.items() if len(v) > 1},

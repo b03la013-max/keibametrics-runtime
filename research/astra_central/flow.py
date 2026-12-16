@@ -68,7 +68,7 @@ def sample():
     return b
 
 
-def compile_bundle(b):
+def compile_bundle(b, *, synthetic_population=None):
     src = t.J.build_artifact(b, L.CUTOFF)
     assert t.J.verify_artifact_raw(src)[0]
     req = dict(
@@ -82,7 +82,11 @@ def compile_bundle(b):
         TemporaryDirectory() as directory,
         patch(
             "jra_pedigree_corpus.build_corpus",
-            side_effect=lambda root, **kw: build_corpus(directory, **kw),
+            side_effect=lambda root, **kw: (
+                build_corpus(directory, **kw)
+                if synthetic_population is None
+                else synthetic_population(**kw)
+            ),
         ),
         redirect_stdout(StringIO()),
         redirect_stderr(StringIO()),

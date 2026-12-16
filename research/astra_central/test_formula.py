@@ -45,3 +45,28 @@ def test_mapping_weight_totals():
     )
     assert abs(sum(L.idx.ZAI_WIN_WEIGHTS["v1.2"].values()) - 1.000002) < 1e-12
     assert L.idx.ZAI_PLACE_WEIGHTS["v1.1"] == L.idx.ZAI_PLACE_WEIGHTS["v1.2"]
+
+
+@pytest.mark.parametrize(
+    "version,day",
+    [("v1.0", "20261114"), ("v1.1", "20261115"), ("v1.1", "20261129"), ("v1.2", "20261130")],
+)
+def test_formula_effective_date(version, day):
+    assert L.idx.zai_formula_version("KM-JRA-NKY-" + day + "-R11") == version
+
+
+def test_reduced_is_numeric_only_and_dcr_is_material():
+    from reduced import reconstruct
+
+    rng = L.random.Random(13)
+    rows = [L.runner(i, rng, constant="STRONG") for i in range(1, 4)]
+    del rows[1]["evidence_features"]["official_recent_quality"]
+    results = [L.values(r) for r in L.full(rows)["runners"]]
+    assert [results[0][k] for k in L.idx.BASE] == [results[1][k] for k in L.idx.BASE]
+    assert results[0]["DCR"] != results[1]["DCR"] and results[0]["TPI"] != results[1]["TPI"]
+    for result in results:
+        reduced = {k: result[k] for k in L.idx.BASE}
+        with pytest.raises(ValueError):
+            reconstruct(reduced)
+        derived = reconstruct(dict(reduced, DCR=result["DCR"]))
+        assert all(abs(v - result[k]) <= 2e-6 for k, v in derived.items())

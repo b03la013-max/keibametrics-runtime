@@ -70,3 +70,98 @@ def classify(rows):
         technical_rollback_exceeded=(10 * failed > flat if flat and not unknown else None),
         adoption_authority=False,
     )
+
+
+def reconcile_schedule(schedule, observations, independent, settled):
+    """Artificial identifiers only. C3/4 flags describe scope, never quality or adoption."""
+    ids = {row["id"] for row in schedule}
+    if len(ids) != len(schedule):
+        raise ValueError("DUPLICATE_SCHEDULE_ENTRY")
+    seen = {}
+    for row in observations:
+        k = row.get("id")
+        if k not in ids or k in seen:
+            raise ValueError("UNEXPECTED_OR_DUPLICATE_OBSERVATION")
+        if any(f in row for f in ("kind", "cutoff", "post")):
+            raise ValueError("SCHEDULE_OVERRIDE")
+        seen[k] = row
+    all_rows = [dict(r, **seen.get(r["id"], {"terminal": "NOT_RUN"})) for r in schedule]
+    counts = classify(all_rows)
+    flat = {r["id"] for r in all_rows if r["kind"] == "FLAT"}
+    signed = {
+        r["id"] for r in all_rows if r["kind"] == "FLAT" and r.get("terminal") == "FULL_FORMAL_E2E_PASS"
+    }
+
+    def coverage(required, provided):
+        if len(set(provided)) != len(provided):
+            raise ValueError("DUPLICATE_CHECK")
+        return dict(
+            required=len(required),
+            absent=len(required - set(provided)),
+            unexpected=len(set(provided) - required),
+        )
+
+    return dict(
+        c2=counts,
+        c3_membership=coverage(signed, independent),
+        c4_membership=coverage(flat, settled),
+        adoption_authority=False,
+    )
+
+
+def compare_cards(left, right):
+    """Diagnose fixed fields of two fabricated cards. Identity alignment precedes counting."""
+
+    def by_number(card):
+        rows = card["jra_official_race_card_detail"]["runners"]
+        data = {x["horse_no"]: x for x in rows}
+        if not data or len(data) != len(rows) or any(type(k) is not int or k <= 0 for k in data):
+            raise ValueError("C1_NUMBER_UNRESOLVED")
+        return data
+
+    if not left.get("race_id") or left["race_id"] != right.get("race_id"):
+        raise ValueError("C1_RACE_UNRESOLVED")
+    lhs, rhs = by_number(left), by_number(right)
+    counters = Counter()
+    faults = Counter()
+
+    def check(a, b, fields):
+        for k in fields:
+            x, y = a.get(k), b.get(k)
+            if x in (None, "", []) or y in (None, "", []):
+                counters["unknown"] += 1
+                faults[k] += 1
+            elif type(x) == type(y) and x == y:
+                counters["equal"] += 1
+            else:
+                counters["different"] += 1
+                faults[k] += 1
+
+    for i in set(lhs) | set(rhs):
+        if i not in lhs or i not in rhs:
+            counters["different"] += 1
+            faults["runner_universe"] += 1
+            continue
+        a, b = lhs[i], rhs[i]
+        check(a, b, ("horse_name", "frame_no", "assigned_weight", "jockey", "trainer", "status"))
+        r, s = a.get("recent_runs") or [], b.get("recent_runs") or []
+        if len(r) != len(s):
+            counters["different"] += 1
+            faults["history_length"] += 1
+        for u, v in zip(r, s):
+            check(
+                u,
+                v,
+                (
+                    "date",
+                    "venue",
+                    "finish",
+                    "field_size",
+                    "distance_m",
+                    "going",
+                    "time",
+                    "margin",
+                    "passing_positions",
+                ),
+            )
+    return dict(counts=dict(counters), fields=dict(faults), eligibility_granted=False)
