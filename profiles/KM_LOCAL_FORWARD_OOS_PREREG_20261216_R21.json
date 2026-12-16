@@ -1,0 +1,26 @@
+{
+ "profile": "KM-LOCAL-FORWARD-OOS-PREREG-20261216-R21",
+ "family": "LOCAL (NAR flat)",
+ "frozen_at": "2026-12-16T11:00:00+09:00",
+ "first_eligible_post": "2026-12-17T00:00:00+09:00",
+ "origin": "ChatGPT 12/16 KPH 第二段階指令（D 着順別適性による可変階層・E 統合）。Owner 2026-11-28「改善は承認無しで」",
+ "existing_asset_reused": "D に当たる仕組みは stat_model（29指数＋市場の Plackett-Luce）に既にある：1着・2着・3着の確率から頭・相手・3着の馬と頭数がレースごとに変わる券（馬単18＋三連単42）。B 版は G019 として比較済み・自動で引退。A 版は候補になっていなかった。新しい指数・新しいモデルは作らない",
+ "candidates": {
+  "C42-STATPL-A-60": {"variant": "GEN:STATPL:arm=0", "rule": "D：統計モデル A（29指数）の確率で決まる可変階層の券（同じ60点）"},
+  "C43-STATPYR-A-60": {"variant": "GEN:STATPYR:arm=0", "rule": "E：C42 の券に、PAPER の発走前の型による三連複を統計モデルの順位で重ね、最も優先度の低い三連単と入れ替える（同予算）"}
+ },
+ "replay_diagnostic": {"kind": "REPLAY（12/10〜12/16、結果既知。30点は三連複を残す規則を当てはめた再計算）", "races": 220,
+  "60pt": {"R54_60": {"pfs": 60.49, "pfs_ex_top1": 52.83, "hit_races": 101},
+           "C42_statpl_A": {"pfs": 70.9, "pfs_ex_top1": 63.23, "hit_races": 164},
+           "C43_statpyr_A": {"pfs": 69.22, "pfs_ex_top1": 61.46, "hit_races": 165, "diff_95ci": [-10.2, 27.2]},
+           "statpl_B": {"pfs": 64.59, "hit_races": 164}, "statpyr_B": {"pfs": 59.43, "hit_races": 168}},
+  "30pt": {"R54_60": {"pfs": 78.39, "pfs_ex_top1": 63.08, "hit_races": 97},
+           "C42_statpl_A": {"pfs": 78.5, "pfs_ex_top1": 63.18, "hit_races": 120},
+           "C43_statpyr_A": {"pfs": 80.4, "pfs_ex_top1": 64.9, "hit_races": 132, "diff_95ci": [-15.1, 20.4]}},
+  "cut_order_check": "30点への絞り込みを候補自身の並び順で行っても 79.3 % / 81.2 % とほぼ同じ。絞り込みの規則は変えない",
+  "reading": "可変階層（D）は的中レースを大きく増やす（101→164）が、30点では回収率の差がほぼ消える。統合（E）は小さな上積みで、ばらつきが大きい"},
+ "formation_integrity": {"C40_C41": "表示の型の数字どおりの列（1列目 1〜2頭・2列目・3列目）で組み、重複を除いた点数は上限（5/7/8、固定は6）以下。2頭の型（2-x-y）は『どちらか1頭が入れば成立』の軸候補 OR 型で、2頭とも必須の2頭軸ではない。1頭の型は軸必須",
+  "trio_survival_at_30": "12/17 以降のレースは三連複を先に残す（KEEP_TRIO_FROM）。それより前の比較は従来の絞り込みのまま（母数を混同しない）"},
+ "kind": "AUTO_PROMOTION（auto_promote 100R・場別 venue_improve 60R。60点と配信30点の両方で対照に勝つこと）",
+ "unchanged": "本番配信・予算・毎レース購入の方針・C40/C41 を含む既存の事前登録と採否条件"
+}

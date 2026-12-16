@@ -273,3 +273,29 @@ def test_pyramid_trio_same_budget():
     assert fm.pyramid_trio(main, rank, {}) == main           # no PAPER judgement: unchanged
     fixed = fm.pyramid_trio(main, rank, {}, fixed=True)
     assert sum(t[0] == 'TRIO' for t in fixed) == 6
+
+
+def test_pyramid_formation_integrity_and_or_type():
+    from runtime.local_autopilot import formal_mix as fm
+    rank = list(range(1, 13))
+    main = [('TRIFECTA', [a, b, c]) for a in range(1, 4) for b in range(1, 6) for c in range(1, 9)
+            if len({a, b, c}) == 3][:60]
+    for form, total, cap in (('1-2-4', 30, 5), ('2-2-6', 45, 5), ('1-3-7', 55, 7), ('2-4-8', 70, 8)):
+        out = fm.pyramid_trio(main, rank, {'form': form, 'total': total})
+        trios = [t[1] for t in out if t[0] == 'TRIO']
+        a, b, c = (int(x) for x in form.split('-'))
+        assert len(out) == 60 and 0 < len(trios) <= cap and len({tuple(t) for t in trios}) == len(trios)
+        assert all(set(t) <= set(rank[:max(c, a + b)]) for t in trios)
+        if a == 1:
+            assert all(1 in t for t in trios)                       # one head: axis required
+        else:
+            assert all({1, 2} & set(t) for t in trios)             # two heads: either one (OR type)
+
+
+def test_statpyr_uses_model_tickets():
+    from runtime.local_autopilot import formal_mix as fm
+    t = [('EXACTA', [5, 3])] + [('TRIFECTA', [5, 3, c]) for c in (1, 2, 4, 6, 7, 8, 9)]
+    summ = {'ranking': [str(i) for i in range(1, 11)], 'roles': {}, '_statpl': {'A': t},
+            '_paper_aki': {'form': '1-2-4', 'total': 30}}
+    out = fm.gen_variant(summ, 'GEN:STATPYR:arm=0', [('EXACTA', [1, 2])])
+    assert len(out) == len(t) and any(x[0] == 'TRIO' and 5 in x[1] for x in out)

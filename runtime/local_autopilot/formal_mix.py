@@ -228,6 +228,14 @@ def gen_variant(summary, name, base=None):
             if ok(t) and t not in keep:
                 keep.append(t)
         return keep
+    if fam == 'STATPYR':        # KPH stage 2 (ChatGPT 12/16, D+E): roles from the statistical model (its own head /
+        # second / third tickets by Plackett-Luce probability, arm A or B) plus the PAPER pyramid 三連複 laid on the
+        # model's order, same budget. Reuses stat_model (no new index) and pyramid_trio.
+        t = (summary.get('_statpl') or {}).get('B' if k.get('arm') else 'A')
+        if not t:
+            return base
+        order = list(dict.fromkeys(h for _, sel in t for h in sel)) + [h for h in rank if h not in {x for _, s_ in t for x in s_}]
+        return pyramid_trio(list(t), order, summary.get('_paper_aki') or {})
     if fam == 'STATPL':         # independent model A (arm=0) / B (arm=1) of stat_model: its own 18 exacta + 42 trifecta
         t = (summary.get('_statpl') or {}).get('B' if k.get('arm') else 'A')
         return [(bt, [int(x) for x in sel]) for bt, sel in t][:CAP] if t else base
@@ -463,7 +471,7 @@ def races(root, since=None):
                     summ['_stat'] = {'own': stat_rank.rank(mdl, f29, odds, 'OWN')[0], 'both': stat_rank.rank(mdl, f29, odds, 'BOTH')[0]}
             except Exception:
                 pass
-        if any(str(g).startswith('GEN:STATPL') for g in gen):   # frozen pre-race tickets of stat_model A/B
+        if any(str(g).startswith(('GEN:STATPL', 'GEN:STATPYR')) for g in gen):   # frozen tickets of stat_model A/B
             try:
                 from runtime.local_autopilot import stat_model
                 summ['_statpl'] = {a: stat_model.frozen_tickets(root, row_day, key, a)[0] for a in ('A', 'B')}
