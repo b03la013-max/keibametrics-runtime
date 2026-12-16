@@ -1,14 +1,14 @@
-# 地方版 配送台帳 2026-12-16（10:23時点）
+# 地方版 配送台帳 2026-12-16（10:32時点）
 
-- 管理Race 47／発走済み 0
-- PAPER：凍結 47・Push検証 45・送信 2（発走前 2）・読み戻し一致 2（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 3・Signed FINAL 3（NO-BET 0）・発走前送信 3・読み戻し一致 3
+- 管理Race 47／発走済み 1
+- PAPER：凍結 47・Push検証 46・送信 4（発走前 4）・読み戻し一致 4（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 4・Signed FINAL 4（NO-BET 0）・発走前送信 4・読み戻し一致 4
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 1／重要変更 1／Revision 2署名 0
+- 10分前チェック：確認 2／重要変更 2／Revision 2署名 0
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -25,7 +25,7 @@
 | KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KSM_01 | 10:55 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 10:23 | ○ |  |
+| KSM_01 | 10:55 | PRESTART_PUSH_VERIFIED | 10:24 | ○ | SIGNED_FINAL | 10:23 | ○ |  |
 | KSM_02 | 11:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_03 | 11:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_04 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -37,7 +37,7 @@
 | KSM_10 | 15:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_11 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED | 09:45 | ○ | SIGNED_FINAL | 09:47 | ○ |  |
-| MIZ_02 | 11:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_02 | 11:05 | PRESTART_PUSH_VERIFIED | 10:23 | ○ | SIGNED_FINAL | 10:24 | ○ |  |
 | MIZ_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_04 | 12:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_05 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -49,7 +49,7 @@
 | MIZ_11 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_12 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_01 | 10:40 | PRESTART_PUSH_VERIFIED | 09:57 | ○ | SIGNED_FINAL | 09:58 | ○ |  |
-| SON_02 | 11:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_02 | 11:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_04 | 12:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_05 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
