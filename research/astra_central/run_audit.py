@@ -47,6 +47,9 @@ def run(dst):
     import workout_parity
     import quality_audit
     import conditional_audit
+    import joint_audit
+    import stat_audit
+    import order_audit
     import convergence
     import ticket_audit
     import coverage_controls
@@ -100,6 +103,9 @@ def run(dst):
     save("ties", tie_audit.run())
     save("propagation", aki_audit.boundary_controls())
     save("semantics", runner_semantics.run())
+    save("joint", joint_audit.run())
+    save("stat", stat_audit.run())
+    save("order", order_audit.run())
     runs = {}
     controls = {}
     for kind in ("uniform", "grouped"):
