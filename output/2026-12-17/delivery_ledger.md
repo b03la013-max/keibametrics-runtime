@@ -1,16 +1,16 @@
-# 地方版 配送台帳 2026-12-17（17:22時点）
+# 地方版 配送台帳 2026-12-17（17:48時点）
 
-- 管理Race 35／発走済み 28
-- PAPER：凍結 35・Push検証 33・送信 25（発走前 25）・読み戻し一致 25（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 25・Signed FINAL 25（NO-BET 0）・発走前送信 25・読み戻し一致 25
-- 発走前PAPER配送なしで発走：['KSM_02', 'SON_02', 'SON_03']
-- 発走前の正式配送なしで発走（未試行を含む）：['KSM_02', 'SON_02', 'SON_03']
+- 管理Race 35／発走済み 29
+- PAPER：凍結 35・Push検証 34・送信 26（発走前 26）・読み戻し一致 26（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 26・Signed FINAL 26（NO-BET 0）・発走前送信 26・読み戻し一致 26
+- 発走前PAPER配送なしで発走：['KAW_06', 'KSM_02', 'SON_02', 'SON_03']
+- 発走前の正式配送なしで発走（未試行を含む）：['KAW_06', 'KSM_02', 'SON_02', 'SON_03']
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 22／重要変更 18／Revision 2署名 18
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.883／9.918分（22R）・PAPER送信の締切前 12.683／32.833／47.2分（25R）・正式送信の締切前 2.0／4.517／37.6分（25R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
-- 停止工程：{'KAW_06': 'STORED', 'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
+- 10分前チェック：確認 23／重要変更 19／Revision 2署名 19
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.879／9.918分（23R）・PAPER送信の締切前 12.683／32.633／47.2分（26R）・正式送信の締切前 2.0／4.508／37.6分（26R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 停止工程：{'KAW_06': 'DELIVERY_SUBMITTED', 'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
@@ -19,9 +19,9 @@
 | KAW_03 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:09 | ○ | SIGNED_FINAL | 15:09 | ○ |  |
 | KAW_04 | 16:25 | POSTRESULT_DIAGNOSTIC | 15:59 | ○ | SIGNED_FINAL | 16:18 | ○ |  |
 | KAW_05 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:19 | ○ | SIGNED_FINAL | 16:19 | ○ |  |
-| KAW_06 | 17:25 | PREDICTION_COMPLETE |  | … | - | - | - | STORED |
-| KAW_07 | 17:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_08 | 18:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_06 | 17:25 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
+| KAW_07 | 17:55 | PRESTART_PUSH_VERIFIED | 17:29 | ○ | SIGNED_FINAL | 17:47 | ○ |  |
+| KAW_08 | 18:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_09 | 18:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
