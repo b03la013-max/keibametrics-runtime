@@ -47,6 +47,7 @@ def display():
 
 
 def matched():
+    from hashlib import sha256
     import quality_audit as qa
     from test_source_candidate import J, CUTOFF
 
@@ -72,7 +73,13 @@ def matched():
                     x["match_status"]
                     for x in a.get("jra_registered_common", {}).get("workout", {}).get("runners", [])
                 ]
-                value = dict(regenerated=ok, first=statuses[0] if statuses else None)
+                value = dict(
+                    regenerated=ok,
+                    first=statuses[0] if statuses else None,
+                    digest=sha256(
+                        json.dumps(a, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
+                    ).hexdigest(),
+                )
                 if not ok:
                     value["failed_checks"] = len(details)
             except J.JravanSourceError as exc:
