@@ -58,6 +58,9 @@ MINIMUM = dict(
 
 
 def preflight(bundle, prediction_cutoff):
+    from workout_candidate import check_identification
+
+    check_identification(bundle)
     freeze = _instant(bundle.get("collected_at"))
     _check(freeze <= _instant(prediction_cutoff), "FREEZE_AFTER_CUTOFF")
 

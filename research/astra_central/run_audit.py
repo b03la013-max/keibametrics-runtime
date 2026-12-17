@@ -44,6 +44,8 @@ def run(dst):
     import context_audit
     import aki_audit
     import math_audit
+    import quality_audit
+    import conditional_audit
     import convergence
     import ticket_audit
     import coverage_controls
@@ -78,6 +80,8 @@ def run(dst):
     save("aki", aki_audit.run())
     save("math", math_audit.assess())
     save("convergence", convergence.run())
+    save("quality", quality_audit.run())
+    save("conditional", conditional_audit.run())
     save("settlement", settlement_audit.run())
     runs = {}
     controls = {}

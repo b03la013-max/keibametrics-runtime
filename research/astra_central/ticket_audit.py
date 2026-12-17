@@ -107,6 +107,8 @@ def hit_set(tickets, n):
 
 
 def simulate(count=500, n=10, *, grouped=False):
+    from conditional_audit import factored
+
     stats = Counter()
     examples = []
     for seed in range(count):
@@ -118,6 +120,11 @@ def simulate(count=500, n=10, *, grouped=False):
         src = L.synthetic_source([str(i + 1) for i in range(n)])
         verified = verify_aki_ticket_binding(w, m, source=src, current_authority=L.AUTH, root=L.ROOT)
         assert verified["ticket_set_sha256"] == sha(m["tickets"])
+        for stage, request in (("aki", a), ("with_width", w)):
+            for kind, result in factored(request).items():
+                stats[stage + "_" + kind] += result["count"]
+                stats[stage + "_" + kind + "_mismatches"] += result["mismatches"]
+                assert result["mismatches"] == 0
         stats["verified_full"] += 1
         stats[cap["decision"]] += 1
         diag = after_cap(m, p, r)

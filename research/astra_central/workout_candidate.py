@@ -22,3 +22,40 @@ def seed_matched_workout(stubs, source):
                 raise ValueError("WORKOUT_EXPECT_EMPTY_STUB")
             dst["workout_speed"] = speed
     return out
+
+
+def check_identification(bundle):
+    """Extra preflight for the fabricated, registered HC/WC identification path.
+    Do not turn a missing value into a match or infer a centre from an unknown label.
+    """
+    from datetime import datetime
+    import math
+    import re
+    import jravan_source as J
+
+    def require(ok, label):
+        if not ok:
+            raise J.JravanSourceError("ASTRA_WORKOUT_" + label)
+
+    for x in bundle.get("keibabook_final_workouts") or []:
+        if x.get("course") not in J.KB_COURSE:
+            continue
+        require(x.get("tresen") in ("栗", "美"), "CENTRE_UNKNOWN")
+        require(type(x.get("horse_no")) is int and x["horse_no"] > 0, "NUMBER")
+        require(isinstance(x.get("source_id"), str) and x["source_id"].strip(), "SOURCE_ID")
+        digest = x.get("content_sha256")
+        require(isinstance(digest, str) and re.fullmatch(r"[0-9a-fA-F]{64}", digest), "SOURCE_DIGEST")
+        for k in ("final1f", "total"):
+            value = x.get(k)
+            if k == "total" and value is None:
+                continue
+            require(type(value) in (float, int) and math.isfinite(value) and value > 0, "MEASUREMENT")
+        try:
+            captured = J._ts(x["captured_at"])
+            require(captured.utcoffset() is not None, "TIMEZONE")
+            stamp = x["date"]
+            require(isinstance(stamp, str) and re.fullmatch("[0-9]{8}", stamp), "DAY")
+            day = datetime.strptime(stamp, "%Y%m%d").date()
+        except (KeyError, ValueError, TypeError) as exc:
+            raise J.JravanSourceError("ASTRA_WORKOUT_TIME") from exc
+        require(day <= captured.astimezone(J.JST).date(), "IDENTIFIED_BEFORE_TRAINING_DAY")
