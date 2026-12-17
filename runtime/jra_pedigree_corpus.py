@@ -47,6 +47,16 @@ _ATTEST_DEFINITE_MARKERS = (
 )
 
 
+# Words that, left over after removing a transient phrase, make the line's
+# class undecidable (e.g. "wrong signer: timeout", "x509: certificate has
+# expired ...: 503 ...", "... bundle issuer: unsupported issuer").
+_ATTEST_CONFLICT_WORDS = (
+    "signer", "certificate", "x509", "issuer", "unsupported", "mismatch",
+    "invalid", "expired", "wrong", "revoked", "digest", "untrusted",
+    "not match", "denied", "forbidden", "401", "403", "404", "not found",
+)
+
+
 def _attest_failure_kind(stderr: str | None) -> str:
     """DEFINITE (cache, no retry) > TRANSIENT (retry, never cached) > UNKNOWN.
 
@@ -62,9 +72,17 @@ def _attest_failure_kind(stderr: str | None) -> str:
     # a transient marker. A mixed message (e.g. a signer/certificate/issuer
     # complaint next to a timeout) has no decisive class -> UNKNOWN (reject,
     # no retry, no cache) instead of spending retries on it.
-    error_lines = [ln for ln in text.splitlines() if "error" in ln]
-    if any(not any(m in ln for m in _ATTEST_TRANSIENT_MARKERS) for ln in error_lines):
-        return "UNKNOWN"
+    error_lines = [ln for ln in text.splitlines() if "error" in ln] or [text]
+    for ln in error_lines:
+        if not any(m in ln for m in _ATTEST_TRANSIENT_MARKERS):
+            return "UNKNOWN"
+        # Within-line conflict: once the transient phrase is removed, nothing
+        # may remain that speaks about the artifact/signer/certificate itself.
+        rest = ln
+        for m in _ATTEST_TRANSIENT_MARKERS:
+            rest = rest.replace(m, " ")
+        if any(w in rest for w in _ATTEST_CONFLICT_WORDS):
+            return "UNKNOWN"
     return "TRANSIENT"
 
 

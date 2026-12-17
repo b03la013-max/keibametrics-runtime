@@ -147,3 +147,24 @@ def test_false_or_empty_dict_response_rejected_not_cached(monkeypatch, tmp_path)
                             lambda cmd, *a, _b=bad, **k: subprocess.CompletedProcess(cmd, 0, stdout=_b, stderr=""))
         assert C._attested(f, signer="s.yml") is False, bad
         assert not C._ATTEST_CACHE, bad
+
+
+# --- Astra 追試 2（PR #748 コメント 7809241377）：行内の競合 ---
+
+def test_within_line_conflicts_are_unknown(monkeypatch, tmp_path):
+    for line in ("wrong signer: timeout",
+                 "x509: certificate has expired or is not yet valid: 503 Service Unavailable",
+                 "failed to choose verifier based on provided bundle issuer: unsupported issuer"):
+        for err in (line, "Error: " + line, "\nError: " + line + "\n"):
+            assert C._attest_failure_kind(err) == "UNKNOWN", err
+            f, calls = _setup(monkeypatch, tmp_path, [(1, err), (0, "")])
+            assert C._attested(f, signer="s.yml") is False
+            assert len(calls) == 1
+            assert not C._ATTEST_CACHE
+
+
+def test_observed_transient_line_still_transient():
+    observed = ("\nError: failed to choose verifier based on provided bundle issuer: "
+                "public good verifier is not available (initialization may have failed)\n")
+    assert C._attest_failure_kind(observed) == "TRANSIENT"
+    assert C._attest_failure_kind("Error: context deadline exceeded") == "TRANSIENT"
