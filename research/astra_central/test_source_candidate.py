@@ -240,3 +240,17 @@ def test_expanded_sidecar_preserves_valid_sample():
 
     b = flow.sample()
     assert build_candidate(b, CUTOFF) == baseline(b)
+
+
+@pytest.mark.parametrize("mark", list(" 0123456789X"))
+def test_todays_runner_event_scope(mark):
+    b = race()
+    row = f.se(2, "2095100002")
+    b["records"]["SE"][1] = f.ent([row[:331] + mark.encode("ascii") + row[332:]])[0]
+    artifact = baseline(b)
+    active = {x["runner_id"] for x in artifact["official_runner_universe"]["runners"]}
+    assert active == ({"1", "2", "3"} if mark in " 0" else {"1", "3"})
+    if mark in " 0123":
+        assert build_candidate(b, CUTOFF) == artifact
+    else:
+        reject(b, "NON_PRERACE_OR_UNKNOWN_SE_EVENT")

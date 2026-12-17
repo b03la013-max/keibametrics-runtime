@@ -100,6 +100,9 @@ def preflight(bundle, prediction_cutoff):
         _check(horse not in horses, "DUPLICATE_HORSE")
         horses.add(horse)
         _check(x["data_kubun"] not in J.SAME_DAY_FINAL_KUBUN, "RESULT_SE")
+        # Public #729 separates post-start events from pre-race exclusions.
+        # Unknown markers require clarification, not a guessed scratch.
+        _check(x["abnormal"] in {"", "0", "1", "2", "3"}, "NON_PRERACE_OR_UNKNOWN_SE_EVENT")
         _id(x["jockey_code"], 5, "SE_KS")
         _id(x["trainer_code"], 5, "SE_CH")
     # Evidence containing two states for the same publication instant cannot
