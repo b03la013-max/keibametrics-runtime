@@ -1,14 +1,15 @@
 # 2026-12-17 モデル比較の適格性（MODEL-COMPARISON-ELIGIBLE・証拠のみ）
 
-- 精算済み 3R のうち適格 2R。比較から外す理由：INDEX_UNKNOWN 1R、KRS_NOT_EXECUTED 1R
+- 精算済み 4R のうち適格 2R。比較から外す理由：INDEX_UNKNOWN 2R、KRS_NOT_EXECUTED 2R
 - 基準：中核指数（HPI-L/CFIg-L/RFIg-L/SRI-L/T3I-L/F3S-L）のどれかが全頭同値、能力系指数の全頭同値が5本以上、指数の未解決・保留、KRS 未実行、凍結と精算の不一致。券面・正式集計・昇格判定は変えない。
 
 | 区分 | R | PFS平均 | ◎単勝的中率 |
 |---|---|---|---|
-| 精算済み全体 | 3 | 165.0 | 0.3333 |
+| 精算済み全体 | 4 | 123.75 | 0.25 |
 | 適格のみ | 2 | 137.5 | 0.5 |
-| 不適格のみ | 1 | 220.0 | 0.0 |
+| 不適格のみ | 2 | 110.0 | 0.0 |
 
 | レース | 理由 | 全頭同値の指数 |
 |---|---|---|
+| KSM_02 | INDEX_UNKNOWN KRS_NOT_EXECUTED | — |
 | SON_02 | INDEX_UNKNOWN KRS_NOT_EXECUTED | — |
