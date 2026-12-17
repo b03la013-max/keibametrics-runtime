@@ -56,9 +56,16 @@ def _attest_failure_kind(stderr: str | None) -> str:
     text = (stderr or "").lower()
     if any(m in text for m in _ATTEST_DEFINITE_MARKERS):
         return "DEFINITE"
-    if any(m in text for m in _ATTEST_TRANSIENT_MARKERS):
-        return "TRANSIENT"
-    return "UNKNOWN"
+    if not any(m in text for m in _ATTEST_TRANSIENT_MARKERS):
+        return "UNKNOWN"
+    # Retry only a purely transient output: every error line must itself carry
+    # a transient marker. A mixed message (e.g. a signer/certificate/issuer
+    # complaint next to a timeout) has no decisive class -> UNKNOWN (reject,
+    # no retry, no cache) instead of spending retries on it.
+    error_lines = [ln for ln in text.splitlines() if "error" in ln]
+    if any(not any(m in ln for m in _ATTEST_TRANSIENT_MARKERS) for ln in error_lines):
+        return "UNKNOWN"
+    return "TRANSIENT"
 
 
 def _attest_failure_is_transient(stderr: str | None) -> bool:
@@ -74,10 +81,12 @@ def _attest_witnessed_times(stdout: str) -> list[datetime] | None:
     for item in data:
         if not isinstance(item, dict):
             return None
-        result = item.get("verificationResult") or {}
+        # Type-check BEFORE any default: false / {} must not become an empty
+        # (cacheable) success shape.
+        result = item.get("verificationResult")
         if not isinstance(result, dict):
             return None
-        stamps = result.get("verifiedTimestamps") or []
+        stamps = result.get("verifiedTimestamps")
         if not isinstance(stamps, list):
             return None
         for stamp in stamps:

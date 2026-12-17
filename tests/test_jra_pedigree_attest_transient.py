@@ -114,3 +114,36 @@ def test_failure_kind_classification():
     assert C._attest_failure_kind(TRANSIENT) == "TRANSIENT"
     assert C._attest_failure_kind("") == "UNKNOWN"
     assert C._attest_failure_kind(None) == "UNKNOWN"
+
+
+# --- Astra 追試（PR #748 コメント 7808632349）の境界 ---
+
+def test_mixed_error_lines_are_unknown_not_retried(monkeypatch, tmp_path):
+    for mixed in ("\nError: signer workflow does not match\nError: timeout\n",
+                  "\nError: certificate has expired\nError: 503 Service Unavailable\n",
+                  "\nError: unsupported issuer\n" + TRANSIENT):
+        f, calls = _setup(monkeypatch, tmp_path, [(1, mixed), (0, "")])
+        assert C._attest_failure_kind(mixed) == "UNKNOWN"
+        assert C._attested(f, signer="s.yml") is False
+        assert len(calls) == 1  # 再試行しない
+        assert not C._ATTEST_CACHE  # 未確定に戻す（固定しない）
+
+
+def test_pure_transient_multi_line_still_retried():
+    assert C._attest_failure_kind("\nError: timeout\nError: context deadline exceeded\n") == "TRANSIENT"
+
+
+def test_false_or_empty_dict_response_rejected_not_cached(monkeypatch, tmp_path):
+    f = tmp_path / "a.json"
+    f.write_text("{}")
+    monkeypatch.setenv("GH_TOKEN", "x")
+    monkeypatch.setattr(C, "_attest_sleep", lambda s: None)
+    monkeypatch.setattr(C, "_oidc_witnessed", lambda *a, **k: None)
+    for bad in ('[{"verificationResult": false}]',
+                '[{"verificationResult": {"verifiedTimestamps": {}}}]',
+                '[{"verificationResult": {}}]', '[{}]'):
+        C._ATTEST_CACHE.clear()
+        monkeypatch.setattr(C.subprocess, "run",
+                            lambda cmd, *a, _b=bad, **k: subprocess.CompletedProcess(cmd, 0, stdout=_b, stderr=""))
+        assert C._attested(f, signer="s.yml") is False, bad
+        assert not C._ATTEST_CACHE, bad
