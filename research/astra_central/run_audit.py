@@ -52,7 +52,8 @@ def run(dst):
     import coverage_controls
     import settlement_audit
     import chain
-    import replication
+    import stage_audit
+    import holdout
 
     hashes = {}
 
@@ -87,6 +88,7 @@ def run(dst):
     save("conditional", conditional_audit.run())
     save("settlement", settlement_audit.run())
     save("chain", chain.run())
+    save("stage", stage_audit.run())
     runs = {}
     controls = {}
     for kind in ("uniform", "grouped"):
@@ -100,7 +102,9 @@ def run(dst):
         assert a["applied"] == b["applied"]
     save("tickets", runs)
     save("bounds", controls)
-    save("replication", replication.replicate())
+    initial, extension = holdout.audit()
+    save("replication", initial)
+    save("holdout", extension)
     (dst / "SHA256SUMS").write_text("".join(f"{v}  {k}\n" for k, v in sorted(hashes.items())))
 
 

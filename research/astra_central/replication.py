@@ -8,6 +8,10 @@ from benchmark import run, SEED
 def replicate():
     # Includes the original exploratory seed. All others use the same frozen settings.
     runs = [run(seed) for seed in range(SEED, SEED + 5)]
+    return summarize(runs)
+
+
+def summarize(runs):
     aggregate = {}
     for world in runs[0]["worlds"]:
         study = {}

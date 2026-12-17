@@ -69,7 +69,7 @@ def metrics(score, y, bootstrap, reference=None):
     return out, ranks.mean(1)
 
 
-def run(seed=SEED):
+def run(seed=SEED, observe=None):
     rng = np.random.default_rng(seed)
     fields, market, orders = map(np.stack, zip(*(race(rng) for _ in range(TRAIN + TEST))))
     out = dict(seed=seed, train=TRAIN, test=TEST, field=N, worlds={}, diagnostics={}, contrasts={})
@@ -128,6 +128,8 @@ def run(seed=SEED):
             scores["LGB_" + name] = booster.predict(
                 x[TRAIN:].reshape(TEST * N, -1), num_threads=1
             ).reshape(TEST, N)
+        if observe is not None:
+            observe(world, {k: v.copy() for k, v in scores.items()}, y[TRAIN:].copy())
         _, ref = metrics(scores["ZAI_WIN"], y[TRAIN:], boot)
         results = {name: metrics(s, y[TRAIN:], boot, ref) for name, s in scores.items()}
         out["worlds"][world] = {k: v[0] for k, v in results.items()}
