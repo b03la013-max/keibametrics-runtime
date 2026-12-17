@@ -166,14 +166,10 @@ def _settled(since):
         yield rid, m.group(1), m.group(2), f, fo[:3], inv, int(s.get("total_payout") or 0)
 
 
-def cmd_funnel(since):
-    rows = []
-    for rid, venue, date, f, top3, inv, pay in _settled(since):
-        r = {"race_id": rid, "venue": venue, "date": date, "investment": inv, "payout": pay}
-        r.update(funnel_race(f, top3))
-        if 0 < pay < inv:
-            r["hit_but_loss"] = stake_profile(f, top3)
-        rows.append(r)
+FORWARD_SPLIT = "20261205"  # structure groups fixed 12/03; forward from the first race day after (not result-tuned)
+
+
+def _summarize(rows):
     n = len(rows)
     agg = lambda key: dict(Counter(r[key] for r in rows).most_common())
     hbl = [r for r in rows if "hit_but_loss" in r]
@@ -182,7 +178,17 @@ def cmd_funnel(since):
         typ_inv.update(r["hit_but_loss"]["by_type"])
         typ_hit.update(r["hit_but_loss"]["hit_stake_by_type"])
     rank_w = [r["static_rank"][r["top3"][0]] for r in rows if r["static_rank"][r["top3"][0]]]
-    summary = {
+    by_w = {}
+    for r in rows:
+        k = str(min(len(r["W"]), 3)) + ("+" if len(r["W"]) >= 3 else "")
+        d = by_w.setdefault(k, {"races": 0, "winner_in_W": 0, "investment": 0, "payout": 0})
+        d["races"] += 1
+        d["winner_in_W"] += r["exacta_first_loss"] != "ROLE_W"
+        d["investment"] += r["investment"]
+        d["payout"] += r["payout"]
+    for d in by_w.values():
+        d["pfs"] = round(100 * d["payout"] / d["investment"], 1) if d["investment"] else None
+    return {
         "races": n, "investment": sum(r["investment"] for r in rows), "payout": sum(r["payout"] for r in rows),
         "exacta_first_loss": agg("exacta_first_loss"), "trifecta_first_loss": agg("trifecta_first_loss"),
         "recovered_after_loss": {"exacta": sum(1 for r in rows if r["exacta_recovered_after"]),
@@ -194,6 +200,7 @@ def cmd_funnel(since):
                                "rank8_plus": sum(1 for x in rank_w if x >= 8)},
         "winner_static_top3_but_not_W": sum(1 for r in rows if r["static_rank"][r["top3"][0]] and
                                             r["static_rank"][r["top3"][0]] <= 3 and r["exacta_first_loss"] == "ROLE_W"),
+        "by_w_size": dict(sorted(by_w.items())),
         "hit_but_loss": {"races": len(hbl), "investment_by_type": dict(typ_inv), "hit_stake_by_type": dict(typ_hit),
                          "median_top_pair_share": statistics.median([r["hit_but_loss"]["top_pair_share"] for r in hbl])
                          if hbl else None,
@@ -201,8 +208,21 @@ def cmd_funnel(since):
         "by_venue_exacta_first_loss": {v: dict(Counter(r["exacta_first_loss"] for r in rows if r["venue"] == v))
                                        for v in sorted({r["venue"] for r in rows})},
     }
+
+
+def cmd_funnel(since, split=FORWARD_SPLIT):
+    rows = []
+    for rid, venue, date, f, top3, inv, pay in _settled(since):
+        r = {"race_id": rid, "venue": venue, "date": date, "investment": inv, "payout": pay}
+        r.update(funnel_race(f, top3))
+        if 0 < pay < inv:
+            r["hit_but_loss"] = stake_profile(f, top3)
+        rows.append(r)
+    summary = _summarize(rows)
+    summary["periods"] = {f"before_{split}": _summarize([r for r in rows if r["date"] < split]),
+                          f"from_{split}": _summarize([r for r in rows if r["date"] >= split])}
     out = {"profile": PROFILE, "production_effect": "NONE", "actual_purchase": "UNVERIFIED", "since": since,
-           "summary": summary, "races": rows}
+           "forward_split": split, "summary": summary, "races": rows}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "funnel.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     return out
