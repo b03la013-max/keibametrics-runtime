@@ -24,6 +24,13 @@ def reasons(
         errors.append("PREREGISTRATION_UNCONFIRMED")
     if not request_oos_policy(result)["oos_allowed"] or not request_oos_policy(final)["oos_allowed"]:
         errors.append("OPT_OUT_OR_ACCEPTANCE")
+    package = final.get("final_prediction_package") or {}
+    proof = (package.get("bvi_consumption_ledger") or {}).get("static_execution_proof") or {}
+    execution_class = proof.get("execution_class")
+    if execution_class == "ACCEPTANCE_REPLAY":
+        errors.append("PACKAGED_ACCEPTANCE_REPLAY")
+    elif execution_class != "FORMAL_PRE_RACE_ACTUAL_COMPUTATION":
+        errors.append("STATIC_EXECUTION_CLASS_UNCONFIRMED")
     if final.get("temporal_mode") != "FORMAL-PRE-RACE":
         errors.append("NOT_PRE_RACE")
     rid = final.get("race_id")

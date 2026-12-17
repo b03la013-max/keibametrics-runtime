@@ -145,7 +145,7 @@ def test_receipt_contract_is_not_signature_verification():
         checks.receipt_consistency(p, run)
 
 
-def synthetic_final(prepare=None):
+def synthetic_final(prepare=None, *, signed_at="2099-01-01T15:02:00+09:00"):
     b64 = lambda b: base64.b64encode(b).decode()
     key = Ed25519PrivateKey.generate()
     signer = dict(
@@ -175,7 +175,7 @@ def synthetic_final(prepare=None):
         phase="FINAL",
         status="PASS",
         race_id=L.RACE,
-        timestamp="2099-01-01T15:02:00+09:00",
+        timestamp=signed_at,
         artifact_sha256=sha(signed_payload(final)),
     )
     final["final_receipt"] = dict(

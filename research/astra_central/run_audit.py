@@ -51,6 +51,7 @@ def run(dst):
     import ticket_audit
     import coverage_controls
     import settlement_audit
+    import chain
     import replication
 
     hashes = {}
@@ -85,6 +86,7 @@ def run(dst):
     save("quality", quality_audit.run())
     save("conditional", conditional_audit.run())
     save("settlement", settlement_audit.run())
+    save("chain", chain.run())
     runs = {}
     controls = {}
     for kind in ("uniform", "grouped"):

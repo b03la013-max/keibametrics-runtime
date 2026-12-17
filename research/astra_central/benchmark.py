@@ -4,6 +4,7 @@ import json
 import numpy as np
 import lightgbm as lgb
 import lab as L
+import ridge_projection
 from analysis.jra_stat_model_shadow import fit_A, _pl_nll
 from jra_evidence_feature_normalizer_production import market_rank_band
 
@@ -100,6 +101,10 @@ def run(seed=SEED):
             out["diagnostics"][world][name] = stationarity
             assert stationarity < 0.001
             scores["PL_" + name] = (x[TRAIN:] / scale) @ beta
+            if name == "full20":
+                out.setdefault("compression", {})[world] = ridge_projection.audit(
+                    fields, L.KEYS, TRAIN, pack["Y"], scale, beta, scores["PL_basis15"]
+                )
         for name, x in (("base13", fields[:, :, :13]), ("full20", fields)):
             relevance = np.maximum(3 - np.argsort(y[:TRAIN], axis=1), 0)
             dataset = lgb.Dataset(
