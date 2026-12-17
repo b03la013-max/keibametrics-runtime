@@ -239,8 +239,11 @@ def test_handoff_waits_for_due_race_work():
     # 金沢11R 12/14: a worker gap (cancel + 10-min checkout) swallowed its T-10 window; the automatic handoff
     # must wait while race work is due and be forced only near the job limit
     wf = open('.github/workflows/km-local-race-day-autopilot.yml', encoding='utf-8').read()
-    assert 'if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then' in wf
-    assert wf.index('--pending') < wf.index('"$EL" -gt 19500')   # PENDING is computed before the handoff check
+    assert 'if [ "$EL" -gt 18000 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 18900 ]; }; then' in wf
+    assert wf.index('--pending') < wf.index('"$EL" -gt 18000')   # PENDING is computed before the handoff check
+    # 12/17: the clock is the job start (setup counted), and the Mac data branch is a persistent clone
+    assert 'START=${KM_JOB_T0:-$(date +%s)}' in wf and wf.index('KM_JOB_T0=$(date +%s)') < wf.index('actions/checkout')
+    assert '$HOME/.km_local_data' in wf and 'fetch-depth: 5' not in wf
 
 
 def test_budget_cut_keeps_trio_protection_forward_only():
