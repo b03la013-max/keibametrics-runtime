@@ -499,7 +499,7 @@ def evaluate_forward(root: Path) -> dict:
 
 # ---------------------------------------------------------------- run
 def run_all(root: Path, date8: str | None, weekly: bool) -> dict:
-    reflected = sum(1 for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-2026*-R*.json")))
+    reflected = sum(1 for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")))
                     if reflect_one(root, Path(fp)))
     rows = load_reflections(root)
     out = root / OUT
