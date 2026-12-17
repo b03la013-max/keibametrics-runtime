@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-17（19:37時点）
+# 地方版 配送台帳 2026-12-17（20:02時点）
 
 - 管理Race 35／発走済み 33
 - PAPER：凍結 35・Push検証 35・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -8,8 +8,8 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 26／重要変更 22／Revision 2署名 22
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.89／9.918分（26R）・PAPER送信の締切前 12.683／32.633／47.2分（30R）・正式送信の締切前 2.0／4.525／37.6分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 27／重要変更 23／Revision 2署名 23
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.888／9.918分（27R）・PAPER送信の締切前 12.683／32.633／47.2分（30R）・正式送信の締切前 2.0／4.508／37.6分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：{'KAW_06': 'DELIVERY_SUBMITTED', 'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -23,8 +23,8 @@
 | KAW_07 | 17:55 | POSTRESULT_DIAGNOSTIC | 17:29 | ○ | SIGNED_FINAL | 17:47 | ○ |  |
 | KAW_08 | 18:25 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 18:16 | ○ |  |
 | KAW_09 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:19 | ○ | SIGNED_FINAL | 18:46 | ○ |  |
-| KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED | 18:49 | ○ | SIGNED_FINAL | 19:22 | ○ |  |
-| KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:30 | ○ | SIGNED_FINAL | 19:32 | ○ |  |
+| KAW_10 | 19:30 | POSTRESULT_DIAGNOSTIC | 18:49 | ○ | SIGNED_FINAL | 19:22 | ○ |  |
+| KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:30 | ○ | SIGNED_FINAL | 20:02 | ○ |  |
 | KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_01 | 10:55 | POSTRESULT_DIAGNOSTIC | 10:12 | ○ | SIGNED_FINAL | 10:14 | ○ |  |
 | KSM_02 | 11:25 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
