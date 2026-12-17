@@ -272,7 +272,7 @@ def test_training_latest_valid_workout_within_60_days_feeds_registered_band():
     assert (w["2"]["course"], w["2"]["final1f"]) == ("栗東CW", 11.5)     # 測定不良（000）は飛ばして次の最新
     assert w["3"]["final1f"] is None                                     # 調教なし
     assert workout_final_1f_band(w["1"]["final1f"], w["1"]["course"]) == "EXCEPTIONAL"
-    assert workout_final_1f_band(11.8, "美浦W") == "NEUTRAL"             # 既存の帯：CW・坂路以外は中立のまま
+    assert workout_final_1f_band(11.8, "美浦W") == "VERY_STRONG"         # v2（11/15 承認）：美浦W はウッドの閾値（12/17 修復）
     ok, errs = J.verify_artifact_raw(art)
     assert ok, errs
 

@@ -63,20 +63,39 @@ def comment_band(text):
     if any(x in t for x in caution): return "CAUTION"
     return "NEUTRAL"
 
+# JRA-WORKOUT-FINAL1F-BAND-v1（v2 拡張：U9 で美Ｗ・ポリトラックを追加、Owner 承認 2026-11-15 19:50）。
+# 補助パックの JS（runtime/capture/keibabook_bands.js の T・course）と同じ閾値・同じ課程の判定順。
+# 2026-12-17 指令「調教評価真正性修復」第1条：Python 側が CW・坂路しか認識せず、美Ｗ（JRA-VAN の「美浦W」）が
+# 一律 NEUTRAL になっていた（Astra #751・Claude の反証）。新しい閾値・課程・規則は加えていない。
+WORKOUT_FINAL1F_THRESHOLDS = {
+    "WOOD": (11.5, 11.8, 12.1, 12.5, 12.9),
+    "POLY": (11.3, 11.6, 11.9, 12.3, 12.7),
+    "SLOPE": (12.1, 12.4, 12.7, 13.0, 13.5),
+}
+WORKOUT_FINAL1F_BANDS = ("EXCEPTIONAL", "VERY_STRONG", "STRONG", "POSITIVE", "NEUTRAL")
+
+
+def workout_course_class(course):
+    """JS の course() と同じ順：ＣＷ／CW → WOOD、美Ｗ／美W（JRA-VAN は「美浦W」）→ WOOD、
+    栗Ｐ・美Ｐ → POLY、坂 → SLOPE。それ以外は None。Python 既存の HILL（英字表記の坂路）も SLOPE に残す。"""
+    import re
+    c = str(course or "")
+    if re.search(r"ＣＷ|CW", c, re.I):
+        return "WOOD"
+    if re.search(r"美Ｗ|美W|美浦W|美浦Ｗ", c, re.I):
+        return "WOOD"
+    if re.search(r"[栗美]Ｐ|[栗美]P", c, re.I):
+        return "POLY"
+    if "坂" in c or "HILL" in c.upper():
+        return "SLOPE"
+    return None
+
+
 def workout_final_1f_band(seconds, course):
-    s=float(seconds); c=str(course).upper()
-    if "CW" in c or "ＣＷ" in c:
-        if s<=11.5:return "EXCEPTIONAL"
-        if s<=11.8:return "VERY_STRONG"
-        if s<=12.1:return "STRONG"
-        if s<=12.5:return "POSITIVE"
-        if s<=12.9:return "NEUTRAL"
-        return "CAUTION"
-    if "坂" in c or "HILL" in c:
-        if s<=12.1:return "EXCEPTIONAL"
-        if s<=12.4:return "VERY_STRONG"
-        if s<=12.7:return "STRONG"
-        if s<=13.0:return "POSITIVE"
-        if s<=13.5:return "NEUTRAL"
-        return "CAUTION"
-    return "NEUTRAL"
+    s=float(seconds); co=workout_course_class(course)
+    if co is None:
+        return "NEUTRAL"   # 課程が判らない場合は従来どおり中立（JS はその行を選ばない）
+    for edge, band in zip(WORKOUT_FINAL1F_THRESHOLDS[co], WORKOUT_FINAL1F_BANDS):
+        if s <= edge:
+            return band
+    return "CAUTION"

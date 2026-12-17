@@ -255,6 +255,8 @@ def _registered_common_workout_features(rid: str, artifact: Dict[str, Any]) -> D
         cat=workout_final_1f_band(x.get("final1f"),x.get("course"))
         fact=f"Registered pre-race workout final1F={x.get('final1f')} sec on {x.get('course')}; raw={x.get('workout_time_raw')}."
         out["workout_speed"]=_feature(cat,"JRA-WORKOUT-FINAL1F-BAND-v1",refs,fact,authority="REGISTERED_JRA_COMMON")
+        if x.get("match_status"):
+            out["workout_speed"]["registered_match_status"]=str(x["match_status"])   # 照合根拠（候補 B）
     return out
 
 def _equal_weight_feature(rid: str, runner: Dict[str, Any], official: Dict[str, Dict[str, Any]], artifact: Dict[str, Any]):
@@ -750,6 +752,37 @@ def _coverage_for_runner(runner: Dict[str, Any], mapping: Dict[str, Any]) -> Dic
         "missing_source_families": sorted(missing_sources),
     }
 
+# 登録済みの優先規則（profiles/KM_JRA_REG_20261213_WORKOUT_JRAVAN_MATCHED_FINAL.json の double_count：
+# 「SOURCE の workout_speed が優先され、補助情報パックの同じ項目は使われない」）。
+# 対象は候補 B（JRA-VAN HC/WC と 1 本に照合できた最終追い切り）の workout_speed だけ。照合できない馬は生成されないので、
+# 補助パックの値がそのまま残る（既存の補完規則）。2026-12-17 指令「調教評価真正性修復」第2条。
+SOURCE_PRIORITY_REGISTRATION = "KM-JRA-WORKOUT-JRAVAN-MATCHED-FINAL-v1"
+SOURCE_PRIORITY_FEATURES = ("workout_speed",)
+
+
+def source_priority_applies(feature: str, generated_value: Dict[str, Any]) -> bool:
+    if feature not in SOURCE_PRIORITY_FEATURES or not isinstance(generated_value, dict):
+        return False
+    return (generated_value.get("source_authority") == "REGISTERED_JRA_COMMON"
+            and str(generated_value.get("registered_match_status") or "").startswith("MATCHED"))
+
+
+def precedence_record(feature: str, old: Any, new: Dict[str, Any]) -> Dict[str, Any]:
+    o = old if isinstance(old, dict) else {}
+    return {
+        "feature": feature,
+        "adopted": "REGISTERED_JRA_COMMON",
+        "registration": SOURCE_PRIORITY_REGISTRATION,
+        "match_status": new.get("registered_match_status"),
+        "adopted_category": new.get("category"),
+        "adopted_evidence_refs": list(new.get("evidence_refs") or []),
+        "displaced_category": o.get("category"),
+        "displaced_source_authority": o.get("source_authority"),
+        "displaced_evidence_refs": list(o.get("evidence_refs") or []),
+        "same_category": o.get("category") == new.get("category"),
+    }
+
+
 def _merge_generated(existing: Dict[str, Any], generated: Dict[str, Any]) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     out = copy.deepcopy(existing or {})
     conflicts = []
@@ -758,6 +791,10 @@ def _merge_generated(existing: Dict[str, Any], generated: Dict[str, Any]) -> Tup
             out[f] = x
             continue
         old = out[f]
+        if source_priority_applies(f, x):
+            out[f] = x
+            conflicts.append(dict(precedence_record(f, old, x), resolution="REGISTERED_SOURCE_PRIORITY"))
+            continue
         if isinstance(old,dict) and (old.get("category") != x.get("category") or old.get("rule_id") != x.get("rule_id")):
             conflicts.append({
                 "feature":f,
