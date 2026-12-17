@@ -53,6 +53,8 @@ def run(dst):
     import settlement_audit
     import chain
     import stage_audit
+    import manifest_audit
+    import readback_audit
     import runner_semantics
     import holdout
 
@@ -90,6 +92,8 @@ def run(dst):
     save("settlement", settlement_audit.run())
     save("chain", chain.run())
     save("stage", stage_audit.run())
+    save("manifest", manifest_audit.run())
+    save("readback", readback_audit.run())
     save("semantics", runner_semantics.run())
     runs = {}
     controls = {}

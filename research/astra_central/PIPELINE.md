@@ -58,7 +58,7 @@
 |27|`TICKET_CONSTRUCTION`|共通|要修正|jra_w_width_adoption.same_budget_plan。全体計画を保管し同額圧縮。実際の保持率と全体の被覆率を分ける必要。|
 |28|`CAPITAL_POLICY`|共通|実行|capital_policy.resolve_capital_policy。中央に適用する共通上限1万円、100円単位。9,900 / 10,000 / 10,100円の境界、PAPERを確認。|
 |29|`CANONICAL_TICKET`|共通|部分|要求WF:708–728。実行券はticket_plan、見送り時は空配列・0円。独立に券種、組、重複、合計を再計算。|
-|30|`MANDATORY_STAGE_MANIFEST_VERIFY`|共通|追跡|要求WF:840–849。段階ごとの証拠を束ねてダイジェスト化。署名後のFINAL_VERIFIEDは再計算から除く。|
+|30|`MANDATORY_STAGE_MANIFEST_VERIFY`|共通|要修正|要求WF:346–348,676–682,840–849,998–1003。署名前23種類と署名後1種類を部分再構成。W拡張状態が工程合否を置換し、読戻し停止（#756）。FINAL_VERIFIEDは署名前の再計算から除く。|
 |31|`FINAL_FREEZE`|共通|部分|要求WF:685–687。実際の凍結は発走前ガード。formal_temporal_audit は予測締切との関係も記録。|
 |32|`SIGNED_FINAL`|共通|部分|要求WF:850–881とjra_delivery.signed_payload。架空鍵で署名のローカル検証を実行。正規の発行・保存・読戻しは不明。|
 |33|`FINAL_BEFORE_POST_VERIFY`|共通|要修正|verify_signed_final / build_publication。外側時刻と署名済みtemporal_auditの不一致で発走前表示が変わる例。|
