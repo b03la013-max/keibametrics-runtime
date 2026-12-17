@@ -35,7 +35,9 @@ def _p2(summary):
 def signed(summary):
     """The delivered (post-cap) formal tickets: summary['tickets'] (signed_final_tickets is the pre-cap MEC)."""
     # an auto-promoted variant replaces summary['tickets']; the R54_60 champion stays in tickets_r54_60
-    src = summary.get('tickets_r54_60') if summary.get('tickets_r54_60') is not None else summary.get('tickets')
+    # with no promotion live, tickets_r54_60 is absent and summary['tickets'] is the budget cut (30 points): the 60-point
+    # R54 is then tickets_before_budget (P0 12/17: 12/16-17, 78 races, R54_60 and the variants built on it were 30 points)
+    src = next((summary.get(k) for k in ('tickets_r54_60', 'tickets_before_budget', 'tickets') if summary.get(k) is not None), None)
     return [(t['bet_type'], [int(x) for x in t['selection']]) for t in src or []]
 
 

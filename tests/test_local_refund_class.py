@@ -445,3 +445,11 @@ def test_gap_robust_read_from_given_revision_dir(tmp_path):
     (tmp_path / 'K_01.numerical_prediction.json').write_text(json.dumps({'runner_scores': [{'overall': 60}, {'overall': 55}]}))
     (tmp_path / 'K_01.krs_prediction_utility.json').write_text(json.dumps({'summary': [{'horse_no': 4, 'Robustness': 'D'}]}))
     assert bs._gap_robust(tmp_path, 'K_01', ['4', '1']) == {'gap': 5.0, 'robust': 'D'}
+
+
+def test_r54_60_is_the_60_point_set_when_budget_cut_and_no_promotion():
+    from runtime.local_autopilot import formal_mix as fm
+    t = lambda n: [{'bet_type': 'EXACTA', 'selection': [1, i]} for i in range(2, 2 + n)]
+    assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60)})) == 60
+    assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60), 'tickets_r54_60': t(50)})) == 50
+    assert len(fm.signed({'tickets': t(40)})) == 40
