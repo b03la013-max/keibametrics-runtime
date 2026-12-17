@@ -673,7 +673,10 @@ jobs:
               if w_width_record is not None:
                   with open(os.path.join(artifact_dir,"w_width_adoption.json"),"w",encoding="utf-8") as fh:
                       json.dump(w_width_record,fh,ensure_ascii=False,sort_keys=True,indent=2)
-                  stage("W_WIDTH_SAME_BUDGET_VERIFIED",status=w_width_record.get("status"),
+                  # Astra #756: the adoption result must not overwrite the stage verdict. Reaching here means
+                  # same_budget_plan verified the record (any refusal raises above); the adoption result
+                  # (APPLIED / NOT_APPLICABLE_* / NOT_APPLIED_*) is kept under its own name.
+                  stage("W_WIDTH_SAME_BUDGET_VERIFIED",adoption_status=w_width_record.get("status"),
                         added_head=w_width_record.get("added_head"),
                         ticket_cap=w_width_record.get("ticket_cap"),
                         full_mec_ticket_count=mec["ticket_count"],
