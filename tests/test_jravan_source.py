@@ -487,3 +487,7 @@ def test_keibabook_band_js_year_rollover(tmp_path):
             "console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));")
     out = json.loads(subprocess.run([node, "-e", prog], capture_output=True, text=True, check=True).stdout)
     assert out == ["STRONG", "STRONG", None]   # 1 月のレースの 12 月の追い切りを前年として採る。12 月のレースは不変。未来日は採らない
+    prog2 = prog.replace("console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));",
+                         "console.log(JSON.stringify([mk('20990105','13/01 美Ｗ'),mk('20990315','2/30 美Ｗ'),mk('20990105','1/00 美Ｗ')]));")
+    out2 = json.loads(subprocess.run([node, "-e", prog2], capture_output=True, text=True, check=True).stdout)
+    assert out2 == [None, None, None]   # 存在しない月日（Date の繰り上げ）は採らない（Astra #751 の反例）

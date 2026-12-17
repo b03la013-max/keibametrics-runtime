@@ -20,7 +20,9 @@ window.__kmBands = function (c) {
   return c.races.map(r => { const S = Object.fromEntries(r.s); return { id: r.id, t: r.t,
     h: r.w.map(([no, name, ass, rows]) => { let sel = null;
       for (const [dc, f] of rows) { const m = dc.match(/(\d{1,2})\/(\d{1,2})/); if (!m) continue;
-        let d = new Date(y, +m[1] - 1, +m[2]); if (d >= rd && +m[1] > rd.getMonth() + 1) d = new Date(y - 1, +m[1] - 1, +m[2]); const age = (rd - d) / 864e5; if (age <= 0 || age > 60) continue;
+        let d = new Date(y, +m[1] - 1, +m[2]); if (d >= rd && +m[1] > rd.getMonth() + 1) d = new Date(y - 1, +m[1] - 1, +m[2]);
+        if (d.getMonth() + 1 !== +m[1] || d.getDate() !== +m[2]) continue;  // 13/01・2/30 等の繰り上げを受け付けない
+        const age = (rd - d) / 864e5; if (age <= 0 || age > 60) continue;
         const co = course(dc);
         if (co && typeof f === "number" && f >= 8 && f <= 20 && (!sel || d >= sel.d)) sel = { d, co, f }; }
       return { no, name, wcap: ass ? cb(ass) : null, wspd: sel ? wb(sel.f, sel.co) : null,
