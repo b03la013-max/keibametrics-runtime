@@ -239,8 +239,11 @@ def test_handoff_waits_for_due_race_work():
     # 金沢11R 12/14: a worker gap (cancel + 10-min checkout) swallowed its T-10 window; the automatic handoff
     # must wait while race work is due and be forced only near the job limit
     wf = open('.github/workflows/km-local-race-day-autopilot.yml', encoding='utf-8').read()
-    assert 'if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then' in wf
-    assert wf.index('--pending') < wf.index('"$EL" -gt 19500')   # PENDING is computed before the handoff check
+    assert 'if [ "$EL" -gt 18000 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 18900 ]; }; then' in wf
+    assert wf.index('--pending') < wf.index('"$EL" -gt 18000')   # PENDING is computed before the handoff check
+    # 12/17: the clock is the job start (setup counted), and the Mac data branch is a persistent clone
+    assert 'START=${KM_JOB_T0:-$(date +%s)}' in wf and wf.index('KM_JOB_T0=$(date +%s)') < wf.index('actions/checkout')
+    assert '$HOME/.km_local_data' in wf and 'fetch-depth: 5' not in wf
 
 
 def test_budget_cut_keeps_trio_protection_forward_only():
@@ -442,3 +445,11 @@ def test_gap_robust_read_from_given_revision_dir(tmp_path):
     (tmp_path / 'K_01.numerical_prediction.json').write_text(json.dumps({'runner_scores': [{'overall': 60}, {'overall': 55}]}))
     (tmp_path / 'K_01.krs_prediction_utility.json').write_text(json.dumps({'summary': [{'horse_no': 4, 'Robustness': 'D'}]}))
     assert bs._gap_robust(tmp_path, 'K_01', ['4', '1']) == {'gap': 5.0, 'robust': 'D'}
+
+
+def test_r54_60_is_the_60_point_set_when_budget_cut_and_no_promotion():
+    from runtime.local_autopilot import formal_mix as fm
+    t = lambda n: [{'bet_type': 'EXACTA', 'selection': [1, i]} for i in range(2, 2 + n)]
+    assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60)})) == 60
+    assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60), 'tickets_r54_60': t(50)})) == 50
+    assert len(fm.signed({'tickets': t(40)})) == 40
