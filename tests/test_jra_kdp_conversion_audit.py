@@ -65,3 +65,17 @@ def test_structure_groups_profile_is_fixed_and_assigns():
                   "krs_top_exacta_freq": 0.1, "static1_krs_ssr_w_rank": 2, "field_size": 16}, spec)
     assert g == {"zai_win_gap12": "LOW", "aki_axis_failure_risk": "HIGH", "static1_dcr": "MISSING",
                  "krs_top_exacta_freq": "MID", "static1_krs_ssr_w_rank": "DISAGREE", "field_size": ">=16"}
+
+
+def test_summarize_splits_w_size_and_periods():
+    rows = []
+    for d, w, loss, inv, pay in (("20261129", ["1"], "ROLE_W", 1000, 0), ("20261206", ["1", "2"], "HIT", 1000, 3000),
+                                 ("20261206", ["1", "2", "3", "4"], "ROLE_P2", 2000, 0)):
+        rows.append({"date": d, "W": w, "exacta_first_loss": loss, "trifecta_first_loss": loss, "investment": inv,
+                     "payout": pay, "exacta_recovered_after": [], "trifecta_recovered_after": [], "top3": ["1", "2", "3"],
+                     "static_rank": {"1": 1}, "trio_set_in_roles": False, "trio_mec_set": False, "trio_ticket": False,
+                     "venue": "TKY"})
+    s = K._summarize(rows)
+    assert s["by_w_size"]["1"] == {"races": 1, "winner_in_W": 0, "investment": 1000, "payout": 0, "pfs": 0.0}
+    assert s["by_w_size"]["2"]["pfs"] == 300.0 and s["by_w_size"]["3+"]["winner_in_W"] == 1
+    assert K.FORWARD_SPLIT == "20261205"
