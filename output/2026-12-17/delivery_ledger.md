@@ -1,22 +1,22 @@
-# 地方版 配送台帳 2026-12-17（14:57時点）
+# 地方版 配送台帳 2026-12-17（15:08時点）
 
-- 管理Race 35／発走済み 18
-- PAPER：凍結 35・Push検証 34・送信 18（発走前 18）・読み戻し一致 18（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 18・Signed FINAL 18（NO-BET 0）・発走前送信 18・読み戻し一致 18
+- 管理Race 35／発走済み 19
+- PAPER：凍結 35・Push検証 34・送信 19（発走前 19）・読み戻し一致 19（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 19・Signed FINAL 19（NO-BET 0）・発走前送信 19・読み戻し一致 19
 - 発走前PAPER配送なしで発走：['KSM_02', 'SON_02', 'SON_03']
 - 発走前の正式配送なしで発走（未試行を含む）：['KSM_02', 'SON_02', 'SON_03']
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 14／重要変更 12／Revision 2署名 12
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.395／8.875／9.918分（14R）・PAPER送信の締切前 12.683／32.733／47.2分（18R）・正式送信の締切前 2.0／4.525／37.6分（18R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 15／重要変更 13／Revision 2署名 13
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.395／8.879／9.918分（15R）・PAPER送信の締切前 12.683／33.083／47.2分（19R）・正式送信の締切前 2.0／4.533／37.85分（19R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：{'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KAW_01 | 14:45 | PRESTART_PUSH_VERIFIED | 14:14 | ○ | SIGNED_FINAL | 14:37 | ○ |  |
-| KAW_02 | 15:15 | PRESTART_PUSH_VERIFIED | 14:43 | ○ | SIGNED_FINAL | 14:44 | ○ |  |
-| KAW_03 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_01 | 14:45 | POSTRESULT_DIAGNOSTIC | 14:14 | ○ | SIGNED_FINAL | 14:37 | ○ |  |
+| KAW_02 | 15:15 | PRESTART_PUSH_VERIFIED | 14:43 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
+| KAW_03 | 15:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_04 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_05 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_06 | 17:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -35,7 +35,7 @@
 | KSM_07 | 14:06 | POSTRESULT_DIAGNOSTIC | 13:31 | ○ | SIGNED_FINAL | 13:58 | ○ |  |
 | KSM_08 | 14:35 | POSTRESULT_DIAGNOSTIC | 13:59 | ○ | SIGNED_FINAL | 14:27 | ○ |  |
 | KSM_09 | 15:05 | PRESTART_PUSH_VERIFIED | 14:28 | ○ | SIGNED_FINAL | 14:29 | ○ |  |
-| KSM_10 | 15:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_10 | 15:40 | PRESTART_PUSH_VERIFIED | 14:57 | ○ | SIGNED_FINAL | 14:59 | ○ |  |
 | KSM_11 | 16:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:57 | ○ | SIGNED_FINAL | 09:59 | ○ |  |
 | SON_02 | 11:10 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
