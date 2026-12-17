@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-17（10:01時点）
+# 地方版 配送台帳 2026-12-17（10:10時点）
 
 - 管理Race 35／発走済み 0
-- PAPER：凍結 35・Push検証 35・送信 1（発走前 1）・読み戻し一致 1（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 35・Push検証 34・送信 1（発走前 1）・読み戻し一致 1（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 1・Signed FINAL 1（NO-BET 0）・発走前送信 1・読み戻し一致 1
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -26,7 +26,7 @@
 | KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KSM_01 | 10:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_01 | 10:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_02 | 11:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_03 | 11:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_04 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
