@@ -1,21 +1,21 @@
-# 地方版 配送台帳 2026-12-17（15:33時点）
+# 地方版 配送台帳 2026-12-17（15:42時点）
 
-- 管理Race 35／発走済み 21
-- PAPER：凍結 35・Push検証 33・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 21・Signed FINAL 21（NO-BET 0）・発走前送信 21・読み戻し一致 21
+- 管理Race 35／発走済み 22
+- PAPER：凍結 35・Push検証 35・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 22・Signed FINAL 22（NO-BET 0）・発走前送信 22・読み戻し一致 22
 - 発走前PAPER配送なしで発走：['KSM_02', 'SON_02', 'SON_03']
 - 発走前の正式配送なしで発走（未試行を含む）：['KSM_02', 'SON_02', 'SON_03']
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 17／重要変更 15／Revision 2署名 15
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.395／8.879／9.918分（17R）・PAPER送信の締切前 12.683／32.758／47.2分（20R）・正式送信の締切前 2.0／4.517／37.6分（21R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 18／重要変更 15／Revision 2署名 15
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.875／9.918分（18R）・PAPER送信の締切前 12.683／32.758／47.2分（22R）・正式送信の締切前 2.0／4.525／37.6分（22R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：{'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
 | KAW_01 | 14:45 | POSTRESULT_DIAGNOSTIC | 14:14 | ○ | SIGNED_FINAL | 14:37 | ○ |  |
-| KAW_02 | 15:15 | PRESTART_PUSH_VERIFIED | 14:43 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
+| KAW_02 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:43 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
 | KAW_03 | 15:45 | PRESTART_PUSH_VERIFIED | 15:09 | ○ | SIGNED_FINAL | 15:09 | ○ |  |
 | KAW_04 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_05 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -34,9 +34,9 @@
 | KSM_06 | 13:37 | POSTRESULT_DIAGNOSTIC | 12:56 | ○ | SIGNED_FINAL | 12:56 | ○ |  |
 | KSM_07 | 14:06 | POSTRESULT_DIAGNOSTIC | 13:31 | ○ | SIGNED_FINAL | 13:58 | ○ |  |
 | KSM_08 | 14:35 | POSTRESULT_DIAGNOSTIC | 13:59 | ○ | SIGNED_FINAL | 14:27 | ○ |  |
-| KSM_09 | 15:05 | PRESTART_PUSH_VERIFIED | 14:28 | ○ | SIGNED_FINAL | 14:29 | ○ |  |
+| KSM_09 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:28 | ○ | SIGNED_FINAL | 14:29 | ○ |  |
 | KSM_10 | 15:40 | PRESTART_PUSH_VERIFIED | 14:57 | ○ | SIGNED_FINAL | 15:32 | ○ |  |
-| KSM_11 | 16:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_11 | 16:15 | PRESTART_PUSH_VERIFIED | 15:34 | ○ | SIGNED_FINAL | 15:34 | ○ |  |
 | SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:57 | ○ | SIGNED_FINAL | 09:59 | ○ |  |
 | SON_02 | 11:10 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
 | SON_03 | 11:40 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
@@ -47,7 +47,7 @@
 | SON_08 | 14:20 | POSTRESULT_DIAGNOSTIC | 13:45 | ○ | SIGNED_FINAL | 14:12 | ○ |  |
 | SON_09 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:14 | ○ | SIGNED_FINAL | 14:46 | ○ |  |
 | SON_10 | 15:30 | PRESTART_PUSH_VERIFIED | 14:52 | ○ | SIGNED_FINAL | 15:23 | ○ |  |
-| SON_11 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 15:33 | ○ |  |
+| SON_11 | 16:05 | PRESTART_PUSH_VERIFIED | 15:34 | ○ | SIGNED_FINAL | 15:33 | ○ |  |
 | SON_12 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
