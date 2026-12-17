@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-17（18:27時点）
+# 地方版 配送台帳 2026-12-17（18:47時点）
 
 - 管理Race 35／発走済み 31
-- PAPER：凍結 35・Push検証 35・送信 28（発走前 28）・読み戻し一致 28（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 35・Push検証 34・送信 28（発走前 28）・読み戻し一致 28（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 28・Signed FINAL 28（NO-BET 0）・発走前送信 28・読み戻し一致 28
 - 発走前PAPER配送なしで発走：['KAW_06', 'KSM_02', 'SON_02', 'SON_03']
 - 発走前の正式配送なしで発走（未試行を含む）：['KAW_06', 'KSM_02', 'SON_02', 'SON_03']
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 24／重要変更 20／Revision 2署名 20
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.883／9.918分（24R）・PAPER送信の締切前 12.683／32.408／47.2分（28R）・正式送信の締切前 2.0／4.525／37.6分（28R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 25／重要変更 21／Revision 2署名 21
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 4.081／8.888／9.918分（25R）・PAPER送信の締切前 12.683／32.408／47.2分（28R）・正式送信の締切前 2.0／4.525／37.6分（28R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：{'KAW_06': 'DELIVERY_SUBMITTED', 'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -21,9 +21,9 @@
 | KAW_05 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:19 | ○ | SIGNED_FINAL | 16:19 | ○ |  |
 | KAW_06 | 17:25 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
 | KAW_07 | 17:55 | POSTRESULT_DIAGNOSTIC | 17:29 | ○ | SIGNED_FINAL | 17:47 | ○ |  |
-| KAW_08 | 18:25 | PRESTART_PUSH_VERIFIED | 17:51 | ○ | SIGNED_FINAL | 18:16 | ○ |  |
-| KAW_09 | 18:55 | PRESTART_PUSH_VERIFIED | 18:19 | ○ | SIGNED_FINAL | 18:20 | ○ |  |
-| KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_08 | 18:25 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 18:16 | ○ |  |
+| KAW_09 | 18:55 | PRESTART_PUSH_VERIFIED | 18:19 | ○ | SIGNED_FINAL | 18:46 | ○ |  |
+| KAW_10 | 19:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_01 | 10:55 | POSTRESULT_DIAGNOSTIC | 10:12 | ○ | SIGNED_FINAL | 10:14 | ○ |  |
