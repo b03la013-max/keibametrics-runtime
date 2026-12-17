@@ -66,3 +66,29 @@ def test_mixed_stakes_are_shown_and_reflattened_with_exact_amounts():
     assert rendered['canonical_roundtrip_verified']
     assert rendered['reflattened_tickets']==tickets
     assert '1→2→3　100円' in rendered['text'] and '1→2→4　300円' in rendered['text']
+
+
+def _aki_art(gate_outer=None, gate_pkg=None):
+    a = art([t('EXACTA', 4, 2)])
+    axes = {'W-AKI': 1.0, 'P2-AKI': 1.0, 'P3-AKI': 1.0, 'ASI': 50.0, 'RSI': 1.0, 'external_change': 100.0, 'solid_finish_correction': 0.0}
+    a['static_prediction']['aki_jra_v21'] = {'total': 10.0, 'axes': axes}
+    if gate_outer is not None:
+        a['aki_information_gate'] = gate_outer
+    if gate_pkg is not None:
+        a['final_prediction_package']['aki_information_gate'] = gate_pkg
+    return a
+
+
+def test_limited_gate_inside_final_package_is_rendered_as_unobservable():
+    lim = {'status': 'LIMITED', 'action': 'PAPER', 'reason': 'EXTERNAL_VARIATION_UNOBSERVABLE'}
+    txt = render_ticket_tree(_aki_art(gate_pkg=lim))['text']
+    assert '外部変動：比較観測不足' in txt and '外部変動 100.000' not in txt
+    known = {'status': 'KNOWN', 'action': 'ALLOW', 'reason': 'OBSERVED_EXTERNAL_SERIES'}
+    assert '外部変動 100.000' in render_ticket_tree(_aki_art(gate_pkg=known))['text']
+    assert '外部変動：比較観測不足' in render_ticket_tree(_aki_art(gate_outer=lim))['text']   # 従来の外側の位置も読む
+
+
+def test_gate_mismatch_between_outer_and_package_is_rejected():
+    import pytest
+    with pytest.raises(TicketTreeError, match='AKI_INFORMATION_GATE_MISMATCH'):
+        render_ticket_tree(_aki_art(gate_outer={'status': 'KNOWN'}, gate_pkg={'status': 'LIMITED'}))

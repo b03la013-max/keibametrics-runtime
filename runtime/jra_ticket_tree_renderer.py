@@ -100,7 +100,12 @@ def render_ticket_tree(final_artifact: dict) -> dict:
         lines.append(f"総合 {official['total']:.3f}／W-AKI {axes['W-AKI']:.3f}")
         lines.append(f"P2-AKI {axes['P2-AKI']:.3f}／P3-AKI {axes['P3-AKI']:.3f}")
         lines.append(f"ASI {axes['ASI']:.3f}／軸飛びリスク {100-axes['ASI']:.3f}／RSI {axes['RSI']:.3f}")
-        gate=final_artifact.get("aki_information_gate") or {}
+        # 2026-12-17（Astra #753）：正式経路はゲートを final_prediction_package に入れ、外側の FINAL には持たない。
+        # 外側だけを見ると観測不足（LIMITED）でも「外部変動 100.000」と表示される。検証済みパッケージの値を使い、両方にあって違えば止める。
+        outer_gate, pkg_gate = final_artifact.get("aki_information_gate"), fpp.get("aki_information_gate")
+        if outer_gate is not None and pkg_gate is not None and outer_gate != pkg_gate:
+            raise TicketTreeError("AKI_INFORMATION_GATE_MISMATCH")
+        gate=pkg_gate or outer_gate or {}
         if gate.get("status")=="LIMITED":
             lines.append("外部変動：比較観測不足（平穏判定不可）")
         else:
