@@ -13,6 +13,16 @@ def seed_matched_workout(stubs, source):
         or rc.get("status") != "PASS"
     ):
         return out
+    import jra_source_to_evidence_features as features
+
+    check_identification(source)
+    # Counterexample to the original priority-only proposal (#751).
+    # A known mismatched rule cannot be allowed even if this one clock happens to agree.
+    for value in (rc.get("workout") or {}).get("runners") or []:
+        if value.get("course") == "美浦W" and value.get("final1f") is not None:
+            band = features.workout_final_1f_band
+            if any(band(tick / 10, "美浦W") != band(tick / 10, "栗東CW") for tick in range(80, 201)):
+                raise ValueError("WORKOUT_MIHO_PARITY_REQUIRED")
     for row in out:
         rid = str(row["runner_id"])
         speed = _registered_common_workout_features(rid, source).get("workout_speed")

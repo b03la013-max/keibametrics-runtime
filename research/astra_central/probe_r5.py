@@ -8,7 +8,7 @@ import test_source_candidate as t
 def run():
     J, f = t.J, t.f
     if J.ADAPTER_REVISION != "R5":
-        raise ValueError("Use #747 at e9874de0a2d5cdf93194df43a5e3e6d4701321e4")
+        raise ValueError("Use a pinned R5 adapter from #747")
     results = {}
     for k, person in (("KS", "jockey"), ("CH", "trainer")):
         for pattern in ((1, 2, 3), (1, 2, 2), (1, 2, 9), (1, 1, 2)):
