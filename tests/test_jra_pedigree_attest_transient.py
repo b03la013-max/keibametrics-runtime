@@ -66,3 +66,51 @@ def test_not_after_still_enforced(monkeypatch, tmp_path):
     from datetime import datetime, timezone
     f, calls = _setup(monkeypatch, tmp_path, [(1, TRANSIENT), (0, "")])
     assert C._attested(f, signer="s.yml", not_after=datetime(2026, 9, 1, tzinfo=timezone.utc)) is False
+
+
+# --- Astra 独立監査（PR #748 コメント 7807254682）の境界 ---
+
+def test_definite_takes_priority_over_transient_wording(monkeypatch, tmp_path):
+    f, calls = _setup(monkeypatch, tmp_path, [(1, WRONG + TRANSIENT), (0, "")])
+    assert C._attested(f, signer="s.yml") is False
+    assert len(calls) == 1  # 確定不正を含めば再試行しない
+    assert C._attested(f, signer="s.yml") is False
+    assert len(calls) == 1  # 確定不正はキャッシュ
+
+
+def test_context_deadline_exceeded_is_transient(monkeypatch, tmp_path):
+    f, calls = _setup(monkeypatch, tmp_path, [(1, "\nError: context deadline exceeded\n"), (0, "")])
+    assert C._attested(f, signer="s.yml") is True
+    assert len(calls) == 2
+
+
+def test_unknown_failure_rejected_not_retried_not_cached(monkeypatch, tmp_path):
+    f, calls = _setup(monkeypatch, tmp_path, [(1, "\nError: something new\n"), (0, "")])
+    assert C._attested(f, signer="s.yml") is False
+    assert len(calls) == 1
+    assert not C._ATTEST_CACHE  # 確定不正と区別（固定しない）
+    assert C._attested(f, signer="s.yml") is True  # 再呼び出しで再検証
+
+
+def test_unexpected_response_shape_rejected_without_crash(monkeypatch, tmp_path):
+    f = tmp_path / "a.json"
+    f.write_text("{}")
+    monkeypatch.setenv("GH_TOKEN", "x")
+    monkeypatch.setattr(C, "_attest_sleep", lambda s: None)
+    monkeypatch.setattr(C, "_oidc_witnessed", lambda *a, **k: None)
+    for bad in ('["x"]', '{"a":1}', '[{"verificationResult":"x"}]',
+                '[{"verificationResult":{"verifiedTimestamps":"x"}}]',
+                '[{"verificationResult":{"verifiedTimestamps":["x"]}}]'):
+        C._ATTEST_CACHE.clear()
+        monkeypatch.setattr(C.subprocess, "run",
+                            lambda cmd, *a, _b=bad, **k: subprocess.CompletedProcess(cmd, 0, stdout=_b, stderr=""))
+        assert C._attested(f, signer="s.yml") is False
+        assert not C._ATTEST_CACHE
+
+
+def test_failure_kind_classification():
+    assert C._attest_failure_kind(WRONG) == "DEFINITE"
+    assert C._attest_failure_kind(WRONG + TRANSIENT) == "DEFINITE"
+    assert C._attest_failure_kind(TRANSIENT) == "TRANSIENT"
+    assert C._attest_failure_kind("") == "UNKNOWN"
+    assert C._attest_failure_kind(None) == "UNKNOWN"

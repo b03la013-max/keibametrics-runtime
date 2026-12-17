@@ -34,14 +34,59 @@ _ATTEST_TRANSIENT_RETRIES = 2
 # yet verified on the other passes. Only these markers are treated as transient.
 _ATTEST_TRANSIENT_MARKERS = (
     "failed to choose verifier based on provided bundle issuer",
-    "failed to fetch trusted root", "timeout", "timed out",
+    "failed to fetch trusted root", "timeout", "timed out", "context deadline exceeded",
     "connection reset", "connection refused", "502 bad gateway", "503 service unavailable", "504 gateway timeout",
+)
+# A definite verdict on the artifact itself (wrong signer workflow etc.). It
+# takes priority over any transient wording in the same output: no retry, and
+# the negative result is cached (as before this change).
+_ATTEST_DEFINITE_MARKERS = (
+    'verifying with issuer "sigstore.dev"',
+    "no attestations found",
+    "digest mismatch",
 )
 
 
-def _attest_failure_is_transient(stderr: str | None) -> bool:
+def _attest_failure_kind(stderr: str | None) -> str:
+    """DEFINITE (cache, no retry) > TRANSIENT (retry, never cached) > UNKNOWN.
+
+    UNKNOWN is rejected without retry and is NOT cached, so it is never
+    confused with a definite invalid verdict; acceptance still needs exit 0.
+    """
     text = (stderr or "").lower()
-    return any(m in text for m in _ATTEST_TRANSIENT_MARKERS)
+    if any(m in text for m in _ATTEST_DEFINITE_MARKERS):
+        return "DEFINITE"
+    if any(m in text for m in _ATTEST_TRANSIENT_MARKERS):
+        return "TRANSIENT"
+    return "UNKNOWN"
+
+
+def _attest_failure_is_transient(stderr: str | None) -> bool:
+    return _attest_failure_kind(stderr) == "TRANSIENT"
+
+
+def _attest_witnessed_times(stdout: str) -> list[datetime] | None:
+    """Parse `gh attestation verify --format json`; None if the shape is unexpected."""
+    data = json.loads(stdout)
+    if not isinstance(data, list):
+        return None
+    witnessed: list[datetime] = []
+    for item in data:
+        if not isinstance(item, dict):
+            return None
+        result = item.get("verificationResult") or {}
+        if not isinstance(result, dict):
+            return None
+        stamps = result.get("verifiedTimestamps") or []
+        if not isinstance(stamps, list):
+            return None
+        for stamp in stamps:
+            if not isinstance(stamp, dict):
+                return None
+            t = _dt(stamp.get("timestamp") or stamp.get("time"))
+            if t is not None:
+                witnessed.append(t)
+    return witnessed
 
 
 def _attest_sleep(seconds: float) -> None:
@@ -158,20 +203,17 @@ def _attested(path: Path, *, signer: str | None = None,
         if r is None:
             return False
         if r.returncode != 0:
-            if not _attest_failure_is_transient(getattr(r, "stderr", "")):
+            if _attest_failure_kind(getattr(r, "stderr", "")) == "DEFINITE":
                 _ATTEST_CACHE[cache_key] = (False, [])
             return False
-        data = json.loads(r.stdout)
-        witnessed = []
-        for item in data:
-            result = item.get("verificationResult") or {}
-            for stamp in result.get("verifiedTimestamps") or []:
-                t = _dt(stamp.get("timestamp") or stamp.get("time"))
-                if t is not None:
-                    witnessed.append(t)
+        witnessed = _attest_witnessed_times(r.stdout)
+        if witnessed is None:
+            # Exit 0 with an unexpected response shape: reject, do not cache.
+            return False
         _ATTEST_CACHE[cache_key] = (True, witnessed)
         return bool(not_after is None or any(t <= not_after for t in witnessed))
-    except (FileNotFoundError, OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+    except (FileNotFoundError, OSError, subprocess.TimeoutExpired, ValueError, TypeError,
+            AttributeError):
         return False
 
 
