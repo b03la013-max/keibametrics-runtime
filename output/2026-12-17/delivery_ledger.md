@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-17（12:42時点）
+# 地方版 配送台帳 2026-12-17（12:55時点）
 
 - 管理Race 35／発走済み 9
-- PAPER：凍結 35・Push検証 35・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 35・Push検証 34・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 8・Signed FINAL 8（NO-BET 0）・発走前送信 8・読み戻し一致 8
 - 発走前PAPER配送なしで発走：['KSM_02', 'SON_02', 'SON_03']
 - 発走前の正式配送なしで発走（未試行を含む）：['KSM_02', 'SON_02', 'SON_03']
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 4／重要変更 4／Revision 2署名 4
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.559／8.198／8.9分（4R）・PAPER送信の締切前 12.683／35.767／47.2分（8R）・正式送信の締切前 2.183／17.875／45.85分（8R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 5／重要変更 5／Revision 2署名 5
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.559／8.898／9.909分（5R）・PAPER送信の締切前 12.683／35.767／47.2分（8R）・正式送信の締切前 2.183／5.033／37.433分（8R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：{'KSM_02': 'DELIVERY_SUBMITTED', 'SON_02': 'DELIVERY_SUBMITTED', 'SON_03': 'DELIVERY_SUBMITTED'}／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -29,9 +29,9 @@
 | KSM_01 | 10:55 | POSTRESULT_DIAGNOSTIC | 10:12 | ○ | SIGNED_FINAL | 10:14 | ○ |  |
 | KSM_02 | 11:25 | POSTRESULT_DIAGNOSTIC |  | × | - | - | - | DELIVERY_SUBMITTED |
 | KSM_03 | 11:55 | POSTRESULT_DIAGNOSTIC | 11:39 | ○ | SIGNED_FINAL | 11:48 | ○ |  |
-| KSM_04 | 12:33 | PRESTART_PUSH_VERIFIED | 11:50 | ○ | SIGNED_FINAL | 12:25 | ○ |  |
-| KSM_05 | 13:03 | PRESTART_PUSH_VERIFIED | 12:12 | ○ | SIGNED_FINAL | 12:14 | ○ |  |
-| KSM_06 | 13:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KSM_04 | 12:33 | POSTRESULT_DIAGNOSTIC | 11:50 | ○ | SIGNED_FINAL | 12:25 | ○ |  |
+| KSM_05 | 13:03 | PRESTART_PUSH_VERIFIED | 12:12 | ○ | SIGNED_FINAL | 12:54 | ○ |  |
+| KSM_06 | 13:37 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_07 | 14:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_08 | 14:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_09 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
