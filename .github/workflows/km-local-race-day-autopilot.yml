@@ -58,6 +58,9 @@ jobs:
     runs-on: ${{ (inputs.runner || 'mac') == 'github' && 'ubuntu-latest' || fromJSON('["self-hosted","km-local"]') }}
     timeout-minutes: 350
     steps:
+      # job clock for the handoff: the 350-min timeout counts setup too (12/17: setup took 38 min, the run was
+      # killed at the timeout inside a CHECK10 wait before its handoff fired; 4 races went undelivered)
+      - run: echo "KM_JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -97,11 +100,35 @@ jobs:
             /runtime/banei_autopilot/*.py
             /runtime/banei_autopilot/speed_model.json
             /runtime/banei_autopilot/candidates_queue.json
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4   # GitHub-hosted fallback only
+        if: (inputs.runner || 'mac') == 'github'
         with:
           ref: local-autopilot-data
           path: data
-          fetch-depth: 5
+          fetch-depth: 1
+      # Mac: a persistent clone of the data branch, updated incrementally. A full checkout of the 2.7 GB / 52k-file
+      # tree took 32-38 min on 12/17 (8 min on 12/16) and left no worker during it (川崎6R, 笠松2R, 園田2R・3R).
+      - name: Data branch (Mac, persistent clone)
+        if: (inputs.runner || 'mac') != 'github'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          C="$HOME/.km_local_data"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          URL="https://github.com/$GITHUB_REPOSITORY.git"
+          if [ ! -d "$C/.git" ]; then
+            rm -rf "$C"
+            git -c http.extraheader="$AUTH" clone -q --depth 1 --single-branch -b local-autopilot-data "$URL" "$C"
+          fi
+          git -C "$C" config --local http.https://github.com/.extraheader "$AUTH"   # removed again by the last step
+          git -C "$C" fetch -q --depth 1 origin +refs/heads/local-autopilot-data:refs/remotes/origin/local-autopilot-data
+          git -C "$C" checkout -q -B local-autopilot-data refs/remotes/origin/local-autopilot-data
+          git -C "$C" reset -q --hard refs/remotes/origin/local-autopilot-data
+          git -C "$C" clean -qfd
+          git -C "$C" gc --auto -q || true
+          rm -rf data && ln -s "$C" data
+          echo "DATA_READY $(( $(date +%s) - KM_JOB_T0 ))s since job start"
       - name: Run autopilot worker
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,7 +164,7 @@ jobs:
           export KM_PRIVATE_CACHE="$HOME/.km_private_cache"
           git -C data config user.name "keibametrics-runtime"
           git -C data config user.email "actions@users.noreply.github.com"
-          START=$(date +%s)
+          START=${KM_JOB_T0:-$(date +%s)}   # job start, not step start
           publish() {
             git -C data add -A output output_ban 2>/dev/null || git -C data add -A output
             if ! git -C data diff --cached --quiet; then
@@ -172,6 +199,9 @@ jobs:
               # (水沢11R 12/14: skipped at 16:09, the pass ran to 16:21, window 16:10-16:16 missed)
               export KM_LOCAL_URGENT_AT=$(( $(date +%s) + W10 ))
               W10=""
+            fi
+            if [ -n "$W10" ] && [ $(( $(date +%s) - START + W10 )) -gt 20400 ]; then
+              echo "CHECK10_WAIT skipped: job timeout near (handoff first)"; W10=""
             fi
             if [ -n "$W10" ]; then
               echo "CHECK10_WAIT ${W10}s before the ばんえい pass"
@@ -218,8 +248,10 @@ jobs:
             # A new run needs setup + data checkout (2-10 min; 20:28-20:38 on 12/14) with no worker in between, so
             # the handoff waits up to ~8 min while race work is due (PENDING); forced by 20000 s (timeout 350 min incl. setup)
             # (金沢11R 12/14: its T-10 window 20:30-20:36 fell in a worker gap)
+            # EL counts from job start; one loop can take ~25 min (tick 420 s + CHECK10 wait + ばんえい pass +
+            # backfill), so hand off from 300 min (forced from 315 min) to stay inside the 350-min timeout
             EL=$(( $(date +%s) - START ))
-            if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then
+            if [ "$EL" -gt 18000 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 18900 ]; }; then
               # curl instead of gh (the Mac runner has no gh CLI); keeps the same runner choice
               curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/km-local-race-day-autopilot.yml/dispatches" \
@@ -228,3 +260,6 @@ jobs:
             fi
             if [ "$PENDING" = 1 ] || [ "$BF" = 1 ]; then sleep 15; else sleep 120; fi
           done
+      - name: Remove the data-clone credential
+        if: always() && (inputs.runner || 'mac') != 'github'
+        run: git -C "$HOME/.km_local_data" config --local --unset-all http.https://github.com/.extraheader || true
