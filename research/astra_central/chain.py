@@ -258,6 +258,14 @@ def assemble(*, market=True):
 def render_checked(final, health, contract):
     """Read verified, packaged AKI metadata in a temporary presentation view."""
     verify_signed_final(final, health, contract)
+    gate = checked_gate(final)
+    view = deepcopy(final)
+    view["aki_information_gate"] = deepcopy(gate)
+    return render_ticket_tree(view)
+
+
+def checked_gate(final):
+    """Consistency only, for the R56 fixture, after signature verification."""
     package = final["final_prediction_package"]
     gate = package.get("aki_information_gate")
     if not isinstance(gate, dict) or gate.get("status") not in ("LIMITED", "KNOWN"):
@@ -267,7 +275,13 @@ def render_checked(final, health, contract):
     expected = package["official_aki_verification"]["calculation"]
     if expected != final["static_prediction"]["aki_jra_v21"]:
         raise ValueError("AKI_CALCULATION_COPY_DIVERGENCE")
-    if (gate["status"], gate.get("action")) not in {("LIMITED", "PAPER"), ("KNOWN", "ALLOW")}:
+    if (package.get("aki_compiler_receipt") or {}).get("information_gate") != gate:
+        raise ValueError("AKI_COMPILER_GATE_DIVERGENCE")
+    if (gate["status"], gate.get("action"), gate.get("reason")) not in {
+        ("LIMITED", "PAPER", "EXTERNAL_VARIATION_UNOBSERVABLE"),
+        ("KNOWN", "PAPER", "SOURCE_CONFLICT"),
+        ("KNOWN", "ALLOW", "OBSERVED_EXTERNAL_SERIES"),
+    }:
         raise ValueError("AKI_GATE_ACTION_DIVERGENCE")
     if (
         not gate.get("source_snapshot_sha256")
@@ -279,9 +293,7 @@ def render_checked(final, health, contract):
         not final["final_ticket"]["no_bet"] or final["final_ticket"]["tickets"]
     ):
         raise ValueError("AKI_PAPER_WITH_TICKETS")
-    view = deepcopy(final)
-    view["aki_information_gate"] = deepcopy(gate)
-    return render_ticket_tree(view)
+    return gate
 
 
 def result_diagnostic(final, order, origin):

@@ -81,3 +81,21 @@ def test_transport_token_is_not_a_number(status):
 
 def test_legacy_rows_without_evidence_remain_unconfirmed():
     assert "STATIC_EXECUTION_CLASS_UNCONFIRMED" in oos_audit.reasons({}, {})
+
+
+def test_observed_with_conflict_is_still_paper():
+    q, source, f, _, _ = chain.assemble()
+    result = chain.L.compile_features(q, dict(source, conflicts=["SYNTHETIC"]), chain.L.POLICY)
+    package = f["final_prediction_package"]
+    package["aki_compiler_receipt"] = result["aki_compiler_receipt"]
+    with pytest.raises(ValueError, match="COMPILER_GATE_DIVERGENCE"):
+        chain.checked_gate(f)
+    package["aki_information_gate"] = result["aki_compiler_receipt"]["information_gate"]
+    with pytest.raises(ValueError, match="PAPER_WITH_TICKETS"):
+        chain.checked_gate(f)
+    f["final_ticket"].update(no_bet=True, tickets=[], total_investment=0)
+    gate = chain.checked_gate(f)
+    assert (gate["status"], gate["action"], gate["reason"]) == ("KNOWN", "PAPER", "SOURCE_CONFLICT")
+    gate["action"] = "ALLOW"
+    with pytest.raises(ValueError, match="GATE_ACTION_DIVERGENCE"):
+        chain.checked_gate(f)
