@@ -117,3 +117,75 @@ def run():
 
 if __name__ == "__main__":
     print(json.dumps(run(), sort_keys=True, indent=2))
+
+
+def propagation(start, stop, *, solid=True):
+    """Isolate the external category, holding all registered horse features constant."""
+    from jra_aki_capital_preflight import sha
+
+    rows = [
+        L.runner(
+            i,
+            L.random.Random(i),
+            constant=(
+                "EXCEPTIONAL"
+                if i == 1
+                else ("STRONG" if solid else "VERY_STRONG")
+                if i < 5
+                else "NEUTRAL"
+            ),
+        )
+        for i in range(1, 11)
+    ]
+    src = L.synthetic_source([str(i) for i in range(1, 11)])
+    for record, x in zip(src["aki_external_observations"], (start, stop), strict=True):
+        record["win_odds"] = {str(i): float(x) if i == 1 else 20.0 for i in range(1, 11)}
+    src["source_snapshot_sha256"] = sha({k: v for k, v in src.items() if k != "source_snapshot_sha256"})
+    q = L.static(L.full(rows), src)
+    feature = L.compile_features(q, src, L.POLICY)["aki_evidence_features"]
+    selection = L.apply_authorized_v21(q, src, L.AUTH, root=L.ROOT)
+    applied = L.width.apply(selection, root=L.ROOT)
+    mec = L.mec.build_mec_plan(applied, None, strict_head_closure=True, min_stake=100)
+    L.mec.validate_mec_plan(mec)
+    plan, _ = L.width.same_budget_plan(applied, mec)
+    capital = L.resolve_capital_policy(applied, plan)
+    calc = selection["static_prediction"]["aki_jra_v21"]
+    axes = calc["axes"]
+    predicted = external(*src["aki_external_observations"], L.POLICY["external_change_edges"])
+    fixed = feature["W_separation"]["category"] == "HIGH" and all(
+        feature[k]["category"] == "HIGH" for k in L.POLICY["axis_evidence_groups"]
+    )
+    # No intervention in the registered compiler or any stored package.
+    expected_ext = {"LOW": 0, "MID": 50, "HIGH": 100}[predicted]
+    expected_solid = 10 if predicted == "LOW" and fixed else 0
+    total_if_decimal = (
+        calc["total"]
+        + (expected_ext - axes["external_change"]) / 10
+        + axes["solid_finish_correction"]
+        - expected_solid
+    )
+    return dict(
+        odds=[start, stop],
+        calculated_total=calc["total"],
+        category=feature["external_state"]["category"],
+        exact_category=predicted,
+        decimal_total=total_if_decimal,
+        external=axes["external_change"],
+        solid=axes["solid_finish_correction"],
+        other_axes={
+            k: v for k, v in axes.items() if k not in ("solid_finish_correction", "external_change")
+        },
+        triggers=selection["aki_column_selection"]["triggers"],
+        columns=selection["aki_column_selection"]["columns"],
+        ticket_hash=sha(plan["tickets"]),
+        planned=len(plan["tickets"]),
+        decision=capital["decision"],
+    )
+
+
+def boundary_controls():
+    grid = [(10, 9), (10, 11), (10, 10), (3.0, 3.3), (3.0, 2.1), (9.0, 11.7), (10.0, 7.0), (10.0, 13.0)]
+    return {
+        name: [propagation(a, b, solid=flag) for a, b in grid]
+        for name, flag in (("stable_eligible", True), ("without_correction", False))
+    }

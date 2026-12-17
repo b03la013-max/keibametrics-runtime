@@ -64,3 +64,28 @@ def test_exhaustive_equal_cost_control(seed, grouped, choices, covered, maximum)
     assert result["subsets"] == choices and result["max_structural"] == maximum
     assert result["covered"] == covered and not result["strict_superset_with_head"]
     assert bits(p["tickets"], 10).bit_count() == len(hit_set(p["tickets"], 10))
+
+
+def test_propagation_includes_the_discontinuous_correction():
+    from aki_audit import boundary_controls
+    from jra_aki_capital_preflight import sha
+
+    grid = boundary_controls()
+    for group, delta in (("stable_eligible", 15), ("without_correction", 5)):
+        rows = grid[group]
+        assert (
+            rows[0]["calculated_total"] + delta == rows[0]["decimal_total"] == rows[1]["decimal_total"]
+        )
+        assert rows[1]["calculated_total"] == rows[1]["decimal_total"]
+        assert rows[3]["decimal_total"] == rows[0]["decimal_total"]
+        assert (
+            rows[4]["decimal_total"]
+            == rows[5]["decimal_total"]
+            == rows[6]["decimal_total"]
+            == rows[7]["decimal_total"]
+        )
+        for i in (4, 5):
+            assert rows[i]["decimal_total"] - rows[i]["calculated_total"] == 5
+        for key in ("other_axes", "ticket_hash", "triggers", "columns", "planned", "decision"):
+            assert len({sha(row[key]) for row in rows}) == 1
+        assert rows[0]["planned"] == 9

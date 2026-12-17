@@ -25,7 +25,7 @@
 
 ## 正式ライフサイクル全40工程
 
-`profiles/family_formal_lifecycle_contract_20260928_R1.json` から順序と所有区分を読み戻した。**実行**は該当関数を架空例で実行、**部分**は境界の片側や限定経路、**追跡**は呼出し・保存箇所までの読解、**UNKNOWN**は実体を検証できない範囲。**要修正**は反例あり。いずれも実戦認定ではない。相対ファイル名は原則 `runtime/` 下。`要求WF` は `.github/workflows/km-formal-request-runner.yml`、`結果WF` は `.github/workflows/km-formal-result-runner.yml` を示す。
+`profiles/family_formal_lifecycle_contract_20260928_R1.json` から順序と所有区分を読み戻した。**実行**は該当関数を架空例で実行、**部分**は境界の片側や限定経路、**UNKNOWN**は実体を検証できない範囲。**要修正**は反例あり。いずれも実戦認定ではない。相対ファイル名は原則 `runtime/` 下。`要求WF` は `.github/workflows/km-formal-request-runner.yml`、`結果WF` は `.github/workflows/km-formal-result-runner.yml` を示す。
 
 |番号|契約上の工程|担当|区分|入出力と検証範囲|
 |---|---|---|---|---|
@@ -68,7 +68,7 @@
 |37|`PFS_MEASUREMENT`|共通|実行|実効投資額、推奨PFS、的中赤字、全返還時の未定義を検査。実購入PFSは未確認。|
 |38|`FIRST_MATERIAL_FAILURE_LOCALIZATION`|共通|部分|post_result_learning / family_pfs_improvement。欠落段階と損失帰属の相違を確認。同着では共同成立条件を併記。|
 |39|`LEARNING_STATE_N_PLUS_1`|共通|実行|build_learning_state。reviewハッシュ結合と次走専用・無断変更不可を確認。実際の次走による読込みは未実証。|
-|40|`OOS_PROMOTION_TRACKER_UPDATE`|共通|要修正|krs_oos_promotion_gate、jra_static_owner_forward_oos、分析用ローダー。停止フラグ、日付、同着、重複、エンジン判定の差を検出。実コホート汚染の証拠はない。|
+|40|`OOS_PROMOTION_TRACKER_UPDATE`|共通|要修正|krs_oos_promotion_gate、jra_static_owner_forward_oos、分析用ローダー。停止フラグ、日付、同着、重複、エンジン判定の差を検出。[#757](https://github.com/b03la013-max/keibametrics-runtime/issues/757) 元要求からの除外指定を確認。実コホートへの混入は未確認。|
 
 **契約表外の確認**　Deliveryは `jra_delivery.build_publication` で表示生成、公開、受信、実購入を区別する。架空例では `published_at=None`、`user_delivery_verified=False`。[表示の反例 #753](https://github.com/b03la013-max/keibametrics-runtime/issues/753) では市場観測不足が数値として表示された。外部送信なし。KMSはR56のLOCAL側にv1.4-KMS Rev.1が見つかったが、中央版RESULT→KMSへの正式計算・保存接続は今回の対象ではUNKNOWN。PFSから代用しない。
 

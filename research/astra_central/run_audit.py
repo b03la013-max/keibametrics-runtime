@@ -54,6 +54,8 @@ def run(dst):
     import chain
     import stage_audit
     import manifest_audit
+    import cohort_audit
+    import tie_audit
     import readback_audit
     import runner_semantics
     import holdout
@@ -94,6 +96,9 @@ def run(dst):
     save("stage", stage_audit.run())
     save("manifest", manifest_audit.run())
     save("readback", readback_audit.run())
+    save("cohort", cohort_audit.run())
+    save("ties", tie_audit.run())
+    save("propagation", aki_audit.boundary_controls())
     save("semantics", runner_semantics.run())
     runs = {}
     controls = {}
