@@ -52,6 +52,42 @@ def value_grad(b, x, y, mask):
     return nll + RIDGE / 2 * (b @ b), np.einsum("rn,rnd->d", g, x) + RIDGE * b
 
 
+def information(b, x, y, mask):
+    """Three-stage PL Hessian (mean of within-alive covariance matrices plus ridge)."""
+    alive = mask.copy()
+    scores = x @ b
+    hessian = RIDGE * np.eye(len(b))
+    rows = np.arange(len(x))
+    for stage in range(3):
+        u = np.where(alive, scores, -np.inf)
+        w = np.exp(u - u.max(axis=1, keepdims=True))
+        w /= w.sum(axis=1, keepdims=True)
+        centered = x - (w[..., None] * x).sum(axis=1, keepdims=True)
+        weighted = (np.sqrt(w)[..., None] * centered).reshape(-1, len(b))
+        hessian += weighted.T @ weighted / len(x)
+        alive[rows, y[:, stage]] = False
+    return hessian
+
+
+def polish(b, x, y, mask):
+    """Only refine the optional compression diagnostic, with its original loss and tolerances."""
+    b = b.copy()
+    for _ in range(10):
+        f, g = value_grad(b, x, y, mask)
+        err = float(np.linalg.norm(g))
+        if err <= 2e-6:
+            return b, err
+        step = np.linalg.solve(information(b, x, y, mask), g)
+        for j in range(24):
+            u = b - step / (2**j)
+            if value_grad(u, x, y, mask)[0] <= f:
+                b = u
+                break
+        else:
+            break
+    raise ArithmeticError("RIDGE_STATIONARITY_NOT_MET")
+
+
 def solve(x, y):
     mask = np.ones(x.shape[:2], bool)
     sol = minimize(
@@ -63,8 +99,11 @@ def solve(x, y):
         options=dict(ftol=1e-14, gtol=1e-10, maxiter=500),
     )
     err = float(np.linalg.norm(sol.jac))
-    if not sol.success or err > 2e-6:
-        raise AssertionError((sol.message, err))
+    if not sol.success or not np.isfinite(err):
+        # Discard an unsuccessful optimizer state and solve anew.
+        return polish(np.zeros(x.shape[-1]), x, y, mask)
+    if err > 2e-6:
+        return polish(sol.x, x, y, mask)
     return sol.x, err
 
 

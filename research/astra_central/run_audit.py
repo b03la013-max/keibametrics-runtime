@@ -53,6 +53,7 @@ def run(dst):
     import settlement_audit
     import chain
     import stage_audit
+    import runner_semantics
     import holdout
 
     hashes = {}
@@ -89,6 +90,7 @@ def run(dst):
     save("settlement", settlement_audit.run())
     save("chain", chain.run())
     save("stage", stage_audit.run())
+    save("semantics", runner_semantics.run())
     runs = {}
     controls = {}
     for kind in ("uniform", "grouped"):

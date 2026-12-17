@@ -91,3 +91,22 @@ def test_equal_ridge_objective_in_reduced_space():
     v20 = R.value_grad(b, x @ B, y, mask)[0]
     v15 = R.value_grad(u, x @ C, y, mask)[0]
     assert abs(v20 - v15) < 1e-10
+
+
+def test_newton_polishing_maintains_original_loss_and_tolerance():
+    rng = np.random.default_rng(271)
+    x = rng.normal(size=(27, 6, 5))
+    mask = np.ones((27, 6), bool)
+    y = np.argsort(rng.normal(size=(27, 6)), axis=1)[:, :3]
+    b0 = rng.normal(size=5)
+    a = R.information(b0, x, y, mask)
+    gradient = lambda b: R.value_grad(b, x, y, mask)[1]
+    eps = 1e-5
+    finite = np.column_stack(
+        [(gradient(b0 + d * eps) - gradient(b0 - d * eps)) / (2 * eps) for d in np.eye(5)]
+    )
+    assert np.max(np.abs(finite - a)) < 1e-8
+    b, e = R.polish(b0, x, y, mask)
+    assert e <= 2e-6 and np.linalg.norm(gradient(b)) <= 2e-6
+    assert R.value_grad(b, x, y, mask)[0] <= R.value_grad(b0, x, y, mask)[0]
+    assert np.linalg.norm(R.solve(x, y)[0] - b) < 1e-5

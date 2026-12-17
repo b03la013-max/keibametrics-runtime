@@ -75,7 +75,12 @@ def coverage(bundle, artifact, *, history_counts=None, declared=None):
     try:
         active_market(artifact)
     except ValueError:
-        issues.add("ACTIVE_RANK_INCOMPLETE_OR_AMBIGUOUS")
+        from runner_semantics import grouped_market
+
+        if grouped_market(active)["status"] == "TIED_OBSERVATION":
+            unknown.add("STRICT_ORDER_NOT_IDENTIFIED_BY_TIED_RANKS")
+        else:
+            issues.add("ACTIVE_RANK_INCOMPLETE_OR_AMBIGUOUS")
 
     for row in rows("WH"):
         if J.race_key(row) != ra["key"]:
