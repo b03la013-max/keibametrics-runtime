@@ -232,7 +232,8 @@ def build_presentation(final, *, health, contract, generated_at,
         if aki_external_unobservable(final):   # v2 の FINAL だけ（保存済みの v1 の表示は不変）
             aki_line += "（外部変動は比較観測不足：値 100 は観測不能の扱いで、実測の高変動ではない）"
     except ValueError:
-        pass   # ゲートの不一致は券面側（render_ticket_tree）で止まり、表示は既存のフォールバックになる
+        # v2 の FINAL で外側とパッケージのゲートが一致しない（券面は既存のフォールバック表示）。数値だけを残さず注記する
+        aki_line += "（外部変動の情報区分が一致しないため、軸の数値による判断は保留）"
     lines += [aki_line,
               f"W/P2/P3 {p['aki_column_selection']['columns']}",
               tree, f"Capital {capital['mode']}／{capital['decision']}／正式券面 {count}点・{total}円／実購入 UNVERIFIED",
