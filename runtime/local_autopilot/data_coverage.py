@@ -27,6 +27,11 @@ as C3. class_read() labels each of the latest five starts: OK / LETTER_MISS (an 
 「A-3」・「C級」, but unread -> 52) / AGE_ONLY (2歳・3歳 without a class) / NO_CLASS (特別・重賞 without a class) /
 GRADE_MISREAD (a cut-off 「(S」 or 「佐渡S」 fused with the age that follows, read as S1-S3). JRA starts are counted
 apart (the JRACLS candidate covers them). Day-level table only, never a race flag; the production value is unchanged.
+
+馬場の取得 (2026-12-19, 12/18 全36R反省の P0「PAPER の馬場欄が不明」)：the going on the frozen 直前版 is often absent in the
+day's first races (the same races that have no body weight). going_summary lists them; day-level only, never a race
+flag, and an unknown going stays unknown (it is not filled from the result).
+
 Starting to capture RT/CPU would change production F3S: that is an Owner
 decision, not done here.
 """
@@ -37,7 +42,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.2-20261218'
+PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.3-20261219'
 PRIOR_MIN = 0.90
 BLOOD_MIN = 0.50
 BW_MIN = 0.80
@@ -102,6 +107,19 @@ def class_summary(races):
             'note': 'unread class is scored 52 (= C3) by the formal class reader; production value unchanged'}
 
 
+def going_summary(races):
+    """Day-level going coverage of the 直前版 (evidence only, no race flag)."""
+    last = [r for r in races if r.get('edition') == '直前版' and r.get('going_recorded')]
+    unk = sorted(r['race'] for r in last if not r.get('going'))
+    ven = {}
+    for r in unk:
+        ven[r[:3]] = ven.get(r[:3], 0) + 1
+    return {'races_last_edition': len(last), 'unknown': len(unk), 'unknown_races': unk, 'unknown_by_venue': ven,
+            'rate': _rate(len(last) - len(unk), len(last)),
+            'unknown_without_body_weight': sum(1 for r in last if not r.get('going') and 'BW_LOW' in r.get('flags', [])),
+            'note': 'unknown going is not filled afterwards; production value unchanged'}
+
+
 def _rate(num, den):
     return round(num / den, 4) if den else None
 
@@ -136,6 +154,9 @@ def race_coverage(pred_doc, full29=None):
     out['class_reads'] = None if prior is None else class_reads(prior)
     edition = pred_doc.get('edition') or ''
     out['edition'] = edition
+    head = pred_doc.get('race') if isinstance(pred_doc.get('race'), dict) else {}
+    out['going_recorded'] = 'going' in head
+    out['going'] = head.get('going') if head.get('going') != '不明' else None
     out['bw_rate'] = _rate(sum(1 for r in rk if isinstance(r.get('bw'), (int, float))), active) if rk else None
     out['dup_no'] = len(nos) != len(set(nos))
     flags = []
@@ -217,6 +238,7 @@ def day(day_dir):
             'thresholds': {'prior_min': PRIOR_MIN, 'blood_min': BLOOD_MIN, 'bw_min_chokuzen': BW_MIN},
             'races_total': len(races), 'flag_counts': flag_counts,
             'keibabook': keibabook_summary(races), 'class_reading': class_summary(races),
+            'going': going_summary(races),
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
 
@@ -248,6 +270,10 @@ def md(o):
                   f"年齢のみ {t.get('AGE_ONLY', 0)}・格の記載なし {t.get('NO_CLASS', 0)}。本番の値は変えない。"
                   + '場別：' + ('、'.join(f"{k} {v['rate']:.1%}" for k, v in sorted(cs['by_venue'].items()) if v['bad'])
                                or '該当なし')]
+    g = o.get('going') or {}
+    if g.get('unknown'):
+        L += ['', f"- 馬場の取得（直前版 {g['races_last_edition']}R）：不明 {g['unknown']}R（{'、'.join(g['unknown_races'])}）。"
+                  f"うち馬体重も未取得 {g['unknown_without_body_weight']}R。不明のまま扱い、結果の馬場では埋めない。"]
     thin = [r for r in o['races'] if r['flags']]
     if thin:
         L += ['', '| レース | 版 | 前走 | 血統 | 馬体重 | 該当 |', '|---|---|---|---|---|---|']

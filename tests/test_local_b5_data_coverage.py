@@ -129,3 +129,19 @@ def test_class_reads_are_day_level_evidence_and_never_flags(tmp_path):
     assert o['class_reading']['races_affected'] == 1 and o['class_reading']['by_venue']['KOC']['rate'] == 1.0
     assert o['flag_counts'] == {}
     assert '近走の格の読み取り' in (d / 'review' / 'data_coverage.md').read_text()
+
+
+def test_unknown_going_is_listed_for_the_last_edition_only_and_never_a_flag(tmp_path):
+    d = tmp_path / '2026-12-18'
+    d.mkdir()
+    for key, going, bw, ed in (('SON_01', None, 0, '直前版'), ('SON_08', '稍重', 6, '直前版'), ('KSM_01', '不明', 6, '直前版'),
+                               ('KAW_01', None, 0, '朝版')):
+        doc = _doc(bw_have=bw, edition=ed)
+        doc['race'] = {'going': going}
+        (d / f'{key}.json').write_text(json.dumps(doc))
+    o = dc.day(d)
+    g = o['going']
+    assert g['unknown_races'] == ['KSM_01', 'SON_01'] and g['races_last_edition'] == 3
+    assert g['unknown_without_body_weight'] == 1 and g['unknown_by_venue'] == {'KSM': 1, 'SON': 1}
+    assert o['flag_counts'] == {'BW_LOW': 1}                       # the going never becomes a flag
+    assert '不明 2R（KSM_01、SON_01）' in dc.md(o)
