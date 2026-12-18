@@ -226,7 +226,15 @@ def build_presentation(final, *, health, contract, generated_at,
     for r in ranking:
         v = r['indices']
         lines.append(f"{r['rank']}. {r['number']} {r['name'] or '馬名未収録'}：{v['ZAI_WIN']:.3f}／{v['ZAI_PLACE']:.3f}／{v['TPI']:.3f}／{v['BVI']:.3f}")
-    lines += [f"AKI {detail['aki_calculation']['total']}／各軸 {detail['aki_calculation']['axes']}",
+    aki_line = f"AKI {detail['aki_calculation']['total']}／各軸 {detail['aki_calculation']['axes']}"
+    try:
+        from jra_ticket_tree_renderer import aki_external_unobservable
+        if aki_external_unobservable(final):   # v2 の FINAL だけ（保存済みの v1 の表示は不変）
+            aki_line += "（外部変動は比較観測不足：値 100 は観測不能の扱いで、実測の高変動ではない）"
+    except ValueError:
+        # v2 の FINAL で外側とパッケージのゲートが一致しない（券面は既存のフォールバック表示）。数値だけを残さず注記する
+        aki_line += "（外部変動の情報区分が一致しないため、軸の数値による判断は保留）"
+    lines += [aki_line,
               f"W/P2/P3 {p['aki_column_selection']['columns']}",
               tree, f"Capital {capital['mode']}／{capital['decision']}／正式券面 {count}点・{total}円／実購入 UNVERIFIED",
               f"MEC参考 {detail['mec_reference']['ticket_count']}点・{detail['mec_reference']['required_capital']}円（正式券面と別）",
