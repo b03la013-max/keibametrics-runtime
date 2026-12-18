@@ -11,13 +11,13 @@
   "going": null,
   "surface": "DIRT"
  },
- "edition": "朝版",
- "card_fetched_at": "2026-12-17T21:04:14.621209+09:00",
- "saved_at": "2026-12-17T21:05:29.503711+09:00",
- "revision_id": "SON_01.r1",
- "source_snapshot_sha256": "fcd205972269a473465b399105ceb7b00ba828db3d5dcdae430b8eddf9a54d44",
+ "edition": "直前版",
+ "card_fetched_at": "2026-12-18T09:55:13.307915+09:00",
+ "saved_at": "2026-12-18T09:55:14.148341+09:00",
+ "revision_id": "SON_01.r2",
+ "source_snapshot_sha256": "a5e4981b26dd38e1143492fccc4f9d0a5f56901860e25affa8bae2cea921b2ff",
  "ticket_sha256": "efd420b1fe39b7e0864d91779bed4098ca530c4f6a7e1e4d25aab86a1053a0aa",
- "revision": null,
+ "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
  "scratched": [],
  "newcomers": 0,
  "active_runners": 10,
@@ -364,15 +364,15 @@
   ],
   "sbo": {
    "status": "USED",
-   "fetched_at": "2026-12-17T21:05:29.411005+09:00",
-   "sha256": "276c9c2c4f8870f8072feefda31ba8b3d040ceabe3bcd4319520318b62205e12",
+   "fetched_at": "2026-12-18T09:55:13.570438+09:00",
+   "sha256": "6e625d241b2ce86e61275b7c47ba7f4283d7c90b102c580f03894c6d94c42ae2",
    "active": 10,
    "coverage": 10,
    "weight": 0.3,
    "keibabook": {
     "status": "USED",
-    "captured_at": "2026-12-17T11:54:06.754Z",
-    "sha256": "0eb491b3522d6dcb77abf84895507a095e96954869ecfd5167b137b4bbe969b6",
+    "captured_at": "2026-12-18T00:19:20.112Z",
+    "sha256": "cec908706b783b26926a12db3ddc7e6cf00bbdcc4f698d4ca2d0879a09dde81c",
     "coverage": 10,
     "signals": {
      "cci": 10,
@@ -1507,7 +1507,27 @@
   },
   "condition_receipt": {
    "profile": "KM-LOCAL-CONDITION-RECEIPT-OHI320-v1.0-20261203",
-   "status": "NO_COND_CODES"
+   "status": "OK",
+   "going": null,
+   "distance": 1400,
+   "field": 10,
+   "horses": {
+    "7": {
+     "items": [
+      {
+       "code": "FRAME_OUTER",
+       "conditional": false,
+       "status": "MET"
+      }
+     ],
+     "any_met": true,
+     "reaudit_trigger": true
+    }
+   },
+   "reaudit_triggers": [
+    7
+   ],
+   "production_effect": "NONE (evidence only)"
   },
   "kametani": {
    "profile": "KM-LOCAL-KAMETANI-PEDIGREE-EVIDENCE-v2.0-20261118",
@@ -2249,6 +2269,98 @@
      "prev_finish": 9,
      "label": "SAME_CLASS"
     }
+   }
+  },
+  "weather": {
+   "profile": "KM-LOCAL-WEATHER-EVIDENCE-v1.0-20261118",
+   "attribution": "出典：気象庁ホームページ（アメダス）",
+   "venue_id": "SON",
+   "status": "CAPTURED",
+   "production_effect": "NONE (official going unchanged; no numeric consumer)",
+   "station": {
+    "station_id": "62051",
+    "station_name": "豊中",
+    "type": "C",
+    "distance_km": 1.74,
+    "altitude_m": 12
+   },
+   "observed_at": "2026-12-18T09:40:00+09:00",
+   "fetched_at": "2026-12-18T09:55:13.673112+09:00",
+   "source_id": "JMA_AMEDAS_MAP",
+   "raw_sha256": "965ade3f5cdd430288f735e57db69dfbe427bf7e4f63b495090a2433897624f6",
+   "available_before_cutoff": true,
+   "observation": {
+    "temperature_c": 11.1,
+    "precipitation_10m_mm": 0.0,
+    "precipitation_1h_mm": 0.0,
+    "precipitation_24h_mm": 1.5,
+    "wind_speed_ms": 1.9,
+    "wind_direction_code": 14,
+    "gust_ms": null,
+    "humidity_pct": null
+   },
+   "quality_flags": {
+    "temp": 0,
+    "precipitation10m": 0,
+    "wind": 0,
+    "humidity": null
+   }
+  },
+  "day_trend": {
+   "profile": "KM-LOCAL-DAY-TREND-EVIDENCE-v1.0-20261118",
+   "status": "NO_PRIOR_RACE",
+   "venue_id": "SON",
+   "freeze_at": "2026-12-18T09:55:14.146996+09:00",
+   "races_used": [],
+   "n": 0,
+   "uncertainty": "HIGH",
+   "winner_front_share": null,
+   "winner_closer_share": null,
+   "winner_inner_frame_share": null,
+   "favorite_win_share": null,
+   "longshot_top3": {
+    "pop_threshold": 6,
+    "n_top3": 0,
+    "n_longshot_top3": 0,
+    "top3_front_share": null,
+    "top3_closer_share": null,
+    "top3_inner_frame_share": null,
+    "longshot_front_share": null,
+    "longshot_closer_share": null,
+    "longshot_inner_frame_share": null,
+    "uncertainty": "HIGH",
+    "note": "人気薄3着内の通り道（B3 n287、証拠のみ・予測力は未検証）"
+   },
+   "production_effect": "NONE (no approved numeric rule; research evidence)",
+   "going_split": {
+    "goings_seen": [],
+    "changed": false,
+    "current_going": null,
+    "current_differs_from_last": false,
+    "since_last_change": {
+     "n": 0,
+     "races": [],
+     "winner_front_share": null
+    },
+    "same_going_as_current": null,
+    "n_same_as_latest_going": 0,
+    "recency_weighted_winner_front_share": null,
+    "note": "同じ日でも馬場状態が変わる（n307）。変化後の標本を分けて記録し、直近ほど重い比率を並べる（証拠のみ、数値補正なし）"
+   },
+   "counterexamples": {
+    "direction": null,
+    "status": "NO_DIRECTION",
+    "note": "傾向の向きが決まらないので反証は数えない"
+   },
+   "axes": {
+    "position_prior_style_top3_front_share": null,
+    "position_this_race_corner": {
+     "n_races": 0,
+     "top3_front_third_share": null
+    },
+    "path": "UNAVAILABLE",
+    "frame_is_path": false,
+    "note": "前/後（位置取り）と内/外（進路）は別。枠は進路の代わりにならない（内枠から外へ出す・外枠から内へ入れる馬がいる）。前残りの連続は馬場でなく遅いペースが原因のこともある（n308、編集者の補足・未検証）"
    }
   }
  },
