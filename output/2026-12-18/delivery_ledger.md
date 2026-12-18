@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-18（20:02時点）
+# 地方版 配送台帳 2026-12-18（20:08時点）
 
 - 管理Race 36／発走済み 34
-- PAPER：凍結 36・Push検証 36・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 35・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 35・Signed FINAL 35（NO-BET 0）・発走前送信 35・読み戻し一致 35
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -25,7 +25,7 @@
 | KAW_09 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:14 | ○ | SIGNED_FINAL | 18:46 | ○ |  |
 | KAW_10 | 19:30 | POSTRESULT_DIAGNOSTIC | 18:50 | ○ | SIGNED_FINAL | 19:21 | ○ |  |
 | KAW_11 | 20:10 | PRESTART_PUSH_VERIFIED | 19:31 | ○ | SIGNED_FINAL | 20:02 | ○ |  |
-| KAW_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KSM_01 | 10:25 | POSTRESULT_DIAGNOSTIC | 09:42 | ○ | SIGNED_FINAL | 10:17 | ○ |  |
 | KSM_02 | 10:55 | POSTRESULT_DIAGNOSTIC | 10:18 | ○ | SIGNED_FINAL | 10:46 | ○ |  |
 | KSM_03 | 11:25 | POSTRESULT_DIAGNOSTIC | 10:48 | ○ | SIGNED_FINAL | 11:16 | ○ |  |
