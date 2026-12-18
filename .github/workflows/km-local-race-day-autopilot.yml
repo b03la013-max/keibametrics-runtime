@@ -219,7 +219,15 @@ jobs:
             [ "$MODE" = "loop" ] || break
             HM=$(TZ=Asia/Tokyo date +%H%M)
             if python -m runtime.local_autopilot.run --date "$D" --pending; then PENDING=1; else PENDING=0; fi
-            if [ "$PENDING" = 0 ] && [ "$HM" -ge 2100 ] && [ -z "$RACE_DATE" ]; then
+            # ばんえいの次の締切も見直す（司令部 12/18 P0-1：ここから先の補完・再推定・引き継ぎは地方の予定しか見ていなかった）。
+            # 読めない・キューが無いときは補完・再推定をせず、引き継ぎは強制の時刻まで待つ。処理の前に毎回見直す（P0-C）
+            bg() {
+              read BG_STATE BG_DUE BG_BF BG_HOLD BG_REFIT <<< "$(env $BANENV python runtime/banei_autopilot/run.py --day "$D" --guard 2>/dev/null || echo READ_ERROR 99999 0 1 0)"
+              echo "BAN_GUARD[$1] state=$BG_STATE due=${BG_DUE}s backfill=${BG_BF}s hold_handoff=$BG_HOLD night_ok=$BG_REFIT"
+            }
+            bg prebuild
+            # 明日の朝版の事前作成（最大420秒）も、ばんえいの次の締切が30分以上先のときだけ（P0-B）
+            if [ "$PENDING" = 0 ] && [ "$HM" -ge 2100 ] && [ -z "$RACE_DATE" ] && [ "${BG_REFIT:-0}" = 1 ]; then
               # Pre-build tomorrow's 朝版 tonight (cards are published the day before).
               T=$(python -c "import datetime as d; print((d.datetime.now(d.timezone(d.timedelta(hours=9))) + d.timedelta(days=1)).date())")
               if python -m runtime.local_autopilot.run --date "$T" --pending; then
@@ -233,13 +241,15 @@ jobs:
             BF=0
             # Weekly re-estimation of the EXT weights on NAR (adopted only if the hold-out weeks improve; Owner
             # 2026-11-21「常に改善させなさい」). Night only, no race work due; checks its own 7-day interval.
-            if [ "$PENDING" = 0 ] && [ -z "$RACE_DATE" ] && { [ "$HM" -ge 2200 ] || [ "$HM" -lt 600 ]; }; then
+            bg refit
+            if [ "$PENDING" = 0 ] && [ -z "$RACE_DATE" ] && [ "${BG_REFIT:-0}" = 1 ] && { [ "$HM" -ge 2200 ] || [ "$HM" -lt 600 ]; }; then
               T2=$(python -c "import datetime as d; print((d.datetime.now(d.timezone(d.timedelta(hours=9))) + d.timedelta(days=1)).date())")
               python -m runtime.local_autopilot.ext_connect --refit --day "$T2" || echo "ext refit exit $?"
             fi
-            if [ "$PENDING" = 0 ] && [ -z "$RACE_DATE" ]; then
+            bg backfill
+            if [ "$PENDING" = 0 ] && [ -z "$RACE_DATE" ] && [ "${BG_BF:-0}" -ge 120 ]; then
               if [ "$RUNNER_CHOICE" = "mac" ] && [ -d "$HOME/Downloads" ]; then export KM_BACKFILL_PROBE_DIR="$HOME/Downloads/km_probe"; fi
-              if python -m runtime.local_autopilot.backfill --budget 420 | tee /dev/stderr | grep -q '^BACKFILL '; then BF=1; fi
+              if python -m runtime.local_autopilot.backfill --budget "$BG_BF" | tee /dev/stderr | grep -q '^BACKFILL '; then BF=1; fi
               publish
             fi
             # Self-chaining worker: GitHub cron for this workflow has not been
@@ -250,8 +260,11 @@ jobs:
             # (金沢11R 12/14: its T-10 window 20:30-20:36 fell in a worker gap)
             # EL counts from job start; one loop can take ~25 min (tick 420 s + CHECK10 wait + ばんえい pass +
             # backfill), so hand off from 300 min (forced from 315 min) to stay inside the 350-min timeout
+            # ばんえいの窓が引き継ぎの空白（25分）の中に来るなら、地方の予定が無くても待つ。強制の時刻（315分）は変えない
+            # （ループ1周は最大約25分、上限350分。強制を遅らせるとタイムアウトで引き継げなくなる）
+            bg handoff
             EL=$(( $(date +%s) - START ))
-            if [ "$EL" -gt 18000 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 18900 ]; }; then
+            if [ "$EL" -gt 18000 ] && { { [ "$PENDING" = 0 ] && [ "${BG_HOLD:-1}" = 0 ]; } || [ "$EL" -gt 18900 ]; }; then
               # curl instead of gh (the Mac runner has no gh CLI); keeps the same runner choice
               curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
                 "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/km-local-race-day-autopilot.yml/dispatches" \
