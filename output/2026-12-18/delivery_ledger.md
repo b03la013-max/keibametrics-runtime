@@ -1,21 +1,21 @@
-# 地方版 配送台帳 2026-12-18（14:24時点）
+# 地方版 配送台帳 2026-12-18（14:38時点）
 
-- 管理Race 36／発走済み 16
-- PAPER：凍結 36・Push検証 36・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 36／発走済み 17
+- PAPER：凍結 36・Push検証 35・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 20・Signed FINAL 20（NO-BET 0）・発走前送信 20・読み戻し一致 20
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 17／重要変更 14／Revision 2署名 14
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.707／8.896／9.923分（17R）・PAPER送信の締切前 28.833／33.217／39.5分（20R）・正式送信の締切前 2.4／5.591／37.117分（20R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 18／重要変更 15／Revision 2署名 15
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.707／8.896／9.923分（18R）・PAPER送信の締切前 28.833／33.217／39.5分（20R）・正式送信の締切前 2.4／5.091／37.117分（20R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KAW_01 | 14:45 | PRESTART_PUSH_VERIFIED | 14:09 | ○ | SIGNED_FINAL | 14:10 | ○ |  |
-| KAW_02 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_01 | 14:45 | PRESTART_PUSH_VERIFIED | 14:09 | ○ | SIGNED_FINAL | 14:37 | ○ |  |
+| KAW_02 | 15:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_03 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_04 | 16:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_05 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -45,7 +45,7 @@
 | SON_05 | 12:40 | POSTRESULT_DIAGNOSTIC | 12:08 | ○ | SIGNED_FINAL | 12:32 | ○ |  |
 | SON_06 | 13:10 | POSTRESULT_DIAGNOSTIC | 12:34 | ○ | SIGNED_FINAL | 13:02 | ○ |  |
 | SON_07 | 13:40 | POSTRESULT_DIAGNOSTIC | 13:04 | ○ | SIGNED_FINAL | 13:32 | ○ |  |
-| SON_08 | 14:15 | PRESTART_PUSH_VERIFIED | 13:34 | ○ | SIGNED_FINAL | 13:34 | ○ |  |
+| SON_08 | 14:15 | POSTRESULT_DIAGNOSTIC | 13:34 | ○ | SIGNED_FINAL | 13:34 | ○ |  |
 | SON_09 | 14:55 | PRESTART_PUSH_VERIFIED | 14:22 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | SON_10 | 15:26 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_11 | 16:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
