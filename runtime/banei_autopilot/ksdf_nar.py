@@ -169,9 +169,12 @@ def fit(rs, solo):
 
 def triple_probs(rc, model):
     """順序つき3頭の確率（n×n×n）。"""
-    u = _design(rc, model['solo']) @ model['beta']
+    return triple_probs_from(_design(rc, model['solo']) @ model['beta'], model['lam'])
+
+
+def triple_probs_from(u, lam):
     n = len(u)
-    e = [np.exp(v * (u - u.max())) for v in model['lam']]
+    e = [np.exp(v * (u - u.max())) for v in lam]
     off = 1 - np.eye(n)
     p1 = e[0] / e[0].sum()
     p2 = e[1][None, :] * off / (e[1].sum() - e[1])[:, None]
