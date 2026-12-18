@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-18（11:48時点）
+# 地方版 配送台帳 2026-12-18（12:02時点）
 
-- 管理Race 36／発走済み 6
-- PAPER：凍結 36・Push検証 35・送信 8（発走前 8）・読み戻し一致 8（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 8・Signed FINAL 8（NO-BET 0）・発走前送信 8・読み戻し一致 8
+- 管理Race 36／発走済み 7
+- PAPER：凍結 36・Push検証 35・送信 9（発走前 9）・読み戻し一致 9（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 9・Signed FINAL 9（NO-BET 0）・発走前送信 9・読み戻し一致 9
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 7／重要変更 7／Revision 2署名 7
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.89／9.911／9.923分（7R）・PAPER送信の締切前 32.967／34.017／39.5分（8R）・正式送信の締切前 4.583／5.608／32.65分（8R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 8／重要変更 8／Revision 2署名 8
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.89／9.912／9.923分（8R）・PAPER送信の締切前 32.45／34.0／39.5分（9R）・正式送信の締切前 4.583／5.6／32.15分（9R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -30,7 +30,7 @@
 | KSM_02 | 10:55 | POSTRESULT_DIAGNOSTIC | 10:18 | ○ | SIGNED_FINAL | 10:46 | ○ |  |
 | KSM_03 | 11:25 | POSTRESULT_DIAGNOSTIC | 10:48 | ○ | SIGNED_FINAL | 11:16 | ○ |  |
 | KSM_04 | 11:55 | PRESTART_PUSH_VERIFIED | 11:18 | ○ | SIGNED_FINAL | 11:47 | ○ |  |
-| KSM_05 | 12:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_05 | 12:25 | PRESTART_PUSH_VERIFIED | 11:49 | ○ | SIGNED_FINAL | 11:49 | ○ |  |
 | KSM_06 | 12:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_07 | 13:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_08 | 13:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -38,11 +38,11 @@
 | KSM_10 | 15:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_11 | 15:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_12 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SON_01 | 10:40 | PRESTART_PUSH_VERIFIED | 09:57 | ○ | SIGNED_FINAL | 10:31 | ○ |  |
+| SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:57 | ○ | SIGNED_FINAL | 10:31 | ○ |  |
 | SON_02 | 11:10 | POSTRESULT_DIAGNOSTIC | 10:32 | ○ | SIGNED_FINAL | 11:01 | ○ |  |
-| SON_03 | 11:40 | PRESTART_PUSH_VERIFIED | 11:02 | ○ | SIGNED_FINAL | 11:32 | ○ |  |
-| SON_04 | 12:10 | PRESTART_PUSH_VERIFIED | 11:34 | ○ | SIGNED_FINAL | 11:34 | ○ |  |
-| SON_05 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_03 | 11:40 | POSTRESULT_DIAGNOSTIC | 11:02 | ○ | SIGNED_FINAL | 11:32 | ○ |  |
+| SON_04 | 12:10 | PRESTART_PUSH_VERIFIED | 11:34 | ○ | SIGNED_FINAL | 12:01 | ○ |  |
+| SON_05 | 12:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_06 | 13:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_07 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_08 | 14:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
