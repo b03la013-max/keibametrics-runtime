@@ -1,0 +1,13 @@
+{
+ "profile": "KM-LOCAL-OWNER-DECISION-20261218-EXT-NONSTART",
+ "decision_id": "OD-LOCAL-20261218-EXT-NONSTART",
+ "decided_at": "2026-12-18",
+ "decided_by": "Owner 上濵さん（Claude セッションでの回答「１外す」）",
+ "question": "12/7 以前の取消・除外馬を、本番の EXT の学習表からも外すか",
+ "decision": "外す",
+ "rule": "hist_stats.load_sources が楽天の過去結果を読むとき、着差欄が取消・除外なのに競走中止として保存された馬を非出走として扱う。保存ファイルは書き換えない",
+ "effective_from": "反映後に次に作られる日次の EXT 表と週次の重み再推定から（作成済みの当日の表は作り直さない）",
+ "evidence": "data ブランチ 2026-12-18 時点：1,789R 中 150R・159頭、出走 19,128→18,969（楽天分のみ。148R・157頭に、取り止めで結果が空の2R・2頭を加えた数）",
+ "unchanged": "EXT の重みの採用条件、29指数、KRS、MEC、60点上限、資金方針、保存済みの結果と凍結済みの予想",
+ "rollback": "hist_stats.load_sources の relabel_nonstarters の呼び出しを外す"
+}

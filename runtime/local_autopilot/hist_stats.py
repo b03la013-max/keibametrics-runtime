@@ -282,17 +282,16 @@ def relabel_nonstarters(rec):
     gone = misfiled_nonstarters(rec)
     if not gone:
         return rec, []
-    res = dict(rec['result'])
+    res = dict(rec.get('result') or {})                      # a called-off race is stored with result null
     res['non_starters'] = sorted({_int(x) for x in (res.get('non_starters') or [])} | set(gone))
     res['did_not_finish'] = [h for h in res.get('did_not_finish') or [] if _int(h) not in gone]
     return dict(rec, result=res), gone
 
 
 def relabel_evidence(root, races):
-    """EVIDENCE TABLES ONLY (write / write_split / pop_structures): rebuild the Rakuten races whose 取消/除外 horses were
-    stored as 競走中止, so they no longer count as starts or inflate the field size. load_sources() itself is unchanged,
-    because the production EXT tables are built from it (OD-LOCAL-20261218-EXT-NONSTART). Races that come from the
-    NAR CSV are left alone. Returns {'races': n, 'horses': n}."""
+    """Rebuild the Rakuten races whose 取消/除外 horses were stored as 競走中止 and count them. Since the Owner decision of
+    2026-12-18 load_sources() already applies the same correction (production EXT tables included), so on its output this
+    only reports the counts. Races that come from the NAR CSV are left alone. Returns {'races': n, 'horses': n}."""
     from pathlib import Path
     n_r = n_h = 0
     for p in sorted((Path(root) / 'backfill' / 'results').glob('*/*.json')):
@@ -728,8 +727,10 @@ def load_sources(root, nar_root=None):
     races = {}
     for rec in sorted((root / 'backfill' / 'results').glob('*/*.json')):
         try:
-            races.update(from_rakuten_backfill(json.loads(rec.read_text())))
-        except (ValueError, KeyError, TypeError):
+            # Owner 2026-12-18「１外す」(OD-LOCAL-20261218-EXT-NONSTART): 取消/除外 stored as 競走中止 before 2026-12-07
+            # are not starts, for the production EXT tables as well as the evidence tables. Stored files are unchanged.
+            races.update(from_rakuten_backfill(relabel_nonstarters(json.loads(rec.read_text()))[0]))
+        except (ValueError, KeyError, TypeError, AttributeError):
             continue
     src = ['RAKUTEN_RESULT_PAGE'] if races else []
     months = {m.name: m for m in sorted((root / 'hist' / 'nar').glob('*'))}
