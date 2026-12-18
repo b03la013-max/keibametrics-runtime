@@ -38,6 +38,38 @@ class DeliveryAuditTest(unittest.TestCase):
         self.assertEqual(result["canonical_availability"], "READBACK_RECORDED")
         self.assertEqual(result["recipient_acknowledged"], "UNVERIFIED")
 
+    def test_tree_sha_missing_or_malformed_fails_on_either_side(self):
+        for value in (None, "", "abc", "B" * 64, 7):
+            for both in (True, False):
+                pub, available = dict(self.pub), dict(self.available)
+                for record in ((pub, available) if both else (available,)):
+                    if value is None:
+                        record.pop("tree_sha256")
+                    else:
+                        record["tree_sha256"] = value
+                    seal(record)
+                with self.assertRaisesRegex(ValueError, "TREE_SHA_REQUIRED"):
+                    audit_delivery(final=self.final, publication=pub, availability=available)
+
+    def test_time_order_is_classified(self):
+        ok = {"final_signed_at": "2026-10-18T00:54:00Z", "rendered_at": "2026-10-18T00:54:02+00:00"}
+        cases = [({}, "UNVERIFIED_TIMESTAMP_ABSENT", "READBACK_RECORDED"),
+                 (ok, "CONSISTENT", "READBACK_RECORDED"),
+                 # 同時刻は矛盾ではない
+                 (dict(ok, rendered_at=ok["final_signed_at"]), "CONSISTENT", "READBACK_RECORDED"),
+                 (dict(ok, rendered_at="2026-10-18T00:53:59Z"), "CONFLICT_REVIEW_REQUIRED",
+                  "READBACK_TIME_ORDER_CONFLICT"),
+                 ({"rendered_at": "2026-10-18T00:55:01Z"}, "CONFLICT_REVIEW_REQUIRED",
+                  "READBACK_TIME_ORDER_CONFLICT"),
+                 ({"final_signed_at": "2026-10-18T00:55:01Z"}, "CONFLICT_REVIEW_REQUIRED",
+                  "READBACK_TIME_ORDER_CONFLICT")]
+        for extra, order, state in cases:
+            with self.subTest(extra=extra):
+                result = audit_delivery(final=self.final, publication=seal(dict(self.pub, **extra)),
+                                        availability=self.available)
+                self.assertEqual(result["delivery_time_order"], order)
+                self.assertEqual(result["canonical_availability"], state)
+
     def test_forged_temporal_claim_fails(self):
         bad = dict(self.available, availability_verified_before_post=False)
         seal(bad)
