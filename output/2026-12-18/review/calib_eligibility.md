@@ -1,12 +1,12 @@
 # 2026-12-18 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 36R：PAPER で使える 27R（263頭・勝ちイベント 27・3着内イベント 81）、KRS で使える 34R。
-- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 8／（KRS）：KRS_NO_OUTPUT 1、NO_RESULT 2
+- 凍結 36R：PAPER で使える 28R（277頭・勝ちイベント 28・3着内イベント 84）、KRS で使える 35R。
+- 使えない理由（PAPER）：NO_RESULT 1、MARKET_MISSING 7／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/5（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| KAW/M | 9 | 7 | 75 | 7 | 7 | NO_RESULT 2、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 2 | UNCALIBRATED |
+| KAW/M | 9 | 8 | 89 | 8 | 8 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | KAW/S | 3 | 3 | 30 | 3 | 3 | — | — | UNCALIBRATED |
 | KSM/M | 12 | 8 | 64 | 8 | 12 | MARKET_MISSING 4 | — | UNCALIBRATED |
 | SON/M | 10 | 7 | 70 | 7 | 10 | MARKET_MISSING 3 | — | UNCALIBRATED |
@@ -16,8 +16,8 @@
 
 # 〜2026-12-18 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1281R：PAPER で使える 1205R（12746頭・勝ちイベント 1205・3着内イベント 3615）、KRS で使える 1136R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 69／（KRS）：KRS_NO_OUTPUT 135、NO_RESULT 19
+- 凍結 1281R：PAPER で使える 1206R（12760頭・勝ちイベント 1206・3着内イベント 3618）、KRS で使える 1137R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 68／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：13/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -26,7 +26,7 @@
 | FNB/M | 16 | 16 | 193 | 16 | 16 | — | — | UNCALIBRATED |
 | FNB/S | 37 | 37 | 425 | 37 | 37 | — | — | ELIGIBLE |
 | KAW/L | 4 | 4 | 50 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| KAW/M | 48 | 46 | 493 | 46 | 41 | NO_RESULT 2、MARKET_MISSING 1 | KRS_NO_OUTPUT 6、NO_RESULT 2 | ELIGIBLE |
+| KAW/M | 48 | 47 | 507 | 47 | 42 | NO_RESULT 1 | KRS_NO_OUTPUT 5、NO_RESULT 1 | ELIGIBLE |
 | KAW/S | 14 | 14 | 145 | 14 | 13 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KNZ/L | 7 | 7 | 71 | 7 | 5 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
 | KNZ/M | 136 | 136 | 1243 | 136 | 112 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
