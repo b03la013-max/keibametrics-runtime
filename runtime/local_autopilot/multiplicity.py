@@ -74,6 +74,26 @@ def sign_consistency(rows, cand, champ, min_group=MIN_GROUP):
             'venue': _by(lambda r: str(r.get('key') or '').split('_')[0] or None)}
 
 
+def ticket_change(rows, cand, champ):
+    """How many of the compared races have tickets that really differ (a candidate that falls back to the delivered
+    tickets adds races to the 100R count but no information). `at_30` = the same after the 30-point cut.
+    Evidence only (Drive 精読 n371); the promotion rule still counts every race."""
+    def _n(a, b):
+        fp = [(r['tk'][a], r['tk'][b]) for r in rows
+              if cand in r and champ in r and a in (r.get('tk') or {}) and b in (r.get('tk') or {})]
+        same = sum(1 for x, y in fp if x == y)
+        return {'known': len(fp), 'same': same, 'changed': len(fp) - same}
+    return {**_n(cand, champ), 'at_30': _n('B6x' + cand, 'B6x' + champ)}
+
+
+def _change_md(t):
+    if not t or not t.get('known'):
+        return ''
+    c = t.get('at_30') or {}
+    return (f"／券面が変わったレース {t['changed']}/{t['known']}R"
+            + (f"（30点では {c['changed']}/{c['known']}R）" if c.get('known') else ''))
+
+
 def summarize(stats):
     """stats: {cid: paired(...)} -> k, Bonferroni and Holm flags per candidate (evidence)."""
     k = len(stats)
@@ -117,5 +137,5 @@ def md(rec):
         f = m['per_candidate'].get(cid, {})
         L.append(f"- {cid}：差 {s['diff']:+}pt（90% {s['ci90'][0]}〜{s['ci90'][1]}）／片側p {s['p_one_sided']}"
                  f"／k補正 {'有意' if f.get('bonferroni') else '有意でない'}／100Rで検出できる最小差 {s['mde_100']}pt"
-                 + _sign_md(s.get('sign')))
+                 + _sign_md(s.get('sign')) + _change_md(s.get('ticket_change')))
     return '\n'.join(L) + '\n'

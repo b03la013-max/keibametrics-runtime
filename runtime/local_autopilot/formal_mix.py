@@ -13,6 +13,7 @@ signed formal summary (roles + signed ticket order), settled on the official pay
                    other horses, pairs taken in ranking order until 60 points; keeps more W/P2 pairs alive
 Evidence only; no Production change.
 """
+import hashlib
 import json
 from itertools import combinations
 from pathlib import Path
@@ -39,6 +40,16 @@ def signed(summary):
     # R54 is then tickets_before_budget (P0 12/17: 12/16-17, 78 races, R54_60 and the variants built on it were 30 points)
     src = next((summary.get(k) for k in ('tickets_r54_60', 'tickets_before_budget', 'tickets') if summary.get(k) is not None), None)
     return [(t['bet_type'], [int(x) for x in t['selection']]) for t in src or []]
+
+
+UNORDERED = ('WIDE', 'QUINELLA', 'TRIO')
+
+
+def ticket_fp(tickets):
+    """Order-free fingerprint of a ticket set (bet type + selection; unordered bets are sorted)."""
+    c = sorted((str(b), tuple(sorted((str(x) for x in s), key=lambda x: (len(x), x)) if str(b) in UNORDERED
+                              else [str(x) for x in s])) for b, s in tickets)
+    return hashlib.sha256(repr(c).encode()).hexdigest()[:16]
 
 
 def variants(summary, gen_names=()):
@@ -632,15 +643,18 @@ def races(root, since=None):
             row['order3'] = [int(x) for x in (res.get('order') or [])[:3]]
         if summ.get('_krsf_choice'):
             row['krsf_choice'] = summ['_krsf_choice']
+        row['tk'] = {}   # ticket fingerprints: how many races a candidate really changes (evidence, B5 n371)
         for name, t in vv.items():
             i, p, h = sm.settle(t, res['payouts'], ns)
             row[name] = (i, p, h, len(t))
+            row['tk'][name] = ticket_fp(t)
         try:   # B6_ALL30 cut of every variant (4-group report, and the delivered-budget check of auto_promote)
             for name in vv:
                 if name in vv and not str(name).startswith('B6x'):
                     t = budget_cut30(summ, vv[name], row_day)
                     i, p, h = sm.settle(t, res['payouts'], ns)
                     row['B6x' + name] = (i, p, h, len(t))
+                    row['tk']['B6x' + name] = ticket_fp(t)
                     t = budget_cut30(summ, vv[name], row_day, w3=0.5)   # B7 cut of every variant (interaction)
                     i, p, h = sm.settle(t, res['payouts'], ns)
                     row['B7x' + name] = (i, p, h, len(t))
