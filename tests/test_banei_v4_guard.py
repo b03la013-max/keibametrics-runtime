@@ -54,7 +54,7 @@ def test_guard_allows_full_backfill_and_handoff_when_far(tmp_path):
 def test_guard_distinguishes_missing_error_and_none(tmp_path):
     qp = tmp_path / 'queue.json'
     assert run.guard_state(qp, _at(30)) == ('QUEUE_MISSING', None)
-    assert run.guard('QUEUE_MISSING', None) == (420, 0, 1)
+    assert run.guard('QUEUE_MISSING', None) == (0, 1, 0)       # 開催日かどうか分からない＝安全側（司令部 12/18 P0-A）
     qp.write_text('{broken')
     assert run.guard_state(qp, _at(30)) == ('READ_ERROR', None)
     assert run.guard('READ_ERROR', None) == (0, 1, 0)       # 分からないときは補完・再推定をしない
@@ -75,7 +75,8 @@ def _cli(tmp_path, flag, body):
 
 
 def test_cli_guard_and_due_in_outputs(tmp_path):
-    assert _cli(tmp_path, '--guard', None) == 'QUEUE_MISSING 99999 420 0 1'
+    assert _cli(tmp_path, '--guard', None) == 'QUEUE_MISSING 99999 0 1 0'
+    assert _cli(tmp_path, '--guard', '{"day": "2026-12-19", "races": {}, "meeting": null}') == 'NONE 99999 420 0 1'  # 開催なしを確認済み
     assert _cli(tmp_path, '--due-in', None) == '99999'
     assert _cli(tmp_path, '--guard', '{broken') == 'READ_ERROR 99999 0 1 0'
     assert _cli(tmp_path, '--due-in', '{broken') == '300'     # 読めないときは地方を短めに区切る
@@ -88,7 +89,15 @@ def test_workflow_uses_guard_after_the_banei_pass():
     assert 'backfill --budget "$BG_BF"' in tail and '[ "${BG_BF:-0}" -ge 120 ]' in tail
     assert '[ "${BG_REFIT:-0}" = 1 ]' in tail
     assert '[ "${BG_HOLD:-1}" = 0 ]' in tail and '[ "$EL" -gt 18900 ]' in tail   # 強制の時刻は変えない
-    assert '[ "${BG_BF:-0}" -ge 420 ]' in tail                                     # 明日の朝版の事前作成
+    # 明日の朝版の事前作成は night_ok（ばんえいの次の締切が30分以上先）で判定（司令部 12/18 P0-B）
+    pre = tail[tail.index('bg prebuild'):tail.index('--budget 420 || echo "prebuild exit')]
+    assert '[ "${BG_REFIT:-0}" = 1 ]' in pre and 'BG_BF:-0}" -ge 420' not in pre
+    # 各処理の直前に見直す（司令部 12/18 P0-C）：補完・再推定・事前作成・引き継ぎ
+    for step, use in (('bg refit', 'ext_connect --refit'), ('bg backfill', 'backfill --budget "$BG_BF"'),
+                      ('bg handoff', '"$EL" -gt 18000')):
+        assert tail.index(step) < tail.index(use)
+        between = tail[tail.index(step):tail.index(use)]
+        assert 'publish' not in between and 'backfill --budget' not in between.replace(use, '')
 
 
 def test_workflow_shell_guard_parsing(tmp_path):
@@ -98,3 +107,43 @@ def test_workflow_shell_guard_parsing(tmp_path):
                'echo "$BG_BF $BG_HOLD $BG_REFIT"')
         out = subprocess.run(['bash', '-c', cmd], env=dict(os.environ, L=line), capture_output=True, text=True)
         assert out.stdout.strip() == want
+
+
+def test_guard_thresholds_match_the_report():
+    """事前作成・再推定は「30分以上先」、補完は「締切の5分前まで、2分未満ならしない」、引き継ぎは「25分以内なら待つ」。"""
+    assert run.guard('DUE', 1799)[2] == 0 and run.guard('DUE', 1800)[2] == 1
+    assert run.guard('DUE', 419) == (0, 1, 0)          # 補完できるのは 119 秒 → 2分未満なのでしない
+    assert run.guard('DUE', 420)[0] == 120
+    assert run.guard('DUE', 1500)[1] == 1 and run.guard('DUE', 1501)[1] == 0
+
+
+def test_empty_queue_is_rediscovered_hourly_until_20(monkeypatch):
+    """空のキュー（最初の確認で今日の帯広が見つからなかった）を1時間ごとに確認し直す。20時以降・レースがあるときはしない。"""
+    q = {'day': '2026-12-19', 'races': {}, 'meeting': None, 'discovered_at': _at(120).isoformat()}   # 12:05 に確認
+    assert not run.needs_rediscover(q, _at(70))         # 12:55：50分後 → まだ
+    assert run.needs_rediscover(q, _at(60))             # 13:05：60分後 → 確認し直す
+    assert run.needs_rediscover({'races': {}, 'meeting': None}, _at(60))     # 確認の時刻の無い古いキュー
+    assert not run.needs_rediscover(dict(q, races={'01': {}}), _at(0))
+    late = datetime(2026, 12, 19, 20, 30, tzinfo=JST)
+    assert not run.needs_rediscover(q, late)
+
+
+def test_tick_rediscovers_an_empty_queue(tmp_path, monkeypatch):
+    out = tmp_path / '2026-12-19'
+    out.mkdir()
+    (out / 'queue.json').write_text(json.dumps({'day': '2026-12-19', 'races': {}, 'meeting': None,
+                                                'discovered_at': _at(200).isoformat()}))
+    monkeypatch.setattr(run, 'now_jst', lambda: _at(100))
+    calls = []
+
+    def fake_discover(reader, day, o):
+        calls.append(day)
+        q = {'day': day, 'meeting': 'X', 'races': {}, 'discovered_at': _at(100).isoformat()}
+        (o / 'queue.json').write_text(json.dumps(q))
+        return q
+    monkeypatch.setattr(run, 'discover', fake_discover)
+    try:
+        run.tick('2026-12-19', out, None, None)
+    except Exception:
+        pass                                   # 以降の処理は本物の楽天を使うので、ここでは確認し直したことだけを見る
+    assert calls == ['2026-12-19']

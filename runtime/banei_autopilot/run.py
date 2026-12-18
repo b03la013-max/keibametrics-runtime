@@ -113,14 +113,18 @@ def discover(reader, day, out):
     top = reader.client.get('/')
     prefix = source.day_meeting(top, day)
     if not prefix:
-        return {'day': day, 'races': {}, 'meeting': None}
+        # 楽天のトップに今日の帯広が無い。開催が無いと確定したのではなく「確認した時点で無い」なので、確認の時刻を残し
+        # tick が一定時間ごとに確認し直す（司令部 12/18：最初の確認で空になると、その日は二度と見直さなかった）
+        q = {'day': day, 'races': {}, 'meeting': None, 'discovered_at': now_jst().isoformat()}
+        dump(out / 'queue.json', q)
+        return q
     menu = source.parse_menu_ban(reader.card_page(f"{day.replace('-', '')}{source.BABA}03000001"), day)
     races = {}
     for no, rid, hhmm in menu:
         h, m = map(int, hhmm.split(':'))
         post = datetime.strptime(day, '%Y-%m-%d').replace(hour=h, minute=m, tzinfo=JST)
         races[f'{no:02d}'] = {'no': no, 'rid': rid, 'post': post.isoformat(), 'state': 'DISCOVERED'}
-    q = {'day': day, 'meeting': prefix, 'races': races}
+    q = {'day': day, 'meeting': prefix, 'races': races, 'discovered_at': now_jst().isoformat()}
     dump(out / 'queue.json', q)
     log(out, 'DISCOVERED', prefix, len(races), 'races')
     return q
@@ -673,9 +677,23 @@ def watch(q, out, now):
             alert(q, out, k, 'day', q[k.lower()])
 
 
+REDISCOVER_EVERY_MIN = 60    # 空のキューを確認し直す間隔（楽天1回＝61秒の間隔の中で1時間に1回）
+REDISCOVER_UNTIL_HOUR = 20   # 帯広の最終レースは 20時台。それ以降は確認し直さない
+
+
+def needs_rediscover(q, now):
+    """空のキュー（今日の帯広が見つからなかった）を確認し直す時刻か。確認の時刻が無い古いキューも確認し直す。"""
+    if q.get('races') or now.hour >= REDISCOVER_UNTIL_HOUR:
+        return False
+    at = q.get('discovered_at')
+    return not at or now - datetime.fromisoformat(at) >= timedelta(minutes=REDISCOVER_EVERY_MIN)
+
+
 def tick(day, out, reader, hist):
     qp = out / 'queue.json'
     q = json.loads(qp.read_text()) if qp.exists() else discover(reader, day, out)
+    if needs_rediscover(q, now_jst()):
+        q = discover(reader, day, out)
     now = now_jst()
     if q['races']:
         try:   # 主催者の中止告知を、送信・再計算・再試行の前に確かめる（Owner 2026-12-07 決定3）
@@ -838,9 +856,11 @@ def guard_state(qp, now):
 def guard(state, due):
     """(補完に使ってよい秒数, 引き継ぎを待つ 0/1, 夜の再推定をしてよい 0/1)。
     READ_ERROR は分からないので補完・再推定をしない（引き継ぎは強制の時刻まで待つ）。
-    QUEUE_MISSING は、毎ループ補完より前にばんえいの処理が走ってキューを作るので、その後も無い＝今日の開催が無い（NONE と同じ）。"""
+    QUEUE_MISSING は、毎ループ補完より前にばんえいの処理が走ってキューを作るので、その後も無い＝ばんえいの処理が
+    楽天の確認の前で失敗した（開催日かどうか分からない）。読取失敗と同じく安全側にする（司令部 12/18 P0-A）。
+    開催が無いと確認できた日は、空のキュー（races が空）が書かれて NONE になる。"""
     g = GUARD
-    if state == 'READ_ERROR':
+    if state in ('READ_ERROR', 'QUEUE_MISSING'):
         return 0, 1, 0
     if state != 'DUE':
         return g['backfill_max'], 0, 1
