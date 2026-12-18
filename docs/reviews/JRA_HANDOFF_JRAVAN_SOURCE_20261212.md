@@ -65,3 +65,8 @@ owner_decision: 2026-12-12 上濵さん（JRA-VAN データラボ契約・追加
   3. 正式運用中の開催日で C2 の技術的失敗が 10% を超える、または C5 で流出が見つかった場合は、その日のうちに SHADOW に戻す（自動 Rollback）。
 - 公開リポジトリの JRA 公式経路（km-formal-request-runner、公式 SOURCE）は変更しない。JRA 公式サイトの取得が回復した場合も、情報源の切替は上の判定だけで行う。
 - この節の手順は、過去の記録・署名済み FINAL・予測式・重み・券面規則・資金方針を変えない。
+
+## 開催日朝の取得係（Windows）の稼働確認（2026-12-18 追記、手順の補足。採用条件 C1〜C6 は変えない）
+- 定期タスクの実行環境では `gh api repos/<private>/actions/runners` が**中継側の制限で HTTP 403** になる（2026-12-18 09:26 JST に確認。権限やランナーの異常ではない）。403 は「オフライン」と判定しない。Owner に run.cmd の起動を頼む理由にもしない。待機もしない。
+- 代わりの確認：先に待機中・実行中の jravan-pc ジョブが無いことを `actions/runs?status=queued` と `status=in_progress` で見て、予定どおり `jravan_loop.yml` を dispatch する。`actions/runs/<id>/jobs` の `runner_name` が入り `status=in_progress` になれば稼働中（12/18 09:30 の実測は dispatch から 6 秒）。
+- dispatch から 5 分たっても `queued` のままで `runner_name` が空のときだけ、オフラインの疑いとして Owner に知らせる。待機中のジョブは取り消さず、重ねて dispatch もしない（復帰すればそのまま始まる）。
