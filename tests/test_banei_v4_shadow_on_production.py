@@ -58,8 +58,11 @@ def _write(root, day, n, cid, meeting, band):
     (root / day / 'queue.json').write_text(json.dumps({'meeting': meeting, 'races': {}}))
     for i in range(n):
         base = {'winner_win_rank': 3, 'top3_in_place5': 2, 'honmei_top3': False, 'trio_hit': False, 'exact_hit': False,
-                'stake': 2800, 'return': 1000 if i % 3 == 0 else 0}
-        (d / f'R{i:03d}.review.json').write_text(json.dumps({'shadow': {'BASE': base, cid: dict(base, winner_win_rank=1)},
+                'stake': 2800, 'return': 1000 if i % 3 == 0 else 0, 'frozen_at': f'{day}T13:50:00+09:00',
+                'config_sha': challengers.config_sha(PROD)}                      # 発走前の証跡（STRICT、Owner 2026-12-18）
+        cand = dict(base, winner_win_rank=1, config_sha=challengers.config_sha(
+            challengers.effective_config({'config': {'patch': {'PICKS_W': 1.5}}}, PROD)))
+        (d / f'R{i:03d}.review.json').write_text(json.dumps({'post': f'{day}T14:00:00+09:00', 'shadow': {'BASE': base, cid: cand},
                                                              'moisture_band': band}))
 
 
