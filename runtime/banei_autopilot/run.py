@@ -813,6 +813,42 @@ def due_in(q, now):
     return best
 
 
+# 司令部 2026-12-18 P0-1：ばんえいの処理と保存の後、共通ワークフローは地方の予定（--pending）だけを見て、
+# 過去データの補完（最大420秒）・夜の再推定・次の実行への引き継ぎ（新しい実行が立ち上がるまで数分の空白）に入る。
+# ばんえいの直前見直しの窓（T-10〜T-6）は4分しかないので、これらがばんえいの次の締切に重なると逃す。
+# guard() はばんえいの次の締切から、補完に使ってよい秒数・引き継ぎを待つか・夜の再推定をしてよいかを返す。
+GUARD = {'loop_overhead': 300,     # 補完の後のループの残り（待ち 120秒・次の地方の処理の最低 60秒・余裕）
+         'min_backfill': 120,      # これより短い補完はしない
+         'backfill_max': 420,      # 共通ワークフローの補完の上限
+         'handoff_gap': 1500,      # 引き継ぎの空白（立ち上げ・データ取得）より先に窓が来るなら待つ（25分）
+         'refit_clear': 1800}      # 夜の再推定はばんえいの次の締切が30分以上先のときだけ
+
+
+def guard_state(qp, now):
+    """('NONE'|'QUEUE_MISSING'|'READ_ERROR'|'DUE', 秒数 or None)。キュー未取得・読取失敗・期限作業なしを区別する。"""
+    if not qp.exists():
+        return 'QUEUE_MISSING', None
+    try:
+        d = due_in(json.loads(qp.read_text()), now)
+    except (OSError, ValueError, KeyError, TypeError):
+        return 'READ_ERROR', None
+    return ('NONE', None) if d is None else ('DUE', d)
+
+
+def guard(state, due):
+    """(補完に使ってよい秒数, 引き継ぎを待つ 0/1, 夜の再推定をしてよい 0/1)。
+    READ_ERROR は分からないので補完・再推定をしない（引き継ぎは強制の時刻まで待つ）。
+    QUEUE_MISSING は、毎ループ補完より前にばんえいの処理が走ってキューを作るので、その後も無い＝今日の開催が無い（NONE と同じ）。"""
+    g = GUARD
+    if state == 'READ_ERROR':
+        return 0, 1, 0
+    if state != 'DUE':
+        return g['backfill_max'], 0, 1
+    room = due - g['loop_overhead']
+    bf = min(g['backfill_max'], room) if room >= g['min_backfill'] else 0
+    return bf, int(due <= g['handoff_gap']), int(due >= g['refit_clear'])
+
+
 def done(q):
     return all(r['state'] in ('SETTLED', 'MISSED_DEADLINE', 'ABANDONED') for r in q['races'].values())
 
@@ -823,15 +859,20 @@ def main():
     ap.add_argument('--loop', action='store_true')
     ap.add_argument('--until', default='23:50')
     ap.add_argument('--due-in', action='store_true', help='次の締切のある仕事までの秒数を出すだけ（取得・書き込みなし）')
+    ap.add_argument('--guard', action='store_true',
+                    help='「状態 秒数 補完の秒数 引き継ぎを待つ 夜の再推定」を1行で出すだけ（取得・書き込みなし）')
     a = ap.parse_args()
     out = Path(os.environ.get('KM_BAN_OUT', HERE / 'output')) / a.day
     if a.due_in:
         qp = out / 'queue.json'
-        try:
-            d = due_in(json.loads(qp.read_text()), now_jst()) if qp.exists() else None
-        except (OSError, ValueError, KeyError):
-            d = None
-        print(99999 if d is None else d)
+        st, d = guard_state(qp, now_jst())
+        # 読めないときは「すぐではないが近いかもしれない」として地方の処理を短めに区切る（300秒 → 地方は150秒）
+        print(300 if st == 'READ_ERROR' else (99999 if d is None else d))
+        return
+    if a.guard:
+        st, d = guard_state(out / 'queue.json', now_jst())
+        bf, hold, refit = guard(st, d)
+        print(st, 99999 if d is None else d, bf, hold, refit)
         return
     out.mkdir(parents=True, exist_ok=True)
     # share the LOCAL throttle state when both autopilots run in one worker (one >=61 s budget for 楽天)
