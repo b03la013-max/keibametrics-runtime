@@ -462,3 +462,15 @@ def test_robust_metrics():
     r = fm.robust([(100, 0, 0), (100, 50, 1), (100, 900, 1), (100, 0, 0), (100, 0, 0)], ['A', 'A', 'B', 'B', 'B'])
     assert r['pfs'] == 190.0 and r['pfs_ex_top1'] == 10.0 and r['pfs_ex_top3'] == 0.0 and r['net'] == 450
     assert r['profit_rate'] == 20.0 and r['max_loss_streak'] == 2 and r['by_venue'] == {'A': 25.0, 'B': 300.0}
+
+
+def test_deadline_soon_defers_evidence_refresh_near_t10():
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    now = datetime(2026, 12, 18, 16, 4, 54, tzinfo=timezone(timedelta(hours=9)))
+    q = lambda post, **kw: {'races': {'KAW_04': dict({'post_current': post.isoformat()}, **kw)}}
+    assert run.deadline_soon(q(now + timedelta(minutes=10, seconds=6)), now)          # 川崎4R 12/18
+    assert run.deadline_soon(q(now + timedelta(minutes=21)), now)
+    assert not run.deadline_soon(q(now + timedelta(minutes=23)), now)
+    assert not run.deadline_soon(q(now + timedelta(minutes=10), check10={'status': 'KEEP'}), now)
+    assert not run.deadline_soon(q(now + timedelta(minutes=2)), now)                 # past the freeze

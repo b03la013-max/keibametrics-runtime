@@ -1836,6 +1836,16 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     changed = True
             except Exception as e:
                 log('AUTO_PROMOTION_FAIL', f'{type(e).__name__}:{str(e)[:160]}')
+        evidence = False   # the cumulative evidence refresh (~30 writers over every day, 5-10 min by 12/18) waits
+        if q is not None and (reviewed or q['timings'].get('evidence_dirty')):   # while a T-10 window is near
+            if deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN):   # (12/18 川崎4R checked 27 s and 笠松9R 2.4 min
+                if not q['timings'].get('evidence_dirty'):       #  before cutoff: both windows fell inside it)
+                    log('EVIDENCE_DEFERRED', 'T-10 window within', EVIDENCE_FREE_MIN, 'min')
+                q['timings']['evidence_dirty'] = True
+            else:
+                evidence = True
+                q['timings']['evidence_dirty'] = False
+            changed = True
         if changed and q is not None:
             dump(out / 'queue.json', q)
             report(q, out)
@@ -1844,7 +1854,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 delivery_ledger.write(q, out, now_jst(), CUTOFF_MIN, MAX_ATTEMPTS)
             except Exception as exc:
                 log('DELIVERY_LEDGER_FAIL', type(exc).__name__, str(exc)[:120])
-            if reviewed:
+            if evidence:
                 try:
                     from runtime.local_autopilot import review as rv
                     rv.write_daily(out, q)
@@ -1980,6 +1990,21 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 fh.write('\n'.join(LOG) + '\n')
             LOG.clear()
     return 0
+
+
+EVIDENCE_FREE_MIN = 12
+
+
+def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
+    """A race still needs its pre-post work (formal delivery or the T-10 check) and its T-10 window opens within
+    `minutes` (or is open now)."""
+    for r in q['races'].values():
+        if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or r.get('check10'):
+            continue
+        mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
+        if CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
+            return True
+    return False
 
 
 def check10_wait(q, now, within_min=10):
