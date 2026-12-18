@@ -267,6 +267,49 @@ def from_rakuten_backfill(rec):
                   'runners': runners, 'payouts': pays, 'source': 'RAKUTEN_RESULT_PAGE'}}
 
 
+def misfiled_nonstarters(rec):
+    """取消/除外 horses the stored result page marks in the 着差 (lead) cell but the stored result block does not list
+    as non_starters. Records fetched before settle.parse_result read that cell (2026-12-07) keep them as 競走中止."""
+    res = (rec or {}).get('result') or {}
+    known = {_int(x) for x in (res.get('non_starters') or [])}
+    return sorted({_int(c.get('number')) for c in (rec or {}).get('rows') or []
+                   if _int(c.get('number')) and not str(c.get('order') or '').isdigit()
+                   and str(c.get('lead') or '') in ('取消', '除外') and _int(c.get('number')) not in known})
+
+
+def relabel_nonstarters(rec):
+    """Copy of the record with the misfiled horses moved to non_starters (the stored file is never rewritten)."""
+    gone = misfiled_nonstarters(rec)
+    if not gone:
+        return rec, []
+    res = dict(rec['result'])
+    res['non_starters'] = sorted({_int(x) for x in (res.get('non_starters') or [])} | set(gone))
+    res['did_not_finish'] = [h for h in res.get('did_not_finish') or [] if _int(h) not in gone]
+    return dict(rec, result=res), gone
+
+
+def relabel_evidence(root, races):
+    """EVIDENCE TABLES ONLY (write / write_split / pop_structures): rebuild the Rakuten races whose 取消/除外 horses were
+    stored as 競走中止, so they no longer count as starts or inflate the field size. load_sources() itself is unchanged,
+    because the production EXT tables are built from it (OD-LOCAL-20261218-EXT-NONSTART). Races that come from the
+    NAR CSV are left alone. Returns {'races': n, 'horses': n}."""
+    from pathlib import Path
+    n_r = n_h = 0
+    for p in sorted((Path(root) / 'backfill' / 'results').glob('*/*.json')):
+        try:
+            rec, gone = relabel_nonstarters(json.loads(p.read_text()))
+            if not gone:
+                continue
+            new = from_rakuten_backfill(rec)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+        for rid, race in new.items():
+            if (races.get(rid) or {}).get('source') == 'RAKUTEN_RESULT_PAGE':
+                races[rid] = race
+                n_r, n_h = n_r + 1, n_h + len(gone)
+    return {'races': n_r, 'horses': n_h}
+
+
 # ------------------------------------------------------------------ per-start rows with pre-race history features
 CIRCUIT = {'OHI': 'NANKAN', 'FNB': 'NANKAN', 'KAW': 'NANKAN', 'URW': 'NANKAN', 'MIZ': 'IWATE', 'MOR': 'IWATE',
            'SON': 'HYOGO', 'HMJ': 'HYOGO'}
@@ -708,7 +751,9 @@ def write(root, name='hist_stats'):
     races, src = load_sources(root)
     if not races:
         return None
+    relabelled = relabel_evidence(root, races)
     st = build(races, src)
+    st['nonstart_relabel'] = relabelled
     dump(st, Path(root) / f'{name}.json')
     Path(root, f'{name}.md').write_text(md(st))
     write_split(root, name, races, src)
@@ -729,6 +774,7 @@ def write_split(root, name='hist_stats', races=None, src=None, min_age_h=20):
         nar = os.environ.get('KM_NAR_ROOT')
         if nar or races is None:
             races, src = load_sources(root, nar)
+            relabel_evidence(root, races)
         sp = split_check(races, src)
         from runtime.local_autopilot import key_audit   # B5 n267: NAR/Rakuten horse_key link rate (evidence only)
         key_audit.write(root, races)

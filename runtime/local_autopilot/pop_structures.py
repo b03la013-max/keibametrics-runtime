@@ -124,6 +124,10 @@ def build(root):
         if rec.get('venue_id') == 'OBI':
             skipped['BANEI_EXCLUDED'] += 1
             continue
+        try:
+            rec, _gone = hs.relabel_nonstarters(rec)   # 取消/除外 stored as 競走中止 before 2026-12-07 (evidence only)
+        except (KeyError, TypeError, AttributeError):
+            pass
         row, why = fav_tri2(rec)
         if row:
             tri.append(row)
