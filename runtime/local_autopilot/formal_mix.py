@@ -781,10 +781,30 @@ def interaction(root, since='2026-12-17'):
     for lab, n in INTERACT.items():
         d = {}
         for cut, k in (('60', n), ('B6', 'B6x' + n), ('B7', 'B7x' + n)):
-            inv = sum(r[k][0] for r in rows); pay = sum(r[k][1] for r in rows)
-            d[cut] = {'pfs': round(100 * pay / inv, 2) if inv else None, 'net': pay - inv,
-                      'hits': sum(1 for r in rows if r[k][2])}
+            d[cut] = robust([r[k] for r in rows], [r['key'].split('_')[0] for r in rows])
         out['arms'][lab] = d
+    return out
+
+
+def robust(settled, venues=None):
+    """PFS with its fragility (ChatGPT 12/18): without the top 1 / top 3 payouts, net, share of profitable races,
+    longest run of losing races, and PFS by venue. settled: per-race (invest, payout, hit, ...) in post order."""
+    inv = sum(x[0] for x in settled); pay = sum(x[1] for x in settled)
+    pays = sorted((x[1] for x in settled), reverse=True)
+    pf = lambda p, i: round(100 * p / i, 2) if i else None
+    run = best = 0
+    for x in settled:
+        run = run + 1 if x[1] < x[0] else 0
+        best = max(best, run)
+    out = {'pfs': pf(pay, inv), 'pfs_ex_top1': pf(pay - sum(pays[:1]), inv), 'pfs_ex_top3': pf(pay - sum(pays[:3]), inv),
+           'net': pay - inv, 'hits': sum(1 for x in settled if x[2]),
+           'profit_rate': round(100 * sum(1 for x in settled if x[1] > x[0]) / len(settled), 1) if settled else None,
+           'max_loss_streak': best}
+    if venues:
+        by = {}
+        for v, x in zip(venues, settled):
+            a = by.setdefault(v, [0, 0]); a[0] += x[0]; a[1] += x[1]
+        out['by_venue'] = {v: pf(a[1], a[0]) for v, a in sorted(by.items())}
     return out
 
 
@@ -793,6 +813,12 @@ def interaction_md(x):
          '| 方式 | 60点 PFS | B6 PFS | B7 PFS | B7−B6 純損益差 |', '|---|---|---|---|---|']
     for lab, d in x['arms'].items():
         L.append(f"| {lab} | {d['60']['pfs']}% | {d['B6']['pfs']}% | {d['B7']['pfs']}% | {d['B7']['net'] - d['B6']['net']:+,}円 |")
+    L += ['', '60点の頑健性（最大払戻1R・3R除外、純損益、黒字レース率、最大連続赤字、競馬場別）', '',
+          '| 方式 | PFS | 上位1R除外 | 上位3R除外 | 純損益 | 黒字率 | 最大連敗 | 競馬場別 |', '|---|---|---|---|---|---|---|---|']
+    for lab, d in x['arms'].items():
+        a = d['60']
+        bv = ' '.join(f"{v}{p}%" for v, p in (a.get('by_venue') or {}).items())
+        L.append(f"| {lab} | {a['pfs']}% | {a['pfs_ex_top1']}% | {a['pfs_ex_top3']}% | {a['net']:+,}円 | {a['profit_rate']}% | {a['max_loss_streak']} | {bv} |")
     return '\n'.join(L) + '\n'
 
 

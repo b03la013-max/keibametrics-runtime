@@ -453,3 +453,10 @@ def test_r54_60_is_the_60_point_set_when_budget_cut_and_no_promotion():
     assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60)})) == 60
     assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60), 'tickets_r54_60': t(50)})) == 50
     assert len(fm.signed({'tickets': t(40)})) == 40
+
+
+def test_robust_metrics():
+    from runtime.local_autopilot import formal_mix as fm
+    r = fm.robust([(100, 0, 0), (100, 50, 1), (100, 900, 1), (100, 0, 0), (100, 0, 0)], ['A', 'A', 'B', 'B', 'B'])
+    assert r['pfs'] == 190.0 and r['pfs_ex_top1'] == 10.0 and r['pfs_ex_top3'] == 0.0 and r['net'] == 450
+    assert r['profit_rate'] == 20.0 and r['max_loss_streak'] == 2 and r['by_venue'] == {'A': 25.0, 'B': 300.0}
