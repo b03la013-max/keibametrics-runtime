@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-18（16:12時点）
+# 地方版 配送台帳 2026-12-18（16:27時点）
 
-- 管理Race 36／発走済み 26
+- 管理Race 36／発走済み 27
 - PAPER：凍結 36・Push検証 36・送信 29（発走前 29）・読み戻し一致 29（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 29・Signed FINAL 29（NO-BET 0）・発走前送信 29・読み戻し一致 29
 - 発走前PAPER配送なしで発走：なし
@@ -8,8 +8,8 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 27／重要変更 23／Revision 2署名 22
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 3.447／8.894／9.923分（27R）・PAPER送信の締切前 18.05／32.967／39.5分（29R）・正式送信の締切前 2.4／4.6／37.6分（29R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 28／重要変更 24／Revision 2署名 23
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 3.447／8.895／9.923分（28R）・PAPER送信の締切前 18.05／32.967／39.5分（29R）・正式送信の締切前 2.4／4.583／37.25分（29R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -48,7 +48,7 @@
 | SON_08 | 14:15 | POSTRESULT_DIAGNOSTIC | 13:34 | ○ | SIGNED_FINAL | 13:34 | ○ |  |
 | SON_09 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:22 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | SON_10 | 15:26 | POSTRESULT_DIAGNOSTIC | 14:48 | ○ | SIGNED_FINAL | 15:18 | ○ |  |
-| SON_11 | 16:00 | PRESTART_PUSH_VERIFIED | 15:20 | ○ | SIGNED_FINAL | 15:52 | ○ |  |
-| SON_12 | 16:35 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 15:54 | ○ |  |
+| SON_11 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:52 | ○ |  |
+| SON_12 | 16:35 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
