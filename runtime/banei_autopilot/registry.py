@@ -47,6 +47,11 @@ PROMOTE_SPREAD = {'registered_at': '2026-12-07T10:00:00+09:00', 'decided': 'Owne
 ROLLBACK_MONEY = {'registered_at': '2026-12-14T23:50:00+09:00', 'min_races': 100, 'alpha': 0.05, 'boot': 2000,
                   'metric': 'net'}   # 2026-12-15 00:0x：払戻の差 → 純収支の差（払戻−投資）に直した（ChatGPT 司令部の合成反例）
 RETIRE_AT = 300
+# Owner 2026-12-18「２揃ったものだけ」（OD-BAN-20261209-STRICT-FORWARD）：影の候補の昇格・引退は、発走前の証跡がそろったレース
+# （STRICT＝事前登録 ≤ 凍結 < 発走 をオフセット付き日時で満たし、候補・本番とも設定の指紋が一致）だけで数える。足りない記録
+# （LEGACY）は消さず件数を別に残す。数える条件を厳しくする方向だけの変更。資金の安全弁（PREV、guard_of）は昇格ではなく
+# 元の本番へ戻す判定なので従来の数え方のまま。元に戻すときは enabled を False にする。
+STRICT_PROMOTE = {'enabled': True, 'decided_at': '2026-12-18', 'decision_id': 'OD-BAN-20261209-STRICT-FORWARD'}
 # Owner 2026-12-15 22時台「2a」決定（OD-BAN-20261208-OBJECTIVE-CLASS）：影の候補を目的別（勝ち順位／2・3着の捕捉／券面）に
 # 分け、目的ごとに事前に固定した主要評価と悪化しない条件で昇格・引退を判定する。100R・2開催期間・水分帯2つ・事前登録・
 # 候補数での多重補正（alpha / 候補数）は弱めない。比較中の候補に結果を見た後で新しい基準を当てないため、目的別の判定は
@@ -263,7 +268,7 @@ def _ts_strict(v):
 
 
 def strict_forward_reasons(x, row, expected_sha, prereg_at):
-    """司令部3 2026-12-09（Drive q-1149）§3 の厳密な前向き比較の検収（記録のみ。counts_forward・昇格判定は変えない）。
+    """司令部3 2026-12-09（Drive q-1149）§3 の厳密な前向き比較の検収（昇格・引退の判定に使う、Owner 2026-12-18。counts_forward は変えない）。
     counts_forward は凍結・発走の時刻が両方あるときだけ文字列で比べ、config_sha が一致すれば凍結が無くても数える。
     ここでは「事前登録（queue の commit 時刻、無ければ registry 登録）≤ 凍結 < 発走」をオフセット付きの日時として比べ、
     期待する設定の指紋と行の指紋の一致も求める。満たさない理由のリストを返す（空なら STRICT）。
@@ -320,18 +325,33 @@ def pair_receipt_reasons(b, c, x, seen=None):
     return why
 
 
+def pair_strict_reasons(b, c, x, cand_sha, base_sha, prereg):
+    """BASE 行と候補行の両方の strict_forward_reasons（空なら STRICT）。"""
+    w = ['cand:' + r for r in strict_forward_reasons(x, c, cand_sha, prereg)]
+    return w + ['base:' + r for r in strict_forward_reasons(x, b, base_sha, prereg) if r != 'frozen_before_preregistration']
+
+
+def _strict_keys(cand, base_cfg):
+    import challengers
+    return (challengers.config_sha(challengers.effective_config(cand, base_cfg)) if cand and 'config' in cand else None,
+            challengers.config_sha(base_cfg) if base_cfg is not None else None,
+            (cand or {}).get('queued_at') or (cand or {}).get('registered'))
+
+
+def strict_only(P3, cand, base_cfg):
+    """昇格・引退の判定に数えるレース（STRICT_PROMOTE）：STRICT の対だけを残す。"""
+    k = _strict_keys(cand, base_cfg)
+    return [(b, c, x) for b, c, x in P3 if not pair_strict_reasons(b, c, x, *k)]
+
+
 def strict_forward_summary(P3, cand, base_cfg):
     """compare に入ったレース（従来の counts_forward で数えたもの）を STRICT と LEGACY（時刻・指紋の証跡が足りない）に分ける。"""
-    import challengers
     from collections import Counter
-    cand_sha = challengers.config_sha(challengers.effective_config(cand, base_cfg)) if cand and 'config' in cand else None
-    base_sha = challengers.config_sha(base_cfg) if base_cfg is not None else None
-    prereg = (cand or {}).get('queued_at') or (cand or {}).get('registered')
+    cand_sha, base_sha, prereg = _strict_keys(cand, base_cfg)
     n_strict, reasons = 0, Counter()
     n_receipt, r_reasons, seen = 0, Counter(), set()
     for b, c, x in P3:
-        w = ['cand:' + r for r in strict_forward_reasons(x, c, cand_sha, prereg)]
-        w += ['base:' + r for r in strict_forward_reasons(x, b, base_sha, prereg) if r not in ('frozen_before_preregistration',)]
+        w = pair_strict_reasons(b, c, x, cand_sha, base_sha, prereg)
         if w:
             reasons.update(set(w))
         else:
@@ -383,9 +403,16 @@ def _pairs(revs, cid, since, cand=None, base_cfg=None, with_rev=False):
 def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     """BASE（今の本番）と候補 cid の対比較。昇格条件を満たしたかと、その数字を返す。"""
     P3 = _pairs(revs, cid, since, cand, base_cfg, with_rev=True)
+    P_all = P3
+    strict = bool(STRICT_PROMOTE['enabled'] and cand is not None and not cand.get('guard_of'))
+    if strict:                                                  # Owner 2026-12-18：証跡がそろったレースだけで判定する
+        P3 = strict_only(P_all, cand, base_cfg)
     P = [(b, c) for b, c, _ in P3]
     n = len(P)
     res = {'n': n}
+    if cand is not None:
+        res.update(strict_forward_summary(P_all, cand, base_cfg), n_counts_forward=len(P_all),
+                   decision_basis='STRICT' if strict else 'COUNTS_FORWARD')
     if n == 0:
         return res
     sp = spread([x for _, _, x in P3])
@@ -412,7 +439,8 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     # 司令部3 2026-12-08（Drive q-1147）§3：勝ち順位を変えない候補（SECOND_SPLIT・券面だけの候補など）は d が全件0で upper=0、
     # 今の昇格条件（upper<0）を構造的に満たせない。判定は変えず、その事実を記録・表示するだけ（OD-BAN-20261208-OBJECTIVE-CLASS）。
     res['winner_rank_invariant'] = all(x == 0 for x in d)
-    res.update(strict_forward_summary(P3, cand, base_cfg))     # 司令部3 2026-12-09 §3：記録のみ（promote は従来の数え方のまま）
+    if cand is None:
+        res.update(strict_forward_summary(P_all, cand, base_cfg))
     res.update(sp, promote_without_spread=base_ok)               # 100R 等の従来の条件だけの判定（比較用に残す）
     res['promote'] = bool(base_ok and sp['spread_ok'])           # Owner 2026-12-07 決定8：2開催期間以上かつ水分帯2つ以上
     if not (cand or {}).get('guard_of'):                        # Owner 2026-12-15「2a」：目的別の判定（登録後のレースのみ）
@@ -933,13 +961,13 @@ def _status_md(root, reg, table):
               for cid, d in rows]
     sf = [(cid, t) for cid, t in sorted(table.items()) if isinstance(t, dict) and 'strict_forward_n' in t]
     if sf:
-        L += ['', '## 厳密な前向き比較の検収（司令部3 2026-12-09 §3、記録のみ）', '',
-              '上の R（従来の数え方、昇格判定に使う）のうち、事前登録（queue の commit 時刻、無ければ registry 登録）≤ 凍結 < 発走 を'
+        L += ['', '## 厳密な前向き比較の検収（司令部3 2026-12-09 §3）', '',
+              'R は従来の数え方。このうち、事前登録（queue の commit 時刻、無ければ registry 登録）≤ 凍結 < 発走 を'
               'オフセット付きの日時で満たし、候補・本番とも設定の指紋が一致するレースを STRICT、足りないものを LEGACY とする。'
-              '昇格判定は変えない（厳密な数え方への切り替えは Owner 判断 OD-BAN-20261209-STRICT-FORWARD）。'
+              '影の候補の昇格・引退は STRICT だけで数える（Owner 2026-12-18、OD-BAN-20261209-STRICT-FORWARD）。昇格前の本番へ戻す判定（PREV）は従来の数え方のまま。'
               'STRICT は時刻と指紋の整合だけで、Git 履歴・原本署名の認証ではない。', '',
               '| 候補 | R | STRICT | LEGACY | LEGACY の理由（件数） |', '|---|---|---|---|---|']
-        L += [f"| {cid} | {t.get('n', 0)} | {t['strict_forward_n']} | {t['legacy_forward_n']} | "
+        L += [f"| {cid} | {t.get('n_counts_forward', t.get('n', 0))} | {t['strict_forward_n']} | {t['legacy_forward_n']} | "
               f"{'、'.join(f'{r} {v}' for r, v in (t.get('legacy_reasons') or {}).items()) or '—'} |" for cid, t in sf]
         pr = [(cid, t) for cid, t in sf if 'pair_receipt_n' in t]
         if pr:

@@ -4,7 +4,14 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'runtime', 'banei_autopilot'))
+import pytest  # noqa: E402
 import registry  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _class_rules_only(monkeypatch):
+    """目的別の条件だけを見る合成データ（設定の指紋なし）。STRICT で数えることは test_banei_v4_strict_forward.py で確かめる。"""
+    monkeypatch.setitem(registry.STRICT_PROMOTE, 'enabled', False)
 
 REG = '2026-12-10T10:00:00+09:00'
 
