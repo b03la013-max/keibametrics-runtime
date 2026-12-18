@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-18（16:48時点）
+# 地方版 配送台帳 2026-12-18（17:08時点）
 
 - 管理Race 36／発走済み 29
-- PAPER：凍結 36・Push検証 36・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 35・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 30・Signed FINAL 30（NO-BET 0）・発走前送信 30・読み戻し一致 30
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 29／重要変更 25／Revision 2署名 24
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 3.447／8.895／9.924分（29R）・PAPER送信の締切前 18.05／32.858／39.5分（30R）・正式送信の締切前 2.4／4.591／37.117分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 30／重要変更 26／Revision 2署名 25
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 3.447／8.895／9.924分（30R）・PAPER送信の締切前 18.05／32.858／39.5分（30R）・正式送信の締切前 2.4／4.583／37.117分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -18,9 +18,9 @@
 | KAW_02 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:39 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
 | KAW_03 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:09 | ○ | SIGNED_FINAL | 15:38 | ○ |  |
 | KAW_04 | 16:15 | POSTRESULT_DIAGNOSTIC | 15:53 | ○ | SIGNED_FINAL | 15:53 | ○ |  |
-| KAW_05 | 16:45 | PRESTART_PUSH_VERIFIED | 16:04 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
-| KAW_06 | 17:15 | PRESTART_PUSH_VERIFIED | 16:41 | ○ | SIGNED_FINAL | 16:42 | ○ |  |
-| KAW_07 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_05 | 16:45 | POSTRESULT_DIAGNOSTIC | 16:04 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
+| KAW_06 | 17:15 | PRESTART_PUSH_VERIFIED | 16:41 | ○ | SIGNED_FINAL | 17:07 | ○ |  |
+| KAW_07 | 17:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_08 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_09 | 18:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -49,6 +49,6 @@
 | SON_09 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:22 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | SON_10 | 15:26 | POSTRESULT_DIAGNOSTIC | 14:48 | ○ | SIGNED_FINAL | 15:18 | ○ |  |
 | SON_11 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:52 | ○ |  |
-| SON_12 | 16:35 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
+| SON_12 | 16:35 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
