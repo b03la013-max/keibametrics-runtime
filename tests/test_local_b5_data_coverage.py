@@ -101,3 +101,31 @@ def test_keibabook_summary_detects_all_missing_kba(tmp_path):
     (d / 'OHI_02.json').write_text(json.dumps(_kb(_doc(), kba=3, tmi=6)))
     kb = dc.day(d)['keibabook']
     assert kb['kba_all_missing'] is False and kb['races_with_any_kba'] == 1 and kb['kba_rate_mean'] == 0.25
+
+
+def test_class_read_labels_unread_and_misread_names():
+    assert dc.class_read('猪突猛進(ち B3') == 'OK'
+    assert dc.class_read('東京記念 S1') == 'OK'
+    for n in ('A-3 A A', 'B-4組 B B', 'C級サバイバ C級', '金シャチ最終 C', 'AB混合 A AB', '神無月特別 A一組'):
+        assert dc.class_read(n) == 'LETTER_MISS', n
+    assert dc.class_read('2歳-4 2 2歳') == 'AGE_ONLY'
+    assert dc.class_read('大井記念競走 4上') == 'NO_CLASS'
+    for n in ('鎌倉記念(S 2歳', '佐渡S 3 外1800左芝 13人'):
+        assert dc.class_read(n) == 'GRADE_MISREAD', n
+    assert dc.class_read('') == 'EMPTY'
+
+
+def test_class_reads_are_day_level_evidence_and_never_flags(tmp_path):
+    doc = _doc()
+    doc['prediction']['prior_runs'] = {str(i): [{'race_name': 'A-3 A A', 'venue': '高知'},
+                                                {'race_name': '佐渡S 3 外1800', 'venue': 'J新潟'}] for i in range(1, 7)}
+    c = dc.race_coverage(doc, _full(6, 6))
+    assert c['flags'] == []
+    assert c['class_reads'] == {'nar': {'LETTER_MISS': 6}, 'jra': {'GRADE_MISREAD': 6}}
+    d = tmp_path / '2026-12-18'
+    d.mkdir()
+    (d / 'KOC_01.json').write_text(json.dumps(doc))
+    o = dc.write_daily(d)
+    assert o['class_reading']['races_affected'] == 1 and o['class_reading']['by_venue']['KOC']['rate'] == 1.0
+    assert o['flag_counts'] == {}
+    assert '近走の格の読み取り' in (d / 'review' / 'data_coverage.md').read_text()

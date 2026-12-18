@@ -19,19 +19,30 @@ Missing data stays missing (UNKNOWN), never filled with 0.
 (prediction.sbo.keibabook.status) and, when the bands were USED, the share of active runners with a KBA value
 (能力表 RT/CPU) and with a TMI value (TM印). engine treats a missing KBA as 52, so KBA_WEIGHT has no effect on a
 race whose kba_rate is 0. These are reported as a day-level table (keibabook) and never become race flags, so the
-thin/clean split above is unchanged. Starting to capture RT/CPU would change production F3S: that is an Owner
+thin/clean split above is unchanged.
+
+近走の格の読み取り (2026-12-18, KMI_Astra63_HK018B 格付け照合を受けた当方の照合)：the formal Full29 takes each prior start's
+class from the race name (local_nar_evidence_candidate._class_score). A name it cannot read becomes 52, the same value
+as C3. class_read() labels each of the latest five starts: OK / LETTER_MISS (an A/B/C class is written, e.g. 高知
+「A-3」・「C級」, but unread -> 52) / AGE_ONLY (2歳・3歳 without a class) / NO_CLASS (特別・重賞 without a class) /
+GRADE_MISREAD (a cut-off 「(S」 or 「佐渡S」 fused with the age that follows, read as S1-S3). JRA starts are counted
+apart (the JRACLS candidate covers them). Day-level table only, never a race flag; the production value is unchanged.
+Starting to capture RT/CPU would change production F3S: that is an Owner
 decision, not done here.
 """
 from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from pathlib import Path
 
-PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.1-20261201'
+PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.2-20261218'
 PRIOR_MIN = 0.90
 BLOOD_MIN = 0.50
 BW_MIN = 0.80
+GRADE_MIN = 92          # lowest ordinal _class_score gives a graded race (S3/G3/JPN3)
+LETTER_RE = re.compile(r'(?<![A-Z])[ABC](?:B|級|-|混合|\s|$|[一二三四五六七八九十])')
 KEY_RE = re.compile(r'^[A-Z]{3}_\d{2}$')
 
 
@@ -40,6 +51,55 @@ def _j(p):
         return json.loads(Path(p).read_text())
     except (OSError, ValueError):
         return None
+
+
+def class_read(race_name):
+    """How the formal class reader sees one prior race name (label only, the score itself is not changed)."""
+    from runtime.local_nar_evidence_candidate import _class_score
+    t = unicodedata.normalize('NFKC', str(race_name or '')).strip()
+    if not t:
+        return 'EMPTY'
+    score, state = _class_score(t)
+    if score >= GRADE_MIN and _class_score(re.sub(r'\s+', '|', t))[0] < score:
+        return 'GRADE_MISREAD'
+    if state != 'CLASS_UNRESOLVED_CANONICAL_NEUTRAL':
+        return 'OK'
+    if LETTER_RE.search(t):
+        return 'LETTER_MISS'
+    return 'AGE_ONLY' if re.search(r'[23]歳', t) else 'NO_CLASS'
+
+
+def class_reads(prior):
+    """Counts over the latest five starts of every runner: {'nar': {label: n}, 'jra': {label: n}}."""
+    out = {'nar': {}, 'jra': {}}
+    for runs in (prior or {}).values():
+        for s in (runs or [])[:5]:
+            if not isinstance(s, dict) or 'race_name' not in s:
+                continue
+            side = out['jra' if unicodedata.normalize('NFKC', str(s.get('venue') or '')).startswith('J') else 'nar']
+            lab = class_read(s.get('race_name'))
+            side[lab] = side.get(lab, 0) + 1
+    return out
+
+
+def class_summary(races):
+    """Day-level and per-venue class reading (evidence only, no race flag)."""
+    tot, ven, hit = {'nar': {}, 'jra': {}}, {}, 0
+    for r in races:
+        cr = r.get('class_reads') or {}
+        for side in ('nar', 'jra'):
+            for k, v in (cr.get(side) or {}).items():
+                tot[side][k] = tot[side].get(k, 0) + v
+        nar = cr.get('nar') or {}
+        bad = nar.get('LETTER_MISS', 0) + nar.get('GRADE_MISREAD', 0)
+        hit += bad > 0
+        v = ven.setdefault(str(r.get('race', ''))[:3], {'starts': 0, 'bad': 0})
+        v['starts'] += sum(nar.values())
+        v['bad'] += bad
+    for v in ven.values():
+        v['rate'] = _rate(v['bad'], v['starts'])
+    return {'totals': tot, 'races_affected': hit, 'by_venue': ven,
+            'note': 'unread class is scored 52 (= C3) by the formal class reader; production value unchanged'}
 
 
 def _rate(num, den):
@@ -73,6 +133,7 @@ def race_coverage(pred_doc, full29=None):
     else:
         with_sire = {str(b.get('runner_id')) for b in bl if isinstance(b, dict) and b.get('sire')}
         out['blood_rate'] = _rate(sum(1 for n in set(nos) if str(n) in with_sire), active)
+    out['class_reads'] = None if prior is None else class_reads(prior)
     edition = pred_doc.get('edition') or ''
     out['edition'] = edition
     out['bw_rate'] = _rate(sum(1 for r in rk if isinstance(r.get('bw'), (int, float))), active) if rk else None
@@ -155,7 +216,7 @@ def day(day_dir):
     return {'profile': PROFILE, 'day': dd.name, 'production_effect': 'NONE (evidence only)',
             'thresholds': {'prior_min': PRIOR_MIN, 'blood_min': BLOOD_MIN, 'bw_min_chokuzen': BW_MIN},
             'races_total': len(races), 'flag_counts': flag_counts,
-            'keibabook': keibabook_summary(races),
+            'keibabook': keibabook_summary(races), 'class_reading': class_summary(races),
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
 
@@ -178,6 +239,15 @@ def md(o):
               f"（KBAが1頭でもあるR {kb['races_with_any_kba']}）・TM印 平均 {f(kb['tmi_rate_mean'])}"
               + ('。**KBA 全件欠落**：engine は欠落を52扱いにするため KBA_WEIGHT は実質0（取得開始は Owner 判断）'
                  if kb['kba_all_missing'] else '')]
+    cs = o.get('class_reading') or {}
+    n = sum((cs.get('totals') or {}).get('nar', {}).values())
+    if n:
+        t = cs['totals']['nar']
+        L += ['', f"- 近走の格の読み取り（地方 {n}走）：級があるのに読めず52扱い {t.get('LETTER_MISS', 0)}・"
+                  f"省略された格を重賞と誤読 {t.get('GRADE_MISREAD', 0)}（{cs['races_affected']}R）、"
+                  f"年齢のみ {t.get('AGE_ONLY', 0)}・格の記載なし {t.get('NO_CLASS', 0)}。本番の値は変えない。"
+                  + '場別：' + ('、'.join(f"{k} {v['rate']:.1%}" for k, v in sorted(cs['by_venue'].items()) if v['bad'])
+                               or '該当なし')]
     thin = [r for r in o['races'] if r['flags']]
     if thin:
         L += ['', '| レース | 版 | 前走 | 血統 | 馬体重 | 該当 |', '|---|---|---|---|---|---|']
