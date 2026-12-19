@@ -3667,13 +3667,16 @@ def _d41_time(x):
 
 
 def _d41_git_saved_at(path):
-    """Commit time of the stored content: the LAST commit touching the file, None if it differs from HEAD."""
+    """Commit time of the stored content: the LAST commit touching the file.
+
+    None unless HEAD holds the file with exactly the bytes on disk (edited, deleted or untracked copies)."""
     import subprocess
     try:
         rel = Path(path).relative_to(ROOT).as_posix()
-        if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', rel], cwd=ROOT).returncode:
+        git = lambda *a: subprocess.check_output(['git', *a], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
+        if git('rev-parse', '--verify', f'HEAD:{rel}') != git('hash-object', '--', rel):
             return None
-        return _d41_time(subprocess.check_output(['git', 'log', '-1', '--format=%cI', '--', rel], cwd=ROOT, text=True).strip())
+        return _d41_time(git('log', '-1', '--format=%cI', '--', rel))
     except (subprocess.SubprocessError, OSError, ValueError):
         return None
 
@@ -3709,9 +3712,20 @@ def drive41_forward_exclusion(pre, final, official, saved_at):
     return None
 
 
+def drive41_result_bound(result, final):
+    """Same binding as jra_production_postresult._saved_request: the stored result belongs to this race and FINAL."""
+    refs = result.get('frozen_prediction_ref') or {}
+    return (result.get('race_id') == final.get('race_id') and result.get('result_lane') == 'PRODUCTION'
+            and bool(final.get('sha256')) and refs.get('immutable_final_sha256') == final['sha256']
+            and bool(final.get('final_receipt_sha256'))
+            and refs.get('final_receipt_sha256') == final['final_receipt_sha256']
+            and (result.get('official_result') or {}).get('status') == 'OFFICIAL'
+            and (result.get('settlement') or {}).get('status') == 'SETTLED')
+
+
 def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at):
     """Forward count for DRIVE41 only: races where BOTH arms were frozen and every time / identity check holds."""
-    rows, excluded, n = [], [], dict.fromkeys(('both_arms_fired_races', 'verified_races', 'result_missing_races',
+    rows, excluded, n = [], [], dict.fromkeys(('both_arms_fired_races', 'verified_races', 'result_missing_races', 'result_unbound_races',
                                                'unsettleable_races', 'comparable_races'), 0)
     for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
         pre = json.loads(Path(p).read_text())
@@ -3725,7 +3739,9 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at):
         n['both_arms_fired_races'] += 1
         fp, rp = root / 'runtime/final_artifacts' / f'{rid}.json', root / 'runtime/results' / f'{rid}.json'
         final = json.loads(fp.read_text()) if fp.exists() else None
-        official = json.loads(rp.read_text())['official_result'] if rp.exists() else None
+        result = json.loads(rp.read_text()) if rp.exists() else None
+        bound = result is not None and final is not None and drive41_result_bound(result, final)
+        official = result['official_result'] if bound else None
         if final is not None and final.get('race_id') != rid:
             reason = 'RACE_ID_MISMATCH'
         else:
@@ -3734,8 +3750,8 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at):
             excluded.append({'race_id': rid, 'reason': reason})
             continue
         n['verified_races'] += 1
-        if official is None:
-            n['result_missing_races'] += 1
+        if official is None:  # no file yet, or a file that cannot be tied to this race and FINAL
+            n['result_missing_races' if result is None else 'result_unbound_races'] += 1
             continue
         plan = drive41_plan(final)
         row = _d41_compare(final, official, arms)

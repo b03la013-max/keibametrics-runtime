@@ -90,12 +90,18 @@ def _fake_settle(f, official):
     return 100 * len(tk), 1000 if hit else 0
 
 
+def _result(i, official):
+    return {"race_id": RID % i, "result_lane": "PRODUCTION", "settlement": {"status": "SETTLED"},
+            "frozen_prediction_ref": {"immutable_final_sha256": "s%d" % i, "final_receipt_sha256": "r%d" % i},
+            "official_result": {"status": "OFFICIAL", **official}}
+
+
 def _race(root, i, result=None, status="APPLIED"):
-    f = _final(status=status); f["race_id"] = RID % i; f["sha256"] = "s%d" % i
+    f = _final(status=status); f["race_id"] = RID % i; f["sha256"] = "s%d" % i; f["final_receipt_sha256"] = "r%d" % i
     f["scheduled_post_at"] = "2026-12-26T10:00:00+09:00"
     _write(root, f"runtime/final_artifacts/{RID % i}.json", f)
     if result is not None:
-        _write(root, f"runtime/results/{RID % i}.json", {"official_result": result})
+        _write(root, f"runtime/results/{RID % i}.json", _result(i, result))
     return f
 
 
@@ -176,3 +182,39 @@ def test_forward_rejects_copies_swapped_arms_and_broken_time_order(tmp_path, mon
 def test_git_saved_at_reads_a_committed_file_and_rejects_unknown():
     assert rc._d41_git_saved_at(rc.ROOT / "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE40.json").tzinfo
     assert rc._d41_git_saved_at(rc.ROOT / "no/such/file.json") is None
+
+
+def test_forward_uses_only_results_bound_to_the_race_and_final(tmp_path, monkeypatch):
+    import datetime as dt
+    monkeypatch.setattr(rc, "_settle", _fake_settle)
+    good = _result(1, OK)
+    broken = [_result(2, OK), {**good, "result_lane": "SHADOW"}, {**good, "settlement": {"status": "PENDING"}},
+              {**good, "official_result": {**good["official_result"], "status": "PROVISIONAL"}},
+              {**good, "frozen_prediction_ref": {**good["frozen_prediction_ref"], "final_receipt_sha256": "x"}},
+              {**good, "frozen_prediction_ref": {**good["frozen_prediction_ref"], "immutable_final_sha256": "x"}},
+              {"official_result": good["official_result"]}]
+    f = _race(tmp_path, 1, OK)
+    _write(tmp_path, f"{rc.FWD}/{RID % 1}/pre_result.json",
+           {"race_id": RID % 1, "final_sha256": "s1", "frozen_at": "2026-12-26T00:50:00+00:00",
+            "arms": {a: {"tickets": rc.drive41_tickets(f, control=a != ARMS[0])} for a in ARMS}})
+    run = lambda: rc.evaluate_drive41_forward(
+        root=tmp_path, saved_at=lambda p: dt.datetime.fromisoformat("2026-12-26T00:55:00+00:00"))["summary"]
+    keys = ("verified_races", "result_missing_races", "result_unbound_races", "comparable_races")
+    for bad in broken:
+        _write(tmp_path, f"runtime/results/{RID % 1}.json", bad)
+        assert [run()[k] for k in keys] == [1, 0, 1, 0]
+    _write(tmp_path, f"runtime/results/{RID % 1}.json", good)
+    assert [run()[k] for k in keys] == [1, 0, 0, 1]
+
+
+def test_git_saved_at_requires_the_same_bytes_in_head(tmp_path, monkeypatch):
+    import subprocess
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false",
+                                     *a], cwd=tmp_path, check=True, capture_output=True)
+    monkeypatch.setattr(rc, "ROOT", tmp_path)
+    p = tmp_path / "a.json"
+    git("init"); p.write_text("1"); git("add", "a.json"); git("commit", "-m", "a")
+    assert rc._d41_git_saved_at(p) is not None
+    p.write_text("2"); assert rc._d41_git_saved_at(p) is None
+    git("rm", "-f", "a.json"); git("commit", "-m", "d"); p.write_text("1")
+    assert rc._d41_git_saved_at(p) is None  # untracked file at a path whose last commit is a deletion
