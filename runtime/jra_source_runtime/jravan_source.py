@@ -341,8 +341,19 @@ def _name(x) -> str:
     return "".join(unicodedata.normalize("NFKC", str(x or "")).split())
 
 
+def _jst_d8(ts) -> str:
+    return _ts(ts).astimezone(dt.timezone(dt.timedelta(hours=9))).strftime("%Y%m%d")
+
+
+MATCH_GUARD_MIN_REVISION = 6   # 識別の欠損・時刻の検査（2026-12-17）は R6 以降。R5 以前の記録は記録された版どおりに再生成で一致する
+
+
+def _rev_number(rev: str) -> int:
+    return int(rev[1:]) if rev[:1] == "R" and rev[1:].isdigit() else -1
+
+
 def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str, cutoff: dt.datetime,
-                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None) -> Dict[str, Any]:
+                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None, revision: str = "R1") -> Dict[str, Any]:
     """候補 B：承認済み情報源（競馬ブック）で特定された最終追い切りを、JRA-VAN の HC/WC 原本に 1 対 1 で対応づける。
     同じ馬・同じ日・同じトレセン・同じ種別・終い 1F 一致（全体時計があればそれも一致）で 1 本に決まる場合だけ接続する。
     0 本・2 本以上は接続しない（最新・最速での代用はしない）。帯は既存の JRA-WORKOUT-FINAL1F-BAND-v1（下流、不変）。"""
@@ -382,6 +393,13 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             stats["not_identified"] += 1
         elif x["course"] not in KB_COURSE:
             stats["not_hill_or_wood"] += 1; row["match_status"] = "NOT_HILL_OR_WOOD"
+        elif _rev_number(revision) >= MATCH_GUARD_MIN_REVISION and (
+                x.get("tresen") not in ("栗", "美") or x.get("final1f") is None or _jst_d8(x["captured_at"]) < x["date"]):
+            # 2026-12-17（Astra #751 の追加指摘）：トレセン欠損を美浦扱いにしない・終い 1F が欠損した識別を照合しない
+            # （双方欠損で一致扱いになるため）・調教日より前に取得された識別は使わない。いずれも照合しない（fail-closed、代用なし）
+            key = ("tresen_missing" if x.get("tresen") not in ("栗", "美") else
+                   "final1f_missing" if x.get("final1f") is None else "captured_before_workout")
+            stats[key] = stats.get(key, 0) + 1; row["match_status"] = key.upper()
         else:
             stats["identified"] += 1
             tre = "1" if x["tresen"] == "栗" else "0"
@@ -695,7 +713,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
             nm = {d["runner_id"]: d["horse_name"] for d in detail}
             mf = matched_final_workouts(training_raw, ids, d8, cutoff,
                                         [dict(u, horse_id=hid[u["runner_id"]], horse_name=nm[u["runner_id"]]) for u in universe],
-                                        freeze=collected)
+                                        freeze=collected, revision=rev)
             art["jra_registered_common"] = mf
             art["jra_registered_common_sha256"] = sha_obj(mf)
             art["keibabook_final_workouts"] = ids   # 再生成用（識別情報のみ：日付・コース・時計・出所。本文は持たない）
