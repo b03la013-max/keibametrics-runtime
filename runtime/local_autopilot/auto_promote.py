@@ -13,6 +13,8 @@ from auto_candidates.py join the list, and challengers keep being judged while a
     Several qualify -> the one with the highest PFS without the largest payout.
     From decisions on 2026-12-15 (Owner 2026-12-14): also the 90% paired bootstrap interval of the PFS
     difference must lie above 0 (SIGNIF_FROM / significance_check).
+    From decisions on 2026-12-20 (Owner 2026-12-19): also the race-day-block lower bound of the PFS difference at
+    5% / 17 judgements must lie above 0 (LOOKS_FROM / looks_check).
   * The promoted variant becomes the delivered (and signed) recommendation from the NEXT race day.
   * PROBATION: after >= 100 races under the promoted variant, if its PFS AND its PFS without the largest
     payout are both below the signed R54_60 cap (the original champion) on those races -> automatic DEMOTION
@@ -227,6 +229,26 @@ def significance_check(rows, cand, champ, seed, stats=None):
     return bool(ci) and ci[0] > 0
 
 
+# Owner 2026-12-19「足す」(OD-LOCAL-20261219-PROMOTE-LOOKS): the same candidate is judged every night, so from decisions
+# made on LOOKS_FROM a candidate is PROMOTED only if, besides all the checks above, the lower bound of its PFS difference
+# resampled by race day at 5% / multiplicity.LOOKS_DIV (17) lies above 0. Demotion, the variant already promoted, the
+# venue adoptions (venue_improve) and the budget series (auto_policy) are unchanged.
+# Rollback: set LOOKS_FROM = '9999-12-31'.
+LOOKS_FROM = '2026-12-20'
+LOOKS_RULE = 'DAY_BLOCK_LOWER_5PCT_DIV17_GT_0'
+
+
+def looks_check(rows, cand, champ, seed, block=None):
+    if not block or block.get('lower_fixed_looks') is None:
+        try:
+            from runtime.local_autopilot import multiplicity
+            block = multiplicity.day_block(rows, cand, champ, seed=seed)
+        except Exception:   # no evidence -> not promoted
+            return False
+    lo = block.get('lower_fixed_looks')
+    return lo is not None and lo > 0
+
+
 def _rows(root, since):
     from runtime.local_autopilot import formal_mix
     return formal_mix.races(root, since=since)
@@ -285,7 +307,7 @@ def decide(root, today, rows_fn=None):
                                                     'candidate': cmpd['candidate'], 'champion': cmpd['champion'],
                                                     'venues': cmpd['venues'], 'against': champ_variant,
                                                     'delivered_budget': cmpd.get('delivered_budget')}
-            try:   # B5 n254/n255: evidence only (bootstrap p, power at 100R); never read by the rules below
+            try:   # B5 n254/n255: evidence; the rules below read only ci90 and day_block.lower_fixed_looks
                 from runtime.local_autopilot import multiplicity
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)
                 rec['evaluated'][cid]['stats']['sign'] = multiplicity.sign_consistency(rows, variant, champ_variant)
@@ -297,6 +319,12 @@ def decide(root, today, rows_fn=None):
                 sig = significance_check(rows, variant, champ_variant, today, rec['evaluated'][cid].get('stats'))
                 rec['evaluated'][cid]['checks']['significant_ci90'] = sig
                 cmpd['passes'] = bool(cmpd['passes'] and sig)
+                rec['evaluated'][cid]['passes'] = cmpd['passes']
+            if today >= LOOKS_FROM:   # Owner 2026-12-19「足す」(OD-LOCAL-20261219-PROMOTE-LOOKS)
+                lk = looks_check(rows, variant, champ_variant, today,
+                                 (rec['evaluated'][cid].get('stats') or {}).get('day_block'))
+                rec['evaluated'][cid]['checks']['day_block_looks17'] = lk
+                cmpd['passes'] = bool(cmpd['passes'] and lk)
                 rec['evaluated'][cid]['passes'] = cmpd['passes']
             if cmpd['passes'] and (best is None or cmpd['candidate']['pfs_ex_top1'] > best[2]['candidate']['pfs_ex_top1']):
                 best = (cid, variant, cmpd)

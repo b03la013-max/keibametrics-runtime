@@ -80,7 +80,7 @@ def test_day_block_keeps_a_day_together_and_counts_looks():
     assert '判定 2回目' in mp._day_md(b)
 
 
-def test_day_block_never_changes_a_decision(tmp_path, monkeypatch):
+def test_day_block_never_changes_a_decision_before_looks_from(tmp_path, monkeypatch):
     good = _rows(120, [0, 3000, 9000], [0, 4000, 9500])
     acts = []
     for name, lo in (('a', None), ('b', -999.0)):

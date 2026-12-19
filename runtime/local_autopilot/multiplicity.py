@@ -12,7 +12,8 @@ For every candidate the automatic promotion evaluates, record next to its checks
   * B5 n373 (Drive KMI_Astra63_WORLD015「2回判定と開催内相関」): the races of one day are not independent and the same
     candidate is judged every night. day_block = the same interval resampled by race day; looks = how many nights the
     candidate has been judged at >= 100 races; lower_at_looks = the day-block lower bound at 5% / looks.
-auto_promote's PROMOTE / DEMOTE / KEEP rules (Owner-fixed) read only `paired`'s ci90 (2026-12-15); nothing else here.
+auto_promote's PROMOTE rule (Owner-fixed) reads `paired`'s ci90 (from 2026-12-15) and `day_block`'s lower_fixed_looks
+(from 2026-12-20, OD-LOCAL-20261219-PROMOTE-LOOKS); nothing else here. DEMOTE reads nothing here.
 Rollback: delete this file and the two try-blocks in auto_promote.decide / md.
 """
 from __future__ import annotations
@@ -56,13 +57,14 @@ def paired(rows, cand, champ, seed=''):
 
 
 DAY_B = 4000
+LOOKS_DIV = 17           # Owner 2026-12-19「足す」: fixed number of judgements the 5% is divided by (as in Banei)
 LOOK_MIN_RACES = 100     # auto_promote.MIN_RACES: the first night a candidate can be promoted
 FEW_DAYS = 10            # fewer race days than this: a day-block interval is itself too narrow, so it is marked
 
 
 def day_block(rows, cand, champ, seed=''):
     """The PFS difference resampled by race day (races of one day kept together) + the number of judgements so far.
-    Evidence only (Drive 精読 n373)."""
+    lower_fixed_looks (lower bound at 5% / LOOKS_DIV) is a promotion condition from 2026-12-20; the rest is evidence."""
     g = {}
     for r in rows:
         if cand in r and champ in r:
@@ -74,7 +76,7 @@ def day_block(rows, cand, champ, seed=''):
         cum += g[d][4]
         looks += cum >= LOOK_MIN_RACES
     out = {'days': len(days), 'looks': looks, 'few_days': len(days) < FEW_DAYS, 'ci90': None, 'p_one_sided': None,
-           'lower_at_looks': None}
+           'lower_at_looks': None, 'lower_fixed_looks': None}
     if len(days) < 2:
         return out
     v = [g[d] for d in days]
@@ -90,7 +92,8 @@ def day_block(rows, cand, champ, seed=''):
     ds.sort()
     out.update(ci90=[round(ds[int(0.05 * DAY_B)], 2), round(ds[int(0.95 * DAY_B) - 1], 2)],
                p_one_sided=round(sum(1 for x in ds if x <= 0) / DAY_B, 5),
-               lower_at_looks=round(ds[int(ALPHA / max(looks, 1) * DAY_B)], 2))
+               lower_at_looks=round(ds[int(ALPHA / max(looks, 1) * DAY_B)], 2),
+               lower_fixed_looks=round(ds[int(ALPHA / LOOKS_DIV * DAY_B)], 2))
     return out
 
 
@@ -140,7 +143,7 @@ def _day_md(b):
     if not b or b.get('ci90') is None:
         return ''
     return (f"／開催日単位 90% {b['ci90'][0]}〜{b['ci90'][1]}（{b['days']}日、判定 {b['looks']}回目、"
-            f"回数補正の下限 {b['lower_at_looks']}" + ('、日数が少なく幅は狭めに出る' if b.get('few_days') else '') + '）')
+            f"回数補正の下限 {b['lower_at_looks']}、昇格条件の下限〔5%/{LOOKS_DIV}〕{b.get('lower_fixed_looks')}" + ('、日数が少なく幅は狭めに出る' if b.get('few_days') else '') + '）')
 
 
 def summarize(stats):
@@ -160,7 +163,7 @@ def summarize(stats):
     best = max((c for c in stats if stats[c].get('diff') is not None), key=lambda c: stats[c]['diff'], default=None)
     return {'profile': PROFILE, 'k': k, 'alpha': ALPHA, 'bonferroni_threshold': round(thr, 5) if thr else None,
             'bootstrap_resamples': B, 'best_observed': best, 'per_candidate': per,
-            'note': '証拠のみ。自動昇格の判定（Owner 固定の条件）はこの値を使わない'}
+            'note': '証拠のみ。自動昇格の判定（Owner 固定の条件）は候補数の補正（Bonferroni・Holm）を使わない'}
 
 
 def _sign_md(sg):
