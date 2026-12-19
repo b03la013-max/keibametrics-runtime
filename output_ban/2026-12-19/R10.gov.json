@@ -1,0 +1,46 @@
+{
+ "rules_at": "2026-12-14T23:30:00+09:00",
+ "independence": "LEVEL-1（機械検査、Claude のコード）",
+ "frozen_at": "2026-12-19T18:21:00.274915+09:00",
+ "ticket_sha256": "11771432d15c5473f6eb0033f76f0c4cdb324d2a7e4b10dbaddf70ba81ebf1ad",
+ "challenges": [
+  {
+   "id": "P2_LOW_DISCRIMINATION",
+   "layer": "RED-2",
+   "severity": "P2",
+   "what": "1着の点の1位と2位の差が1未満（区別がついていないのに◎を1頭に決めている）",
+   "evidence": {
+    "gap": 0.62
+   },
+   "blue_response": "PARTIAL",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "R2_MARKET_TOP3_NO_ROLE",
+   "layer": "RED-3",
+   "severity": "P1",
+   "what": "人気上位3頭のうち、どの役割にも入っていない馬がいる",
+   "evidence": {
+    "horses": [
+     10
+    ]
+   },
+   "blue_response": "REBUT",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "C2_HEAVY_COMPRESSION",
+   "layer": "RED-4",
+   "severity": "P2",
+   "what": "三連単の全組合せの1割未満しか買っていない（圧縮で勝ち筋が落ちやすい）",
+   "evidence": {
+    "bought": 7,
+    "universe": 100
+   },
+   "blue_response": "PARTIAL",
+   "purple": "SHADOW"
+  }
+ ],
+ "production_changed": false,
+ "note": "発走前の機械反証。本番を変える裁定はしない（Rev2・取消の反映は既存の直前見直しが担う）"
+}
