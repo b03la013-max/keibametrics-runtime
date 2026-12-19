@@ -32,6 +32,11 @@ apart (the JRACLS candidate covers them). Day-level table only, never a race fla
 day's first races (the same races that have no body weight). going_summary lists them; day-level only, never a race
 flag, and an unknown going stays unknown (it is not filled from the result).
 
+過去走の無い馬 (2026-12-20, KMI_Astra63_HK024B DRC19・DRC20「履歴の無い馬の順位は中立値の置き方だけで決まる」を受けた当方の
+照合)：a runner without any prior start on the card gets 52 for ability / form / pace, so in a race where the others have
+starts its formal rank says little about it. no_history_* list those runners (formal rank, frozen odds rank, finish),
+for the day and cumulatively; a race where nobody has a start is left out. The value and the tickets are unchanged.
+
 Starting to capture RT/CPU would change production F3S: that is an Owner
 decision, not done here.
 """
@@ -42,7 +47,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.3-20261219'
+PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.4-20261220'
 PRIOR_MIN = 0.90
 BLOOD_MIN = 0.50
 BW_MIN = 0.80
@@ -195,6 +200,63 @@ def keibabook_summary(races):
             'note': 'KBA missing is scored as 52 by engine (KBA_WEIGHT has no effect); capture start = Owner decision'}
 
 
+NO_HISTORY_IDX = ('HPI-L', 'RFIg-L', 'EVI/CEV')
+
+
+def no_history_race(doc, full29, summary, result):
+    """Runners without a prior start in a race where others have one (the frozen 52 in all three history indices).
+    [{no, formal_rank, field, odds_rank, roles, finish}]; [] when not applicable. Unknown stays None."""
+    if not (isinstance(doc, dict) and doc.get('newcomers')):
+        return []
+    idx = {int(r['no']): r.get('indices') or {} for r in (full29 or {}).get('runners') or [] if r.get('no') is not None}
+    new = {h for h, v in idx.items() if all(isinstance(v.get(k), (int, float)) and abs(v[k] - 52.0) < 1e-9
+                                            for k in NO_HISTORY_IDX)}
+    res = result if isinstance(result, dict) else {}
+    order = [int(x) for x in res.get('order') or []]
+    gone = {int(x) for x in (res.get('non_starters') or [])}
+    rank = [int(x) for x in (summary or {}).get('ranking') or [] if int(x) not in gone]
+    if not new or len(new) >= len(idx) or not rank:
+        return []
+    odds = {int(x['no']): x.get('win') for x in (doc.get('prediction') or {}).get('ranking') or [] if x.get('no') is not None}
+    priced = sorted((h for h, o in odds.items() if isinstance(o, (int, float)) and o > 0 and h not in gone),
+                    key=lambda h: (odds[h], h))
+    roles = (summary or {}).get('roles') or {}
+    return [{'no': h, 'formal_rank': rank.index(h) + 1, 'field': len(rank),
+             'odds_rank': priced.index(h) + 1 if h in priced else None, 'roles': roles.get(str(h)) or [],
+             'finish': order.index(h) + 1 if h in order else None, 'settled': bool(order)}
+            for h in sorted(new) if h in rank]
+
+
+def no_history_summary(rows):
+    """Settled runners only: wins / top 3 against the field average (1/N, 3/N) and the lower-third share."""
+    s = [r for r in rows if r['settled']]
+    top = lambda r, k: r['finish'] is not None and r['finish'] <= k
+    fav = [r for r in s if r['odds_rank'] == 1]
+    return {'runners': len(s), 'races': len({(r.get('day'), r.get('race')) for r in s}),
+            'lower_third': sum(r['formal_rank'] > r['field'] * 2 / 3 for r in s), 'in_W': sum('W' in r['roles'] for r in s),
+            'wins': sum(top(r, 1) for r in s), 'wins_field_average': round(sum(1 / r['field'] for r in s), 2),
+            'top3': sum(top(r, 3) for r in s), 'top3_field_average': round(sum(min(1, 3 / r['field']) for r in s), 2),
+            'odds_favourites': {'runners': len(fav), 'wins': sum(top(r, 1) for r in fav),
+                                'in_W': sum('W' in r['roles'] for r in fav)}}
+
+
+def no_history_scan(root, until):
+    """Every day up to `until` (inclusive) under the data root. The day's own file decides whether a race is opened."""
+    out = []
+    for dd in sorted(Path(root).glob('20??-??-??')):
+        if dd.name > until:
+            continue
+        for f in sorted(dd.glob('*.json')):
+            key = f.name[:-5]
+            doc = _j(f) if KEY_RE.match(key) else None
+            if not isinstance(doc, dict) or not doc.get('newcomers'):
+                continue
+            for r in no_history_race(doc, _j(dd / 'formal' / f'{key}.full29.json'),
+                                     _j(dd / 'formal' / f'{key}.summary.json'), _j(dd / f'{key}.result.json')):
+                out.append(dict(r, day=dd.name, race=key))
+    return out
+
+
 def _mean(xs):
     xs = [x for x in xs if isinstance(x, (int, float))]
     return (round(sum(xs) / len(xs), 4), len(xs)) if xs else (None, 0)
@@ -230,6 +292,7 @@ def day(day_dir):
         return {'races': len(rs), 'pfs_mean': pfs, 'pfs_n': n,
                 'win_rate': round(sum(wins) / len(wins), 4) if wins else None}
 
+    nh = no_history_scan(dd.parent, dd.name)
     flag_counts = {}
     for r in races:
         for fl in r['flags']:
@@ -239,6 +302,7 @@ def day(day_dir):
             'races_total': len(races), 'flag_counts': flag_counts,
             'keibabook': keibabook_summary(races), 'class_reading': class_summary(races),
             'going': going_summary(races),
+            'no_history': {'today': [r for r in nh if r['day'] == dd.name], 'cumulative': no_history_summary(nh)},
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
 
@@ -274,6 +338,14 @@ def md(o):
     if g.get('unknown'):
         L += ['', f"- 馬場の取得（直前版 {g['races_last_edition']}R）：不明 {g['unknown']}R（{'、'.join(g['unknown_races'])}）。"
                   f"うち馬体重も未取得 {g['unknown_without_body_weight']}R。不明のまま扱い、結果の馬場では埋めない。"]
+    nh = o.get('no_history') or {}
+    c = nh.get('cumulative') or {}
+    if c.get('runners'):
+        fv = c['odds_favourites']
+        L += ['', f"- 過去走の無い馬（ほかの馬に過去走があるレースだけ）：今日 {len(nh['today'])}頭。累計 {c['races']}R・{c['runners']}頭は"
+                  f"正式順位の下位3分の1に {c['lower_third']}頭、W に {c['in_W']}頭。実際は1着 {c['wins']}（頭数どおりなら "
+                  f"{c['wins_field_average']}）・3着内 {c['top3']}（同 {c['top3_field_average']}）。うち単勝1番人気は {fv['runners']}頭で1着 "
+                  f"{fv['wins']}・W に {fv['in_W']}。中立52で計算しているための順位で、本番の値は変えない。"]
     thin = [r for r in o['races'] if r['flags']]
     if thin:
         L += ['', '| レース | 版 | 前走 | 血統 | 馬体重 | 該当 |', '|---|---|---|---|---|---|']
