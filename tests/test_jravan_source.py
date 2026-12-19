@@ -25,10 +25,10 @@ def ra(key=KEY, post="1530", kubun="2"):
                             888: "1", 889: "1", 890: "1"})
 
 
-def se(no, hid, key=KEY, kubun="2", finish="00", jockey="01001", trainer="01101"):
+def se(no, hid, key=KEY, kubun="2", finish="00", jockey="01001", trainer="01101", abnormal="0"):
     return rec("SE", 555, {3: kubun, **key, 28: "1", 29: f"{no:02d}", 31: hid, 41: f"テストウマ{no}", 79: "1", 83: "04",
                            86: trainer, 91: "調教師", 289: "570", 297: jockey, 307: "騎手", 325: "480", 328: "+", 329: "004",
-                           332: "0", 335: finish})
+                           332: abnormal, 335: finish})
 
 
 def ent(raws):
@@ -71,6 +71,22 @@ def test_rejects_result_in_card():
     b = bundle(SE=ent([se(1, "2095100001", kubun="7", finish="01"), se(2, "2095100002")]))
     with pytest.raises(J.JravanSourceError, match="FUTURE_RESULT"):
         J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+
+
+@pytest.mark.parametrize("code", ["4", "5", "6", "7"])
+def test_rejects_post_start_abnormal_in_card(code):
+    # 発走後に決まる異常区分（中止・失格・再騎乗・降着）は着順が空でも結果の漏れとして拒否する
+    b = bundle(SE=ent([se(1, "2095100001", abnormal=code), se(2, "2095100002"), se(3, "2095100003")]))
+    with pytest.raises(J.JravanSourceError, match="FUTURE_RESULT"):
+        J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+
+
+@pytest.mark.parametrize("code", ["1", "2", "3"])
+def test_pre_start_abnormal_is_scratched_not_rejected(code):
+    b = bundle(SE=ent([se(1, "2095100001", abnormal=code), se(2, "2095100002"), se(3, "2095100003")]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    ok, errs = J.verify_artifact_raw(art)
+    assert ok, errs
 
 
 def test_rejects_past_run_on_or_after_target_day():

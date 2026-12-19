@@ -30,6 +30,10 @@ WEATHER = {"1": "晴", "2": "曇", "3": "雨", "4": "小雨", "5": "雪", "6": "
 CLASS = {"701": "新馬", "702": "未出走", "703": "未勝利", "005": "1勝クラス", "010": "2勝クラス", "016": "3勝クラス", "999": "オープン"}
 SEX = {"1": "牡", "2": "牝", "3": "セ"}
 RESULT_KUBUN = {"7", "A", "B"}  # SE データ区分：7=成績(月曜) A/B=地方・海外。当日の出走表に混ざってはならない
+# SE 異常区分のうち発走後に決まるもの（4=競走中止 5=失格 6=落馬再騎乗 7=降着）。締切前の出走表に現れてはならない。
+# 1=出走取消・2=発走除外・3=競走除外は発走前の事象なので、従来どおり出走集合から外す（scratched）。
+# （2026-12-15 追加：P0-A 研究で確定 SE の異常区分 4 が出走集合の判定に漏れた件の fail-closed の強化。生成物の内容は変えない＝版は R3 のまま）
+POST_START_ABNORMAL = {"4", "5", "6", "7"}
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -479,7 +483,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     today = [parse_se(b) for b in se_raw]
     if any(x["key"] != ra["key"] for x in today):
         raise JravanSourceError("JRAVAN_RUNNER_RACE_MISMATCH")
-    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] for x in today):
+    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] or x["abnormal"] in POST_START_ABNORMAL for x in today):
         raise JravanSourceError("JRAVAN_FUTURE_RESULT_IN_CARD")
     nos = [x["horse_no"] for x in today]
     if len(set(nos)) != len(nos) or not nos:
