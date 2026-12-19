@@ -3578,49 +3578,155 @@ def _d41_emulate_adoption(final):
     return f
 
 
+DRIVE41_FIRST_ELIGIBLE = '20261226'
+
+
+def _d41_compare(final, official, tickets):
+    """Three-way settlement of one race (Production and both arms); None when any of the three cannot be settled."""
+    try:
+        row = {'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
+        for name in DRIVE41_ARMS:
+            tk = tickets[name]
+            g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
+                                           'total_investment': sum(int(t.get('stake', 100)) for t in tk)}}
+            row[name] = dict(zip(('investment', 'payout'), _settle(g, official)))
+    except Exception:  # e.g. OFFICIAL_PAYOUT_INVALID
+        return None
+    return row
+
+
+def _d41_agg(rows):
+    """Investment is the refund-adjusted effective investment. Only races where all three were settled are passed in.
+
+    pfs_ex_max: the largest single-race payout removed, every investment kept.
+    pfs_ex_max_race: that race removed whole (payout and investment). On a tie exactly one race is removed:
+    the one with the smallest investment, then the smallest race_id."""
+    out = {}
+    for name in ('baseline', *DRIVE41_ARMS):
+        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
+        top = min(rows, key=lambda r: (-r[name]['payout'], r[name]['investment'], r['race_id']))[name] if rows else None
+        rest = inv - top['investment'] if top else 0
+        out[name] = {'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - top['payout']) / inv * 100, 1) if inv else None,
+                     'pfs_ex_max_race': round((pay - top['payout']) / rest * 100, 1) if rest else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
+    out['added_head_won'] = sum(r['added_head_won'] for r in rows)
+    out['control_head_won'] = sum(r['control_head_won'] for r in rows)
+    return out
+
+
+def _d41_heads(row, plan, official):
+    win = str((official.get('finish_order') or [None])[0])
+    return {**row, 'added_head_won': win == plan['added'], 'control_head_won': win == plan['control_head']}
+
+
 def drive41_review(dates, root=ROOT):
-    """Known-result reference (NOT forward OOS). Pre-adoption FINALs are emulated; baseline = the adopted rule."""
-    rows, eligible = [], 0
+    """Known-result reference (NOT forward OOS). Pre-adoption FINALs are emulated; baseline = the adopted rule.
+
+    Counts are fixed before any result is read: width applied -> both arms planned -> result / settlement."""
+    rows, n = [], dict.fromkeys(('width_applied_races', 'both_arms_fired_races', 'result_missing_races',
+                                 'unsettleable_races', 'comparable_races'), 0)
     for d in dates:
         for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
-            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
-            if not rp.exists():
-                continue
             final = json.loads(Path(p).read_text())
             if not (final.get('final_ticket') or {}).get('tickets'):
                 continue
-            if not ((final.get('final_prediction_package') or {}).get('w_width_adoption')):
+            rec = (final.get('final_prediction_package') or {}).get('w_width_adoption')
+            if rec is None:
                 final = _d41_emulate_adoption(final)
-                if final is None:
-                    continue
-            eligible += 1
+            if final is None or (rec is not None and rec.get('status') != 'APPLIED'):
+                continue
+            n['width_applied_races'] += 1
             plan = drive41_plan(final)
             if plan is None:
                 continue
+            n['both_arms_fired_races'] += 1
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                n['result_missing_races'] += 1
+                continue
             official = json.loads(rp.read_text())['official_result']
-            try:
-                row = {'race_id': Path(p).stem, 'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
-                for name in DRIVE41_ARMS:
-                    tk = drive41_tickets(final, control=name != DRIVE41_ARMS[0])
-                    g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
-                                                   'total_investment': sum(int(t.get('stake', 100)) for t in tk)}}
-                    row[name] = dict(zip(('investment', 'payout'), _settle(g, official)))
-            except Exception:
-                continue  # e.g. OFFICIAL_PAYOUT_INVALID
-            win = str((official.get('finish_order') or [None])[0])
-            row['added_head_won'], row['control_head_won'] = win == plan['added'], win == plan['control_head']
-            rows.append(row)
-    agg = {'width_applied_races': eligible, 'fired_races': len(rows)}
-    for name in ('baseline', *DRIVE41_ARMS):
-        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
-        mx = max((r[name]['payout'] for r in rows), default=0)
-        agg[name] = {'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
-                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
-                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
-    agg['added_head_won'] = sum(r['added_head_won'] for r in rows)
-    agg['control_head_won'] = sum(r['control_head_won'] for r in rows)
+            row = _d41_compare(final, official, {a: drive41_tickets(final, control=a != DRIVE41_ARMS[0]) for a in DRIVE41_ARMS})
+            if row is None:
+                n['unsettleable_races'] += 1
+                continue
+            n['comparable_races'] += 1
+            rows.append(_d41_heads({'race_id': Path(p).stem, **row}, plan, official))
     return {'profile': 'KM-JRA-DRIVE41-W-WIDTH-HEAD-FLOOR-REVIEW-v1',
-            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION',
+            'summary': {**n, **_d41_agg(rows)}, 'rows': rows}
+
+
+def _d41_time(x):
+    """Timezone-aware datetime or None: text order is not time order across offsets."""
+    try:
+        t = _dt(x)
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else None
+
+
+def drive41_forward_exclusion(pre, final, official, added_at):
+    """Why a fired race cannot be verified as forward evidence, or None."""
+    if str(pre.get('race_id') or '')[-12:-4] < DRIVE41_FIRST_ELIGIBLE:
+        return 'BEFORE_FIRST_ELIGIBLE_CARD'
+    if final is None or not pre.get('final_sha256') or pre['final_sha256'] != final.get('sha256'):
+        return 'FINAL_NOT_IDENTICAL'
+    frozen, post = _d41_time(pre.get('frozen_at')), _d41_time(final.get('scheduled_post_at'))
+    if frozen is None or post is None:
+        return 'TIME_UNKNOWN'
+    if frozen >= post:
+        return 'FROZEN_NOT_BEFORE_POST'
+    # frozen_at is the start of the whole batch; the first commit of this race's file bounds when it was saved
+    if added_at is None:
+        return 'SAVED_AT_UNKNOWN'
+    if added_at >= post:
+        return 'SAVED_NOT_BEFORE_POST'
+    if official is not None:
+        captured = _d41_time(official.get('captured_at'))
+        if captured is None:
+            return 'RESULT_TIME_UNKNOWN'
+        if frozen >= captured:
+            return 'FROZEN_NOT_BEFORE_RESULT'
+    return None
+
+
+def evaluate_drive41_forward(root=ROOT, added_at=None):
+    """Forward count for DRIVE41 only: races where BOTH arms were frozen and every time / identity check holds."""
+    if added_at is None:
+        from jra_multi_primary_shadow import _git_added_at as added_at
+    rows, excluded, n = [], [], dict.fromkeys(('both_arms_fired_races', 'verified_races', 'result_missing_races',
+                                               'unsettleable_races', 'comparable_races'), 0)
+    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
+        pre = json.loads(Path(p).read_text())
+        arms = {a: ((pre.get('arms') or {}).get(a) or {}).get('tickets') for a in DRIVE41_ARMS}
+        if not all(arms.values()):
+            continue
+        n['both_arms_fired_races'] += 1
+        rid = pre['race_id']
+        fp, rp = root / 'runtime/final_artifacts' / f'{rid}.json', root / 'runtime/results' / f'{rid}.json'
+        final = json.loads(fp.read_text()) if fp.exists() else None
+        official = json.loads(rp.read_text())['official_result'] if rp.exists() else None
+        reason = drive41_forward_exclusion(pre, final, official, added_at(Path(p)))
+        plan = drive41_plan(final) if reason is None else None
+        if reason is None and plan is None:
+            reason = 'PLAN_NOT_REPRODUCED'
+        if reason:
+            excluded.append({'race_id': rid, 'reason': reason})
+            continue
+        n['verified_races'] += 1
+        if official is None:
+            n['result_missing_races'] += 1
+            continue
+        row = _d41_compare(final, official, arms)
+        if row is None:
+            n['unsettleable_races'] += 1
+            continue
+        n['comparable_races'] += 1
+        rows.append(_d41_heads({'race_id': rid, **row}, plan, official))
+    return {'classification': 'FORWARD_OOS (both arms frozen, saved before post)',
+            'note': 'the 100-race condition counts comparable_races, not the generic summary races',
+            'summary': {**n, **_d41_agg(rows)}, 'excluded': excluded, 'rows': rows}
 
 
 def _settle(f, official):
@@ -4112,8 +4218,12 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39', 'drive40'):
-    if sys.argv[1] == 'drive40':
+                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39', 'drive40', 'drive41', 'drive41-forward'):
+    if sys.argv[1] in ('drive41', 'drive41-forward'):
+        rep = (drive41_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'drive41'
+               else evaluate_drive41_forward())
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] == 'drive40':
         rep = drive40_review([d.replace('-', '') for d in sys.argv[2:]])
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
     elif sys.argv[1] == 'drive39':
