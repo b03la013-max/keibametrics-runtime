@@ -588,3 +588,45 @@ def labels10(cur, hist):
     d = 'UNKNOWN' if not known else 'DIRT' if 'DIRT' in known else 'NODIRT'
     n = 'SEENNAR' if hist else 'FIRSTNAR'
     return [('FAVJRADIRT', f'{d}|{n}|{pop}')]
+
+
+# ---------------------------------------------------------------- B3 eleventh part (registered 2026-12-19T15)
+"""
+  FORMAGE 近走の古さ。engine.RECENCY の重み（1走前 0.30 … 5走前 0.10）は「何走前か」だけで経過日数を見ない。
+          着順のある直近5走の (頭数−着順)/(頭数−1) の加重平均を、重みに 2^(−経過日数/180) を掛けた場合と比べる。
+          DN = 減衰を入れると 0.03 超下がる（良い走りが古い）/ UP = 0.03 超上がる / EQ = その間。該当2走以上の馬だけ。
+          (Drive: KMI_Astra63_WORLD016 DRC16、ドバイ後期149競走の +2.68pt は95%区間が0を含む。180日は文書の仮説値の
+          まま、0.03 は当方の区切り。地方 2023-07〜2026-12-18 の 46,906R で当方が登録前に見た値：場×人気×頭数を
+          揃えた3着内 A/E は DN 0.897（95% 0.881〜0.914、26,797頭）、間隔×前走着順も揃えると 0.952（0.934〜0.969）。
+          この期間は登録時点で既知なので、表の値は追試ではない。登録後の開催だけが新しい証拠になる)
+"""
+PREREG11 = {'registered': '2026-12-19T15', 'bundle': 'B3', 'labels': ['FORMAGE'], 'seen_before': '2026-12-19',
+            'rule': 'weight 0.0; adopted only via ext_model.fit_weights hold-out improvement (no manual weights)'}
+COMPONENTS11 = {'FORMAGE': 'FAG'}
+FORMAGE_HALF_LIFE, FORMAGE_BAND = 180.0, 0.03
+
+
+def form_age_shift(day, hist):
+    """Day-decayed minus plain recency-weighted relative finish over the last 5 placed starts (None under 2 starts)."""
+    from runtime.local_autopilot.engine import RECENCY
+    runs = []
+    for p in reversed(hist or []):
+        g, f, n = _days(day, p.get('date')), p.get('finish'), p.get('field')
+        if g is None or g <= 0 or not f or not n or n < 2:
+            continue
+        runs.append((g, min(1.0, max(0.0, (n - f) / (n - 1)))))
+        if len(runs) == len(RECENCY):
+            break
+    if len(runs) < 2:
+        return None
+    plain = [w for w, _ in zip(RECENCY, runs)]
+    dec = [w * 2 ** (-g / FORMAGE_HALF_LIFE) for w, (g, _) in zip(RECENCY, runs)]
+    return sum(w * q for w, (_, q) in zip(dec, runs)) / sum(dec) - sum(w * q for w, (_, q) in zip(plain, runs)) / sum(plain)
+
+
+def labels11(cur, hist):
+    """Eleventh B3 part. -> [(name, value)]"""
+    d = form_age_shift(cur.get('date'), hist)
+    if d is None:
+        return []
+    return [('FORMAGE', 'UP' if d > FORMAGE_BAND else 'DN' if d < -FORMAGE_BAND else 'EQ')]
