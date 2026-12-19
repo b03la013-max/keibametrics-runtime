@@ -1,6 +1,6 @@
 # EXT ラベルの入力と発走前に取れるか（B5 n257・証拠のみ）
 
-コード sha256 c604cc86152c402e。ラベル 44、朝版で揃う 26、人気が要る 13、馬体重が要る 5、同日の前のレースが要る 1。
+コード sha256 268f88edfb2ab444。ラベル 45、朝版で揃う 27、人気が要る 13、馬体重が要る 5、同日の前のレースが要る 1。
 人気は学習では確定人気、本番では凍結時の人気（朝版はふつう無し）。
 
 | ラベル | 入力 | 最も遅い | 朝版 | 学習と本番の差 |
@@ -28,6 +28,7 @@
 | FAVSLOW | HISTORY, distance, pop | MARKET | × | training uses the final popularity; live uses the popularity at freeze (morning: usually none) |
 | FAVWET | HISTORY, going, pop | MARKET | × | training uses the final popularity; live uses the popularity at freeze (morning: usually none) |
 | FAV_DANGER | HISTORY, date, distance, frame_no, jockey, pop, venue | MARKET | × | training uses the final popularity; live uses the popularity at freeze (morning: usually none) |
+| FORMAGE | HISTORY, date | CARD | ○ | - |
 | GOODBW | HISTORY, bw | WEIGHT | × | announced about 1 hour before post; the morning edition has none |
 | GOROT | HISTORY, distance, going | RACE_DAY | ○ | - |
 | INTV | HISTORY, date | CARD | ○ | - |
