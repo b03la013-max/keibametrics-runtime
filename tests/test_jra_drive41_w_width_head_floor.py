@@ -136,7 +136,7 @@ def test_forward_counts_only_verified_races(tmp_path, monkeypatch):
     # text order would call this one late (10:55 > 01:30) although it is 00:55 UTC
     pre(7, frozen_at="2026-12-26T10:55:00+10:00")
     pre(8, arms={ARMS[0]: {"tickets": [_t("EXACTA", [2, 4])]}, ARMS[1]: None})
-    out = rc.evaluate_drive41_forward(root=tmp_path, added_at=saved.get)
+    out = rc.evaluate_drive41_forward(root=tmp_path, saved_at=saved.get)
     s = out["summary"]
     assert [s[k] for k in ("both_arms_fired_races", "verified_races", "result_missing_races", "comparable_races")] == [7, 3, 1, 2]
     assert {x["race_id"][-1]: x["reason"] for x in out["excluded"]} == {
@@ -147,3 +147,32 @@ def test_forward_excludes_cards_before_the_first_eligible_day():
     f = {**_final(), "sha256": "s", "scheduled_post_at": "2026-12-20T10:00:00+09:00"}
     pre = {"race_id": "KM-JRA-TST-20261220-R01", "final_sha256": "s", "frozen_at": "2026-12-20T00:00:00+00:00"}
     assert rc.drive41_forward_exclusion(pre, f, None, None) == "BEFORE_FIRST_ELIGIBLE_CARD"
+
+
+def test_forward_rejects_copies_swapped_arms_and_broken_time_order(tmp_path, monkeypatch):
+    import datetime as dt
+    monkeypatch.setattr(rc, "_settle", _fake_settle)
+    saved = lambda p: dt.datetime.fromisoformat("2026-12-26T00:55:00+00:00")
+    def body(f, i, **kw):
+        k, c = rc.drive41_tickets(f), rc.drive41_tickets(f, control=True)
+        return {"race_id": RID % i, "final_sha256": f["sha256"], "frozen_at": "2026-12-26T00:50:00+00:00",
+                "arms": {ARMS[0]: {"tickets": k}, ARMS[1]: {"tickets": c}}, **kw}
+    def put(i, b):
+        _write(tmp_path, f"{rc.FWD}/{RID % i}/pre_result.json", b)
+    b1 = body(_race(tmp_path, 1, OK), 1)
+    put(1, b1); _race(tmp_path, 2, OK); put(2, b1)  # copy of race 1 under race 2
+    b3 = body(_race(tmp_path, 3, OK), 3); b3["arms"] = {ARMS[0]: b3["arms"][ARMS[1]], ARMS[1]: b3["arms"][ARMS[0]]}; put(3, b3)
+    b4 = body(_race(tmp_path, 4, OK), 4); b4["arms"][ARMS[0]]["tickets"][1]["stake"] = 200; put(4, b4)
+    put(5, body(_race(tmp_path, 5, OK), 5, frozen_at="2026-12-26T00:55:01+00:00"))
+    put(6, body(_race(tmp_path, 6, {**OK, "captured_at": "2026-12-26T00:59:59+00:00"}), 6))
+    put(7, body(_race(tmp_path, 7, OK), 7, frozen_at="2026-12-26T00:55:00.900000+00:00"))  # same second as the commit
+    out = rc.evaluate_drive41_forward(root=tmp_path, saved_at=saved)
+    assert out["summary"]["comparable_races"] == 2 and [x["race_id"][-1] for x in out["rows"]] == ["1", "7"]
+    assert {x["race_id"][-1]: x["reason"] for x in out["excluded"]} == {
+        "2": "RACE_ID_MISMATCH", "3": "TICKETS_NOT_REPRODUCED", "4": "TICKETS_NOT_REPRODUCED",
+        "5": "SAVED_BEFORE_FROZEN", "6": "RESULT_BEFORE_POST"}
+
+
+def test_git_saved_at_reads_a_committed_file_and_rejects_unknown():
+    assert rc._d41_git_saved_at(rc.ROOT / "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE40.json").tzinfo
+    assert rc._d41_git_saved_at(rc.ROOT / "no/such/file.json") is None

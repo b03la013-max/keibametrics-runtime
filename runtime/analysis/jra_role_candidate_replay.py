@@ -3666,8 +3666,22 @@ def _d41_time(x):
     return t if t.tzinfo else None
 
 
-def drive41_forward_exclusion(pre, final, official, added_at):
-    """Why a fired race cannot be verified as forward evidence, or None."""
+def _d41_git_saved_at(path):
+    """Commit time of the stored content: the LAST commit touching the file, None if it differs from HEAD."""
+    import subprocess
+    try:
+        rel = Path(path).relative_to(ROOT).as_posix()
+        if subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', rel], cwd=ROOT).returncode:
+            return None
+        return _d41_time(subprocess.check_output(['git', 'log', '-1', '--format=%cI', '--', rel], cwd=ROOT, text=True).strip())
+    except (subprocess.SubprocessError, OSError, ValueError):
+        return None
+
+
+def drive41_forward_exclusion(pre, final, official, saved_at):
+    """Why a fired race cannot be verified as forward evidence, or None.
+
+    Required order: frozen_at <= saved_at < scheduled post <= result captured_at."""
     if str(pre.get('race_id') or '')[-12:-4] < DRIVE41_FIRST_ELIGIBLE:
         return 'BEFORE_FIRST_ELIGIBLE_CARD'
     if final is None or not pre.get('final_sha256') or pre['final_sha256'] != final.get('sha256'):
@@ -3677,24 +3691,26 @@ def drive41_forward_exclusion(pre, final, official, added_at):
         return 'TIME_UNKNOWN'
     if frozen >= post:
         return 'FROZEN_NOT_BEFORE_POST'
-    # frozen_at is the start of the whole batch; the first commit of this race's file bounds when it was saved
-    if added_at is None:
+    # frozen_at is the start of the whole batch; the last commit of this race's file bounds when it was saved
+    if saved_at is None:
         return 'SAVED_AT_UNKNOWN'
-    if added_at >= post:
+    if saved_at >= post:
         return 'SAVED_NOT_BEFORE_POST'
+    if saved_at < frozen.replace(microsecond=0):  # git stores whole seconds
+        return 'SAVED_BEFORE_FROZEN'
     if official is not None:
         captured = _d41_time(official.get('captured_at'))
         if captured is None:
             return 'RESULT_TIME_UNKNOWN'
-        if frozen >= captured:
-            return 'FROZEN_NOT_BEFORE_RESULT'
+        if captured < post:
+            return 'RESULT_BEFORE_POST'
+    if any(pre['arms'][a]['tickets'] != drive41_tickets(final, control=a != DRIVE41_ARMS[0]) for a in DRIVE41_ARMS):
+        return 'TICKETS_NOT_REPRODUCED'  # selection, stake, position and arm must all match the signed FINAL
     return None
 
 
-def evaluate_drive41_forward(root=ROOT, added_at=None):
+def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at):
     """Forward count for DRIVE41 only: races where BOTH arms were frozen and every time / identity check holds."""
-    if added_at is None:
-        from jra_multi_primary_shadow import _git_added_at as added_at
     rows, excluded, n = [], [], dict.fromkeys(('both_arms_fired_races', 'verified_races', 'result_missing_races',
                                                'unsettleable_races', 'comparable_races'), 0)
     for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
@@ -3702,15 +3718,18 @@ def evaluate_drive41_forward(root=ROOT, added_at=None):
         arms = {a: ((pre.get('arms') or {}).get(a) or {}).get('tickets') for a in DRIVE41_ARMS}
         if not all(arms.values()):
             continue
+        rid = Path(p).parent.name  # one folder per race: a copy under another folder never counts twice
+        if pre.get('race_id') != rid:
+            excluded.append({'race_id': rid, 'reason': 'RACE_ID_MISMATCH'})
+            continue
         n['both_arms_fired_races'] += 1
-        rid = pre['race_id']
         fp, rp = root / 'runtime/final_artifacts' / f'{rid}.json', root / 'runtime/results' / f'{rid}.json'
         final = json.loads(fp.read_text()) if fp.exists() else None
         official = json.loads(rp.read_text())['official_result'] if rp.exists() else None
-        reason = drive41_forward_exclusion(pre, final, official, added_at(Path(p)))
-        plan = drive41_plan(final) if reason is None else None
-        if reason is None and plan is None:
-            reason = 'PLAN_NOT_REPRODUCED'
+        if final is not None and final.get('race_id') != rid:
+            reason = 'RACE_ID_MISMATCH'
+        else:
+            reason = drive41_forward_exclusion(pre, final, official, saved_at(Path(p)))
         if reason:
             excluded.append({'race_id': rid, 'reason': reason})
             continue
@@ -3718,6 +3737,7 @@ def evaluate_drive41_forward(root=ROOT, added_at=None):
         if official is None:
             n['result_missing_races'] += 1
             continue
+        plan = drive41_plan(final)
         row = _d41_compare(final, official, arms)
         if row is None:
             n['unsettleable_races'] += 1
