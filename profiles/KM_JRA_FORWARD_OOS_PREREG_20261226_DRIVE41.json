@@ -1,0 +1,53 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261226-DRIVE41",
+ "registered_at": "2026-12-19T19:30:00+09:00",
+ "registered_by": "Claude（中央版 Drive 精読タスク、Owner 2026-11-21 23:40 承認・2026-11-28 の改善方針。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261219_DRIVE40.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。凍結 FINAL の w_width_adoption が APPLIED で、本番券面に加えた2頭目を1着とする馬単・三連単が0点、券面が2点以上のレースのみ"
+ },
+ "first_eligible_card": "2026-12-26",
+ "eligibility_note": "main にマージされた後に、発走前に凍結したレースだけを Forward OOS に数える。12/19・12/20 は実戦版の凍結期間（指令 20261218-1220 第4条）なので、マージは 12/21 以降。12/19 までのレースは結果既知の参考値。公開側の freeze_forward は runtime/final_artifacts の FINAL だけを読み、JRA-VAN 経路の FINAL は非公開側にあるため、凍結の経路（引継ぎ 12/19 の項目3）が直るまで件数は増えない",
+ "sources": {
+  "n376": "Drive『引継ぎ_JRA開催日の反省_20261219』P1、docs/reviews/JRA_HANDOFF_20261219_TSL_CHECKOUT_WWIDTH.md 項目2（H-WWIDTH-HEAD）。適用14R中12R で券面が旧方式と同一という記載は、署名 FINAL 32本から再計算して一致"
+ },
+ "duplicate_check": "W_PLUS_STATIC2 は点数が増える案、W_PLUS_STATIC2_SAME_BUDGET は採用済みの本番の規則そのもの。W_STATIC_TOP3_SINGLE_HEAD・W_PLUS_KRS_SSRW_TOP は頭の選び方の案。切り詰め方だけを変える案は登録が無い",
+ "definitions": {
+  "fire": "w_width_adoption.status=APPLIED、かつ本番券面に selection[0]==added_head の馬単・三連単が無い",
+  "replaced_ticket": "本番券面のうち切り詰め順（CORE が先、次に MEC 順）で最後の1点",
+  "second": "広げた MEC にある added_head 頭の馬単のうち、2着馬の Static 順位が最上位の組（MEC の除外をそのまま守る）",
+  "candidate": "replaced_ticket を 馬単 added_head→second に替える（点数・金額は同じ）",
+  "control": "replaced_ticket を 馬単 c→second に替える。c は W に居ない Static 最上位（second と同じ馬なら2着は次の P2）"
+ },
+ "inputs_rule": "凍結 FINAL の役割・Static 順位・MEC・本番券面だけ。オッズ・人気・結果は選択に使わない",
+ "fire_rule": "同じレースで候補と対照が必ず両方発火。点数・金額は本番と同じ。対照が本番券面と重複するレースは両方とも発火しない",
+ "evidence_rule": "前向きの件数だけで判断する。主要指標は、同じレースの本番・候補・対照の PFS、最大払戻1R除外 PFS、1R あたり純損益の差の95%区間（レース単位の再標本化）。補助は加えた馬の1着数と対照馬の1着数",
+ "known_result_context": "参考値（結果既知の再計算、2026-09-21〜12-06、Forward OOS ではない。採用前の FINAL は採用規則を当てはめて再現）：幅の規則が当たる204R のうち発火153R。本番規則 67.5%（最大払戻1R除外 55.8%、的中15R）、候補 76.8%（65.0%、25R）、対照 72.4%（60.7%、19R）、各およそ162,000円。加えた馬の1着33、対照馬の1着16。12/19 は12R で発火することだけ確認し、成績は計算していない。判断には使わない",
+ "budget_note": "点数・金額は本番と同じ。60点上限・資金方針・三布告は変えない",
+ "arms": [
+  {
+   "id": "W_WIDTH_HEAD_FLOOR1",
+   "gap": "n376",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "切り詰めで加えた馬の頭の券面が0点になったら、最後の1点を加えた馬の頭の馬単に替える",
+   "metric": "本番と対照それぞれとの PFS・最大払戻1R除外 PFS・1R あたり純損益の差",
+   "promote_if": "発火100R以上（2場以上・5日以上）で、PFS と最大払戻1R除外 PFS がともに本番と対照を上回り、本番との1R あたり純損益の差の95%区間の下限が0より上 → W 幅の規則の新しい版名として採用の対象にする",
+   "rollback_if": "採用後30R以上で、旧規則の影より1R あたり純損益が低く、最大払戻1R除外 PFS も低い → 旧規則に戻す",
+   "reject_if": "発火100Rで最大払戻1R除外 PFS が本番または対照以下 → 不採用で記録を閉じる。200R でも採用条件に届かなければ閉じる"
+  },
+  {
+   "id": "W_WIDTH_HEAD_FLOOR1_STATIC_NEXT_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same races, same replaced ticket, same count and stake; the new head is the best Static runner outside W",
+   "rule": "同じ1点を、W に居ない Static 最上位を頭にした馬単に替える",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ],
+ "not_claimed": "有意差・本番採用の判断は前向きの成績だけで行う。この登録で本番の順位・指数・役割・券面・MEC・予算・KRS の扱いは変わらない"
+}

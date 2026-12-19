@@ -195,6 +195,11 @@ Candidates
   3着の券が1枚も無いレースで、正式 P2 の生きている馬（W 以外）の Static 上位2頭 a・b について CORE_W_THIRD_COVERAGE
   (a>b>W と b>a>W の三連単 各100円) と STATIC_P3_THIRD_SAME_PAIR_CONTROL (同じ a・b の両向きで、3着を W 以外・a・b 以外の
   正式 P3 の Static 最上位にする、各100円)。drive40_review(dates) が参考精算と W の着順分布を出す。本番・閾値は変えない.
+- DRIVE41 (Drive 精読 2026-12-19, 引継ぎ_JRA開催日の反省_20261219 H-WWIDTH-HEAD, n376, 全場): 採用済みの W 幅
+  (w_width_adoption APPLIED) で加えた2頭目の頭の券面〔馬単・三連単の1着〕が切り詰めで0点になったレースだけ。
+  W_WIDTH_HEAD_FLOOR1 は本番券面のうち切り詰め順で最後の1点を、加えた馬を頭にした馬単1点に替える。
+  W_WIDTH_HEAD_FLOOR1_STATIC_NEXT_CONTROL は同じ1点を、W に居ない Static 最上位を頭にした馬単1点に替える。
+  点数・金額は本番と同じ。drive41_review(dates) が参考精算を出す。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -3482,6 +3487,139 @@ def drive40_review(dates, root=ROOT):
                      'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
     agg['w_finish_distribution'] = {str(k): sum(r['w_finish'] == k for r in rows) for k in (1, 2, 3, 0)}
     return {'profile': 'KM-JRA-DRIVE40-CORE-W-THIRD-COVERAGE-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
+
+
+# ---- DRIVE41: adopted W width, keep one head ticket for the added head (n376), record only ----
+# (中央版 Drive 精読タスク, 2026-12-19; profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE41.json)
+DRIVE41_ARMS = ('W_WIDTH_HEAD_FLOOR1', 'W_WIDTH_HEAD_FLOOR1_STATIC_NEXT_CONTROL')
+
+
+def _d41_is_head(t, rid):
+    return (str(t.get('bet_type') or '').upper() in ('EXACTA', 'TRIFECTA')
+            and bool(t.get('selection')) and str(t['selection'][0]) == str(rid))
+
+
+def drive41_plan(f):
+    """{index, added, second, control_head, control_second} or None.
+
+    index: the production ticket that the adopted cut-back would drop next (CORE first, then MEC order).
+    second: best Static second among the widened MEC's exactas headed by the added head, so every pair
+    exclusion MEC already applied is kept. control_head: best Static runner outside the live W."""
+    rec = (f.get('final_prediction_package') or {}).get('w_width_adoption') or f.get('w_width_adoption') or {}
+    if rec.get('status') != 'APPLIED' or not rec.get('added_head'):
+        return None
+    added = str(rec['added_head'])
+    tk = (f.get('final_ticket') or {}).get('tickets') or []
+    if len(tk) < 2 or any(_d41_is_head(t, added) for t in tk):
+        return None
+    key = _d40_static_pos(f)
+    seconds = sorted({str(t['selection'][1]) for t in (f.get('minimum_efficient_coverage') or {}).get('tickets') or []
+                      if str(t.get('bet_type') or '').upper() == 'EXACTA' and _d41_is_head(t, added)}, key=key)
+    if not seconds:
+        return None
+    second, W = seconds[0], set(_live(f, 'W')) | {added}
+    chead = next((str(r) for r in (f.get('static_prediction') or {}).get('ranking') or [] if str(r) not in W), None)
+    if chead is None:
+        return None
+    csecond = second if second != chead else next((r for r in sorted(set(_live(f, 'P2')), key=key) if r != chead), None)
+    if csecond is None:
+        return None
+    if any(str(t.get('bet_type') or '').upper() == 'EXACTA' and [str(x) for x in t['selection']] == [chead, csecond]
+           for t in tk):
+        return None  # the control would duplicate a production ticket
+    index = max(range(len(tk)), key=lambda i: (tk[i].get('mec_tier') != 'CORE', i))
+    return {'index': index, 'added': added, 'second': second, 'control_head': chead, 'control_second': csecond}
+
+
+def drive41_tickets(f, control=False):
+    plan = drive41_plan(f)
+    if plan is None:
+        return None
+    tk = copy.deepcopy(f['final_ticket']['tickets'])
+    sel = [plan['control_head'], plan['control_second']] if control else [plan['added'], plan['second']]
+    new = _d31_ticket('EXACTA', sel, 'DRIVE41_STATIC_NEXT_HEAD' if control else 'DRIVE41_ADDED_HEAD')
+    new['stake'] = int(tk[plan['index']].get('stake', 100))
+    tk[plan['index']] = new
+    return tk
+
+
+def _drive41_arm(control, tag):
+    def fn(f):
+        tk = drive41_tickets(f, control)
+        if tk is None:
+            return False
+        f['_replace_tickets'] = tk
+        return True
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'W_WIDTH_HEAD_FLOOR1': _drive41_arm(False, 'W_WIDTH_HEAD_FLOOR1'),
+    'W_WIDTH_HEAD_FLOOR1_STATIC_NEXT_CONTROL': _drive41_arm(True, 'W_WIDTH_HEAD_FLOOR1_STATIC_NEXT_CONTROL'),
+})
+
+
+def _d41_emulate_adoption(final):
+    """A pre-adoption FINAL rewritten as the adopted rule would have issued it (reference replay only)."""
+    f = copy.deepcopy(final)
+    if not w_plus_static2_same_budget(f):
+        return None
+    added = next(r for r in _live(f, 'W') if r not in _live(final, 'W'))
+    try:
+        mec = build_mec_plan(f)
+    except Exception:
+        return None
+    tk = _post_mec_cap(f, mec['tickets'])
+    f['minimum_efficient_coverage'] = mec
+    f['final_ticket'] = {**f['final_ticket'], 'tickets': tk, 'total_investment': sum(int(t.get('stake', 100)) for t in tk)}
+    f['w_width_adoption'] = {'status': 'APPLIED', 'added_head': added}
+    return f
+
+
+def drive41_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS). Pre-adoption FINALs are emulated; baseline = the adopted rule."""
+    rows, eligible = [], 0
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                continue
+            final = json.loads(Path(p).read_text())
+            if not (final.get('final_ticket') or {}).get('tickets'):
+                continue
+            if not ((final.get('final_prediction_package') or {}).get('w_width_adoption')):
+                final = _d41_emulate_adoption(final)
+                if final is None:
+                    continue
+            eligible += 1
+            plan = drive41_plan(final)
+            if plan is None:
+                continue
+            official = json.loads(rp.read_text())['official_result']
+            try:
+                row = {'race_id': Path(p).stem, 'baseline': dict(zip(('investment', 'payout'), _settle(final, official)))}
+                for name in DRIVE41_ARMS:
+                    tk = drive41_tickets(final, control=name != DRIVE41_ARMS[0])
+                    g = {**final, 'final_ticket': {**final['final_ticket'], 'tickets': tk,
+                                                   'total_investment': sum(int(t.get('stake', 100)) for t in tk)}}
+                    row[name] = dict(zip(('investment', 'payout'), _settle(g, official)))
+            except Exception:
+                continue  # e.g. OFFICIAL_PAYOUT_INVALID
+            win = str((official.get('finish_order') or [None])[0])
+            row['added_head_won'], row['control_head_won'] = win == plan['added'], win == plan['control_head']
+            rows.append(row)
+    agg = {'width_applied_races': eligible, 'fired_races': len(rows)}
+    for name in ('baseline', *DRIVE41_ARMS):
+        inv = sum(r[name]['investment'] for r in rows); pay = sum(r[name]['payout'] for r in rows)
+        mx = max((r[name]['payout'] for r in rows), default=0)
+        agg[name] = {'investment': inv, 'payout': pay, 'pfs': round(pay / inv * 100, 1) if inv else None,
+                     'pfs_ex_max': round((pay - mx) / inv * 100, 1) if inv else None,
+                     'hit_races': sum(r[name]['payout'] > 0 for r in rows)}
+    agg['added_head_won'] = sum(r['added_head_won'] for r in rows)
+    agg['control_head_won'] = sum(r['control_head_won'] for r in rows)
+    return {'profile': 'KM-JRA-DRIVE41-W-WIDTH-HEAD-FLOOR-REVIEW-v1',
             'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION', 'summary': agg, 'rows': rows}
 
 
