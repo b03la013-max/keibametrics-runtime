@@ -1,22 +1,22 @@
 # 2026-12-19 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 23R：PAPER で使える 21R（216頭・勝ちイベント 21・3着内イベント 63）、KRS で使える 21R。
-- 使えない理由（PAPER）：NO_RESULT 2／（KRS）：NO_RESULT 2
+- 凍結 23R：PAPER で使える 23R（242頭・勝ちイベント 23・3着内イベント 69）、KRS で使える 23R。
+- 使えない理由（PAPER）：—／（KRS）：—
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/4（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| KOC/M | 12 | 11 | 113 | 11 | 11 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| KOC/M | 12 | 12 | 125 | 12 | 12 | — | — | UNCALIBRATED |
 | SAG/L | 1 | 1 | 11 | 1 | 1 | — | — | UNCALIBRATED |
-| SAG/M | 8 | 7 | 71 | 7 | 7 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| SAG/M | 8 | 8 | 85 | 8 | 8 | — | — | UNCALIBRATED |
 | SAG/S | 2 | 2 | 21 | 2 | 2 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-19 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1304R：PAPER で使える 1228R（12986頭・勝ちイベント 1228・3着内イベント 3684）、KRS で使える 1159R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 68／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 19
+- 凍結 1304R：PAPER で使える 1230R（13012頭・勝ちイベント 1230・3着内イベント 3690）、KRS で使える 1161R。
+- 使えない理由（PAPER）：NO_RESULT 17、MARKET_MISSING 68／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 17
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：13/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -31,7 +31,7 @@
 | KNZ/M | 136 | 136 | 1243 | 136 | 112 | — | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 4 | 4 | 36 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
-| KOC/M | 128 | 114 | 1156 | 114 | 91 | NO_RESULT 10、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 10 | ELIGIBLE |
+| KOC/M | 128 | 115 | 1168 | 115 | 92 | NO_RESULT 9、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 9 | ELIGIBLE |
 | KSM/L | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 | KSM/M | 111 | 96 | 906 | 96 | 110 | MARKET_MISSING 15 | KRS_NO_OUTPUT 1 | ELIGIBLE |
 | KSM/S | 3 | 1 | 7 | 1 | 3 | MARKET_MISSING 2 | — | UNCALIBRATED |
@@ -45,7 +45,7 @@
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 46 | 46 | 572 | 46 | 41 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 13 | 13 | 134 | 13 | 12 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 124 | 114 | 1191 | 114 | 93 | NO_RESULT 8、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 8 | ELIGIBLE |
+| SAG/M | 124 | 115 | 1205 | 115 | 94 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
 | SAG/S | 10 | 9 | 99 | 9 | 8 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 14 | 14 | 134 | 14 | 14 | — | — | UNCALIBRATED |
 | SON/M | 147 | 124 | 1284 | 124 | 145 | MARKET_MISSING 23 | KRS_NO_OUTPUT 2 | ELIGIBLE |

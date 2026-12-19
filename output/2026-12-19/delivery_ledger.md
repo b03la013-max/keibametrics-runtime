@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-19（21:01時点）
+# 地方版 配送台帳 2026-12-19（21:10時点）
 
 - 管理Race 23／発走済み 23
 - PAPER：凍結 23・Push検証 23・送信 23（発走前 23）・読み戻し一致 23（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -25,7 +25,7 @@
 | KOC_09 | 19:15 | POSTRESULT_DIAGNOSTIC | 18:49 | ○ | SIGNED_FINAL | 18:51 | ○ |  |
 | KOC_10 | 19:45 | POSTRESULT_DIAGNOSTIC | 19:16 | ○ | SIGNED_FINAL | 19:37 | ○ |  |
 | KOC_11 | 20:20 | POSTRESULT_DIAGNOSTIC | 19:46 | ○ | SIGNED_FINAL | 19:47 | ○ |  |
-| KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED | 20:19 | ○ | SIGNED_FINAL | 20:42 | ○ |  |
+| KOC_12 | 20:50 | POSTRESULT_DIAGNOSTIC | 20:19 | ○ | SIGNED_FINAL | 20:42 | ○ |  |
 | SAG_01 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:38 | ○ | SIGNED_FINAL | 15:11 | ○ |  |
 | SAG_02 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:13 | ○ | SIGNED_FINAL | 15:45 | ○ |  |
 | SAG_03 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:42 | ○ | SIGNED_FINAL | 16:21 | ○ |  |
