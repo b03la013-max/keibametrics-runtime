@@ -147,3 +147,21 @@ def test_tick_rediscovers_an_empty_queue(tmp_path, monkeypatch):
     except Exception:
         pass                                   # 以降の処理は本物の楽天を使うので、ここでは確認し直したことだけを見る
     assert calls == ['2026-12-19']
+
+
+def test_handoff_condition_forced_time_overrides_ban_hold():
+    """司令部 12/19：強制の引き継ぎ時刻と直前見直しの窓が重なる場合の回帰試験。ワークフローの条件文をそのまま bash で評価する。
+    ばんえいの窓が25分以内（BG_HOLD=1）なら 300〜315分は待つ、315分を超えたら必ず引き継ぐ（350分のタイムアウトを避ける）。"""
+    wf = (ROOT / '.github' / 'workflows' / 'km-local-race-day-autopilot.yml').read_text()
+    line = next(l.strip() for l in wf.splitlines() if l.strip().startswith('if [ "$EL" -gt 18000 ]'))
+    cond = line[len('if '):line.rindex('; then')]
+    cases = [  # EL, PENDING, BG_HOLD, 引き継ぐか
+        (17900, 0, 0, False), (18100, 0, 0, True), (18100, 0, 1, False), (18100, 1, 0, False),
+        (18899, 0, 1, False), (18901, 0, 1, True), (18901, 1, 1, True), (18100, 0, '', False)]
+    for el, pend, hold, want in cases:
+        env = dict(os.environ, EL=str(el), PENDING=str(pend), BG_HOLD=str(hold))
+        if hold == '':
+            env.pop('BG_HOLD')
+        r = subprocess.run(['bash', '-c', f'if {cond}; then echo HANDOFF; else echo STAY; fi'], env=env,
+                           capture_output=True, text=True)
+        assert r.stdout.strip() == ('HANDOFF' if want else 'STAY'), (el, pend, hold, r.stdout)
