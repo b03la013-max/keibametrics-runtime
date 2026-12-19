@@ -360,6 +360,7 @@ def failure_chain(rows, marks, tk, order):
 def odds_completeness(od, field):
     """組合せオッズの取得完全性（B5 n264）。三連複 C(n,3)・三連単 P(n,3) と保存件数を照合する。
     status: COMPLETE（全組あり）／NO_VOTE（一覧の行数は揃い、欠けは票数なし・発売前の行）／
+    UNLISTED（HTML は完全・一覧の行は全部読めたが、一覧に載っていない組がある。12/19 1R・3R・4R の三連単 6・7・9組）／
     INCOMPLETE（行数不足・tbody 未閉・HTML 途中切れ、または欠けが組数の 5% 超）／UNVERIFIED（欠けはあるが
     取得時の行数記録が無い＝旧形式）。INCOMPLETE は投資割れ分析（LOW_PAYOUT_STRUCTURE）から外す。証拠のみ。"""
     import math
@@ -373,15 +374,19 @@ def odds_completeness(od, field):
         got = len(od.get(kind) or {})
         a = (od.get('audit') or {}).get(kind)
         miss = max(exp - got, 0)
-        if a and (not a.get('tbody_found') or not a.get('tbody_closed') or a.get('html_closed') is False
-                  or (a.get('rows') or 0) < exp):
+        # 12/19（司令部 P0）：HTML が完全でも、楽天の一覧に行が無い組がある（1R・3R・4R の三連単 6・7・9組）。
+        # 以前は「一覧の行数＜組数」を取得の欠け（INCOMPLETE）にしていたが、取得の欠けは HTML の途中切れだけとし、
+        # 行が無い組は UNLISTED として分ける（欠けが組数の 5% を超えるときは従来どおり INCOMPLETE）
+        if a and (not a.get('tbody_found') or not a.get('tbody_closed') or a.get('html_closed') is False):
             st = 'INCOMPLETE'
         elif miss == 0:
             st = 'COMPLETE'
         elif miss > 0.05 * exp:
             st = 'INCOMPLETE'
+        elif a and (a.get('rows') or 0) < exp:
+            st = 'UNLISTED'     # HTML は完全で一覧の行は全部読めたが、楽天の一覧にその組の行が無い（票なし等。取得の欠けではない）
         elif a:
-            st = 'NO_VOTE'
+            st = 'NO_VOTE'      # 行はあるが票数なし（0.0）
         else:
             st = 'UNVERIFIED'
         out[kind] = {'expected': exp, 'got': got, 'missing': miss, 'status': st,
@@ -850,6 +855,25 @@ def place_split_metrics(c, w, s, t):
             'third_rank_cond': to.index(t) + 1 if t in to else None}
 
 
+def place_split_dead_heat(c, res):
+    """3着以内に同着があるときは、成立した着順（result_orders）ごとに place_split_metrics を出して平均する
+    （12/19 10R：2着同着 4-1-10・4-10-1。1つの着順だけで測ると、もう1頭の2着を3着として数えてしまう）。
+    同着でなければ従来どおり。ばらつかない値（頭数）はそのまま、真偽は成立した着順での割合になる。"""
+    orders = [list(o) for o in result_orders(res)] or [res['order'][:3]]
+    ms = [place_split_metrics(c, *o[:3]) for o in orders]
+    if len(ms) == 1 or not ms[0]:
+        return ms[0]
+    out = {}
+    for k in ms[0]:
+        vals = [m.get(k) for m in ms]
+        if any(v is None for v in vals):
+            out[k] = None
+        else:
+            out[k] = round(sum(float(v) for v in vals) / len(vals), 4)
+    out['dead_heat_orders'] = len(orders)
+    return out
+
+
 def shadow_metrics(out, key, eff, res, rec):
     """Same yardsticks for BASE and every pre-registered challenger (challengers.PREREG)."""
     sh = _j(out / f'R{key}{eff}.shadow.json')
@@ -874,7 +898,7 @@ def shadow_metrics(out, key, eff, res, rec):
                   **({'exacta_hit': ea > 0, 'by_kind': {'exacta': [len(c['exacta']) * 100, ea], 'trifecta': [len(c['exact']) * 100, ex],
                                                         'trio': [len(c['trio']) * 100, tr]}, 'single': c.get('single')}
                      if 'exacta' in c else {}),
-                  **place_split_metrics(c, w, s, t),
+                  **place_split_dead_heat(c, res),
                   'stake': c['points'] * 100, 'return': tr + ex + ea,
                   'config_sha': c.get('config_sha'), 'frozen_at': sh.get('frozen_at'),
                   'race_id': sh.get('race_id'), 'shadow_revision': sh.get('revision'),          # 司令部3 2026-12-10 対の Receipt（記録のみ）

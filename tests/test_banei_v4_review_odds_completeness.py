@@ -79,3 +79,17 @@ def test_fetch_odds_saves_audit(tmp_path):
     o = json.loads((tmp_path / 'R01.odds.json').read_text())
     assert set(o['audit']) == {'sanrenfuku', 'sanrentan'} and o['audit']['sanrentan']['rows'] == 4
     assert q['races']['01']['odds_at']
+
+
+def test_unlisted_rows_are_not_a_fetch_failure():
+    """12/19 1R：HTML は完全、一覧の 714 行は全部読めたが、720 組のうち6組が一覧に無い → 取得の欠けではない（UNLISTED）。"""
+    ok = {'tbody_found': True, 'tbody_closed': True, 'html_closed': True}
+    un = review.odds_completeness(dict(_od(10, drop_exact=6), audit={'sanrenfuku': dict(ok, rows=120),
+                                                                     'sanrentan': dict(ok, rows=714)}), 10)
+    assert un['sanrentan']['status'] == 'UNLISTED' and un['status'] == 'PARTIAL_OK'
+    lost = review.odds_completeness(dict(_od(10, drop_exact=6), audit={'sanrenfuku': dict(ok, rows=120),
+                                                                       'sanrentan': dict(ok, rows=720)}), 10)
+    assert lost['sanrentan']['status'] == 'NO_VOTE'          # 行はあるのに読めない＝0.0（票なし）の行
+    cut = review.odds_completeness(dict(_od(10, drop_exact=6), audit={'sanrenfuku': dict(ok, rows=120),
+                                                                      'sanrentan': dict(ok, html_closed=False, rows=714)}), 10)
+    assert cut['sanrentan']['status'] == 'INCOMPLETE'        # HTML の途中切れは従来どおり取得の欠け
