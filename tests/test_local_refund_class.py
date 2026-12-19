@@ -474,3 +474,14 @@ def test_deadline_soon_defers_evidence_refresh_near_t10():
     assert not run.deadline_soon(q(now + timedelta(minutes=23)), now)
     assert not run.deadline_soon(q(now + timedelta(minutes=10), check10={'status': 'KEEP'}), now)
     assert not run.deadline_soon(q(now + timedelta(minutes=2)), now)                 # past the freeze
+
+
+def test_dead_heat_second_from_payouts():
+    from runtime.local_autopilot import review as rv
+    pay = {'EXACTA': {'9-4': 4910, '9-8': 360}, 'TRIFECTA': {'9-4-8': 11070, '9-8-4': 3480}}
+    assert rv.dead_heat([9, 4, 8, 2], pay) == {2: [4, 8]}           # 佐賀1R 12/19
+    assert rv.dead_heat([1, 2, 3], {'EXACTA': {'1-2': 500}, 'TRIFECTA': {'1-2-3': 900}}) == {}
+    roles = {8: ['W', 'P2'], 9: ['W'], 4: []}
+    ev = rv._track('F', [8, 9, 7, 4], roles, [('EXACTA', [9, 8])], [9, 4, 8], {}, None, {2: [4, 8]})
+    ev = ev['evaluation']
+    assert ev['second_in_P2'] is True and ev['dead_heat'] == {'2': {'horses': [4, 8], 'in_role': [8]}}

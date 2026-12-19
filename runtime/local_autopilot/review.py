@@ -186,11 +186,32 @@ def _with_non_starters(day_dir, key, st):
     return st
 
 
-def _track(name, ranking, roles, tickets, order, settle_row, marks=None):
+def dead_heat(order, payouts):
+    """Horses sharing 2nd / 3rd place, read from the official 馬単 / 三連単 payouts (the order list shows only one of
+    them; 佐賀1R 12/19: 4 and 8 dead-heated for 2nd and the review counted 8 as missed). {} when none."""
+    if len(order) < 3 or not payouts:
+        return {}
+    keys = lambda bt: [tuple(int(x) for x in str(c).split('-')) for c in (payouts.get(bt) or {})]
+    out = {}
+    sec = {c[1] for c in keys('EXACTA') if len(c) == 2 and c[0] == order[0]}
+    if len(sec) > 1:
+        out[2] = sorted(sec)
+    thi = {c[2] for c in keys('TRIFECTA') if len(c) == 3 and c[0] == order[0] and c[1] in (sec or {order[1]})} - sec
+    if len(thi) > 1:
+        out[3] = sorted(thi)
+    return out
+
+
+def _track(name, ranking, roles, tickets, order, settle_row, marks=None, ties=None):
     """Common evaluation of one decision track (PAPER or FORMAL) against the official order."""
     pos = {h: i + 1 for i, h in enumerate(order)}
     rank = {h: i + 1 for i, h in enumerate(ranking)}
     w, s, t = (order + [None, None, None])[:3]
+    ties = ties or {}
+    if ties.get(2):   # a dead heat counts as captured when any tied horse holds the role (both kept in 'dead_heat')
+        s = next((h for h in ties[2] if 'P2' in roles.get(h, [])), s)
+    if ties.get(3):
+        t = next((h for h in ties[3] if 'P3' in roles.get(h, [])), t)
     pairs, tri, trio, win = _pairs_thirds(tickets)
     heads = {p[0] for p in pairs} | win
     horses = [{'no': h, 'pre_rank': rank[h], 'mark': (marks or {}).get(str(h)) or (marks or {}).get(h),
@@ -209,6 +230,8 @@ def _track(name, ranking, roles, tickets, order, settle_row, marks=None):
         'role_set_size': {r: sum(1 for h in ranking if r in roles.get(h, [])) for r in ('W', 'P2', 'P3')},
         'field_size': len(ranking),
         'kms_static_parts': kms_static_parts(ranking, roles, order),   # KMS v1.2 第9・10条（参考値）
+        'dead_heat': {str(k): {'horses': v, 'in_role': [h for h in v if ('P2' if k == 2 else 'P3') in roles.get(h, [])]}
+                      for k, v in ties.items()} or None,
     }
     st = settle_row or {}
     eff = st.get('effective_invest', st.get('invest'))
@@ -265,6 +288,7 @@ def build(day_dir, key, r):
     day_dir = Path(day_dir)
     st = _with_non_starters(day_dir, key, r.get('settlement') or {})
     order = [int(x) for x in st.get('order') or []]
+    ties = dead_heat(order, (_load(day_dir / f'{key}.result.json') or {}).get('payouts'))
     if len(order) < 3:
         return None
     venue = r.get('venue_id') or key[:3]
@@ -294,7 +318,7 @@ def build(day_dir, key, r):
         prow = dict(st)
         prow['diagnosis'] = st.get('diagnosis')
         paper = _track('PAPER', rk, proles, _paper_tickets(pred), order, prow,
-                       {str(x['no']): x.get('mark') for x in pred['ranking']})
+                       {str(x['no']): x.get('mark') for x in pred['ranking']}, ties)
         paper['refs'] = {'revision': rev, 'ticket_sha256': pf.get('ticket_sha256'), 'frozen_at': pf.get('frozen_at')}
         paper['pace_view'] = pred.get('pace')
 
@@ -311,7 +335,7 @@ def build(day_dir, key, r):
         fs = dict(fr)
         fs['no_bet_reason'] = 'CAPITAL_POLICY_NO_BET' if sm.get('no_bet') else None
         formal = _track('FORMAL_RECOMMENDATION', [int(x) for x in sm.get('ranking') or []], froles, ft, order, fs,
-                        sm.get('marks'))
+                        sm.get('marks'), ties)
         formal['refs'] = {'final_receipt_sha256': sm.get('final_receipt_sha256'),
                           'result_receipt_sha256': rr.get('receipt_sha256'),
                           'result_receipt_verified': (r.get('formal_settlement') or {}).get('result_receipt_verified'),

@@ -1623,6 +1623,9 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         and not (r.get('formal_settlement') or {}).get('result_receipt_verified') \
                         and r.get('formal_result_attempts', 0) < 3:
                     jobs.append((3, mins, key, 'FORMAL_RESULT'))
+                if results and r.get('corners_next_at') and r.get('corners_attempts', 0) < CORNERS_MAX_ATTEMPTS \
+                        and now_jst().isoformat() >= r['corners_next_at']:
+                    jobs.append((5, mins, key, 'CORNERS'))   # passing order published after the result (12/19 P0)
                 continue
             if r['status'] == 'PREDICTION_FAILURE' and r['attempts'] >= MAX_ATTEMPTS:
                 if r.get('failed_code') == CODE_VERSION:
@@ -1739,6 +1742,25 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                                 log('RACE_LEDGER_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
                     changed = True
                     continue
+                if edition == 'CORNERS':   # fills only the empty passing order; the settlement is not touched
+                    r['corners_attempts'] = r.get('corners_attempts', 0) + 1
+                    pr = settle.parse_result(reader.result_page(r['rid'])) or {}
+                    rp = out / f'{key}.result.json'
+                    if pr.get('corners') and rp.exists():
+                        d = json.loads(rp.read_text())
+                        if not d.get('corners'):
+                            d['corners'] = pr['corners']
+                            d['corners_fetched_at'] = now_jst().isoformat()
+                            dump(rp, d)
+                        r.pop('corners_next_at', None)
+                        if r.get('review'):   # re-review with the KRS position check
+                            r['review'], r['review_attempts'] = None, 0
+                        log('CORNERS', key, len(pr['corners']))
+                    else:
+                        r['corners_next_at'] = (now_jst() + timedelta(minutes=30)).isoformat()
+                        log('CORNERS_NOT_READY', key, r['corners_attempts'])
+                    changed = True
+                    continue
                 if edition == 'FORMAL_RESULT':
                     settle_formal(r, key, out, reader.result_page(r['rid']))
                     changed = True
@@ -1774,6 +1796,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         continue
                     if st:
                         dump(out / f'{key}.result.json', st)
+                        if not st.get('corners'):   # 楽天 adds the passing order some time after the result
+                            r['corners_next_at'] = (now_jst() + timedelta(minutes=20)).isoformat()
                         r['settlement'] = {k: st.get(k) for k in ('order', 'invest', 'refund', 'effective_invest', 'payout',
                                                                   'win_hit', 'top_in3', 'top3_capture', 'ordered_pair',
                                                                   'exact_triple', 'settled_at', 'revision', 'ticket_sha256',
@@ -1801,7 +1825,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 changed = True
                 break
             except Exception as exc:
-                if edition in ('KRS', 'FORMAL', 'FORMAL_RESULT', 'REVIEW'):  # research KRS / formal never affect the PAPER prediction state
+                if edition in ('KRS', 'FORMAL', 'FORMAL_RESULT', 'REVIEW', 'CORNERS'):  # research KRS / formal never affect the PAPER prediction state
                     log('KRS_FAIL', key, f'{type(exc).__name__}:{str(exc)[:160]}')
                     changed = True
                     continue
@@ -1993,6 +2017,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
 
 
 EVIDENCE_FREE_MIN = 12
+CORNERS_MAX_ATTEMPTS = 3
 
 
 def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
