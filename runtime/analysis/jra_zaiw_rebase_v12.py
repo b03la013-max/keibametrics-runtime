@@ -192,7 +192,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = Path(a.root)
     if a.cmd == "freeze":
-        pat = a.date.replace("-", "") if a.date else "2026*"
+        pat = a.date.replace("-", "") if a.date else "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]"
         cand = candidate(root)
         res = [freeze_one(Path(p), root, cand) for p in
                sorted(glob.glob(str(root / f"runtime/final_artifacts/KM-JRA-*-{pat}-R*.json")))
