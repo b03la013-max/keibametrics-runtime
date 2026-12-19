@@ -446,7 +446,7 @@ def test_r4_person_master_duplicate_uses_latest_made_row():
     """P0 KS・CH 重複プローブで検出：同じコードの 2 行は、束の後ろの行ではなくデータ作成日の最新を使う（R4）。"""
     new, old = ks("01001", "20981230", 7), ks("01001", "20980101", 3, kubun="1")
     b = bundle(KS=ent([new, old]))
-    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R4")
     assert art["jravan_provenance"]["adapter_revision"] == "R4"
     pj = art["jra_official_person_stats"]["runners"]["1"]["jockey"]
     assert pj["current_year_flat"]["wins"] == 7
@@ -457,3 +457,77 @@ def test_r4_person_master_duplicate_uses_latest_made_row():
     art3 = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R3")
     assert art3["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] == 3
     assert J.verify_artifact_raw(art3)[0]
+
+
+def ch(code, made, wins, kubun="0"):
+    """架空の調教師マスタ（CH 705 桁目から今年の平地成績）。"""
+    return rec("CH", 3862, {3: "1", 4: made, 12: code, 17: kubun, 42: "テスト調教師", 705: "2099", 705 + 44: f"{wins:06d}",
+                            705 + 50: "000010"})
+
+
+def test_r5_trainer_master_duplicate_uses_latest_made_row_like_jockey():
+    """Astra 6.3 監査④：KS だけでなく CH も同じ規則（作成日の最新）で、束の並びに依らない。"""
+    new, old = ch("01101", "20981230", 9), ch("01101", "20980101", 2, kubun="1")
+    for order in ([new, old], [old, new]):
+        art = J.build_artifact(bundle(CH=ent(order)), "2099-01-01T15:00:00+09:00")
+        assert art["jravan_provenance"]["adapter_revision"] == "R5"
+        assert art["jra_official_person_stats"]["runners"]["1"]["trainer"]["current_year_flat"]["wins"] == 9
+        assert J.verify_artifact_raw(art)[0]
+    # R3 の記録は束の後ろの行（古い行）のまま再生成して一致する
+    art3 = J.build_artifact(bundle(CH=ent([new, old])), "2099-01-01T15:00:00+09:00", "R3")
+    assert art3["jra_official_person_stats"]["runners"]["1"]["trainer"]["current_year_flat"]["wins"] == 2
+    assert J.verify_artifact_raw(art3)[0]
+
+
+def test_r5_person_master_made_after_race_day_is_rejected():
+    """Astra 6.3 監査①：レース日より後に作られたマスタ行（未来の成績を含みうる）は、選択（latest_person_records）の前に全版で止まる。"""
+    fut = ks("01001", "20990102", 7)
+    with pytest.raises(J.JravanSourceError, match="JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:(KS|CH)"):
+        J.build_artifact(bundle(KS=ent([fut])), "2099-01-01T15:00:00+09:00")
+    with pytest.raises(J.JravanSourceError, match="JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:(KS|CH)"):
+        J.build_artifact(bundle(CH=ent([ch("01101", "20990102", 1)])), "2099-01-01T15:00:00+09:00")
+    same_day = ks("01001", "20990101", 7)   # レース当日の作成は可（束の収集は締切前であることを別に確認している）
+    assert J.build_artifact(bundle(KS=ent([same_day])), "2099-01-01T15:00:00+09:00")["jra_official_person_stats"]
+    for rv in ("R1", "R3", "R4"):   # 古い版でも止まる（選択関数に締切を渡さなくても上流で除外済み）
+        with pytest.raises(J.JravanSourceError, match="JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:KS"):
+            J.build_artifact(bundle(KS=ent([fut, ks("01001", "20981230", 3)])), "2099-01-01T15:00:00+09:00", rv)
+
+
+def test_r5_same_made_duplicates_are_order_independent_and_counted():
+    """Astra 6.3 監査②：同じコード・同じ作成日の行は束の並びに依らず同じ行が選ばれ、件数が記録される。"""
+    a, b2 = ks("01001", "20981230", 4), ks("01001", "20981230", 6, kubun="1")
+    arts = [J.build_artifact(bundle(KS=ent(o)), "2099-01-01T15:00:00+09:00") for o in ([a, b2], [b2, a])]
+    w = [x["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] for x in arts]
+    assert w[0] == w[1]
+    assert all(x["jravan_provenance"]["person_master_same_made_conflicts"] == 1 for x in arts)
+    assert all(J.verify_artifact_raw(x)[0] for x in arts)
+    # R4 は後の行（並びに依存する）＝R4 の記録は R4 のまま再生成する
+    r4 = [J.build_artifact(bundle(KS=ent(o)), "2099-01-01T15:00:00+09:00", "R4") for o in ([a, b2], [b2, a])]
+    assert [x["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] for x in r4] == [6, 4]
+    assert all(J.verify_artifact_raw(x)[0] for x in r4)
+    assert J.latest_person_records([a, a]) == [a] and J.latest_person_records([a, a], True, True) == ([a], 0)
+
+
+def test_r5_revision_compared_by_number_not_string():
+    """Astra 6.3 監査③：'R10' は 'R4' より後。文字列比較では逆になる。"""
+    assert "R10" < "R4" and J.rev_num("R10") > J.rev_num("R4") and J.rev_num("R5") == 5
+    for bad in ("", "R", "4", "Rx", None):
+        with pytest.raises(J.JravanSourceError):
+            J.rev_num(bad)
+    # R1〜R4 の記録の再生成は従来どおり一致する（障害・取消・重複の各分岐）
+    for rv in ("R1", "R2", "R3", "R4", "R5"):
+        art = J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", rv)
+        assert J.verify_artifact_raw(art)[0], rv
+
+
+def test_r5_conflict_count_is_codes_with_differing_rows_on_latest_date():
+    """競合の数え方（Astra #749 の提案）：最新の作成日に内容の違う行がある「コード」の数。古い日付どうしの違いは数えない。"""
+    import itertools
+    o1, o2, new = ks("01001", "20980101", 1), ks("01001", "20980101", 2, kubun="1"), ks("01001", "20981230", 3)
+    for perm in itertools.permutations([o1, o2, new]):
+        rows, n = J.latest_person_records(list(perm), True, True)
+        assert rows == [new] and n == 0
+    a, b2 = ks("01001", "20981230", 4), ks("01001", "20981230", 6, kubun="1")
+    for perm in itertools.permutations([o1, a, b2]):
+        rows, n = J.latest_person_records(list(perm), True, True)
+        assert rows == [max(a, b2)] and n == 1
