@@ -59,3 +59,9 @@ def test_equipment_blinker_positive_only_when_declared():
     assert list(out) == ["1"] and out["1"]["equipment_effect"]["category"] == "POSITIVE"
     req["source_snapshot"]["jra_official_equipment_declarations"]["complete"] = False
     assert FC.equip_features(req) == {}
+
+
+def test_kb_venue_codes_agree_with_pack_builder():
+    import jra_external_pack_builder as PB
+    assert {"01", "02", "05"} <= set(FC.KB_VENUE)      # 阪神・中京・中山 (2026-12-19)
+    assert all(PB.VENUE_BY_KEIBABOOK[k] == v for k, v in FC.KB_VENUE.items())
