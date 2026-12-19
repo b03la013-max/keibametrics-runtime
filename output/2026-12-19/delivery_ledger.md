@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-19（18:51時点）
+# 地方版 配送台帳 2026-12-19（18:56時点）
 
 - 管理Race 23／発走済み 15
-- PAPER：凍結 23・Push検証 23・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 17・Signed FINAL 17（NO-BET 0）・発走前送信 17・読み戻し一致 17
+- PAPER：凍結 23・Push検証 22・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 18・Signed FINAL 18（NO-BET 0）・発走前送信 18・読み戻し一致 18
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 15／重要変更 12／Revision 2署名 12
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.646／8.904／9.92分（15R）・PAPER送信の締切前 20.8／33.967／44.117分（17R）・正式送信の締切前 4.3／5.6／34.667分（17R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 16／重要変更 12／Revision 2署名 12
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.646／9.205／9.92分（16R）・PAPER送信の締切前 20.8／33.967／44.117分（17R）・正式送信の締切前 4.3／5.716／35.167分（18R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -32,9 +32,9 @@
 | SAG_04 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:22 | ○ | SIGNED_FINAL | 16:52 | ○ |  |
 | SAG_05 | 17:35 | POSTRESULT_DIAGNOSTIC | 17:10 | ○ | SIGNED_FINAL | 17:02 | ○ |  |
 | SAG_06 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:28 | ○ | SIGNED_FINAL | 17:56 | ○ |  |
-| SAG_07 | 18:35 | PRESTART_PUSH_VERIFIED | 17:53 | ○ | SIGNED_FINAL | 18:26 | ○ |  |
+| SAG_07 | 18:35 | POSTRESULT_DIAGNOSTIC | 17:53 | ○ | SIGNED_FINAL | 18:26 | ○ |  |
 | SAG_08 | 19:05 | PRESTART_PUSH_VERIFIED | 18:28 | ○ | SIGNED_FINAL | 18:27 | ○ |  |
-| SAG_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 18:56 | ○ |  |
 | SAG_10 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_11 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
