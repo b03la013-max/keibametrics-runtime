@@ -290,6 +290,7 @@ def decide(root, today, rows_fn=None):
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)
                 rec['evaluated'][cid]['stats']['sign'] = multiplicity.sign_consistency(rows, variant, champ_variant)
                 rec['evaluated'][cid]['stats']['ticket_change'] = multiplicity.ticket_change(rows, variant, champ_variant)
+                rec['evaluated'][cid]['stats']['day_block'] = multiplicity.day_block(rows, variant, champ_variant, seed=today)
             except Exception as exc:
                 rec['evaluated'][cid]['stats'] = {'error': f'{type(exc).__name__}:{str(exc)[:80]}'}
             if today >= SIGNIF_FROM:   # Owner 2026-12-14「足す」(OD-LOCAL-20261210-PROMOTE-SIGNIF)
