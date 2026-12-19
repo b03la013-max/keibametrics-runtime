@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-19（17:47時点）
+# 地方版 配送台帳 2026-12-19（17:50時点）
 
 - 管理Race 23／発走済み 11
-- PAPER：凍結 23・Push検証 23・送信 13（発走前 13）・読み戻し一致 13（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 23・Push検証 22・送信 13（発走前 13）・読み戻し一致 13（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 13・Signed FINAL 13（NO-BET 0）・発走前送信 13・読み戻し一致 13
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -32,7 +32,7 @@
 | SAG_04 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:22 | ○ | SIGNED_FINAL | 16:52 | ○ |  |
 | SAG_05 | 17:35 | PRESTART_PUSH_VERIFIED | 17:10 | ○ | SIGNED_FINAL | 17:02 | ○ |  |
 | SAG_06 | 18:05 | PRESTART_PUSH_VERIFIED | 17:28 | ○ | SIGNED_FINAL | 17:27 | ○ |  |
-| SAG_07 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_07 | 18:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_08 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_10 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
