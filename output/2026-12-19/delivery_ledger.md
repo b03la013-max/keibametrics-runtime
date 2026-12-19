@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-19（20:02時点）
+# 地方版 配送台帳 2026-12-19（20:13時点）
 
-- 管理Race 23／発走済み 19
-- PAPER：凍結 23・Push検証 22・送信 21（発走前 21）・読み戻し一致 21（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 21・Signed FINAL 21（NO-BET 0）・発走前送信 21・読み戻し一致 21
+- 管理Race 23／発走済み 20
+- PAPER：凍結 23・Push検証 22・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 22・Signed FINAL 22（NO-BET 0）・発走前送信 22・読み戻し一致 22
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 20／重要変更 13／Revision 2署名 13
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.646／9.205／9.92分（20R）・PAPER送信の締切前 20.8／33.967／44.117分（21R）・正式送信の締切前 4.3／5.833／37.767分（21R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 21／重要変更 13／Revision 2署名 13
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.646／8.904／9.92分（21R）・PAPER送信の締切前 20.8／33.875／44.117分（22R）・正式送信の締切前 4.3／6.125／37.767分（22R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -23,9 +23,9 @@
 | KOC_07 | 18:15 | POSTRESULT_DIAGNOSTIC | 17:46 | ○ | SIGNED_FINAL | 18:07 | ○ |  |
 | KOC_08 | 18:45 | POSTRESULT_DIAGNOSTIC | 18:19 | ○ | SIGNED_FINAL | 18:37 | ○ |  |
 | KOC_09 | 19:15 | POSTRESULT_DIAGNOSTIC | 18:49 | ○ | SIGNED_FINAL | 18:51 | ○ |  |
-| KOC_10 | 19:45 | PRESTART_PUSH_VERIFIED | 19:16 | ○ | SIGNED_FINAL | 19:37 | ○ |  |
+| KOC_10 | 19:45 | POSTRESULT_DIAGNOSTIC | 19:16 | ○ | SIGNED_FINAL | 19:37 | ○ |  |
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED | 19:46 | ○ | SIGNED_FINAL | 19:47 | ○ |  |
-| KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_01 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:38 | ○ | SIGNED_FINAL | 15:11 | ○ |  |
 | SAG_02 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:13 | ○ | SIGNED_FINAL | 15:45 | ○ |  |
 | SAG_03 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:42 | ○ | SIGNED_FINAL | 16:21 | ○ |  |
@@ -36,6 +36,6 @@
 | SAG_08 | 19:05 | POSTRESULT_DIAGNOSTIC | 18:28 | ○ | SIGNED_FINAL | 18:27 | ○ |  |
 | SAG_09 | 19:35 | POSTRESULT_DIAGNOSTIC | 18:57 | ○ | SIGNED_FINAL | 18:56 | ○ |  |
 | SAG_10 | 20:10 | PRESTART_PUSH_VERIFIED | 19:27 | ○ | SIGNED_FINAL | 19:29 | ○ |  |
-| SAG_11 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_11 | 20:40 | PRESTART_PUSH_VERIFIED | 20:03 | ○ | SIGNED_FINAL | 20:04 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
