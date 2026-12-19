@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-19（17:27時点）
+# 地方版 配送台帳 2026-12-19（17:38時点）
 
-- 管理Race 23／発走済み 9
-- PAPER：凍結 23・Push検証 22・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 23／発走済み 10
+- PAPER：凍結 23・Push検証 22・送信 12（発走前 12）・読み戻し一致 12（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 12・Signed FINAL 12（NO-BET 0）・発走前送信 12・読み戻し一致 12
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 10／重要変更 8／Revision 2署名 8
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.646／9.329／9.92分（10R）・PAPER送信の締切前 20.8／34.067／44.117分（11R）・正式送信の締切前 4.3／6.008／34.567分（12R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 11／重要変更 8／Revision 2署名 8
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.646／8.904／9.92分（11R）・PAPER送信の締切前 20.8／34.017／44.117分（12R）・正式送信の締切前 4.3／6.008／34.567分（12R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -18,9 +18,9 @@
 | KOC_02 | 15:35 | POSTRESULT_DIAGNOSTIC | 14:56 | ○ | SIGNED_FINAL | 15:27 | ○ |  |
 | KOC_03 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:35 | ○ | SIGNED_FINAL | 15:57 | ○ |  |
 | KOC_04 | 16:35 | POSTRESULT_DIAGNOSTIC | 16:11 | ○ | SIGNED_FINAL | 16:25 | ○ |  |
-| KOC_05 | 17:10 | PRESTART_PUSH_VERIFIED | 16:34 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
+| KOC_05 | 17:10 | POSTRESULT_DIAGNOSTIC | 16:34 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
 | KOC_06 | 17:45 | PRESTART_PUSH_VERIFIED | 17:10 | ○ | SIGNED_FINAL | 17:11 | ○ |  |
-| KOC_07 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_07 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_08 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -31,7 +31,7 @@
 | SAG_03 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:42 | ○ | SIGNED_FINAL | 16:21 | ○ |  |
 | SAG_04 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:22 | ○ | SIGNED_FINAL | 16:52 | ○ |  |
 | SAG_05 | 17:35 | PRESTART_PUSH_VERIFIED | 17:10 | ○ | SIGNED_FINAL | 17:02 | ○ |  |
-| SAG_06 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 17:27 | ○ |  |
+| SAG_06 | 18:05 | PRESTART_PUSH_VERIFIED | 17:28 | ○ | SIGNED_FINAL | 17:27 | ○ |  |
 | SAG_07 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_08 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
