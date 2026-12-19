@@ -474,12 +474,22 @@ def race_condition(header, moisture_band, field):
             'slot': None if hour is None else ('EARLY' if hour < 16 else 'MID' if hour < 19 else 'LATE')}
 
 
+PRIMARY_RECORD_ONLY = ('P0:DEAD_HEAT', 'P1:XDI_FINISHER')   # 断線の原因ではなく記録の印（一番の問題は他を先に見る）
+
+
 def primary_issue(P, pfs):
-    """そのレースで一番重い問題を1つ選ぶ（全レースに必ず1つ付ける。問題が無ければ OK）。"""
+    """そのレースで一番重い問題を1つ選ぶ（全レースに必ず1つ付ける。問題が無ければ OK）。
+    P0:DEAD_HEAT（同着の記録）と P1:XDI_FINISHER（水分ボンバー上位の馬が3着内）は実行の欠陥・断線の原因とは限らないので、
+    他の P0/P1 を先に選び、それが無く不的中のレースだけ一番の問題にする（12/13 3・5・10R、12/14 3R、12/19 5・9・10R で
+    的中したレースや別の断線があるレースの一番の問題になっていた）。記録だけの分類で、本番・券面・精算・昇格は不変。"""
     for lv in PRIMARY_ORDER[:2]:
         for p in P:
-            if p['level'] == lv:
+            if p['level'] == lv and p['id'] not in PRIMARY_RECORD_ONLY:
                 return p['id']
+    if not (pfs or 0) > 0:
+        for pid in reversed(PRIMARY_RECORD_ONLY):
+            if any(p['id'] == pid for p in P):
+                return pid
     for pid in P2_PRIMARY:
         if any(p['id'] == pid for p in P):
             return pid

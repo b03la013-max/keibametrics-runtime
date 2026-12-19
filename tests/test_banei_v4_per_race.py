@@ -59,3 +59,15 @@ def test_axis2_close_only_in_close_structures():
     rows_one = [{'win_score': s} for s in (100, 80, 79, 78, 77)]
     rows_mixed = [{'win_score': s} for s in (80, 79.5, 79, 78.5, 78)]
     assert intel.race_structure(rows_one) == 'ONE' and intel.race_structure(rows_mixed) == 'MIXED'
+
+
+def test_primary_issue_prefers_the_real_break_over_record_marks():
+    """同着・xdi は記録の印。12/19 5R（NOT_FORMED）・9R（的中 249%）・10R（P2外）で一番の問題を取り違えていた。"""
+    xdi, dh = {'id': 'P1:XDI_FINISHER', 'level': 'P1'}, {'id': 'P0:DEAD_HEAT', 'level': 'P0'}
+    assert R.primary_issue([xdi, {'id': 'P1:COMPRESSION_LOSS', 'level': 'P1'}], 0) == 'P1:COMPRESSION_LOSS'
+    assert R.primary_issue([xdi], 249.3) == 'OK'
+    assert R.primary_issue([xdi, {'id': 'P2:HIT_BUT_LOSS', 'level': 'P2'}], 40) == 'P2:HIT_BUT_LOSS'
+    assert R.primary_issue([{'id': 'P1:ROLE_P2_MISS', 'level': 'P1'}, xdi, dh], 0) == 'P1:ROLE_P2_MISS'
+    assert R.primary_issue([dh, {'id': 'P0:NOT_FORMAL', 'level': 'P0'}], 0) == 'P0:NOT_FORMAL'
+    assert R.primary_issue([xdi], 0) == 'P1:XDI_FINISHER'          # 他に原因が無い不的中では残す
+    assert R.primary_issue([dh], 0) == 'P0:DEAD_HEAT' and R.primary_issue([dh], 120) == 'OK'
