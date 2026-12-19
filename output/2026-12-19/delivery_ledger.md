@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-19（16:12時点）
+# 地方版 配送台帳 2026-12-19（16:22時点）
 
 - 管理Race 23／発走済み 5
-- PAPER：凍結 23・Push検証 23・送信 7（発走前 7）・読み戻し一致 7（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 7・Signed FINAL 7（NO-BET 0）・発走前送信 7・読み戻し一致 7
+- PAPER：凍結 23・Push検証 22・送信 7（発走前 7）・読み戻し一致 7（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 8・Signed FINAL 8（NO-BET 0）・発走前送信 8・読み戻し一致 8
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 5／重要変更 5／Revision 2署名 5
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.892／8.904／9.92分（5R）・PAPER送信の締切前 20.8／38.4／44.117分（7R）・正式送信の締切前 4.567／5.6／42.8分（7R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 6／重要変更 6／Revision 2署名 6
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.892／9.329／9.92分（6R）・PAPER送信の締切前 20.8／38.4／44.117分（7R）・正式送信の締切前 4.567／5.575／34.667分（8R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -26,10 +26,10 @@
 | KOC_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_01 | 15:20 | PRESTART_PUSH_VERIFIED | 14:38 | ○ | SIGNED_FINAL | 15:11 | ○ |  |
-| SAG_02 | 15:55 | PRESTART_PUSH_VERIFIED | 15:13 | ○ | SIGNED_FINAL | 15:45 | ○ |  |
-| SAG_03 | 16:30 | PRESTART_PUSH_VERIFIED | 15:42 | ○ | SIGNED_FINAL | 15:44 | ○ |  |
-| SAG_04 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_01 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:38 | ○ | SIGNED_FINAL | 15:11 | ○ |  |
+| SAG_02 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:13 | ○ | SIGNED_FINAL | 15:45 | ○ |  |
+| SAG_03 | 16:30 | PRESTART_PUSH_VERIFIED | 15:42 | ○ | SIGNED_FINAL | 16:21 | ○ |  |
+| SAG_04 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 16:22 | ○ |  |
 | SAG_05 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_06 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_07 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
