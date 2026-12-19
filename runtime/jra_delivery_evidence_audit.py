@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime
 
 
@@ -29,6 +30,27 @@ def _time(value):
     if result.tzinfo is None:
         raise ValueError("TIMEZONE_REQUIRED")
     return result
+
+
+_HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def _tree_sha(record, name):
+    """券面指紋。両側で欠けている場合に None 同士が一致とみなされないよう、存在と書式を先に見る。"""
+    value = record.get("tree_sha256")
+    if not isinstance(value, str) or not _HEX64.match(value):
+        raise ValueError(name + "_TREE_SHA_REQUIRED")
+    return value
+
+
+def _time_order(publication, readback):
+    """FINAL <= 描画 <= 読戻し。時刻の無い旧形式（UNVERIFIED）と矛盾（CONFLICT）を分ける。"""
+    signed = publication.get("final_signed_at")
+    rendered = publication.get("rendered_at")
+    known = [_time(v) for v in (signed, rendered) if v is not None] + [readback]
+    if any(a > b for a, b in zip(known, known[1:])):
+        return "CONFLICT_REVIEW_REQUIRED"
+    return "CONSISTENT" if len(known) == 3 else "UNVERIFIED_TIMESTAMP_ABSENT"
 
 
 def audit_delivery(*, final, publication=None, availability=None,
@@ -63,14 +85,17 @@ def audit_delivery(*, final, publication=None, availability=None,
         _verify_record(availability, "AVAILABILITY")
         if (availability.get("race_id") != race_id
                 or availability.get("final_sha256") != final_sha
-                or availability.get("tree_sha256") != publication.get("tree_sha256")):
+                or _tree_sha(availability, "AVAILABILITY") != _tree_sha(publication, "PUBLICATION")):
             raise ValueError("AVAILABILITY_BINDING_MISMATCH")
         observed = _time(availability["availability_verified_at"])
         if availability.get("http_status") != 200:
             raise ValueError("AVAILABILITY_HTTP_NOT_OK")
         if availability.get("availability_verified_before_post") is not (observed < post):
             raise ValueError("AVAILABILITY_TEMPORAL_CLAIM_MISMATCH")
-        result["canonical_availability"] = "READBACK_RECORDED"
+        order = _time_order(publication, observed)
+        result["delivery_time_order"] = order
+        result["canonical_availability"] = ("READBACK_TIME_ORDER_CONFLICT"
+            if order == "CONFLICT_REVIEW_REQUIRED" else "READBACK_RECORDED")
         result["canonical_available_before_post"] = observed < post
         result["canonical_availability_verified_independently"] = False
     if notification is not None:
