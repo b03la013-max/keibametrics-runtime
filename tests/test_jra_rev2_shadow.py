@@ -51,7 +51,7 @@ def test_check_writes_once_inside_the_window_only(tmp_path, monkeypatch):
     (tmp_path / "runtime/final_artifacts").mkdir(parents=True)
     (tmp_path / f"runtime/final_artifacts/{rid}.json").write_text(json.dumps(FINAL))
     (tmp_path / "runtime/jra_official_daily").mkdir(parents=True)
-    (tmp_path / "runtime/jra_official_daily/2026-11-28.json").write_text(json.dumps({"observations": [{"observed_at": "a", "notices": {"meetings": [{"meeting": "5回東京7日", "races": {"1": []}}]}}]}, ensure_ascii=False))
+    (tmp_path / "runtime/jra_official_daily/2026-11-28.json").write_text(json.dumps({"observations": [{"observed_at": "2026-11-28T09:50:00+09:00", "notices": {"meetings": [{"meeting": "5回東京7日", "races": {"1": []}}]}}]}, ensure_ascii=False))
     assert R2.check("2026-11-28", dt.datetime(2026, 11, 28, 9, 40, tzinfo=JST)) == []
     assert R2.check("2026-11-28", dt.datetime(2026, 11, 28, 9, 56, tzinfo=JST)) == [{"race_id": rid, "material": False}]
     assert R2.check("2026-11-28", dt.datetime(2026, 11, 28, 9, 58, tzinfo=JST)) == []
@@ -122,3 +122,38 @@ def test_observe_rejects_post_cutoff_snapshot(tmp_path, monkeypatch):
     late = dict(SNAP, cutoff_relation="POST_CUTOFF")
     assert R2.observe("2026-12-06", dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST), lambda *a: (DETAIL, late)) == []
     assert not (tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/obs/{rid}.first.json").exists()
+
+
+def _daily(tmp_path, monkeypatch, *observations):
+    monkeypatch.setattr(R2, "ROOT", tmp_path)
+    d = tmp_path / "runtime/jra_official_daily"; d.mkdir(parents=True, exist_ok=True)
+    (d / "2026-11-22.json").write_text(json.dumps({"observations": list(observations)}, ensure_ascii=False))
+
+
+def _ob(at, meetings):
+    return {"observed_at": at, "last_seen_at": at, "notices": None if meetings is None else {"meetings": [
+        {"meeting": k, "races": v} for k, v in meetings]}}
+
+
+W = [{"type": "出走取消", "horse_no": 4}]
+RID, KEY = "KM-JRA-TKY-20261122-R01", "0520260506"
+NOW = dt.datetime(2026, 11, 22, 9, 55, tzinfo=JST)
+
+
+def test_notice_uses_the_same_meeting_day_when_two_days_are_listed(tmp_path, monkeypatch):
+    assert R2.meeting_label(RID, KEY) == "5回東京6日" and R2.meeting_label(RID, None) is None
+    _daily(tmp_path, monkeypatch, _ob("2026-11-22T09:54:00+09:00", [("5回東京5日", {"1": []}), ("5回東京6日", {"1": W})]))
+    assert R2.notices_for("2026-11-22", RID, KEY, NOW)[1] == W
+    assert R2.notices_for("2026-11-22", RID) == (None, None)      # day unknown and ambiguous -> unknown
+
+
+def test_failed_latest_or_stale_or_missing_row_is_unknown_not_empty(tmp_path, monkeypatch):
+    good = _ob("2026-11-22T09:38:00+09:00", [("5回東京6日", {"1": []})])
+    _daily(tmp_path, monkeypatch, good, _ob("2026-11-22T09:54:00+09:00", None))
+    assert R2.notices_for("2026-11-22", RID, KEY, NOW) == (None, None)
+    _daily(tmp_path, monkeypatch, good)
+    assert R2.notices_for("2026-11-22", RID, KEY, NOW) == (None, None)
+    assert R2.notices_for("2026-11-22", RID, KEY, NOW - dt.timedelta(minutes=10))[1] == []
+    for other in ([("5回東京5日", {"1": W})], [("5回京都6日", {"1": W})], [("5回東京6日", {"2": W})]):
+        _daily(tmp_path, monkeypatch, _ob("2026-11-22T09:54:00+09:00", other))
+        assert R2.notices_for("2026-11-22", RID, KEY, NOW) == (None, None)

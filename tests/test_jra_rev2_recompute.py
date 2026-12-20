@@ -86,3 +86,10 @@ def test_post_observation_and_withdrawal_are_not_recomputed(tmp_path, monkeypatc
 def test_failed_observation_keeps_rev1(tmp_path, monkeypatch):
     rid, calls = _setup(tmp_path, monkeypatch, {"status": "FETCH_FAILED", "post": OBS["post"]})
     assert RC.run("2026-12-06", root=tmp_path)[0]["status"] == "NO_T10_OBSERVATION" and not calls
+
+
+def test_external_basis_records_the_real_two_point_gap():
+    obs = {"first_observed_at": "2026-12-06T00:53:00+00:00", "observed_at": "2026-12-06T00:54:30+00:00"}
+    b = RC.external_basis(obs, {"_going": {"rev1": "重", "t10": "稍重"}})
+    assert b["odds_gap_seconds"] == 90.0 and b["going_changed_since_rev1"] is True
+    assert RC.external_basis(obs, {})["going_changed_since_rev1"] is False
