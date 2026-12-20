@@ -357,6 +357,16 @@ def failure_chain(rows, marks, tk, order):
     return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE'}
 
 
+def half_below(points, known, below):
+    """券の半数以上が、当たっても投資割れか。値の無い券があるときは、どう埋めても変わらない場合だけ True / False、
+    ほかは None（#803：5点中4点だけ値があり2点が投資割れなら、実際は 2〜3点で、半数とは言い切れない）。"""
+    if not points or not known:
+        return None
+    if below * 2 >= points:
+        return True
+    return False if (below + max(points - known, 0)) * 2 < points else None
+
+
 def odds_completeness(od, field):
     """組合せオッズの取得完全性（B5 n264）。三連複 C(n,3)・三連単 P(n,3) と保存件数を照合する。
     status: COMPLETE（全組あり）／NO_VOTE（一覧の行数は揃い、欠けは票数なし・発売前の行）／
@@ -801,7 +811,11 @@ def _race_review_core(out, key, r):
         low = {'tickets_with_odds': len(known), 'below_stake': sum(1 for o in known if o * 100 < stake_all),
                'trio_min': min([o for o in tri if o], default=None), 'exact_min': min([o for o in exa if o], default=None),
                'odds_at': od.get('fetched_at')}
-        if known and low['below_stake'] / len(known) >= 0.5:
+        miss = tk['points'] - len(known)
+        if miss > 0:                                          # #803: 値の無い券があるときは「券の半数」を言い切れる場合だけ数える
+            low['missing_odds'] = miss
+        low['half_below'] = half_below(tk['points'], len(known), low['below_stake'])
+        if low['half_below']:
             P.append({'id': 'P2:LOW_PAYOUT_STRUCTURE', 'level': 'P2',
                       'what': '発走前オッズで券の半数以上が当たっても投資割れ', 'evidence': low})
     if (res['return'] or 0) > 0 and (res['return'] or 0) < (res['stake'] or 0):
