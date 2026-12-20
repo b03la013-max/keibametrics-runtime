@@ -157,3 +157,35 @@ def test_failed_latest_or_stale_or_missing_row_is_unknown_not_empty(tmp_path, mo
     for other in ([("5回東京5日", {"1": W})], [("5回京都6日", {"1": W})], [("5回東京6日", {"2": W})]):
         _daily(tmp_path, monkeypatch, _ob("2026-11-22T09:54:00+09:00", other))
         assert R2.notices_for("2026-11-22", RID, KEY, NOW) == (None, None)
+
+
+def test_notice_observed_after_now_is_unknown_then_read_on_retry(tmp_path, monkeypatch):
+    _daily(tmp_path, monkeypatch, _ob("2026-11-22T09:55:01+09:00", [("5回東京6日", {"1": W})]))
+    assert R2.notices_for("2026-11-22", RID, KEY, NOW) == (None, None)      # 1 s in the future
+    assert R2.notices_for("2026-11-22", RID, KEY, NOW + dt.timedelta(seconds=1))[1] == W      # age 0 is valid
+
+
+def test_autopilot_checks_with_the_time_after_the_notices_were_fetched(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "runtime/jra_source_runtime"))
+    import jra_official_daily
+    import jra_race_day_autopilot as A
+    rid = _obs_env(tmp_path, monkeypatch)
+    clock = [dt.datetime(2026, 12, 6, 9, 55, tzinfo=JST)]
+
+    class Clock(dt.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock[0]
+
+    def record(root, date, force=False):
+        clock[0] += dt.timedelta(seconds=3)
+        d = root / "runtime/jra_official_daily"; d.mkdir(parents=True, exist_ok=True)
+        (d / f"{date}.json").write_text(json.dumps({"observations": [
+            _ob(clock[0].isoformat(), [("5回東京9日", {"1": []})])]}, ensure_ascii=False))
+
+    monkeypatch.setattr(A._dt, "datetime", Clock)
+    monkeypatch.setattr(R2, "observe", lambda *a: [])
+    monkeypatch.setattr(jra_official_daily, "record", record)
+    assert A._rev2_shadow_check(tmp_path, "2026-12-06") == [{"race_id": rid, "material": False}]
+    rec = json.loads((tmp_path / f"runtime/jra_rev2_shadow/2026-12-06/{rid}.json").read_text())
+    assert rec["checked_at"] >= rec["official_notices_observed_at"]

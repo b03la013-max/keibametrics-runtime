@@ -82,7 +82,7 @@ def notices_for(date, race_id, meeting_key=None, now=None):
     """(observed_at, [notice]) for this race from the LATEST official observation, or (None, None) = unknown.
 
     "No notice" ([]) is returned only when the latest observation itself carries the notices, lists this very
-    meeting day and this very race. A failed latest fetch, a stale one (> 15 min before now), another day of
+    meeting day and this very race. A failed latest fetch, a stale one (> 15 min before now), one stamped after now, another day of
     the same venue (the page lists yesterday and today side by side on consecutive days) or a missing race
     row is unknown, so check() retries inside the window instead of freezing an empty record.
     """
@@ -96,7 +96,7 @@ def notices_for(date, race_id, meeting_key=None, now=None):
             age = (now - dt.datetime.fromisoformat(str(seen).replace("Z", "+00:00"))).total_seconds()
         except (ValueError, TypeError):
             return None, None
-        if age > NOTICE_MAX_AGE_SECONDS:
+        if age < 0 or age > NOTICE_MAX_AGE_SECONDS:   # < 0: not yet observed at `now`
             return None, None
     venue, rno = race_id.split("-")[2], str(int(race_id.rsplit("-R", 1)[1]))
     label = meeting_label(race_id, meeting_key)

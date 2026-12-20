@@ -1515,7 +1515,7 @@ def _rev2_shadow_check(root: Path, race_date: str, now=None) -> list:
     _sys.path.insert(0, str(root / 'runtime/analysis'))
     import jra_rev2_shadow as R2
     import jra_official_daily
-    now = now or _dt.datetime.now(JST)
+    fixed, now = now, now or _dt.datetime.now(JST)
     due = []
     for rid, post in R2.schedule(race_date).items():
         try:
@@ -1533,7 +1533,9 @@ def _rev2_shadow_check(root: Path, race_date: str, now=None) -> list:
     if not due:
         return obs
     jra_official_daily.record(root, race_date, force=True)
-    return R2.check(race_date, now) + obs
+    # Read the clock again: the observations above were just fetched, so the loop-start time would put the
+    # notices in the future (51 of the 95 records of 11/28-12/06, up to 6 s) and could pass a race already off.
+    return R2.check(race_date, fixed or _dt.datetime.now(JST)) + obs
 
 
 def _multi_primary_freeze(root: Path, race_date: str, now=None) -> list:
