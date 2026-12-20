@@ -243,6 +243,28 @@ def pace_from_passing(hist, top3):
     return {'top3_first_corner': pos, 'field': n, 'type': kind, 'basis': '公式通過順からの推定（ラップ未使用）'}
 
 
+def tied_slots(res, hist):
+    """{1|2|3: [runner ids]} for the places a dead heat touches, else {}.
+
+    A runner with official finish f in a block of n holds places f .. f+n-1 (2着同着 2,2,4 → both can be 2nd or 3rd).
+    Official finishes first; without them, the separately paid trifectas of the result."""
+    fin = {str(r['horse_no']): r['finish'] for r in (hist or {}).get('runners') or []
+           if r.get('horse_no') is not None and r.get('finish')}
+    if fin:
+        size = {f: list(fin.values()).count(f) for f in fin.values()}
+        slots = {i: [h for h, f in fin.items() if f <= i < f + size[f]] for i in (1, 2, 3)}
+    else:
+        tri = (((res or {}).get('official_result') or {}).get('payouts') or {}).get('TRIFECTA')
+        sels = [[str(x) for x in t.get('selection') or []] for t in tri] if isinstance(tri, list) else []
+        slots = {i: list(dict.fromkeys(x[i - 1] for x in sels if len(x) == 3)) for i in (1, 2, 3)}
+    return {i: sorted(v, key=int) for i, v in slots.items() if len(v) > 1}
+
+
+def held(p):
+    """The role holds this place: any tied runner counts at a dead heat (per place, not a joint order)."""
+    return bool(p.get('in_role_any_tied', p.get('in_role')))
+
+
 def weakness_types(rec):
     """Fixed rule-based labels used for the venue/condition accumulation (no thresholds fitted to results)."""
     t = []
@@ -258,11 +280,11 @@ def weakness_types(rec):
             t.append('WIN_RANK4_6')
         elif wc in ('RANK7P', 'RANK7P_IN'):
             t.append('WIN_RANK7P')
-        if w.get('in_role') and not s.get('in_role'):
+        if held(w) and not held(s):
             t.append('P2_MISS_WITH_W_HIT')
         if s.get('static_rank') and s['static_rank'] >= 7:
             t.append('SECOND_RANK7P')
-        if w.get('in_role') and s.get('in_role') and not th.get('in_role'):
+        if held(w) and held(s) and not held(th):
             t.append('P3_MISS_WITH_PAIR_HIT')
     if rec.get('hit') and (rec.get('pfs') or 0) < 100:
         t.append('HIT_BUT_LOSS')
@@ -341,6 +363,7 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
             rec['roles'] = roles
             rec['no_bet_reason'] = term.get('decision_reason')
     places = []
+    tied = tied_slots(res, h)
     for i, key in enumerate(('winner', 'second', 'third')):
         horse = top3[i] if i < len(top3) else None
         col = ('W', 'P2', 'P3')[i]
@@ -352,6 +375,10 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
              'last3f': last3f.get(horse) if horse else None,
              'index_ranks': {k: v for k, v in (ranks.get(horse) or {}).items() if k in INDICES + ('BVI',)},
              'cause_candidates_post_result': cause_candidates(ranks, horse, sr)}
+        if i + 1 in tied:  # 同着: in_role stays the listed runner; the role holds the place if any tied runner is in it
+            p['tied'] = [{'horse_no': t, 'static_rank': (rank.index(t) + 1) if t in rank else None,
+                          'in_role': t in roles.get(col, [])} for t in tied[i + 1]]
+            p['in_role_any_tied'] = any(t['in_role'] for t in p['tied'])
         rec[key] = p
         places.append(p)
     st = (res or {}).get('settlement') or {}
@@ -423,12 +450,12 @@ def judge(rec):
         if wc == 'TOP3_OUT':
             p1.append(f"役割の失敗：1着 {_r(w)} が Static 上位3頭なのに W 外（W={rec['w_count']}頭）")
         elif wc.startswith('RANK4_6'):
-            p1.append(f"役割の幅：1着 {_r(w)} が Static 4〜6位{'（W内）' if w['in_role'] else '（W外）'}")
+            p1.append(f"役割の幅：1着 {_r(w)} が Static 4〜6位{'（W内）' if held(w) else '（W外）'}")
         elif wc.startswith('RANK7P'):
             p1.append(f"順位（指数）の問題：1着 {_r(w)} が Static 7位以下")
-        elif w['in_role'] and not s['in_role']:
+        elif held(w) and not held(s):
             p1.append(f"2着の捕捉：1着は W 内だが 2着 {_r(s)} が P2 外")
-        elif w['in_role'] and s['in_role'] and not t['in_role']:
+        elif held(w) and held(s) and not held(t):
             p1.append(f"3着の捕捉：1・2着は役割内だが 3着 {_r(t)} が P3 外")
         elif rec.get('hit') and (rec.get('pfs') or 0) < 100:
             p1.append(f"券面：的中したが回収率 {rec['pfs']}%（的中赤字）。点数 {rec.get('ticket_count')}")
@@ -438,11 +465,11 @@ def judge(rec):
             p1.append(f"的中（回収率 {rec['pfs']}%）。弱点なし（券面の厚みのみ要確認）")
         else:
             p1.append(f"最初の失敗：{rec.get('first_failure')}")
-        if wc != 'TOP3_OUT' and not wc.startswith('RANK') and not s['in_role'] and not p1[0].startswith('2着'):
+        if wc != 'TOP3_OUT' and not wc.startswith('RANK') and not held(s) and not p1[0].startswith('2着'):
             p2.append(f"2着 {_r(s)} が P2 外")
         if s.get('static_rank') and s['static_rank'] >= 7 and not any('2着' in x for x in p1 + p2):
             p2.append(f"2着 {_r(s)} が Static 7位以下")
-        if not t['in_role'] and not any('3着' in x for x in p1):
+        if not held(t) and not any('3着' in x for x in p1):
             p2.append(f"3着 {_r(t)} が P3 外")
         cc = w.get('cause_candidates_post_result') or []
         if cc:

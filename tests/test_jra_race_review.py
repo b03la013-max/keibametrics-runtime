@@ -112,3 +112,24 @@ def test_going_provenance_race_day_and_official_result():
     g, pv = R.going_provenance(None, {}, "障害", "2026-12-06")
     assert g is None and pv["going_source"] == "NONE"
     assert not R.condition_at_is_race_day(None, "2026-12-06")
+
+
+def test_dead_heat_places():
+    run = lambda *fs: {"runners": [{"horse_no": i + 1, "finish": f} for i, f in enumerate(fs)]}
+    assert R.tied_slots({}, run(1, 2, 3, 4)) == {}
+    assert R.tied_slots({}, run(1, 2, 3, 3, 5)) == {3: ["3", "4"]}
+    assert R.tied_slots({}, run(1, 2, 2, 4)) == {2: ["2", "3"], 3: ["2", "3"]}
+    assert R.tied_slots({}, run(1, 1, 3, None)) == {1: ["1", "2"], 2: ["1", "2"]}
+    assert R.tied_slots({}, run(1, 2, 2, 2)) == {2: ["2", "3", "4"], 3: ["2", "3", "4"]}
+    pay = lambda t: {"official_result": {"payouts": {"TRIFECTA": t}}}
+    assert R.tied_slots(pay([{"selection": [7, 8, 2]}, {"selection": [7, 8, 5]}]), None) == {3: ["2", "5"]}
+    assert R.tied_slots(pay([{"selection": [12, 4, 13]}, {"selection": [12, 13, 4]}]), {}) == {2: ["4", "13"], 3: ["4", "13"]}
+    assert R.tied_slots(pay({"selection": [1, 2, 3]}), None) == {} and R.tied_slots(None, None) == {}
+
+
+def test_dead_heat_role_is_held_by_any_tied_runner():
+    hit, second = {"static_rank": 1, "class": "TOP3_IN", "in_role": True}, {"static_rank": 2, "in_role": True}
+    third = {"static_rank": 10, "in_role": False}
+    assert R.weakness_types(_rec(hit, second, third)) == ["P3_MISS_WITH_PAIR_HIT"]
+    assert R.weakness_types(_rec(hit, second, {**third, "in_role_any_tied": True})) == []
+    assert R.weakness_types(_rec(hit, second, {**third, "in_role_any_tied": False})) == ["P3_MISS_WITH_PAIR_HIT"]
