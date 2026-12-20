@@ -1,6 +1,6 @@
-# 地方版 配送台帳 2026-12-20（20:33時点）
+# 地方版 配送台帳 2026-12-20（20:41時点）
 
-- 管理Race 34／発走済み 32
+- 管理Race 34／発走済み 33
 - PAPER：凍結 34・Push検証 34・送信 34（発走前 34）・読み戻し一致 34（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 34・Signed FINAL 34（NO-BET 0）・発走前送信 34・読み戻し一致 34
 - 発走前PAPER配送なしで発走：なし
@@ -8,8 +8,8 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 33／重要変更 28／Revision 2署名 28
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.941／8.895／9.922分（33R）・PAPER送信の締切前 16.817／32.317／39.317分（34R）・正式送信の締切前 2.517／4.559／37.7分（34R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 34／重要変更 29／Revision 2署名 29
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.941／8.896／9.922分（34R）・PAPER送信の締切前 16.817／32.317／39.317分（34R）・正式送信の締切前 2.517／4.559／37.7分（34R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -23,8 +23,8 @@
 | KOC_07 | 18:50 | POSTRESULT_DIAGNOSTIC | 18:16 | ○ | SIGNED_FINAL | 18:17 | ○ |  |
 | KOC_08 | 19:20 | POSTRESULT_DIAGNOSTIC | 18:44 | ○ | SIGNED_FINAL | 19:12 | ○ |  |
 | KOC_09 | 19:50 | POSTRESULT_DIAGNOSTIC | 19:17 | ○ | SIGNED_FINAL | 19:41 | ○ |  |
-| KOC_10 | 20:20 | PRESTART_PUSH_VERIFIED | 19:44 | ○ | SIGNED_FINAL | 20:12 | ○ |  |
-| KOC_11 | 20:50 | PRESTART_PUSH_VERIFIED | 20:20 | ○ | SIGNED_FINAL | 20:22 | ○ |  |
+| KOC_10 | 20:20 | POSTRESULT_DIAGNOSTIC | 19:44 | ○ | SIGNED_FINAL | 20:12 | ○ |  |
+| KOC_11 | 20:50 | PRESTART_PUSH_VERIFIED | 20:20 | ○ | SIGNED_FINAL | 20:41 | ○ |  |
 | MIZ_01 | 10:35 | POSTRESULT_DIAGNOSTIC | 09:52 | ○ | SIGNED_FINAL | 10:26 | ○ |  |
 | MIZ_02 | 11:10 | POSTRESULT_DIAGNOSTIC | 10:28 | ○ | SIGNED_FINAL | 10:29 | ○ |  |
 | MIZ_03 | 11:45 | POSTRESULT_DIAGNOSTIC | 11:05 | ○ | SIGNED_FINAL | 11:37 | ○ |  |
