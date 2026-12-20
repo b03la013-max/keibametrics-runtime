@@ -64,7 +64,7 @@ def test_ensure_refit_writes_window_without_changing_adoption(tmp_path, monkeypa
     from runtime.local_autopilot import ext_model as em
     races = _races(200, '2026-04-01')
     monkeypatch.setenv('KM_PRIVATE_CACHE', str(tmp_path / 'priv'))
-    monkeypatch.setattr(hs, 'load_sources', lambda root, nar=None: (races, ['TEST']))
+    monkeypatch.setattr(hs, 'load_sources', lambda root, nar=None, **kw: (races, ['TEST']))
     calls = {}
     monkeypatch.setattr(tw, 'compare', lambda *a, **k: calls.setdefault('o', {
         'profile': tw.PROFILE, 'day': a[1], 'tables_before': 'x', 'fit': ['a', 'b'], 'hold': ['b', 'c'],
@@ -74,6 +74,8 @@ def test_ensure_refit_writes_window_without_changing_adoption(tmp_path, monkeypa
     doc = json.loads((tmp_path / 'ext_weights.json').read_text())
     assert doc['current'] == {k: round(v, 4) for k, v in real['weights'].items()}
     assert 'table_window_error' not in doc['history'][-1]
+    assert 'kaku_check_error' not in doc['history'][-1]
+    assert (tmp_path / 'ext_table_window' / '2026-10-20_kaku.md').exists()
     assert (tmp_path / 'ext_table_window' / '2026-10-20.json').exists() and calls['o']['day'] == '2026-10-20'
     # disabled by env: no file, same weights
     monkeypatch.setenv('KM_TABLE_WINDOW', '0')

@@ -123,3 +123,19 @@ def write(root, day, races, names, current, **kw):
     (d / f'{day}.json').write_text(json.dumps(o, ensure_ascii=False, indent=1) + '\n')
     (d / f'{day}.md').write_text(render(o))
     return o
+
+
+def write_kaku(root, day, races, names, current, **kw):
+    """B5 n395: the same hold-out with the passing orders of the six '角' venues read (hist_stats.official_corners), for
+    the Owner decision OD-LOCAL-20261220-EXT-KAKU. `races` = hist_stats.load_sources(..., kaku=True). Serving already
+    takes the positions from the card, so this reading is the one that matches it. Recorded only; compare with the
+    'ALL' row of <day>.json, which uses the production reading."""
+    from pathlib import Path
+    o = compare(races, day, names, current, windows=(('ALL', None),), **kw)
+    o['reading'] = 'KAKU'
+    d = Path(root) / 'ext_table_window'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f'{day}_kaku.json').write_text(json.dumps(o, ensure_ascii=False, indent=1) + '\n')
+    (d / f'{day}_kaku.md').write_text('「3角」の書き方の6場（大井・船橋・川崎・浦和・名古屋・佐賀）の通過順も読んだ場合。'
+                                      f'{day}.md の ALL の行と比べる。\n\n' + render(o))
+    return o

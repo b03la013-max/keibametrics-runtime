@@ -45,7 +45,7 @@ def _norm(d):
 
 def _corners(res):
     from runtime.local_autopilot import hist_stats
-    cs = [v for name, v in (res.get('corners') or []) if 'コーナー' in str(name)]
+    cs = hist_stats.official_corners(res.get('corners'))
     if not cs:
         return None, None
     return hist_stats.corner_positions(cs[0]), hist_stats.corner_positions(cs[-1])
@@ -57,7 +57,7 @@ def _hist_corners(root):
     import os
     try:
         from runtime.local_autopilot import hist_stats
-        races, _ = hist_stats.load_sources(Path(root), os.environ.get('KM_LOCAL_NAR_ROOT'))
+        races, _ = hist_stats.load_sources(Path(root), os.environ.get('KM_LOCAL_NAR_ROOT'), kaku=True)
     except Exception:
         return {}
     return {rid: (r.get('first_corner') or None, r.get('last_corner') or None) for rid, r in races.items()

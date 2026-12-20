@@ -232,9 +232,17 @@ def from_nar_csv(racelist, horselist, payback, source='NAR_OFFICIAL_CSV'):
     return races
 
 
-def from_rakuten_backfill(rec):
+def official_corners(pairs, kaku=True):
+    """Passing orders at the corners, in running order, from the result page's [[name, order], ...]. The page writes
+    '3コーナー' at 水沢・盛岡・金沢・笠松・園田・高知・門別 and '3角' at 大井・船橋・川崎・浦和・名古屋・佐賀 ('2周3角' on two laps);
+    正面・直線・向正面 are not corners. kaku=False is the reading used until 2026-12-20 ('コーナー' only), which left the six
+    '角' venues without a passing order."""
+    return [v for name, v in pairs or [] if 'コーナー' in str(name) or (kaku and str(name).endswith('角'))]
+
+
+def from_rakuten_backfill(rec, kaku=False):
     """runtime/local_autopilot/backfill.py record -> race (order / payouts / header; per-row cells mapped
-    where the class names are known: number, order, position=枠)."""
+    where the class names are known: number, order, position=枠). kaku: see official_corners / load_sources."""
     v, h, res = rec['venue_id'], rec.get('header') or {}, rec.get('result') or {}
     rid = f"{v}_{rec['race_date'].replace('-', '')}_R{int(rec['race_no']):02d}"
     order = res.get('order') or []
@@ -254,7 +262,7 @@ def from_rakuten_backfill(rec):
                         'trainer': c.get('tamer'), 'time': _time(c.get('time')), 'last3f': c.get('spurt'),
                         'status': 'RAN' if fin else ('SCRATCH' if no in (res.get('non_starters') or []) else 'DNF'),
                         'pop': _int(c.get('rank')), 'sire': None, 'damsire': None})
-    corners = [cv for name, cv in (h.get('corners') or []) if 'コーナー' in name]
+    corners = official_corners(h.get('corners'), kaku)
     pays = {}
     for k in ('WIN', 'PLACE'):
         for combo, yen in ((res.get('payouts') or {}).get(k) or {}).items():
@@ -288,7 +296,7 @@ def relabel_nonstarters(rec):
     return dict(rec, result=res), gone
 
 
-def relabel_evidence(root, races):
+def relabel_evidence(root, races, kaku=False):
     """Rebuild the Rakuten races whose 取消/除外 horses were stored as 競走中止 and count them. Since the Owner decision of
     2026-12-18 load_sources() already applies the same correction (production EXT tables included), so on its output this
     only reports the counts. Races that come from the NAR CSV are left alone. Returns {'races': n, 'horses': n}."""
@@ -299,7 +307,7 @@ def relabel_evidence(root, races):
             rec, gone = relabel_nonstarters(json.loads(p.read_text()))
             if not gone:
                 continue
-            new = from_rakuten_backfill(rec)
+            new = from_rakuten_backfill(rec, kaku)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
         for rid, race in new.items():
@@ -719,9 +727,12 @@ def dump(stats, path):
         json.dump(stats, f, ensure_ascii=False)
 
 
-def load_sources(root, nar_root=None):
+def load_sources(root, nar_root=None, kaku=False):
     """All historical races available under the autopilot output root: NAR CSV months (hist/nar/<YYYYMM>/*.csv,
-    preferred when present) and the Rakuten backfill results (backfill/results/<date>/*.json)."""
+    preferred when present) and the Rakuten backfill results (backfill/results/<date>/*.json).
+    kaku=True also reads the passing orders of the venues whose page says '3角' (official_corners). The evidence tables
+    and krs_calib pass True; the production EXT tables keep the default until the Owner decides
+    (OD-LOCAL-20261220-EXT-KAKU), because the previous-run position labels of those horses would change."""
     from pathlib import Path
     root = Path(root)
     races = {}
@@ -729,7 +740,7 @@ def load_sources(root, nar_root=None):
         try:
             # Owner 2026-12-18「１外す」(OD-LOCAL-20261218-EXT-NONSTART): 取消/除外 stored as 競走中止 before 2026-12-07
             # are not starts, for the production EXT tables as well as the evidence tables. Stored files are unchanged.
-            races.update(from_rakuten_backfill(relabel_nonstarters(json.loads(rec.read_text()))[0]))
+            races.update(from_rakuten_backfill(relabel_nonstarters(json.loads(rec.read_text()))[0], kaku))
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
     src = ['RAKUTEN_RESULT_PAGE'] if races else []
@@ -749,10 +760,10 @@ def load_sources(root, nar_root=None):
 
 def write(root, name='hist_stats'):
     from pathlib import Path
-    races, src = load_sources(root)
+    races, src = load_sources(root, kaku=True)
     if not races:
         return None
-    relabelled = relabel_evidence(root, races)
+    relabelled = relabel_evidence(root, races, kaku=True)
     st = build(races, src)
     st['nonstart_relabel'] = relabelled
     dump(st, Path(root) / f'{name}.json')
@@ -774,8 +785,8 @@ def write_split(root, name='hist_stats', races=None, src=None, min_age_h=20):
             return None
         nar = os.environ.get('KM_NAR_ROOT')
         if nar or races is None:
-            races, src = load_sources(root, nar)
-            relabel_evidence(root, races)
+            races, src = load_sources(root, nar, kaku=True)
+            relabel_evidence(root, races, kaku=True)
         sp = split_check(races, src)
         from runtime.local_autopilot import key_audit   # B5 n267: NAR/Rakuten horse_key link rate (evidence only)
         key_audit.write(root, races)

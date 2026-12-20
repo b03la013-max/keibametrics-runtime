@@ -119,6 +119,12 @@ def ensure(root, day, refit=True):
                     table_window.write(root, day, races, FIT_NAMES, cur0)
                 except Exception as e:   # noqa: BLE001 - evidence must never block the refit
                     r['table_window_error'] = f'{type(e).__name__}:{str(e)[:120]}'
+                try:   # B5 n395: the same hold-out with the '3角' passing orders read (evidence only, never adopted)
+                    from runtime.local_autopilot import table_window
+                    table_window.write_kaku(root, day, hs.load_sources(root, os.environ.get('KM_NAR_ROOT'), kaku=True)[0],
+                                            FIT_NAMES, cur0)
+                except Exception as e:   # noqa: BLE001
+                    r['kaku_check_error'] = f'{type(e).__name__}:{str(e)[:120]}'
             wdoc['current'] = {k: round(v, 4) for k, v in r['weights'].items()}
             wdoc['history'] = (wdoc.get('history') or [])[-50:] + [{k: v for k, v in r.items() if k != 'weights'}]
             wp.parent.mkdir(parents=True, exist_ok=True)

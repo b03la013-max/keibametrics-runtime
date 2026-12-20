@@ -61,7 +61,7 @@ def test_split_q_only_from_discovery(monkeypatch):
 
 def test_write_emits_split_files(tmp_path, monkeypatch):
     monkeypatch.delenv("KM_NAR_ROOT", raising=False)
-    monkeypatch.setattr(hs, 'load_sources', lambda root, nar_root=None: (_synthetic(), 'T'))
+    monkeypatch.setattr(hs, 'load_sources', lambda root, nar_root=None, **kw: (_synthetic(), 'T'))
     st = hs.write(tmp_path)
     assert st and (tmp_path / 'hist_stats_split.json').exists() and (tmp_path / 'hist_stats_split.md').exists()
     sp = json.loads((tmp_path / 'hist_stats_split.json').read_text())
@@ -70,7 +70,7 @@ def test_write_emits_split_files(tmp_path, monkeypatch):
 
 def test_write_split_throttle_and_nar_root(tmp_path, monkeypatch):
     seen = []
-    monkeypatch.setattr(hs, 'load_sources', lambda root, nar_root=None: seen.append(nar_root) or (_synthetic(), 'T'))
+    monkeypatch.setattr(hs, 'load_sources', lambda root, nar_root=None, **kw: seen.append(nar_root) or (_synthetic(), 'T'))
     monkeypatch.setenv('KM_NAR_ROOT', '/x/km_nar')
     assert hs.write_split(tmp_path) is not None and seen == ['/x/km_nar']
     assert hs.write_split(tmp_path) is None and seen == ['/x/km_nar']        # rebuilt at most once per 20 h
