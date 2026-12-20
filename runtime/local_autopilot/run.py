@@ -1140,6 +1140,10 @@ def check10(reader, r, key, out):
             rec['weather_change_since_t45'] = cmp['weather_change_since_t45']
         except Exception as exc:
             cmp['weather_t10'] = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
+        try:   # n383: the same role comparison before the external layer (record only, never a trigger)
+            cmp['role_diff_before_ext'] = c10.stage_role_diff(sm1.get('ranking_base'), cmp.get('new_numeric_ranking') or [])
+        except Exception as exc:
+            cmp['role_diff_before_ext'] = {'status': f'ERROR:{type(exc).__name__}'}
         dump(out / 'formal' / f'{key}.check10.json', cmp)
         if not cmp['material']:
             rec['decision'] = 'KEEP_REVISION_1 (再計算を要する変更なし)'
