@@ -3584,6 +3584,7 @@ def _d41_emulate_adoption(final):
 
 
 DRIVE41_FIRST_ELIGIBLE = '20261226'
+DRIVE41_RACE_GATE = '100 (closed at 200)'
 
 
 def _d41_compare(final, official, tickets, arms=DRIVE41_ARMS):
@@ -3687,17 +3688,23 @@ def _d41_git_saved_at(path):
         return None
 
 
-def drive41_forward_exclusion(pre, final, official, saved_at, arms=DRIVE41_ARMS, build=drive41_tickets):
+def drive41_forward_exclusion(pre, final, official, saved_at, arms=DRIVE41_ARMS, build=drive41_tickets,
+                              first=DRIVE41_FIRST_ELIGIBLE):
     """Why a fired race cannot be verified as forward evidence, or None.
 
     Required order: frozen_at <= saved_at < scheduled post <= result captured_at."""
-    if str(pre.get('race_id') or '')[-12:-4] < DRIVE41_FIRST_ELIGIBLE:
+    if str(pre.get('race_id') or '')[-12:-4] < first:
         return 'BEFORE_FIRST_ELIGIBLE_CARD'
     if final is None or not pre.get('final_sha256') or pre['final_sha256'] != final.get('sha256'):
         return 'FINAL_NOT_IDENTICAL'
     frozen, post = _d41_time(pre.get('frozen_at')), _d41_time(final.get('scheduled_post_at'))
     if frozen is None or post is None:
         return 'TIME_UNKNOWN'
+    frozen_post = _d41_time(pre.get('scheduled_post_at'))
+    if frozen_post is None:
+        return 'FROZEN_POST_TIME_UNKNOWN'
+    if frozen_post != post:  # held until the change of the post time is traced
+        return 'POST_TIME_MISMATCH'
     if frozen >= post:
         return 'FROZEN_NOT_BEFORE_POST'
     # frozen_at is the start of the whole batch; the last commit of this race's file bounds when it was saved
@@ -3729,8 +3736,10 @@ def drive41_result_bound(result, final):
             and (result.get('settlement') or {}).get('status') == 'SETTLED')
 
 
-def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE41_ARMS, build=drive41_tickets, mark=None):
+def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE41_ARMS, build=drive41_tickets, mark=None,
+                             first=DRIVE41_FIRST_ELIGIBLE, gate=DRIVE41_RACE_GATE):
     """Forward count for DRIVE41 (or, with names/build, DRIVE42): races where BOTH arms were frozen and every time / identity check holds."""
+    codes = {}
     mark = mark or (lambda row, final, official: _d41_heads(row, drive41_plan(final), official))
     rows, excluded, n = [], [], dict.fromkeys(('both_arms_fired_races', 'verified_races', 'result_missing_races', 'result_unbound_races',
                                                'unsettleable_races', 'comparable_races'), 0)
@@ -3752,11 +3761,12 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE4
         if final is not None and final.get('race_id') != rid:
             reason = 'RACE_ID_MISMATCH'
         else:
-            reason = drive41_forward_exclusion(pre, final, official, saved_at(Path(p)), names, build)
+            reason = drive41_forward_exclusion(pre, final, official, saved_at(Path(p)), names, build, first)
         if reason:
             excluded.append({'race_id': rid, 'reason': reason})
             continue
         n['verified_races'] += 1
+        codes[str(pre.get('code_sha256'))] = codes.get(str(pre.get('code_sha256')), 0) + 1
         if official is None:  # no file yet, or a file that cannot be tied to this race and FINAL
             n['result_missing_races' if result is None else 'result_unbound_races'] += 1
             continue
@@ -3767,12 +3777,19 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE4
         n['comparable_races'] += 1
         rows.append(mark({'race_id': rid, **row}, final, official))
     return {'classification': 'FORWARD_OOS (both arms frozen, saved before post)',
-            'note': 'the 100-race condition counts comparable_races, not the generic summary races',
-            'summary': {**n, **_d41_agg(rows, names)}, 'excluded': excluded, 'rows': rows}
+            'first_eligible': first, 'race_gate': gate,
+            'note': 'race_gate counts comparable_races, not the generic summary races',
+            'code_sha256_races': codes,  # replay code that froze the verified races; check against the merged version
+            'summary': {**n, **_d41_agg(rows, names)},
+            # supplementary: refunds can leave the arms with different effective investments
+            'equal_effective_investment': (lambda q: {'races': len(q), **_d41_agg(q, names)})(
+                [x for x in rows if len({x[a]['investment'] for a in ('baseline', *names)}) == 1]), 'excluded': excluded, 'rows': rows}
 
 
 # ---- DRIVE42: adopted W width, keep the old method's trios (n394), record only ----
 # (中央版 Drive 精読タスク, 2026-12-20; profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE42.json)
+DRIVE42_FIRST_ELIGIBLE = '20261226'
+DRIVE42_RACE_GATE = '60 (closed at 120)'
 DRIVE42_ARMS = ('W_WIDTH_TRIO_HOLD', 'W_WIDTH_TRIO_HOLD_STATIC_NEXT_CONTROL')
 
 
@@ -3874,7 +3891,8 @@ def drive42_review(dates, root=ROOT):
 
 def evaluate_drive42_forward(root=ROOT, saved_at=_d41_git_saved_at):
     """Same time / identity / result-binding checks and counts as DRIVE41."""
-    return evaluate_drive41_forward(root, saved_at, DRIVE42_ARMS, drive42_tickets, lambda row, *_: row)
+    return evaluate_drive41_forward(root, saved_at, DRIVE42_ARMS, drive42_tickets, lambda row, *_: row,
+                                    DRIVE42_FIRST_ELIGIBLE, DRIVE42_RACE_GATE)
 
 
 def _settle(f, official):

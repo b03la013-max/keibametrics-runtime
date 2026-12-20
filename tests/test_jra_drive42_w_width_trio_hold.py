@@ -73,6 +73,7 @@ def test_forward_uses_the_same_checks_as_drive41(tmp_path, monkeypatch):
            "frozen_prediction_ref": {"immutable_final_sha256": "s", "final_receipt_sha256": "r"},
            "official_result": {"status": "OFFICIAL", "finish_order": ["1", "4", "3"], "captured_at": "2026-12-26T01:30:00+00:00"}}
     pre = {"race_id": RID, "final_sha256": "s", "frozen_at": "2026-12-26T00:50:00+00:00",
+           "scheduled_post_at": "2026-12-26T01:00:00+00:00", "code_sha256": "c",
            "arms": {a: {"tickets": rc.drive42_tickets(f, control=a != ARMS[0])} for a in ARMS}}
 
     def run(pre):
@@ -82,5 +83,15 @@ def test_forward_uses_the_same_checks_as_drive41(tmp_path, monkeypatch):
         return rc.evaluate_drive42_forward(tmp_path, lambda p: dt.datetime.fromisoformat("2026-12-26T00:55:00+00:00"))
     out = run(pre)
     assert out["summary"]["comparable_races"] == 1 and set(ARMS) <= set(out["summary"])
+    assert out["first_eligible"] == "20261226" and out["race_gate"].startswith("60") and out["code_sha256_races"] == {"c": 1}
+    assert out["equal_effective_investment"]["races"] == 1
+    # a different post time is held, the same instant in another offset (above) is not
+    late = {**pre, "scheduled_post_at": "2026-12-26T09:50:00+09:00"}
+    assert run(late)["excluded"] == [{"race_id": RID, "reason": "POST_TIME_MISMATCH"}]
+    assert run({**pre, "scheduled_post_at": None})["excluded"][0]["reason"] == "FROZEN_POST_TIME_UNKNOWN"
+    # refunds that leave unequal effective investments stay in the main count and leave the supplementary one
+    monkeypatch.setattr(rc, "_settle", lambda f, o: (100 * sum(t["bet_type"] != "TRIO" for t in f["final_ticket"]["tickets"]), 0))
+    uneven = run(pre)
+    assert uneven["summary"]["comparable_races"] == 1 and uneven["equal_effective_investment"]["races"] == 0
     pre["arms"][ARMS[0]]["tickets"][0]["stake"] = 200
     assert run(pre)["excluded"] == [{"race_id": RID, "reason": "TICKETS_NOT_REPRODUCED"}]
