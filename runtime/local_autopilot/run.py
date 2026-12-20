@@ -1108,6 +1108,12 @@ def due_check10(q, now):
     return out
 
 
+def rev2_publish_ready(waiting, jobs, q, tried10, now):
+    """Delivered Revision 2 races are waiting for the data branch and no other T-10 check is queued or due (n388)."""
+    return bool(waiting) and not any(j[3] == 'CHECK10' for j in jobs) \
+        and not [k for k in due_check10(q, now) if k not in tried10]
+
+
 def check10(reader, r, key, out):
     """T-10 checkpoint: compare with Revision 1; on a material change re-run the existing formal pipeline
     (Revision 2 in formal/rev2/, Revision 1 kept) only if it can finish before the cutoff."""
@@ -1658,6 +1664,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
         if jobs:
             log('TICK', day, 'jobs', len(jobs), [f'{k}:{e}' for _, _, k, e in jobs[:6]])
         jobs, tried10 = list(jobs), set()
+        rev2_waiting = []
         while jobs:
             # a long tick can span a whole T-10 window (名古屋3R 12/09: tick 15:10–15:16, window T-10..T-4 missed;
             # ChatGPT 12/09 P0-01): re-check before every job and run a T-10 check that has come due first
@@ -1710,6 +1717,15 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 if edition == 'CHECK10':
                     check10(reader, r, key, out)
                     changed = True
+                    # n388 (Drive HQ3_LOCAL_CP005/CP006): the signed Revision 2 files waited for the end of the tick; 10 of
+                    # 557 reached the data branch after the start (all were delivered before the cutoff). Record only:
+                    # runs after the delivery, and never before another T-10 check that is already due.
+                    if str((r.get('check10') or {}).get('decision')).startswith('REVISION_2'):
+                        rev2_waiting.append(key)
+                    if rev2_publish_ready(rev2_waiting, jobs, q, tried10, now_jst()):
+                        dump(out / 'queue.json', q)   # the files and the queue's 'rev2 is effective' go together
+                        publish_now(f"{'・'.join(rev2_waiting)} rev2")
+                        rev2_waiting = []
                     continue
                 if edition == 'KRS':
                     rev = r['editions'][-1]['rev']

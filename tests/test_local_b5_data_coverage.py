@@ -214,6 +214,9 @@ def test_market_blank_lists_an_idle_market_rule():
     assert dc.market_blank_race(doc, sm) == {'rule': 'GEN:WPLUS:add=1', 'uses_market': True, 'revision': 2,
                                              'card_priced': None, 'active': None}
     assert dc.market_blank_race(doc, {'auto_promotion': None})['uses_market'] is False
+    for rule, reads in (('GEN:JRACLS:v=0', True), ('GEN:STATRANK:v=0', True), ('GEN:EXCL:k=3', True),   # n389
+                        ('GEN:KRSW:m=2,n=1,p=20', True), ('GEN:KRSCAP:mode=1', False), ('GEN:PYR:v=0', False)):
+        assert dc.market_blank_race(doc, {'auto_promotion': {'variant': rule}})['uses_market'] is reads
     assert dc.market_blank_race({'prediction': {'ranking': [{'no': 1, 'win': 2.0}, {'no': 2, 'win': None}]}}, sm) is None
     assert dc.market_blank_race({'prediction': {'ranking': [{'no': 1}]}}, sm) is None      # old record without the column
     assert dc.market_blank_race(doc, None) is None                                         # no formal prediction

@@ -282,7 +282,10 @@ def jockey_blank_race(doc, card_html=None):
     return [{'no': h, 'card_jockey': shown.get(h)} for h in blank]
 
 
-MARKET_RULES = ('GEN:WPLUS', 'GEN:TRIOPROT', 'GEN:MKTP2', 'GEN:P2PLUS', 'GEN:KRSW:m=', 'W_PLUS_TOP2POP')
+# same-budget families whose tickets read the odds order in formal_mix.gen_variant (JRACLS / STATRANK add G008's market
+# heads, EXCL protects the 3 shortest odds; n389). Says the family CAN read it, not that the race's tickets changed.
+MARKET_RULES = ('GEN:WPLUS', 'GEN:TRIOPROT', 'GEN:MKTP2', 'GEN:P2PLUS', 'GEN:KRSW:m=', 'W_PLUS_TOP2POP',
+                'GEN:JRACLS', 'GEN:STATRANK', 'GEN:EXCL')
 
 
 def market_blank_race(doc, summary, card_html=None):
@@ -415,8 +418,8 @@ def md(o):
     mb = o.get('market_blank') or []
     if mb:
         idle = [x for x in mb if x.get('uses_market')]
-        L += ['', f"- 人気順が空のまま作った正式版 {len(mb)}R（{'、'.join(x['race'] for x in mb)}）。うち人気で1着候補を足す方式の"
-                  f"配信は {len(idle)}R" + (f"（{'、'.join(x['race'] for x in idle)}）で、足した馬は0頭" if idle else '')
+        L += ['', f"- 人気順が空のまま作った正式版 {len(mb)}R（{'、'.join(x['race'] for x in mb)}）。うち人気順を読む方式の"
+                  f"配信は {len(idle)}R" + (f"（{'、'.join(x['race'] for x in idle)}）。人気による変更は働いていない" if idle else '')
                   + '。券面は変えない。']
     nh = o.get('no_history') or {}
     c = nh.get('cumulative') or {}
