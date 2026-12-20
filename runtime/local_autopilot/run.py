@@ -998,7 +998,8 @@ def settle_formal(r, key, out, html):
     r['formal_result_attempts'] = r.get('formal_result_attempts', 0) + 1
     try:
         fdir = formal_dir(out, r, key)    # latest effective revision (Revision 2 when the T-10 check re-signed)
-        sm = json.loads((fdir / f'{key}.summary.json').read_text())
+        ref = (fdir / f'{key}.summary.json').relative_to(out).as_posix()   # the revision that is settled
+        sm = json.loads((out / ref).read_text())
         fin = json.loads((fdir / f'{key}.final_receipt.json').read_text())
         fp = {'edition': 'FORMAL_SIGNED_FINAL', 'revision_id': 'FORMAL:' + f['final_receipt_sha256'][:16],
               'ticket_sha256': f['final_receipt_sha256'], 'saved_at': (sm.get('stages') or {}).get('SIGNED_FINAL'),
@@ -1008,7 +1009,7 @@ def settle_formal(r, key, out, html):
         res = settle.parse_result(html)
         if res is None:
             return
-        st = settle.settle_parsed(res, fp, f'formal/{key}.summary.json', now_jst().isoformat())
+        st = settle.settle_parsed(res, fp, ref, now_jst().isoformat())
         st['classification'] = 'FORMAL_RECOMMENDATION_SETTLEMENT (no real purchase)'
         frozen_total = int(sm.get('total_investment') or 0)
         if st['invest'] != frozen_total:
@@ -1018,7 +1019,7 @@ def settle_formal(r, key, out, html):
         sf = st
         if sm.get('signed_final_tickets') is not None:
             fp_full = dict(fp, prediction=dict(fp['prediction'], tickets=formal_tickets_kb(sm['signed_final_tickets'])))
-            sf = settle.settle_parsed(res, fp_full, f'formal/{key}.summary.json#signed_final', now_jst().isoformat())
+            sf = settle.settle_parsed(res, fp_full, ref + '#signed_final', now_jst().isoformat())
             if sf['invest'] != int(sm.get('signed_final_total_investment') or 0):
                 raise ValueError(f"SIGNED_SETTLEMENT_INVEST_{sf['invest']}_NE_FROZEN_{sm.get('signed_final_total_investment')}")
             st['signed_final_settlement'] = {k: sf.get(k) for k in ('invest', 'refund', 'effective_invest', 'payout', 'pfs')}

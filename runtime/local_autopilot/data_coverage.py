@@ -47,7 +47,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.4-20261220'
+PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.5-20261220'
 PRIOR_MIN = 0.90
 BLOOD_MIN = 0.50
 BW_MIN = 0.80
@@ -257,6 +257,35 @@ def no_history_scan(root, until):
     return out
 
 
+CHANGED_JOCKEY = re.compile(r'class="profile change".*?jockey/detail/JOCKEYID/\d+"[^>]*>([^<]+)</a>', re.S)
+
+
+def jockey_blank_race(doc, card_html=None):
+    """Active runners whose frozen jockey is empty. Rakuten marks a 騎手変更 cell with an extra attribute on the
+    jockey link, which rakuten.parse_card does not match, so the new rider never reaches JTI-L and the EXT jockey
+    tables (both stay 52). `card_jockey` = the rider the same frozen card shows (None when not readable).
+    Evidence only (n380): the parser and the production values are not changed here."""
+    rows = ((doc or {}).get('prediction') or {}).get('ranking') or []
+    blank = sorted(int(x['no']) for x in rows if x.get('no') is not None and 'jockey' in x and not x['jockey'])
+    shown = {}
+    for blk in re.split(r'<tr class="box\d+(?=[ "])', card_html or '')[1:]:
+        n = re.search(r'<t[dh][^>]*class="number[^"]*"[^>]*>(.*?)</t[dh]>', blk, re.S)
+        n = re.sub(r'<[^>]+>|\s', '', n[1]) if n else ''
+        m = CHANGED_JOCKEY.search(blk)
+        if n.isdigit() and m:
+            shown[int(n)] = m[1].strip()
+    return [{'no': h, 'card_jockey': shown.get(h)} for h in blank]
+
+
+def _card_html(day_dir, key):
+    """The Rakuten card frozen with the delivered revision; None when not stored."""
+    try:
+        from runtime.local_autopilot import checkpoint10 as c10
+        return c10._rev1_card(c10.effective_dir(day_dir, key), key)[0]
+    except (OSError, ValueError, KeyError, StopIteration, TypeError):
+        return None
+
+
 def _mean(xs):
     xs = [x for x in xs if isinstance(x, (int, float))]
     return (round(sum(xs) / len(xs), 4), len(xs)) if xs else (None, 0)
@@ -274,6 +303,9 @@ def day(day_dir):
             continue
         c = race_coverage(doc, _j(dd / 'formal' / f'{key}.full29.json'))
         c['race'] = key
+        c['jockey_blank'] = jockey_blank_race(doc)
+        if c['jockey_blank']:
+            c['jockey_blank'] = jockey_blank_race(doc, _card_html(dd, key))
         res = _j(dd / f'{key}.result.json')
         if isinstance(res, dict) and res.get('order'):
             c['settled'] = True
@@ -302,6 +334,7 @@ def day(day_dir):
             'races_total': len(races), 'flag_counts': flag_counts,
             'keibabook': keibabook_summary(races), 'class_reading': class_summary(races),
             'going': going_summary(races),
+            'jockey_blank': [dict(x, race=r['race']) for r in races for x in r['jockey_blank']],
             'no_history': {'today': [r for r in nh if r['day'] == dd.name], 'cumulative': no_history_summary(nh)},
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
@@ -338,6 +371,11 @@ def md(o):
     if g.get('unknown'):
         L += ['', f"- 馬場の取得（直前版 {g['races_last_edition']}R）：不明 {g['unknown']}R（{'、'.join(g['unknown_races'])}）。"
                   f"うち馬体重も未取得 {g['unknown_without_body_weight']}R。不明のまま扱い、結果の馬場では埋めない。"]
+    jb = o.get('jockey_blank') or []
+    if jb:
+        L += ['', f"- 騎手が空のまま計算した馬 {len(jb)}頭（{len({x['race'] for x in jb})}R）："
+                  + '、'.join(f"{x['race']} {x['no']}番（出馬表は {x['card_jockey'] or '不明'}）" for x in jb)
+                  + '。騎手変更の欄を読めず、騎手の指数は中立52になる。本番の値は変えない。']
     nh = o.get('no_history') or {}
     c = nh.get('cumulative') or {}
     if c.get('runners'):

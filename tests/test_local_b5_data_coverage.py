@@ -183,3 +183,26 @@ def test_no_history_unknown_odds_and_unsettled_stay_unknown(tmp_path):
     r, = dc.no_history_scan(tmp_path, '2026-12-10')
     assert r['odds_rank'] is None and r['finish'] is None and r['settled'] is False
     assert dc.no_history_summary([r])['runners'] == 0
+
+
+def _card_row(no, rider, changed=False):
+    cls, extra, pre = ('profile change', '\n class="attention"', '<span>') if changed else ('profile', '', '')
+    return (f'<tr class="box{no:02d} "><td class="number">{no}</td><td rowspan="3" class="{cls}">牡4<br>栗毛<br>56.0<br>{pre}'
+            f'<a target="_blank" href="https://keiba.rakuten.co.jp/jockey/detail/JOCKEYID/31200"{extra}>{rider}</a>'
+            f'<br>【<span class="hot">0.5%</span>】<br>東眞市<br></td></tr>')
+
+
+def test_jockey_blank_lists_the_rider_the_card_shows():
+    html = '<table>' + _card_row(6, '金山昇') + _card_row(7, '山下裕', True) + _card_row(8, '石川倭') + '</table>'
+    doc = {'prediction': {'ranking': [{'no': 6, 'jockey': '金山昇'}, {'no': 7, 'jockey': None}, {'no': 8, 'jockey': '石川倭'}]}}
+    assert dc.jockey_blank_race(doc, html) == [{'no': 7, 'card_jockey': '山下裕'}]
+    assert dc.jockey_blank_race(doc) == [{'no': 7, 'card_jockey': None}]                  # no stored card: unknown stays unknown
+    assert dc.jockey_blank_race({'prediction': {'ranking': [{'no': 1, 'win': 3.0}]}}, html) == []   # old record without the column
+
+
+def test_jockey_blank_is_reported_per_day_and_is_not_a_flag(tmp_path):
+    (tmp_path / 'SAG_08.json').write_text(json.dumps({'prediction': {'ranking': [{'no': 7, 'jockey': None}, {'no': 8, 'jockey': '石川倭'}]}}))
+    o = dc.day(tmp_path)
+    assert o['jockey_blank'] == [{'no': 7, 'card_jockey': None, 'race': 'SAG_08'}]
+    assert '騎手が空のまま計算した馬 1頭（1R）' in dc.md(o)
+    assert not any('JOCKEY' in k for k in o['flag_counts'])
