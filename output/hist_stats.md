@@ -1,6 +1,6 @@
 # 地方 統計表（HISTORICAL_BACKFILL_LEARNING (not Forward OOS)）
 
-出典 RAKUTEN_RESULT_PAGE ／ 期間 ['2026-11-01', '2026-12-20'] ／ 1854R・19618出走。30出走未満は参考値。popularity / odds are FINAL (post-race); at prediction time compare with the pre-race odds snapshot
+出典 RAKUTEN_RESULT_PAGE ／ 期間 ['2026-11-01', '2026-12-20'] ／ 1860R・19676出走。30出走未満は参考値。popularity / odds are FINAL (post-race); at prediction time compare with the pre-race odds snapshot
 
 ## 人気別 着順の内訳（場×距離帯）
 
@@ -76,13 +76,13 @@
 | KOC | L | 4 | 2※ | 0 | 0 | 1 | 50.0% (9%–91%) | 0% | 100% |
 | KOC | L | 5 | 2※ | 0 | 0 | 0 | 0.0% (0%–66%) | 0% | 0% |
 | KOC | L | 6-9 | 8※ | 0 | 0 | 1 | 12.5% (2%–47%) | 0% | 45% |
-| KOC | M | 1 | 102 | 48 | 16 | 12 | 74.5% (65%–82%) | 85% | 86% |
+| KOC | M | 1 | 103 | 49 | 16 | 12 | 74.8% (66%–82%) | 85% | 86% |
 | KOC | M | 10+ | 143 | 1 | 1 | 4 | 4.2% (2%–9%) | 15% | 49% |
-| KOC | M | 2 | 102 | 17 | 30 | 14 | 59.8% (50%–69%) | 68% | 88% |
-| KOC | M | 3 | 102 | 10 | 16 | 15 | 40.2% (31%–50%) | 61% | 70% |
-| KOC | M | 4 | 102 | 5 | 10 | 18 | 32.4% (24%–42%) | 45% | 68% |
-| KOC | M | 5 | 102 | 11 | 11 | 12 | 33.3% (25%–43%) | 146% | 83% |
-| KOC | M | 6-9 | 388 | 10 | 18 | 27 | 14.2% (11%–18%) | 76% | 61% |
+| KOC | M | 2 | 103 | 17 | 30 | 15 | 60.2% (51%–69%) | 68% | 87% |
+| KOC | M | 3 | 103 | 10 | 16 | 15 | 39.8% (31%–49%) | 60% | 69% |
+| KOC | M | 4 | 103 | 5 | 11 | 18 | 33.0% (25%–43%) | 45% | 71% |
+| KOC | M | 5 | 103 | 11 | 11 | 12 | 33.0% (25%–43%) | 145% | 82% |
+| KOC | M | 6-9 | 389 | 10 | 18 | 27 | 14.1% (11%–18%) | 75% | 61% |
 | KOC | S | 1 | 53 | 18 | 18 | 8 | 83.0% (71%–91%) | 50% | 92% |
 | KOC | S | 10+ | 63 | 3 | 0 | 3 | 9.5% (4%–19%) | 393% | 170% |
 | KOC | S | 2 | 53 | 12 | 11 | 8 | 58.5% (45%–71%) | 89% | 76% |
@@ -215,27 +215,27 @@
 | OHI | S | 4 | 46 | 0 | 5 | 4 | 19.6% (11%–33%) | 0% | 39% |
 | OHI | S | 5 | 46 | 2 | 10 | 6 | 39.1% (26%–54%) | 130% | 106% |
 | OHI | S | 6-9 | 177 | 3 | 7 | 13 | 13.0% (9%–19%) | 95% | 61% |
-| SAG | L | 1 | 17※ | 7 | 6 | 2 | 88.2% (66%–97%) | 84% | 96% |
-| SAG | L | 10+ | 28※ | 0 | 0 | 0 | 0.0% (0%–12%) | 0% | 0% |
-| SAG | L | 2 | 17※ | 5 | 3 | 4 | 70.6% (47%–87%) | 103% | 97% |
-| SAG | L | 3 | 17※ | 4 | 1 | 1 | 35.3% (17%–59%) | 139% | 51% |
-| SAG | L | 4 | 17※ | 1 | 3 | 3 | 41.2% (22%–64%) | 43% | 71% |
-| SAG | L | 5 | 17※ | 0 | 3 | 3 | 35.3% (17%–59%) | 0% | 76% |
-| SAG | L | 6-9 | 65 | 0 | 1 | 4 | 7.7% (3%–17%) | 0% | 36% |
-| SAG | M | 1 | 116 | 62 | 22 | 11 | 81.9% (74%–88%) | 81% | 91% |
-| SAG | M | 10+ | 211 | 0 | 1 | 4 | 2.4% (1%–5%) | 0% | 27% |
-| SAG | M | 2 | 116 | 20 | 27 | 19 | 56.9% (48%–66%) | 56% | 71% |
-| SAG | M | 3 | 116 | 14 | 27 | 22 | 54.3% (45%–63%) | 69% | 88% |
-| SAG | M | 4 | 116 | 9 | 11 | 20 | 34.5% (26%–44%) | 77% | 68% |
-| SAG | M | 5 | 117 | 4 | 15 | 12 | 26.5% (19%–35%) | 48% | 69% |
-| SAG | M | 6-9 | 447 | 7 | 13 | 28 | 10.7% (8%–14%) | 44% | 66% |
-| SAG | S | 1 | 58 | 32 | 11 | 3 | 79.3% (67%–88%) | 79% | 86% |
+| SAG | L | 1 | 19※ | 8 | 6 | 3 | 89.5% (69%–97%) | 80% | 98% |
+| SAG | L | 10+ | 33 | 0 | 0 | 0 | 0.0% (0%–10%) | 0% | 0% |
+| SAG | L | 2 | 19※ | 6 | 3 | 4 | 68.4% (46%–85%) | 109% | 95% |
+| SAG | L | 3 | 19※ | 4 | 3 | 1 | 42.1% (23%–64%) | 125% | 66% |
+| SAG | L | 4 | 19※ | 1 | 3 | 3 | 36.8% (19%–59%) | 38% | 63% |
+| SAG | L | 5 | 19※ | 0 | 3 | 3 | 31.6% (15%–54%) | 0% | 68% |
+| SAG | L | 6-9 | 73 | 0 | 1 | 5 | 8.2% (4%–17%) | 0% | 35% |
+| SAG | M | 1 | 118 | 63 | 23 | 11 | 82.2% (74%–88%) | 81% | 92% |
+| SAG | M | 10+ | 214 | 0 | 1 | 5 | 2.8% (1%–6%) | 0% | 31% |
+| SAG | M | 2 | 118 | 20 | 28 | 19 | 56.8% (48%–65%) | 55% | 71% |
+| SAG | M | 3 | 118 | 14 | 27 | 22 | 53.4% (44%–62%) | 68% | 87% |
+| SAG | M | 4 | 118 | 10 | 11 | 20 | 34.8% (27%–44%) | 82% | 69% |
+| SAG | M | 5 | 119 | 4 | 15 | 13 | 26.9% (20%–35%) | 47% | 69% |
+| SAG | M | 6-9 | 454 | 7 | 13 | 28 | 10.6% (8%–14%) | 44% | 65% |
+| SAG | S | 1 | 59 | 33 | 11 | 3 | 79.7% (68%–88%) | 80% | 86% |
 | SAG | S | 10+ | 84 | 0 | 2 | 2 | 4.8% (2%–12%) | 0% | 79% |
-| SAG | S | 2 | 58 | 13 | 14 | 9 | 62.1% (49%–73%) | 70% | 76% |
-| SAG | S | 3 | 58 | 9 | 7 | 11 | 46.6% (34%–59%) | 93% | 73% |
-| SAG | S | 4 | 58 | 0 | 10 | 12 | 37.9% (27%–51%) | 0% | 73% |
-| SAG | S | 5 | 58 | 3 | 6 | 9 | 31.0% (21%–44%) | 97% | 88% |
-| SAG | S | 6-9 | 227 | 1 | 8 | 12 | 9.2% (6%–14%) | 38% | 56% |
+| SAG | S | 2 | 59 | 13 | 15 | 9 | 62.7% (50%–74%) | 68% | 76% |
+| SAG | S | 3 | 59 | 9 | 7 | 11 | 45.8% (34%–58%) | 92% | 72% |
+| SAG | S | 4 | 59 | 0 | 10 | 13 | 39.0% (28%–52%) | 0% | 77% |
+| SAG | S | 5 | 59 | 3 | 6 | 9 | 30.5% (20%–43%) | 95% | 86% |
+| SAG | S | 6-9 | 231 | 1 | 8 | 12 | 9.1% (6%–14%) | 38% | 55% |
 | SON | L | 1 | 9※ | 4 | 2 | 3 | 100.0% (70%–100%) | 80% | 114% |
 | SON | L | 10+ | 12※ | 0 | 0 | 0 | 0.0% (0%–24%) | 0% | 0% |
 | SON | L | 2 | 9※ | 1 | 3 | 2 | 66.7% (35%–88%) | 47% | 93% |
@@ -311,7 +311,6 @@
 | venue=SON / band=S / distance_change=LONGER | 30 | 13.3% | 0.57 | 0% |
 | venue=URW / band=M / distance_change=LONGER | 49 | 22.4% | 1.42 | 29% |
 | venue=KAW / band=S / distance_change=SHORTER | 43 | 18.6% | 0.72 | 27% |
-| venue=SAG / band=L / distance_change=LONGER | 70 | 17.1% | 0.76 | 28% |
 | venue=URW / band=M / distance_change=SAME | 31 | 22.6% | 1.30 | 71% |
 | venue=OHI / band=S / distance_change=SHORTER | 55 | 25.4% | 1.27 | 121% |
 | venue=OHI / band=M / distance_change=SHORTER | 47 | 12.8% | 0.79 | 42% |
@@ -321,13 +320,14 @@
 | venue=MON / band=S / distance_change=SAME | 62 | 27.4% | 1.22 | 91% |
 | venue=NGY / band=S / distance_change=SHORTER | 39 | 20.5% | 0.82 | 35% |
 | venue=NGY / band=M / distance_change=LONGER | 169 | 18.3% | 0.82 | 30% |
+| venue=SAG / band=L / distance_change=LONGER | 83 | 19.3% | 0.84 | 27% |
 | venue=MON / band=S / distance_change=SHORTER | 31 | 25.8% | 1.18 | 46% |
 | venue=OHI / band=S / distance_change=SAME | 156 | 19.9% | 0.85 | 90% |
 | venue=KAW / band=M / distance_change=SHORTER | 80 | 18.8% | 0.86 | 23% |
 | venue=FNB / band=S / distance_change=LONGER | 56 | 19.6% | 0.86 | 163% |
 | venue=NGY / band=M / distance_change=SHORTER | 110 | 36.4% | 1.14 | 148% |
+| venue=SAG / band=L / distance_change=SAME | 37 | 37.8% | 1.14 | 64% |
 | venue=MIZ / band=M / distance_change=LONGER | 198 | 31.8% | 1.12 | 60% |
-| venue=MIZ / band=S / distance_change=LONGER | 80 | 23.8% | 0.89 | 25% |
 
 ## 出走間隔：A/E の偏りが大きい区分（30出走以上、上位20）
 
@@ -344,12 +344,12 @@
 | venue=KNZ / days_since_last=15-35d | 386 | 37.0% | 1.06 | 40% |
 | venue=KAW / days_since_last=15-35d | 306 | 29.1% | 1.05 | 80% |
 | venue=KAW / days_since_last=36-90d | 171 | 25.7% | 0.95 | 55% |
-| venue=KOC / days_since_last=<=14d | 840 | 26.9% | 1.05 | 90% |
+| venue=KOC / days_since_last=<=14d | 842 | 27.0% | 1.05 | 89% |
 | venue=SON / days_since_last=15-35d | 915 | 29.8% | 1.05 | 83% |
 | venue=FNB / days_since_last=15-35d | 314 | 25.5% | 0.96 | 67% |
 | venue=NGY / days_since_last=<=14d | 626 | 23.0% | 1.04 | 48% |
 | venue=KNZ / days_since_last=<=14d | 665 | 28.7% | 0.97 | 47% |
-| venue=KOC / days_since_last=15-35d | 207 | 27.1% | 1.03 | 47% |
+| venue=KOC / days_since_last=15-35d | 211 | 27.5% | 1.03 | 46% |
 | venue=OHI / days_since_last=<=14d | 342 | 22.8% | 1.02 | 39% |
 | venue=FNB / days_since_last=36-90d | 133 | 27.1% | 1.02 | 124% |
 | venue=MIZ / days_since_last=15-35d | 684 | 29.5% | 1.02 | 115% |
@@ -358,17 +358,17 @@
 
 | 条件 | 出走 | 3着内率 | A/E | 単回収 |
 |---|---|---|---|---|
-| venue=SAG / band=M / last_corner_pos(6=6+)=6 | 620 | 2.6% | 0.18 | 2% |
-| venue=SAG / band=S / last_corner_pos(6=6+)=6 | 292 | 2.7% | 0.18 | 0% |
+| venue=SAG / band=S / last_corner_pos(6=6+)=6 | 296 | 2.7% | 0.18 | 0% |
+| venue=SAG / band=M / last_corner_pos(6=6+)=6 | 629 | 2.7% | 0.19 | 2% |
 | venue=KOC / band=S / last_corner_pos(6=6+)=6 | 235 | 3.4% | 0.20 | 0% |
 | venue=MIZ / band=S / last_corner_pos(6=6+)=6 | 317 | 3.8% | 0.22 | 0% |
+| venue=SAG / band=L / last_corner_pos(6=6+)=6 | 101 | 3.0% | 0.22 | 0% |
 | venue=KSM / band=M / last_corner_pos(6=6+)=6 | 601 | 3.8% | 0.23 | 18% |
 | venue=URW / band=S / last_corner_pos(6=6+)=6 | 53 | 3.8% | 0.24 | 0% |
-| venue=SAG / band=L / last_corner_pos(6=6+)=6 | 88 | 3.4% | 0.24 | 0% |
 | venue=SON / band=M / last_corner_pos(6=6+)=6 | 795 | 4.0% | 0.24 | 2% |
 | venue=URW / band=M / last_corner_pos(6=6+)=6 | 204 | 4.4% | 0.30 | 4% |
 | venue=MIZ / band=M / last_corner_pos(6=6+)=6 | 678 | 5.2% | 0.30 | 16% |
-| venue=KOC / band=M / last_corner_pos(6=6+)=6 | 488 | 5.3% | 0.31 | 17% |
+| venue=KOC / band=M / last_corner_pos(6=6+)=6 | 489 | 5.3% | 0.31 | 17% |
 | venue=KAW / band=S / last_corner_pos(6=6+)=6 | 132 | 6.1% | 0.37 | 0% |
 | venue=KAW / band=L / last_corner_pos(6=6+)=6 | 69 | 5.8% | 0.37 | 0% |
 | venue=FNB / band=M / last_corner_pos(6=6+)=6 | 263 | 5.7% | 0.37 | 14% |
@@ -388,36 +388,36 @@
 | venue=KOC / distance=1400 / jockey=畑中信 | 30 | 10.0% | 0.53 | 0% |
 | venue=SON / distance=1400 / jockey=高畑皓 | 47 | 6.4% | 0.53 | 35% |
 | venue=MIZ / distance=1400 / jockey=坂井瑛 | 52 | 9.6% | 0.54 | 27% |
-| venue=KOC / distance=1400 / jockey=木村直 | 32 | 6.2% | 0.54 | 0% |
+| venue=KOC / distance=1400 / jockey=木村直 | 32 | 6.2% | 0.55 | 0% |
 | venue=KSM / distance=1400 / jockey=森島貴 | 51 | 9.8% | 0.57 | 19% |
 | venue=SON / distance=1230 / jockey=佐々世 | 32 | 18.8% | 0.59 | 7% |
+| venue=SAG / distance=1400 / jockey=林悠翔 | 33 | 15.2% | 0.60 | 42% |
 | venue=NGY / distance=1500 / jockey=村上弘 | 48 | 14.6% | 0.61 | 28% |
 | venue=KNZ / distance=1400 / jockey=甲賀弘 | 47 | 10.6% | 0.61 | 7% |
 | venue=MIZ / distance=1400 / jockey=佐々志 | 62 | 9.7% | 0.62 | 4% |
 | venue=NGY / distance=1500 / jockey=丸山真 | 45 | 8.9% | 0.63 | 0% |
 | venue=SON / distance=1230 / jockey=小谷哲 | 32 | 15.6% | 0.64 | 29% |
-| venue=SAG / distance=1400 / jockey=林悠翔 | 32 | 15.6% | 0.64 | 43% |
 | venue=NGY / distance=1500 / jockey=丹羽克 | 76 | 7.9% | 0.65 | 0% |
-| venue=SAG / distance=1400 / jockey=金山昇 | 58 | 15.5% | 0.66 | 20% |
+| venue=SAG / distance=1400 / jockey=金山昇 | 59 | 15.2% | 0.66 | 20% |
 | venue=MIZ / distance=1400 / jockey=高橋悠 | 67 | 46.3% | 1.49 | 97% |
-| venue=SAG / distance=1300 / jockey=加茂飛 | 36 | 19.4% | 1.49 | 0% |
-| venue=SAG / distance=1300 / jockey=竹吉徹 | 30 | 20.0% | 0.69 | 45% |
-| venue=SAG / distance=1400 / jockey=長田進 | 44 | 29.5% | 1.42 | 16% |
+| venue=SAG / distance=1400 / jockey=小松丈 | 49 | 16.3% | 1.47 | 136% |
+| venue=SAG / distance=1300 / jockey=加茂飛 | 37 | 18.9% | 1.43 | 0% |
+| venue=SAG / distance=1400 / jockey=長田進 | 45 | 28.9% | 1.42 | 16% |
 
 ## 上がり最速×4角位置（YouTube主張の検証用・未検証）：A/E の偏りが大きい区分（30出走以上、上位20）
 
 | 条件 | 出走 | 3着内率 | A/E | 単回収 |
 |---|---|---|---|---|
+| venue=SAG / distance=1300 / fastest_last3f=False / last_corner_band=6+ | 210 | 0.9% | 0.06 | 0% |
 | venue=MON / distance=1200 / fastest_last3f=False / last_corner_band=6+ | 135 | 0.7% | 0.07 | 0% |
-| venue=SAG / distance=1300 / fastest_last3f=False / last_corner_band=6+ | 206 | 1.0% | 0.07 | 0% |
 | venue=MOR / distance=1000 / fastest_last3f=False / last_corner_band=6+ | 93 | 1.1% | 0.08 | 0% |
 | venue=KSM / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 431 | 1.4% | 0.08 | 0% |
 | venue=KAW / distance=1600 / fastest_last3f=False / last_corner_band=6+ | 68 | 1.5% | 0.09 | 5% |
 | venue=KSM / distance=1580 / fastest_last3f=False / last_corner_band=6+ | 127 | 1.6% | 0.11 | 0% |
 | venue=FNB / distance=1500 / fastest_last3f=False / last_corner_band=6+ | 114 | 1.8% | 0.11 | 0% |
-| venue=SAG / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 579 | 1.6% | 0.11 | 0% |
+| venue=SAG / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 586 | 1.5% | 0.11 | 0% |
 | venue=NGY / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 59 | 1.7% | 0.11 | 0% |
-| venue=KOC / distance=1600 / fastest_last3f=False / last_corner_band=6+ | 155 | 1.9% | 0.12 | 0% |
+| venue=KOC / distance=1600 / fastest_last3f=False / last_corner_band=6+ | 156 | 1.9% | 0.12 | 0% |
 | venue=MIZ / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 465 | 2.1% | 0.13 | 0% |
 | venue=SON / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 712 | 2.2% | 0.14 | 0% |
 | venue=KNZ / distance=1400 / fastest_last3f=False / last_corner_band=6+ | 301 | 2.3% | 0.14 | 2% |
@@ -448,8 +448,8 @@
 | venue=FNB / band=M / class=2YO / last_corner_pos(6=6+)=6 | 37 | 2.7% | 0.19 | 0% |
 | venue=SON / band=M / class=C2 / last_corner_pos(6=6+)=6 | 238 | 3.4% | 0.19 | 0% |
 | venue=URW / band=M / class=C2 / last_corner_pos(6=6+)=6 | 59 | 3.4% | 0.20 | 0% |
-| venue=SAG / band=M / class=C2 / last_corner_pos(6=6+)=6 | 353 | 3.1% | 0.21 | 4% |
 | venue=KOC / band=M / class=C2 / last_corner_pos(6=6+)=6 | 77 | 3.9% | 0.21 | 0% |
+| venue=SAG / band=M / class=C2 / last_corner_pos(6=6+)=6 | 359 | 3.3% | 0.23 | 4% |
 | venue=MIZ / band=S / class=C2 / last_corner_pos(6=6+)=6 | 215 | 3.7% | 0.23 | 0% |
 | venue=OHI / band=S / class=2YO / last_corner_pos(6=6+)=6 | 64 | 3.1% | 0.23 | 0% |
 | venue=MIZ / band=M / class=C1 / last_corner_pos(6=6+)=6 | 148 | 3.4% | 0.23 | 3% |
@@ -458,26 +458,26 @@
 
 | 条件 | 出走 | 3着内率 | A/E | 単回収 |
 |---|---|---|---|---|
+| venue=SAG / band=L / max_gain_prev5=GAIN3-5 | 31 | 45.2% | 1.36 | 67% |
 | venue=NGY / band=S / max_gain_prev5=GAIN<=0 | 46 | 17.4% | 0.75 | 10% |
-| venue=SAG / band=L / max_gain_prev5=GAIN<=0 | 43 | 16.3% | 0.76 | 37% |
+| venue=SAG / band=L / max_gain_prev5=GAIN<=0 | 51 | 15.7% | 0.75 | 31% |
 | venue=FNB / band=M / max_gain_prev5=GAIN1-2 | 56 | 32.1% | 1.31 | 34% |
+| venue=SAG / band=L / max_gain_prev5=GAIN1-2 | 44 | 22.7% | 0.78 | 26% |
 | venue=MON / band=S / max_gain_prev5=GAIN1-2 | 33 | 27.3% | 1.25 | 141% |
 | venue=SON / band=L / max_gain_prev5=GAIN<=0 | 30 | 23.3% | 0.81 | 194% |
 | venue=FNB / band=S / max_gain_prev5=GAIN<=0 | 189 | 19.6% | 0.82 | 42% |
 | venue=OHI / band=M / max_gain_prev5=GAIN1-2 | 68 | 25.0% | 0.82 | 14% |
 | venue=FNB / band=S / max_gain_prev5=GAIN1-2 | 90 | 34.4% | 1.21 | 177% |
 | venue=NGY / band=M / max_gain_prev5=GAIN3-5 | 120 | 38.3% | 1.20 | 43% |
-| venue=SAG / band=L / max_gain_prev5=GAIN1-2 | 37 | 24.3% | 0.84 | 31% |
-| venue=KOC / band=S / max_gain_prev5=GAIN1-2 | 85 | 30.6% | 1.19 | 308% |
+| venue=KOC / band=S / max_gain_prev5=GAIN1-2 | 85 | 30.6% | 1.18 | 308% |
 | venue=MON / band=S / max_gain_prev5=GAIN<=0 | 71 | 22.5% | 1.17 | 34% |
-| venue=SAG / band=S / max_gain_prev5=GAIN1-2 | 117 | 19.7% | 0.86 | 14% |
+| venue=SAG / band=S / max_gain_prev5=GAIN1-2 | 123 | 20.3% | 0.86 | 15% |
 | venue=MIZ / band=M / max_gain_prev5=GAIN3-5 | 170 | 38.2% | 1.15 | 69% |
-| venue=KOC / band=M / max_gain_prev5=GAIN1-2 | 239 | 32.2% | 1.14 | 87% |
+| venue=KOC / band=M / max_gain_prev5=GAIN1-2 | 242 | 32.6% | 1.14 | 87% |
 | venue=OHI / band=M / max_gain_prev5=GAIN<=0 | 167 | 21.0% | 1.13 | 44% |
 | venue=KNZ / band=M / max_gain_prev5=GAIN3-5 | 105 | 41.9% | 1.12 | 27% |
 | venue=OHI / band=S / max_gain_prev5=GAIN<=0 | 163 | 18.4% | 0.90 | 105% |
 | venue=MIZ / band=S / max_gain_prev5=GAIN3-5 | 64 | 28.1% | 0.90 | 20% |
-| venue=KAW / band=M / max_gain_prev5=GAIN1-2 | 109 | 33.0% | 1.10 | 95% |
 
 ## 同場同距離の勝利歴×前走着順（浦和v1.7候補 Direct Evidenceの検証用）：A/E の偏りが大きい区分（30出走以上、上位20）
 
@@ -492,7 +492,7 @@
 | venue=OHI / distance=1400 / same_venue_distance_win_before=False / last_finish=7+ | 61 | 6.6% | 0.71 | 29% |
 | venue=KAW / distance=900 / same_venue_distance_win_before=False / last_finish=7+ | 51 | 9.8% | 0.72 | 90% |
 | venue=NGY / distance=1400 / same_venue_distance_win_before=False / last_finish=7+ | 34 | 17.6% | 1.38 | 324% |
-| venue=SAG / distance=1300 / same_venue_distance_win_before=False / last_finish=7+ | 124 | 8.9% | 0.74 | 0% |
+| venue=SAG / distance=1300 / same_venue_distance_win_before=False / last_finish=7+ | 129 | 9.3% | 0.76 | 0% |
 | venue=NGY / distance=1500 / same_venue_distance_win_before=True / last_finish=1-3 | 49 | 59.2% | 1.30 | 45% |
 | venue=OHI / distance=1600 / same_venue_distance_win_before=False / last_finish=7+ | 69 | 8.7% | 0.77 | 0% |
 | venue=OHI / distance=1200 / same_venue_distance_win_before=False / last_finish=7+ | 107 | 10.3% | 0.78 | 141% |
@@ -531,10 +531,10 @@
 | venue=SON / distance=1400 / frame=7 | 55 | 78.2% | 1.12 | 96% |
 | venue=SON / distance=1400 / frame=8 | 76 | 75.0% | 1.10 | 96% |
 | venue=KSM / distance=1400 / frame=8 | 40 | 80.0% | 1.09 | 83% |
-| venue=SAG / distance=1400 / frame=8 | 37 | 64.9% | 0.93 | 54% |
 | venue=KNZ / distance=1400 / frame=2 | 31 | 80.7% | 1.07 | 80% |
 | venue=NGY / distance=1500 / frame=8 | 69 | 63.8% | 0.93 | 80% |
-| venue=SAG / distance=1400 / frame=7 | 41 | 70.7% | 1.05 | 97% |
+| venue=SAG / distance=1400 / frame=8 | 38 | 65.8% | 0.93 | 52% |
+| venue=SAG / distance=1400 / frame=7 | 42 | 71.4% | 1.06 | 95% |
 | venue=MIZ / distance=1400 / frame=8 | 34 | 64.7% | 0.96 | 53% |
 | venue=KNZ / distance=1500 / frame=8 | 39 | 69.2% | 0.97 | 85% |
 | venue=NGY / distance=1500 / frame=7 | 42 | 66.7% | 0.97 | 85% |
