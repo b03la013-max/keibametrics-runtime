@@ -1883,7 +1883,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 log('AUTO_PROMOTION_FAIL', f'{type(e).__name__}:{str(e)[:160]}')
         evidence = False   # the cumulative evidence refresh (~30 writers over every day, 5-10 min by 12/18) waits
         if q is not None and (reviewed or q['timings'].get('evidence_dirty')):   # while a T-10 window is near
-            if deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN):   # (12/18 川崎4R checked 27 s and 笠松9R 2.4 min
+            if deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN) or ban_deadline_soon(out.name, now_jst()):   # (12/18 川崎4R 27 s, 笠松9R 2.4 min
                 if not q['timings'].get('evidence_dirty'):       #  before cutoff: both windows fell inside it)
                     log('EVIDENCE_DEFERRED', 'T-10 window within', EVIDENCE_FREE_MIN, 'min')
                 q['timings']['evidence_dirty'] = True
@@ -2038,6 +2038,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
 
 
 EVIDENCE_FREE_MIN = 12
+BAN_CUTOFF_MIN = 5       # banei_autopilot/run.py CUTOFF
 CORNERS_MAX_ATTEMPTS = 3
 
 
@@ -2050,6 +2051,25 @@ def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
         mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
         if CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
             return True
+    return False
+
+
+def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None):
+    """The ばんえい pass shares this worker, so the evidence refresh also waits for its 直前見直し window (T-10..T-6).
+    ばんえい5R 12/20: LOCAL stopped at 15:58:31, the refresh ran to 16:04:20, the window 16:00-16:04 was missed.
+    No ばんえい queue (no meeting, or a day other than the race day) -> False; an unreadable one -> True (wait)."""
+    qp = (root or ROOT.parent / 'output_ban') / str(day) / 'queue.json'
+    if not qp.exists():
+        return False
+    try:
+        for r in json.loads(qp.read_text()).get('races', {}).values():
+            if r.get('state') not in ('DISCOVERED', 'PREDICTION_COMPLETE') or r.get('check10'):
+                continue
+            mins = (datetime.fromisoformat(r['post']) - now).total_seconds() / 60
+            if BAN_CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
+                return True
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return True
     return False
 
 
