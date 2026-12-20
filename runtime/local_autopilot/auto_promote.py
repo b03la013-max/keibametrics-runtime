@@ -200,13 +200,14 @@ def compare(rows, cand, champ, budget=None):
         # what is delivered is the 30-point cut, so the candidate must also win there (ChatGPT 12/12 P0-02:
         # C29 won at 60 points over 107R but lost 20.8 pt at 30 points over 915R)
         br = [r for r in rows if 'B6x' + cand in r and 'B6x' + champ in r]
+        # every compared race must carry both 30-point cuts: a partial matched sample does not pass (Drive 精読 n407,
+        # Astra LOCAL CP012 / #808: 2 of 60 rows passed the venue rule; 12/21 all 1,199 rows carry both, no change)
+        ok['delivered_budget_rows'] = bool(br) and len(br) == len(rows)
         if br:
             bc, bh = _agg(br, 'B6x' + cand), _agg(br, 'B6x' + champ)
             ok['delivered_budget_pfs'] = bc['pfs'] > bh['pfs']
             ok['delivered_budget_pfs_ex_top1'] = bc['pfs_ex_top1'] > bh['pfs_ex_top1']
-            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh}
-        else:
-            ok['delivered_budget_rows'] = False
+            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh, 'races': len(br)}
     out.update(checks=ok, passes=all(ok.values()))
     return out
 

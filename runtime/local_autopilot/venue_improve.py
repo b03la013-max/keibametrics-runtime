@@ -274,13 +274,12 @@ def compare(rows, cand, champ, budget=None):
     out = {'candidate': c, 'champion': h}
     if budget == 'B6_ALL30':   # delivered 30-point cut must also be better (ChatGPT 12/12 P0-02, as auto_promote)
         br = [r for r in rows if 'B6x' + cand in r and 'B6x' + champ in r]
+        checks['delivered_budget_rows'] = bool(br) and len(br) == len(rows)   # no partial matched sample (n407, #808)
         if br:
             bc, bh = _agg(br, 'B6x' + cand), _agg(br, 'B6x' + champ)
             checks['delivered_budget_pfs'] = bc['pfs'] > bh['pfs']
             checks['delivered_budget_pfs_ex_top1'] = bc['pfs_ex_top1'] > bh['pfs_ex_top1']
-            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh}
-        else:
-            checks['delivered_budget_rows'] = False
+            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh, 'races': len(br)}
     out.update(checks=checks, passes=all(checks.values()))
     return out
 
