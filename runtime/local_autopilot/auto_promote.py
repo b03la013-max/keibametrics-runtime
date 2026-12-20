@@ -15,6 +15,7 @@ from auto_candidates.py join the list, and challengers keep being judged while a
     difference must lie above 0 (SIGNIF_FROM / significance_check).
     From decisions on 2026-12-20 (Owner 2026-12-19): also the race-day-block lower bound of the PFS difference at
     5% / 17 judgements must lie above 0 (LOOKS_FROM / looks_check).
+    From decisions on 2026-12-20 (Owner 2026-12-20): also compared on >= 10 race days (DAYS_FROM / MIN_DAYS).
   * The promoted variant becomes the delivered (and signed) recommendation from the NEXT race day.
   * PROBATION: after >= 100 races under the promoted variant, if its PFS AND its PFS without the largest
     payout are both below the signed R54_60 cap (the original champion) on those races -> automatic DEMOTION
@@ -249,6 +250,19 @@ def looks_check(rows, cand, champ, seed, block=None):
     return lo is not None and lo > 0
 
 
+# Owner 2026-12-20「足す」(OD-LOCAL-20261220-PROMOTE-MINDAYS): with few race days the race-day lower bound above is easily
+# positive (no-difference simulation: 15.5% at 3 days, 6.0% at 4, 2.2% at 10), so from decisions made on DAYS_FROM a
+# candidate is PROMOTED only if it was also compared with the delivered version on >= MIN_DAYS race days. Demotion, the
+# variant already promoted, the venue adoptions and the budget series are unchanged. Rollback: DAYS_FROM = '9999-12-31'.
+DAYS_FROM = '2026-12-20'
+MIN_DAYS = 10
+DAYS_RULE = 'RACE_DAYS_GE_10'
+
+
+def days_check(rows, cand, champ):
+    return len({r.get('day') for r in rows if r.get('day') and cand in r and champ in r}) >= MIN_DAYS
+
+
 def _rows(root, since):
     from runtime.local_autopilot import formal_mix
     return formal_mix.races(root, since=since)
@@ -326,6 +340,11 @@ def decide(root, today, rows_fn=None):
                                  (rec['evaluated'][cid].get('stats') or {}).get('day_block'))
                 rec['evaluated'][cid]['checks']['day_block_looks17'] = lk
                 cmpd['passes'] = bool(cmpd['passes'] and lk)
+                rec['evaluated'][cid]['passes'] = cmpd['passes']
+            if today >= DAYS_FROM:   # Owner 2026-12-20「足す」(OD-LOCAL-20261220-PROMOTE-MINDAYS)
+                dk = days_check(rows, variant, champ_variant)
+                rec['evaluated'][cid]['checks']['race_days_10'] = dk
+                cmpd['passes'] = bool(cmpd['passes'] and dk)
                 rec['evaluated'][cid]['passes'] = cmpd['passes']
             if cmpd['passes'] and (best is None or cmpd['candidate']['pfs_ex_top1'] > best[2]['candidate']['pfs_ex_top1']):
                 best = (cid, variant, cmpd)

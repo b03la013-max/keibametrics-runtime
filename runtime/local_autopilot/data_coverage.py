@@ -261,10 +261,10 @@ CHANGED_JOCKEY = re.compile(r'class="profile change".*?jockey/detail/JOCKEYID/\d
 
 
 def jockey_blank_race(doc, card_html=None):
-    """Active runners whose frozen jockey is empty. Rakuten marks a 騎手変更 cell with an extra attribute on the
-    jockey link, which rakuten.parse_card does not match, so the new rider never reaches JTI-L and the EXT jockey
-    tables (both stay 52). `card_jockey` = the rider the same frozen card shows (None when not readable).
-    Evidence only (n380): the parser and the production values are not changed here."""
+    """Active runners whose frozen jockey is empty (JTI-L and the EXT jockey tables then stay 52). Until
+    2026-12-20 rakuten.parse_card did not match a 騎手変更 cell; it does since OD-LOCAL-20261220-CHANGED-JOCKEY, so a
+    new row here means another unread card form. `card_jockey` = the rider the same frozen card shows (None when not
+    readable). Evidence only (n380)."""
     rows = ((doc or {}).get('prediction') or {}).get('ranking') or []
     blank = sorted(int(x['no']) for x in rows if x.get('no') is not None and 'jockey' in x and not x['jockey'])
     shown = {}
@@ -375,7 +375,7 @@ def md(o):
     if jb:
         L += ['', f"- 騎手が空のまま計算した馬 {len(jb)}頭（{len({x['race'] for x in jb})}R）："
                   + '、'.join(f"{x['race']} {x['no']}番（出馬表は {x['card_jockey'] or '不明'}）" for x in jb)
-                  + '。騎手変更の欄を読めず、騎手の指数は中立52になる。本番の値は変えない。']
+                  + '。騎手の指数は中立52になる（12/20 に騎手変更の欄の読み取りを修正。以後に出た場合は別の読み取り漏れ）。']
     nh = o.get('no_history') or {}
     c = nh.get('cumulative') or {}
     if c.get('runners'):

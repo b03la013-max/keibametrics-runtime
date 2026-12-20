@@ -43,7 +43,7 @@ def test_lead_carried_by_days_is_not_promoted(tmp_path):
 
 
 def test_steady_lead_is_promoted(tmp_path):
-    rec = ap.decide(tmp_path, '2026-12-20', rows_fn=lambda r, s: _days([500, 900, 700, 800, 600]))
+    rec = ap.decide(tmp_path, '2026-12-20', rows_fn=lambda r, s: _days([500, 900, 700, 800, 600] * 2))   # 10 days: OD-LOCAL-20261220-PROMOTE-MINDAYS
     assert rec['action'] == 'PROMOTE' and rec['evaluated'][C13]['checks']['day_block_looks17'] is True
 
 
