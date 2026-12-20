@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-20（17:08時点）
+# 地方版 配送台帳 2026-12-20（17:15時点）
 
 - 管理Race 34／発走済み 20
 - PAPER：凍結 34・Push検証 34・送信 22（発走前 22）・読み戻し一致 22（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -16,7 +16,7 @@
 |---|---|---|---|---|---|---|---|---|
 | KOC_01 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:55 | ○ | SIGNED_FINAL | 14:55 | ○ |  |
 | KOC_02 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:32 | ○ | SIGNED_FINAL | 15:57 | ○ |  |
-| KOC_03 | 16:35 | PRESTART_PUSH_VERIFIED | 16:08 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
+| KOC_03 | 16:35 | POSTRESULT_DIAGNOSTIC | 16:08 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
 | KOC_04 | 17:05 | PRESTART_PUSH_VERIFIED | 16:40 | ○ | SIGNED_FINAL | 16:56 | ○ |  |
 | KOC_05 | 17:40 | PRESTART_PUSH_VERIFIED | 17:06 | ○ | SIGNED_FINAL | 17:07 | ○ |  |
 | KOC_06 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -35,7 +35,7 @@
 | MIZ_08 | 14:50 | POSTRESULT_DIAGNOSTIC | 14:13 | ○ | SIGNED_FINAL | 14:42 | ○ |  |
 | MIZ_09 | 15:25 | POSTRESULT_DIAGNOSTIC | 14:50 | ○ | SIGNED_FINAL | 15:17 | ○ |  |
 | MIZ_10 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:22 | ○ |  |
-| MIZ_11 | 16:30 | PRESTART_PUSH_VERIFIED | 15:49 | ○ | SIGNED_FINAL | 16:21 | ○ |  |
+| MIZ_11 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:49 | ○ | SIGNED_FINAL | 16:21 | ○ |  |
 | MIZ_12 | 17:00 | PRESTART_PUSH_VERIFIED | 16:40 | ○ | SIGNED_FINAL | 16:52 | ○ |  |
 | SAG_01 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:33 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
 | SAG_02 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:09 | ○ | SIGNED_FINAL | 15:41 | ○ |  |
