@@ -288,7 +288,7 @@ MARKET_RULES = ('GEN:WPLUS', 'GEN:TRIOPROT', 'GEN:MKTP2', 'GEN:P2PLUS', 'GEN:KRS
 def market_blank_race(doc, summary, card_html=None):
     """None when the frozen PAPER has any price, else {'rule', 'uses_market', 'revision', 'card_priced', 'active'}:
     the same-budget rule delivered with the race, whether it reads the odds order, and how many runners the card of the
-    delivered revision prices (None when that card is not readable). Evidence only (n384)."""
+    delivered revision prices (None when that card is not readable). Evidence only (n386)."""
     rows = ((doc or {}).get('prediction') or {}).get('ranking') or []
     if not rows or not summary or not any('win' in x for x in rows) or any(x.get('win') for x in rows):
         return None
