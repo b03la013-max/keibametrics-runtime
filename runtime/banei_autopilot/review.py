@@ -474,7 +474,19 @@ def race_condition(header, moisture_band, field):
             'slot': None if hour is None else ('EARLY' if hour < 16 else 'MID' if hour < 19 else 'LATE')}
 
 
-PRIMARY_RECORD_ONLY = ('P0:DEAD_HEAT', 'P1:XDI_FINISHER')   # 断線の原因ではなく記録の印（一番の問題は他を先に見る）
+PRIMARY_RECORD_ONLY = ('P0:CHECK10_MISSED', 'P0:DEAD_HEAT', 'P1:XDI_FINISHER')   # 断線の原因ではなく記録の印（一番の問題は他を先に見る）
+
+
+def check10_issue(decision):
+    """直前見直し（発走10分前）の実行の欠陥を P0 にする（記録だけ）。失敗（CHECK_FAILED）に加え、時間帯を逃した
+    MISSED_WINDOW も数える（12/20 5R は警告 CHECK10_MISSED が出たのに反省カードは「P0: なし」だった）。
+    逃した回は Rev1 が有効なままなので、着順の断線の原因とは限らない（PRIMARY_RECORD_ONLY）。"""
+    d = str(decision or '')
+    if 'CHECK_FAILED' in d:
+        return [{'id': 'P0:CHECK10_FAILED', 'level': 'P0', 'what': d}]
+    if d.startswith('MISSED_WINDOW'):
+        return [{'id': 'P0:CHECK10_MISSED', 'level': 'P0', 'what': d}]
+    return []
 
 
 def primary_issue(P, pfs):
@@ -720,8 +732,7 @@ def _race_review_core(out, key, r):
     if tk['formality'] != 'FORMAL':
         P.append({'id': 'P0:NOT_FORMAL', 'level': 'P0', 'what': f"区分 {tk['formality']}"})
     c10 = (r.get('check10') or {}).get('decision', '')
-    if 'CHECK_FAILED' in c10:
-        P.append({'id': 'P0:CHECK10_FAILED', 'level': 'P0', 'what': c10})
+    P += check10_issue(c10)
     if not fin['1']['in_role']:
         P.append({'id': 'P1:ROLE_W_MISS', 'level': 'P1', 'what': '勝ち馬がW外', 'evidence': fin['1']})
     if not fin['2']['in_role']:
