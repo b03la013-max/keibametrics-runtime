@@ -1,4 +1,4 @@
-# 地方版 配送台帳 2026-12-20（15:33時点）
+# 地方版 配送台帳 2026-12-20（15:36時点）
 
 - 管理Race 34／発走済み 11
 - PAPER：凍結 34・Push検証 34・送信 14（発走前 14）・読み戻し一致 14（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
@@ -37,7 +37,7 @@
 | MIZ_10 | 15:55 | PRESTART_PUSH_VERIFIED | 15:20 | ○ | SIGNED_FINAL | 15:22 | ○ |  |
 | MIZ_11 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_12 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_01 | 15:15 | PRESTART_PUSH_VERIFIED | 14:33 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
+| SAG_01 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:33 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
 | SAG_02 | 15:50 | PRESTART_PUSH_VERIFIED | 15:09 | ○ | SIGNED_FINAL | 15:09 | ○ |  |
 | SAG_03 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_04 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
