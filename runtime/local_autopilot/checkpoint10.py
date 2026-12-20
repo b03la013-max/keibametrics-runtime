@@ -53,6 +53,9 @@ def stage_role_diff(rev1_base, new_rank):
     base = [str(x) for x in rev1_base or []]
     if not base:
         return {'status': 'UNKNOWN_NO_BASE_RANKING'}
+    new = [str(x) for x in new_rank or []]
+    if not new or len(set(new)) != len(new) or len(set(base)) != len(base) or set(new) - set(base):
+        return {'status': 'UNKNOWN_INVALID_RANKING'}   # empty / repeated / unknown horse is not a role change (n385)
     ro, rn = _roles_from_ranking(base), _roles_from_ranking(new_rank)
     d = {k: {'in': sorted(rn[k] - ro[k], key=int), 'out': sorted(ro[k] - rn[k], key=int)} for k in ro if ro[k] != rn[k]}
     return {'status': 'CHANGED' if d else 'SAME', 'role_diff': d}

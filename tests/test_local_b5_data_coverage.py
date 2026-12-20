@@ -206,3 +206,24 @@ def test_jockey_blank_is_reported_per_day_and_is_not_a_flag(tmp_path):
     assert o['jockey_blank'] == [{'no': 7, 'card_jockey': None, 'race': 'SAG_08'}]
     assert '騎手が空のまま計算した馬 1頭（1R）' in dc.md(o)
     assert not any('JOCKEY' in k for k in o['flag_counts'])
+
+
+def test_market_blank_lists_an_idle_market_rule():
+    doc = {'prediction': {'ranking': [{'no': 1, 'win': None}, {'no': 2, 'win': None}]}}
+    sm = {'revision': 2, 'auto_promotion': {'variant': 'GEN:WPLUS:add=1'}}
+    assert dc.market_blank_race(doc, sm) == {'rule': 'GEN:WPLUS:add=1', 'uses_market': True, 'revision': 2,
+                                             'card_priced': None, 'active': None}
+    assert dc.market_blank_race(doc, {'auto_promotion': None})['uses_market'] is False
+    assert dc.market_blank_race({'prediction': {'ranking': [{'no': 1, 'win': 2.0}, {'no': 2, 'win': None}]}}, sm) is None
+    assert dc.market_blank_race({'prediction': {'ranking': [{'no': 1}]}}, sm) is None      # old record without the column
+    assert dc.market_blank_race(doc, None) is None                                         # no formal prediction
+
+
+def test_market_blank_is_reported_per_day_and_is_not_a_flag(tmp_path):
+    (tmp_path / 'MIZ_01.json').write_text(json.dumps({'prediction': {'ranking': [{'no': 1, 'win': None}]}}))
+    (tmp_path / 'formal').mkdir()
+    (tmp_path / 'formal' / 'MIZ_01.summary.json').write_text(json.dumps({'auto_promotion': {'variant': 'GEN:WPLUS:add=1'}}))
+    o = dc.day(tmp_path)
+    assert [x['race'] for x in o['market_blank']] == ['MIZ_01'] and o['market_blank'][0]['uses_market']
+    assert '人気順が空のまま作った正式版 1R（MIZ_01）' in dc.md(o)
+    assert not any('MARKET' in k for k in o['flag_counts'])

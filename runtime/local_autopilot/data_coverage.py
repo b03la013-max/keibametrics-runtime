@@ -37,6 +37,11 @@ flag, and an unknown going stays unknown (it is not filled from the result).
 starts its formal rank says little about it. no_history_* list those runners (formal rank, frozen odds rank, finish),
 for the day and cumulatively; a race where nobody has a start is left out. The value and the tickets are unchanged.
 
+人気順が空の正式版 (2026-12-20, HQ3_LOCAL_CP003 L34 を受けた当方の照合)：rules that add heads by the odds (C24 / GEN:WPLUS ...)
+read the odds order of the latest PAPER revision. In the day's first race the odds are not open when it is frozen, so the
+rule adds nothing, and a Revision 2 still reads that empty order although its own card has every price. market_blank
+lists those races with the rule delivered; day-level only, the rule and the tickets are unchanged.
+
 Starting to capture RT/CPU would change production F3S: that is an Owner
 decision, not done here.
 """
@@ -277,6 +282,35 @@ def jockey_blank_race(doc, card_html=None):
     return [{'no': h, 'card_jockey': shown.get(h)} for h in blank]
 
 
+MARKET_RULES = ('GEN:WPLUS', 'GEN:TRIOPROT', 'GEN:MKTP2', 'GEN:P2PLUS', 'GEN:KRSW:m=', 'W_PLUS_TOP2POP')
+
+
+def market_blank_race(doc, summary, card_html=None):
+    """None when the frozen PAPER has any price, else {'rule', 'uses_market', 'revision', 'card_priced', 'active'}:
+    the same-budget rule delivered with the race, whether it reads the odds order, and how many runners the card of the
+    delivered revision prices (None when that card is not readable). Evidence only (n384)."""
+    rows = ((doc or {}).get('prediction') or {}).get('ranking') or []
+    if not rows or not summary or not any('win' in x for x in rows) or any(x.get('win') for x in rows):
+        return None
+    rule = (summary.get('auto_promotion') or {}).get('variant')
+    priced = active = None
+    if card_html:
+        from runtime.local_autopilot import rakuten as rk
+        a, _ = rk.parse_card(card_html)
+        priced, active = sum(bool(x.get('win_odds')) for x in a), len(a)
+    return {'rule': rule, 'uses_market': bool(rule) and str(rule).startswith(MARKET_RULES),
+            'revision': summary.get('revision', 1), 'card_priced': priced, 'active': active}
+
+
+def _market_blank(dd, key, doc):
+    try:
+        from runtime.local_autopilot import checkpoint10 as c10
+        sm = _j(c10.effective_dir(dd, key) / f'{key}.summary.json')
+        return market_blank_race(doc, sm, _card_html(dd, key)) if market_blank_race(doc, sm) else None
+    except Exception as exc:   # evidence only: never stops the daily report
+        return {'rule': None, 'uses_market': False, 'error': type(exc).__name__}
+
+
 def _card_html(day_dir, key):
     """The Rakuten card frozen with the delivered revision; None when not stored."""
     try:
@@ -306,6 +340,7 @@ def day(day_dir):
         c['jockey_blank'] = jockey_blank_race(doc)
         if c['jockey_blank']:
             c['jockey_blank'] = jockey_blank_race(doc, _card_html(dd, key))
+        c['market_blank'] = _market_blank(dd, key, doc)
         res = _j(dd / f'{key}.result.json')
         if isinstance(res, dict) and res.get('order'):
             c['settled'] = True
@@ -335,6 +370,7 @@ def day(day_dir):
             'keibabook': keibabook_summary(races), 'class_reading': class_summary(races),
             'going': going_summary(races),
             'jockey_blank': [dict(x, race=r['race']) for r in races for x in r['jockey_blank']],
+            'market_blank': [dict(r['market_blank'], race=r['race']) for r in races if r['market_blank']],
             'no_history': {'today': [r for r in nh if r['day'] == dd.name], 'cumulative': no_history_summary(nh)},
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
@@ -376,6 +412,12 @@ def md(o):
         L += ['', f"- 騎手が空のまま計算した馬 {len(jb)}頭（{len({x['race'] for x in jb})}R）："
                   + '、'.join(f"{x['race']} {x['no']}番（出馬表は {x['card_jockey'] or '不明'}）" for x in jb)
                   + '。騎手の指数は中立52になる（12/20 に騎手変更の欄の読み取りを修正。以後に出た場合は別の読み取り漏れ）。']
+    mb = o.get('market_blank') or []
+    if mb:
+        idle = [x for x in mb if x.get('uses_market')]
+        L += ['', f"- 人気順が空のまま作った正式版 {len(mb)}R（{'、'.join(x['race'] for x in mb)}）。うち人気で1着候補を足す方式の"
+                  f"配信は {len(idle)}R" + (f"（{'、'.join(x['race'] for x in idle)}）で、足した馬は0頭" if idle else '')
+                  + '。券面は変えない。']
     nh = o.get('no_history') or {}
     c = nh.get('cumulative') or {}
     if c.get('runners'):
