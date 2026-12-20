@@ -93,3 +93,16 @@ def test_unlisted_rows_are_not_a_fetch_failure():
     cut = review.odds_completeness(dict(_od(10, drop_exact=6), audit={'sanrenfuku': dict(ok, rows=120),
                                                                       'sanrentan': dict(ok, html_closed=False, rows=714)}), 10)
     assert cut['sanrentan']['status'] == 'INCOMPLETE'        # HTML の途中切れは従来どおり取得の欠け
+
+
+def test_half_below_with_missing_prices():
+    """#803：値の無い券があるとき、値のある券だけを分母にして「券の半数」と言わない。"""
+    assert review.half_below(5, 4, 2) is None            # 以前は 2/4 で「半数以上」
+    assert review.half_below(5, 4, 3) is True and review.half_below(5, 4, 1) is False
+    assert review.half_below(30, 30, 15) is True and review.half_below(30, 30, 14) is False
+    assert review.half_below(5, 0, 0) is None and review.half_below(0, 0, 0) is None
+    for n in range(1, 31):                               # どう埋めても同じ答えになるときだけ言い切る
+        for k in range(1, n + 1):
+            for b in range(k + 1):
+                got = {(b + x) * 2 >= n for x in range(n - k + 1)}
+                assert review.half_below(n, k, b) == (got.pop() if len(got) == 1 else None)

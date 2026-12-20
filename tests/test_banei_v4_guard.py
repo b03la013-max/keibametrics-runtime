@@ -58,6 +58,11 @@ def test_guard_distinguishes_missing_error_and_none(tmp_path):
     qp.write_text('{broken')
     assert run.guard_state(qp, _at(30)) == ('READ_ERROR', None)
     assert run.guard('READ_ERROR', None) == (0, 1, 0)       # 分からないときは補完・再推定をしない
+    for bad in ('{}', '{"races": null}', '{"races": []}', '[]', 'null', '{"races": {"01": null}}'):
+        qp.write_text(bad)
+        assert run.guard_state(qp, _at(30)) == ('READ_ERROR', None)     # races が無い・形が違う＝開催なしではない（#805）
+    qp.write_text('{"races": {}}')
+    assert run.guard_state(qp, _at(30)) == ('NONE', None)               # 開催なしの日
     qp.write_text(json.dumps(_q(check10={'decision': 'NO_CHANGE'})))
     assert run.guard_state(qp, _at(30)) == ('NONE', None)   # 期限のある仕事なし
     assert run.guard('NONE', None) == (420, 0, 1)
