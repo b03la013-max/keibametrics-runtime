@@ -349,6 +349,9 @@ def build(day_dir, key, r):
         # capped subset. Classify the delivered tickets locally and keep the Runtime label under its own name.
         formal['first_material_failure_runtime_full_mec'] = ((auto or {}).get('failure_localization') or {}).get('first_material_failure')
         formal['first_material_failure'] = delivered_failure(froles, ft, order, fr)
+        # the label above is judged on the roles; tickets added outside the roles can still hit (水沢4R・7R 12/20)
+        formal['hit_despite_role_miss'] = bool((fr.get('payout') or 0) > 0
+                                               and formal['first_material_failure'].startswith('PREDICTION_ROLE'))
         formal['refs'].update(
             effective_revision='REVISION_2' if fdir.name == 'rev2' else 'REVISION_1',
             source_at=(sm.get('stages') or {}).get('SOURCE_FREEZE') or (sm.get('stages') or {}).get('SOURCE'),
@@ -654,7 +657,7 @@ def _accuracy(reviews):
 
 def _aggregate(reviews):
     by_venue = defaultdict(lambda: {'races': 0, 'paper_eff': 0, 'paper_pay': 0, 'formal_eff': 0, 'formal_pay': 0,
-                                    'first_failure': Counter()})
+                                    'first_failure': Counter(), 'role_miss_hits': []})
     props = defaultdict(lambda: {'count': 0, 'impact_yen': 0, 'races': [], 'tier': None, 'layer': None, 'title': None})
     for b in reviews:
         v = by_venue[b['venue']]
@@ -664,6 +667,8 @@ def _aggregate(reviews):
             v[ek] += m.get('effective_invest') or 0
             v[pk] += m.get('payout') or 0
         v['first_failure'][b['first_material_failure']] += 1
+        if (b.get('formal_recommendation') or {}).get('hit_despite_role_miss'):
+            v['role_miss_hits'].append(f"{b['race_date']}:{b['race_key']}")
         for p in b['proposals']:
             a = props[p['id']]
             a['count'] += 1
@@ -676,7 +681,7 @@ def _aggregate(reviews):
                      'formal_pfs': round(100 * v['formal_pay'] / v['formal_eff'], 1) if v['formal_eff'] else None,
                      'paper_effective_invest': v['paper_eff'], 'paper_payout': v['paper_pay'],
                      'formal_effective_invest': v['formal_eff'], 'formal_payout': v['formal_pay'],
-                     'first_failure': dict(v['first_failure'])}
+                     'first_failure': dict(v['first_failure']), 'role_miss_hits': v['role_miss_hits']}
     tier_rank = {'P0': 0, 'P1': 1, 'P2': 2}
     ranked = sorted(({'id': k, **{x: y for x, y in a.items() if x != 'races'}, 'race_count': len(a['races']),
                       'evidence_strength': 'RECURRING' if a['count'] >= 3 else 'SINGLE_OR_FEW (過大評価しない)'}
@@ -770,7 +775,9 @@ def write_daily(day_dir, q):
 def _summary_md(title, s):
     L = [f"# 地方版 {title}（自動・推薦試算・実購入なし）", '',
          f"- 反省済みRace {s['races']}／PAPER PFS {s['all_local']['paper_pfs']}%／正式推薦 PFS {s['all_local']['formal_pfs']}%",
-         f"- 第一失敗：{s['all_local']['first_failure']}", '', '| 場 | Race | PAPER PFS | 正式 PFS | 第一失敗 |', '|---|---|---|---|---|']
+         f"- 第一失敗：{s['all_local']['first_failure']}",
+         f"- 役割では漏れたが券は当たった（第一失敗は役割で数える）：{sum(len(v.get('role_miss_hits') or []) for v in s['by_venue'].values())}R",
+         '', '| 場 | Race | PAPER PFS | 正式 PFS | 第一失敗 |', '|---|---|---|---|---|']
     for k, v in s['by_venue'].items():
         L.append(f"| {k} | {v['races']} | {v['paper_pfs']} | {v['formal_pfs']} | {v['first_failure']} |")
     au = s.get('daily_audit') or {}

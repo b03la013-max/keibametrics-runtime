@@ -512,5 +512,10 @@ def test_ban_deadline_defers_evidence_refresh(tmp_path):
     assert not soon()                                                   # past the freeze
     qp.write_text('{')
     assert soon()                                                       # unreadable -> wait
+    for bad in ('{}', '{"races": null}', '[]'):
+        qp.write_text(bad)
+        assert soon()                                                   # no 'races' is unreadable (#805)
+    qp.write_text('{"races": {}}')
+    assert not soon()                                                   # no meeting today
     src = (pathlib.Path(run.__file__).parents[1] / 'banei_autopilot' / 'run.py').read_text()
     assert f'PRED_FROM, CUTOFF, RESULT_AFTER = 35, {run.BAN_CUTOFF_MIN}, 12' in src and f'CHECK10 = {run.CHECK10_MIN} ' in src

@@ -2062,7 +2062,7 @@ def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None):
     if not qp.exists():
         return False
     try:
-        for r in json.loads(qp.read_text()).get('races', {}).values():
+        for r in json.loads(qp.read_text())['races'].values():         # no 'races' = unreadable, not 'no meeting' (#805)
             if r.get('state') not in ('DISCOVERED', 'PREDICTION_COMPLETE') or r.get('check10'):
                 continue
             mins = (datetime.fromisoformat(r['post']) - now).total_seconds() / 60

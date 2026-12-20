@@ -198,6 +198,7 @@ def from_nar_csv(racelist, horselist, payback, source='NAR_OFFICIAL_CSV'):
                       'going': r.get('馬場', '').strip(), 'weather': r.get('天候', '').strip(),
                       'cond': (r.get('レース名', '') + ' ' + r.get('条件', '')).strip(),
                       'field': _int(r.get('頭数')), 'first_corner': corner_positions(corners[0]) if corners else {},
+                      'first_site': first_site(corners),
                       'last_corner': corner_positions(corners[-1]) if corners else {}, 'runners': [], 'payouts': {},
                       'source': source}
     for h in _rows(t(horselist)):
@@ -240,6 +241,12 @@ def official_corners(pairs, kaku=True):
     return [v for name, v in pairs or [] if 'コーナー' in str(name) or (kaku and str(name).endswith('角'))]
 
 
+def first_site(corners):
+    """Where the first recorded passing order was taken, from the number of corners (they always end at 4角):
+    1-2-3-4 -> '1角', 2-3-4 -> '2角', 3-4 -> '3角', 4 -> '4角'. Two laps (5+) -> None: which pass it is stays ambiguous."""
+    return {4: '1角', 3: '2角', 2: '3角', 1: '4角'}.get(len(corners or []))
+
+
 def from_rakuten_backfill(rec, kaku=False):
     """runtime/local_autopilot/backfill.py record -> race (order / payouts / header; per-row cells mapped
     where the class names are known: number, order, position=枠). kaku: see official_corners / load_sources."""
@@ -270,7 +277,7 @@ def from_rakuten_backfill(rec, kaku=False):
     return {rid: {'race_id': rid, 'date': rec['race_date'], 'venue': v, 'race_no': rec['race_no'], 'surface': h.get('surface', 'DIRT'),
                   'distance': h.get('distance'), 'going': h.get('going') or '', 'weather': h.get('weather'), 'cond': h.get('race_name', ''),
                   'field': sum(1 for r in runners if r['status'] != 'SCRATCH') or len(order),
-                  'first_corner': corner_positions(corners[0]) if corners else {},
+                  'first_corner': corner_positions(corners[0]) if corners else {}, 'first_site': first_site(corners),
                   'last_corner': corner_positions(corners[-1]) if corners else {},
                   'runners': runners, 'payouts': pays, 'source': 'RAKUTEN_RESULT_PAGE'}}
 
