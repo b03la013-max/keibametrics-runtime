@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-21（22:27時点）
+# 地方版 配送台帳 2026-12-21（22:30時点）
 
 - 管理Race 48／発走済み 0
-- PAPER：凍結 45・Push検証 38・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 48・Push検証 45・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -33,11 +33,11 @@
 | NGY_05 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 17:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_07 | 17:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_08 | 18:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_09 | 19:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_10 | 19:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_11 | 20:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| NGY_08 | 18:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_09 | 19:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_10 | 19:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_11 | 20:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_12 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_01 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_02 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_03 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -45,11 +45,11 @@
 | SAG_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_08 | 18:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_09 | 19:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_10 | 19:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_11 | 20:20 | DISCOVERED |  | … | - | - | - |  |
-| SAG_12 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| SAG_08 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_11 | 20:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_01 | 12:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_02 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_03 | 13:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
