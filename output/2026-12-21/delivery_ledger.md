@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-21（18:57時点）
+# 地方版 配送台帳 2026-12-21（19:01時点）
 
-- 管理Race 48／発走済み 40
-- PAPER：凍結 48・Push検証 48・送信 43（発走前 43）・読み戻し一致 43（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 48／発走済み 41
+- PAPER：凍結 48・Push検証 47・送信 43（発走前 43）・読み戻し一致 43（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 43・Signed FINAL 43（NO-BET 0）・発走前送信 43・読み戻し一致 43
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -47,7 +47,7 @@
 | SAG_07 | 18:10 | POSTRESULT_DIAGNOSTIC | 17:40 | ○ | SIGNED_FINAL | 18:02 | ○ |  |
 | SAG_08 | 18:45 | PRESTART_PUSH_VERIFIED | 18:15 | ○ | SIGNED_FINAL | 18:13 | ○ |  |
 | SAG_09 | 19:15 | PRESTART_PUSH_VERIFIED | 18:35 | ○ | SIGNED_FINAL | 18:44 | ○ |  |
-| SAG_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_10 | 19:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_01 | 12:20 | POSTRESULT_DIAGNOSTIC | 11:39 | ○ | SIGNED_FINAL | 11:41 | ○ |  |
