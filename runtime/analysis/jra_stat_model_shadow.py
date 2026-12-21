@@ -742,9 +742,9 @@ def freeze(date: str, now=None, root: Path = None) -> list:
 # ---------------------------------------------------------------- evaluation
 
 def prob_metrics(p: dict, res: dict, roles_p3=None) -> dict:
+    if not res.get("order") or res["order"][0] not in p:
+        return None  # actual winner absent from the saved distribution: hold, never promote the next finisher (CP026 #758)
     order = [h for h in res["order"] if h in p]
-    if not order:
-        return None
     w = order[0]
     rk = sorted(p, key=lambda h: (-p[h], int(h) if h.isdigit() else 0))
     tot = sum(p[h] for h in p if h not in res["non_starters"]) or 1.0
@@ -795,15 +795,32 @@ def evaluate_record(pre: dict, kind: str, res: dict, pay, root: Path = None) -> 
             row["p3_capture"] = cap
     if pay is not None and pay.get("agrees_with_production_result", False) and v.get("arms"):
         refund = res["non_starters"]
-        row["production"] = MP.settle_tickets(pre["production"]["tickets"], pay["payouts"], refund)
+        row["production"] = _settle(pre["production"]["tickets"], pay["payouts"], refund)
         for a, arm in v["arms"].items():
             if arm.get("status") == "BUILT":
-                row[a] = MP.settle_tickets(arm["tickets"], pay["payouts"], refund)
+                row[a] = _settle(arm["tickets"], pay["payouts"], refund)
     return row
+
+
+def _settle(tickets: list, payouts: dict, refund_ids) -> dict:
+    """Settle a saved ticket set, but hold (never a miss) when a ticketed bet type has an empty payout list.
+    A genuine no-sale / refund needs its own evidence (Astra HQ3_JRA_CP026, #758 comment 3)."""
+    import jra_multi_primary_shadow as MP
+    empty = sorted({t["bet_type"] for t in tickets if t["bet_type"] in payouts and not payouts[t["bet_type"]]})
+    if empty:
+        return {"status": "PAYOUT_EMPTY", "empty": empty}
+    return MP.settle_tickets(tickets, payouts, refund_ids)
+
+
+def _chrono(rows: list) -> list:
+    """Order-dependent metrics (max drawdown) follow scheduled post time, not file names (CP026 #758 comment 1).
+    Rows without a post time go last in race-id order; totals and PFS do not depend on this order."""
+    return sorted(rows, key=lambda r: (r.get("post") is None, r.get("post") or "", r.get("race_id") or ""))
 
 
 def summarize_rows(rows: list) -> dict:
     import jra_multi_primary_shadow as MP
+    rows = _chrono(rows)
     out = {"probability": agg_probs(rows)}
     tk = [r for r in rows if (r.get("production") or {}).get("status") == "SETTLED"
           and all((r.get(a) or {}).get("status") == "SETTLED" for a in TICKET_ARMS)]
@@ -832,7 +849,9 @@ def summary(root: Path = None) -> dict:
             excluded.append({"race_id": p.stem, "reason": reason or "BEFORE_FIRST_ELIGIBLE"})
             continue
         for kind in pre.get("versions") or {}:
-            fwd.setdefault(kind, []).append(evaluate_record(pre, kind, res, pay, root))
+            row = evaluate_record(pre, kind, res, pay, root)
+            row["post"] = post.astimezone(dt.timezone.utc).isoformat() if post else None
+            fwd.setdefault(kind, []).append(row)
     out = {"profile": PROFILE + "-SUMMARY", "prereg": PREREG, "production_effect": "NONE",
            "first_eligible": FIRST_ELIGIBLE, "registered_version": REGISTERED_VERSION, "primary_arm": PRIMARY_ARM,
            "forward": {k: summarize_rows(v) for k, v in fwd.items()},
