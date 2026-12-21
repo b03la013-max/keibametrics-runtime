@@ -1,5 +1,7 @@
 # 引き継ぎ 2026-12-20：W 幅の採用後監視・前向き凍結・正式開始前の残り
 
+状態：IN_PROGRESS（2026-12-21 平日の改善実装。1 は private `research/daily_review/monitor_private.py` で済み〔12/26 に日付を足して実行〕。2 は判定待ち〔30R から、DRIVE42 PR #797 も登録済み〕。3 は private PR #7 で main に入った。4 は 12/19 の項目3と同じで、凍結の側を private PR #10 で実装。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261221.md`）
+
 日次反省（2026-12-20）からの引き継ぎ。12/19・20 の実戦検収中は main のコードを変えない凍結のため、コードは変えていない（記録だけ）。
 
 ## 1. 採用後の監視が JRA-VAN 経路のレースを読めていない（P0）

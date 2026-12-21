@@ -1,5 +1,7 @@
 # 引き継ぎ 2026-12-19：署名ジョブの TSL 欠け・W 幅の実効・前向き記録の凍結漏れ
 
+状態：IN_PROGRESS（2026-12-21 平日の改善実装。1 は private PR #5〔12/19 マージ、12/20 07:41 から有効〕・#7〔12/21 main〕で済み。2 は DRIVE41〔PR #789、`profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE41.json`〕で済み。3 は凍結の側を private PR #10 で実装〔下の「12/21 の実装」〕。残り：役割候補・複系主戦の**評価**を非公開の作業場所で回すこと〔次回〕。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261221.md`）
+
 日次反省（2026-12-19）からの引き継ぎ。**12/19・20 の実戦検収中は main のコードを変えない凍結のため、どれも未反映。**
 
 ## 1. 署名ジョブが補助パックを読み直さない（P0）
@@ -18,3 +20,9 @@
 - 公開側の前向き評価・採用後の監視・複系主戦の凍結は、公開側の FINAL しか読まないので 12/6 から止まっている（W 幅は 0R、ZAI_WIN v1.2 は 71R のまま）。
 - private の橋渡し（Missing-A/B/C）は 10 分ごとの定期実行が 12/19 は 1 回しか起動せず、発走前の凍結は 3R だけ（結果後扱い 19R、未凍結 10R）。
 - 次の案：GitHub の定期起動に頼らず、署名ループが 1 レース終えるごとに凍結する。複系主戦と役割候補も同じ場所で凍結する。
+
+## 12/21 の実装（項目3、記録のみ）
+- private `tools/jravan_forward_oos_bridge.py`：freeze で、登録済みの `jra_role_candidate_replay.freeze_forward`（DRIVE26〜42 ほか全候補）と `jra_multi_primary_shadow.freeze`（MP-A/B/C・FLOOR10）も、コードを変えずに root（ROOT・OUT）を非公開の作業場所に替えて呼ぶ。新しい記録に PRE_POST／RETRO／UNKNOWN の時刻列。
+- private `.github/workflows/forward_oos_bridge.yml`：10分ごとの起動をやめ、8:35 JST の1本が 16:55 まで3分ごとに凍結（9:35〜15:35 は1時間ごとの予備）。署名ループ本体は 12/26 の正式採用の直前なので変えない（同じ効果を別の起動で得る）。
+- 確認：12/20 の署名 FINAL 29 本を、時刻を発走前に置いて作業場所で凍結 → 25R で凍結、DRIVE41・42 は各 5R で両群発火（結果は見ていない、試験用の作業場所で捨てた）。
+- 次回：作業場所の役割候補・複系主戦の evaluate。DRIVE41/42 の `saved_at`（git の保存時刻）は作業場所のブランチ forward-oos-bridge の commit 時刻で取る。
