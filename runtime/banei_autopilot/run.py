@@ -847,8 +847,11 @@ def guard_state(qp, now):
     if not qp.exists():
         return 'QUEUE_MISSING', None
     try:
-        d = due_in(json.loads(qp.read_text()), now)
-    except (OSError, ValueError, KeyError, TypeError):
+        q = json.loads(qp.read_text())
+        if not isinstance(q, dict) or not isinstance(q.get('races'), dict):
+            raise ValueError('races')                         # 開催なしの日も races は空の辞書で書く。無い・null は読取失敗（#805）
+        d = due_in(q, now)
+    except (OSError, AttributeError, ValueError, KeyError, TypeError):
         return 'READ_ERROR', None
     return ('NONE', None) if d is None else ('DUE', d)
 

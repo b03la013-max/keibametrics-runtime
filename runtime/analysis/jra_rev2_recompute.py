@@ -12,8 +12,10 @@ For every race whose T-12..T-0 official re-observation was frozen by jra_rev2_sh
        * jra_official_race_card_detail.runners[]: win_odds, popularity_rank, current_body_weight,
          current_body_weight_change (the facts the evidence compiler reads);
        * jra_official_market_observation.runners[]: win_odds, popularity_rank;
-       * aki_external_observations: the series becomes [Rev1 primary, T-10] (AKI external_state then
-         measures the drift from the Rev1 snapshot to T-10, the same two-point rule as Production);
+       * aki_external_observations: odds drift = first → second T-12..T-0 point (Production's two-point
+         rule). The series' first timestamp and first going stay bound to the Rev1 primary snapshot, so its
+         interval_seconds is not the real gap and a going change since Rev1 counts as HIGH. The real gap is
+         recorded as external_basis (record only; the registered arm is not redefined);
        * race going from the T-10 card when it changed;
      prediction_cutoff / source_freeze_at move to the observation time. Every other fact is Revision 1's.
   2. Run the Production code path unchanged: prepare_production_numerical (SOURCE→features→Base→
@@ -198,6 +200,14 @@ def _ticket_keys(tickets):
     return sorted((str(t.get("bet_type")), tuple(str(x) for x in t.get("selection") or [])) for t in tickets or [])
 
 
+def external_basis(obs, changes):
+    """What the recomputed AKI external_state really compared (evidence only)."""
+    first = obs.get("first_observed_at")
+    return {"odds": "FIRST_TO_SECOND_T12_POINT",
+            "odds_gap_seconds": round((_t(obs["observed_at"]) - _t(first)).total_seconds(), 3) if first else None,
+            "going": "REV1_TO_SECOND_T12_POINT", "going_changed_since_rev1": "_going" in changes}
+
+
 def recompute(race_id, date, now=None, root=ROOT):
     now = now or dt.datetime.now(dt.timezone.utc)
     obs = _j(OUT / date / "obs" / f"{race_id}.json")
@@ -236,6 +246,7 @@ def recompute(race_id, date, now=None, root=ROOT):
                 env2, cutoff, changes = patch_source(env, obs, snaps)
                 it2 = dict(intent, prediction_cutoff=cutoff, external_dispatch_deadline_at=cutoff)
                 rev2 = static_and_tickets(it2, env2, final, cutoff)
+                rec["external_basis"] = external_basis(obs, changes)
                 rec.update(status="RECOMPUTED", rev2_cutoff=cutoff, changes=changes, rev1_mec_replay=base, rev2=rev2,
                            rev2_source_snapshot_sha256=env2["artifact"]["source_snapshot_sha256"])
         except Exception as e:  # noqa: BLE001 - record only

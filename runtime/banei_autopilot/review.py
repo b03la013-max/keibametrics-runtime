@@ -357,9 +357,20 @@ def failure_chain(rows, marks, tk, order):
     return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE'}
 
 
+def half_below(points, known, below):
+    """券の半数以上が、当たっても投資割れか。値の無い券があるときは、どう埋めても変わらない場合だけ True / False、
+    ほかは None（#803：5点中4点だけ値があり2点が投資割れなら、実際は 2〜3点で、半数とは言い切れない）。"""
+    if not points or not known:
+        return None
+    if below * 2 >= points:
+        return True
+    return False if (below + max(points - known, 0)) * 2 < points else None
+
+
 def odds_completeness(od, field):
     """組合せオッズの取得完全性（B5 n264）。三連複 C(n,3)・三連単 P(n,3) と保存件数を照合する。
     status: COMPLETE（全組あり）／NO_VOTE（一覧の行数は揃い、欠けは票数なし・発売前の行）／
+    UNLISTED（HTML は完全・一覧の行は全部読めたが、一覧に載っていない組がある。12/19 1R・3R・4R の三連単 6・7・9組）／
     INCOMPLETE（行数不足・tbody 未閉・HTML 途中切れ、または欠けが組数の 5% 超）／UNVERIFIED（欠けはあるが
     取得時の行数記録が無い＝旧形式）。INCOMPLETE は投資割れ分析（LOW_PAYOUT_STRUCTURE）から外す。証拠のみ。"""
     import math
@@ -373,15 +384,19 @@ def odds_completeness(od, field):
         got = len(od.get(kind) or {})
         a = (od.get('audit') or {}).get(kind)
         miss = max(exp - got, 0)
-        if a and (not a.get('tbody_found') or not a.get('tbody_closed') or a.get('html_closed') is False
-                  or (a.get('rows') or 0) < exp):
+        # 12/19（司令部 P0）：HTML が完全でも、楽天の一覧に行が無い組がある（1R・3R・4R の三連単 6・7・9組）。
+        # 以前は「一覧の行数＜組数」を取得の欠け（INCOMPLETE）にしていたが、取得の欠けは HTML の途中切れだけとし、
+        # 行が無い組は UNLISTED として分ける（欠けが組数の 5% を超えるときは従来どおり INCOMPLETE）
+        if a and (not a.get('tbody_found') or not a.get('tbody_closed') or a.get('html_closed') is False):
             st = 'INCOMPLETE'
         elif miss == 0:
             st = 'COMPLETE'
         elif miss > 0.05 * exp:
             st = 'INCOMPLETE'
+        elif a and (a.get('rows') or 0) < exp:
+            st = 'UNLISTED'     # HTML は完全で一覧の行は全部読めたが、楽天の一覧にその組の行が無い（票なし等。取得の欠けではない）
         elif a:
-            st = 'NO_VOTE'
+            st = 'NO_VOTE'      # 行はあるが票数なし（0.0）
         else:
             st = 'UNVERIFIED'
         out[kind] = {'expected': exp, 'got': got, 'missing': miss, 'status': st,
@@ -469,12 +484,34 @@ def race_condition(header, moisture_band, field):
             'slot': None if hour is None else ('EARLY' if hour < 16 else 'MID' if hour < 19 else 'LATE')}
 
 
+PRIMARY_RECORD_ONLY = ('P0:CHECK10_MISSED', 'P0:DEAD_HEAT', 'P1:XDI_FINISHER')   # 断線の原因ではなく記録の印（一番の問題は他を先に見る）
+
+
+def check10_issue(decision):
+    """直前見直し（発走10分前）の実行の欠陥を P0 にする（記録だけ）。失敗（CHECK_FAILED）に加え、時間帯を逃した
+    MISSED_WINDOW も数える（12/20 5R は警告 CHECK10_MISSED が出たのに反省カードは「P0: なし」だった）。
+    逃した回は Rev1 が有効なままなので、着順の断線の原因とは限らない（PRIMARY_RECORD_ONLY）。"""
+    d = str(decision or '')
+    if 'CHECK_FAILED' in d:
+        return [{'id': 'P0:CHECK10_FAILED', 'level': 'P0', 'what': d}]
+    if d.startswith('MISSED_WINDOW'):
+        return [{'id': 'P0:CHECK10_MISSED', 'level': 'P0', 'what': d}]
+    return []
+
+
 def primary_issue(P, pfs):
-    """そのレースで一番重い問題を1つ選ぶ（全レースに必ず1つ付ける。問題が無ければ OK）。"""
+    """そのレースで一番重い問題を1つ選ぶ（全レースに必ず1つ付ける。問題が無ければ OK）。
+    P0:DEAD_HEAT（同着の記録）と P1:XDI_FINISHER（水分ボンバー上位の馬が3着内）は実行の欠陥・断線の原因とは限らないので、
+    他の P0/P1 を先に選び、それが無く不的中のレースだけ一番の問題にする（12/13 3・5・10R、12/14 3R、12/19 5・9・10R で
+    的中したレースや別の断線があるレースの一番の問題になっていた）。記録だけの分類で、本番・券面・精算・昇格は不変。"""
     for lv in PRIMARY_ORDER[:2]:
         for p in P:
-            if p['level'] == lv:
+            if p['level'] == lv and p['id'] not in PRIMARY_RECORD_ONLY:
                 return p['id']
+    if not (pfs or 0) > 0:
+        for pid in reversed(PRIMARY_RECORD_ONLY):
+            if any(p['id'] == pid for p in P):
+                return pid
     for pid in P2_PRIMARY:
         if any(p['id'] == pid for p in P):
             return pid
@@ -705,8 +742,7 @@ def _race_review_core(out, key, r):
     if tk['formality'] != 'FORMAL':
         P.append({'id': 'P0:NOT_FORMAL', 'level': 'P0', 'what': f"区分 {tk['formality']}"})
     c10 = (r.get('check10') or {}).get('decision', '')
-    if 'CHECK_FAILED' in c10:
-        P.append({'id': 'P0:CHECK10_FAILED', 'level': 'P0', 'what': c10})
+    P += check10_issue(c10)
     if not fin['1']['in_role']:
         P.append({'id': 'P1:ROLE_W_MISS', 'level': 'P1', 'what': '勝ち馬がW外', 'evidence': fin['1']})
     if not fin['2']['in_role']:
@@ -775,7 +811,11 @@ def _race_review_core(out, key, r):
         low = {'tickets_with_odds': len(known), 'below_stake': sum(1 for o in known if o * 100 < stake_all),
                'trio_min': min([o for o in tri if o], default=None), 'exact_min': min([o for o in exa if o], default=None),
                'odds_at': od.get('fetched_at')}
-        if known and low['below_stake'] / len(known) >= 0.5:
+        miss = tk['points'] - len(known)
+        if miss > 0:                                          # #803: 値の無い券があるときは「券の半数」を言い切れる場合だけ数える
+            low['missing_odds'] = miss
+        low['half_below'] = half_below(tk['points'], len(known), low['below_stake'])
+        if low['half_below']:
             P.append({'id': 'P2:LOW_PAYOUT_STRUCTURE', 'level': 'P2',
                       'what': '発走前オッズで券の半数以上が当たっても投資割れ', 'evidence': low})
     if (res['return'] or 0) > 0 and (res['return'] or 0) < (res['stake'] or 0):
@@ -850,6 +890,25 @@ def place_split_metrics(c, w, s, t):
             'third_rank_cond': to.index(t) + 1 if t in to else None}
 
 
+def place_split_dead_heat(c, res):
+    """3着以内に同着があるときは、成立した着順（result_orders）ごとに place_split_metrics を出して平均する
+    （12/19 10R：2着同着 4-1-10・4-10-1。1つの着順だけで測ると、もう1頭の2着を3着として数えてしまう）。
+    同着でなければ従来どおり。ばらつかない値（頭数）はそのまま、真偽は成立した着順での割合になる。"""
+    orders = [list(o) for o in result_orders(res)] or [res['order'][:3]]
+    ms = [place_split_metrics(c, *o[:3]) for o in orders]
+    if len(ms) == 1 or not ms[0]:
+        return ms[0]
+    out = {}
+    for k in ms[0]:
+        vals = [m.get(k) for m in ms]
+        if any(v is None for v in vals):
+            out[k] = None
+        else:
+            out[k] = round(sum(float(v) for v in vals) / len(vals), 4)
+    out['dead_heat_orders'] = len(orders)
+    return out
+
+
 def shadow_metrics(out, key, eff, res, rec):
     """Same yardsticks for BASE and every pre-registered challenger (challengers.PREREG)."""
     sh = _j(out / f'R{key}{eff}.shadow.json')
@@ -874,7 +933,7 @@ def shadow_metrics(out, key, eff, res, rec):
                   **({'exacta_hit': ea > 0, 'by_kind': {'exacta': [len(c['exacta']) * 100, ea], 'trifecta': [len(c['exact']) * 100, ex],
                                                         'trio': [len(c['trio']) * 100, tr]}, 'single': c.get('single')}
                      if 'exacta' in c else {}),
-                  **place_split_metrics(c, w, s, t),
+                  **place_split_dead_heat(c, res),
                   'stake': c['points'] * 100, 'return': tr + ex + ea,
                   'config_sha': c.get('config_sha'), 'frozen_at': sh.get('frozen_at'),
                   'race_id': sh.get('race_id'), 'shadow_revision': sh.get('revision'),          # 司令部3 2026-12-10 対の Receipt（記録のみ）

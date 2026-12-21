@@ -21,7 +21,7 @@ def test_baseline_metrics_and_weekly(tmp_path):
     for i in range(20):
         ssr = {1: 0.5, 2: 0.2, 3: 0.15, 4: 0.1, 5: 0.05, 6: 0.0}
         order = [1, 2, 3, 4, 5, 6] if i % 2 else [2, 1, 3, 4, 5, 6]
-        cor = [['1コーナー', '1,2,3,4,5,6'], ['4コーナー', '2,1,3,4,5,6']] if i < 5 else None
+        cor = [[f'{n}コーナー', '1,2,3,4,5,6'] for n in (1, 2, 3)] + [['4コーナー', '2,1,3,4,5,6']] if i < 5 else None
         _race(tmp_path, f'2026-11-{16 + i % 10:02d}', f'OHI_{i:02d}', order, ssr, {h: 2 + h for h in ssr}, cor)
     rep = kc.evaluate(tmp_path)
     assert rep['races'] == 20 and rep['probability']['krs_w']['winner_at_zero'] == 0
@@ -47,7 +47,7 @@ def test_research_rerun_variant_and_compare(tmp_path):
     from runtime.local_autopilot import krs_research as kr
     ssr = {1: 0.5, 2: 0.2, 3: 0.15, 4: 0.1, 5: 0.05}
     _race(tmp_path, '2026-11-27', 'OHI_01', [1, 2, 3, 4, 5], ssr, {h: 2 + h for h in ssr},
-          [['1コーナー', '1,2,3,4,5'], ['4コーナー', '1,2,3,4,5']])
+          [[f'{n}コーナー', '1,2,3,4,5'] for n in (1, 2, 3, 4)])
     kin = {'race': {'race_id': 'R'}, 'simulation': {'master_seed': 7},
            'horses': [{'horse_no': h, 'hsv': {'early_position_hold': 95.0, 'midrace_hold': 40.0, 'front_friction_tolerance': 10.0}} for h in ssr]}
     (tmp_path / '2026-11-27' / 'formal' / 'OHI_01.krs_input.json').write_text(json.dumps(kin))

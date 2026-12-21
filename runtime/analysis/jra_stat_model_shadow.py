@@ -513,7 +513,7 @@ def fit_version(races: list, train_last: str, version: str, created_at: str) -> 
 def training_races(train_last: str, train_first: str = "20261001", root: Path = None, now=None) -> list:
     root = root or ROOT
     out = []
-    for p in sorted((root / "runtime/final_artifacts").glob("KM-JRA-*-2026*-R*.json")):
+    for p in sorted((root / "runtime/final_artifacts").glob("KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")):
         d = _date_of(p.stem)
         if not d or not train_first <= d <= train_last:
             continue
@@ -852,7 +852,7 @@ def walkforward(start: str, end: str, root: Path = None) -> dict:
     root = root or ROOT
     s8, e8 = start.replace("-", ""), end.replace("-", "")
     finals = {}
-    for p in sorted((root / "runtime/final_artifacts").glob("KM-JRA-*-2026*-R*.json")):
+    for p in sorted((root / "runtime/final_artifacts").glob("KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")):
         d = _date_of(p.stem)
         if d and s8 <= d <= e8:
             finals.setdefault(d, []).append(p)

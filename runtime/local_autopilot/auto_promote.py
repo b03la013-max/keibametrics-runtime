@@ -13,6 +13,9 @@ from auto_candidates.py join the list, and challengers keep being judged while a
     Several qualify -> the one with the highest PFS without the largest payout.
     From decisions on 2026-12-15 (Owner 2026-12-14): also the 90% paired bootstrap interval of the PFS
     difference must lie above 0 (SIGNIF_FROM / significance_check).
+    From decisions on 2026-12-20 (Owner 2026-12-19): also the race-day-block lower bound of the PFS difference at
+    5% / 17 judgements must lie above 0 (LOOKS_FROM / looks_check).
+    From decisions on 2026-12-20 (Owner 2026-12-20): also compared on >= 10 race days (DAYS_FROM / MIN_DAYS).
   * The promoted variant becomes the delivered (and signed) recommendation from the NEXT race day.
   * PROBATION: after >= 100 races under the promoted variant, if its PFS AND its PFS without the largest
     payout are both below the signed R54_60 cap (the original champion) on those races -> automatic DEMOTION
@@ -197,13 +200,14 @@ def compare(rows, cand, champ, budget=None):
         # what is delivered is the 30-point cut, so the candidate must also win there (ChatGPT 12/12 P0-02:
         # C29 won at 60 points over 107R but lost 20.8 pt at 30 points over 915R)
         br = [r for r in rows if 'B6x' + cand in r and 'B6x' + champ in r]
+        # every compared race must carry both 30-point cuts: a partial matched sample does not pass (Drive 精読 n407,
+        # Astra LOCAL CP012 / #808: 2 of 60 rows passed the venue rule; 12/21 all 1,199 rows carry both, no change)
+        ok['delivered_budget_rows'] = bool(br) and len(br) == len(rows)
         if br:
             bc, bh = _agg(br, 'B6x' + cand), _agg(br, 'B6x' + champ)
             ok['delivered_budget_pfs'] = bc['pfs'] > bh['pfs']
             ok['delivered_budget_pfs_ex_top1'] = bc['pfs_ex_top1'] > bh['pfs_ex_top1']
-            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh}
-        else:
-            ok['delivered_budget_rows'] = False
+            out['delivered_budget'] = {'series': budget, 'candidate': bc, 'champion': bh, 'races': len(br)}
     out.update(checks=ok, passes=all(ok.values()))
     return out
 
@@ -225,6 +229,39 @@ def significance_check(rows, cand, champ, seed, stats=None):
             return False
     ci = stats.get('ci90')
     return bool(ci) and ci[0] > 0
+
+
+# Owner 2026-12-19「足す」(OD-LOCAL-20261219-PROMOTE-LOOKS): the same candidate is judged every night, so from decisions
+# made on LOOKS_FROM a candidate is PROMOTED only if, besides all the checks above, the lower bound of its PFS difference
+# resampled by race day at 5% / multiplicity.LOOKS_DIV (17) lies above 0. Demotion, the variant already promoted, the
+# venue adoptions (venue_improve) and the budget series (auto_policy) are unchanged.
+# Rollback: set LOOKS_FROM = '9999-12-31'.
+LOOKS_FROM = '2026-12-20'
+LOOKS_RULE = 'DAY_BLOCK_LOWER_5PCT_DIV17_GT_0'
+
+
+def looks_check(rows, cand, champ, seed, block=None):
+    if not block or block.get('lower_fixed_looks') is None:
+        try:
+            from runtime.local_autopilot import multiplicity
+            block = multiplicity.day_block(rows, cand, champ, seed=seed)
+        except Exception:   # no evidence -> not promoted
+            return False
+    lo = block.get('lower_fixed_looks')
+    return lo is not None and lo > 0
+
+
+# Owner 2026-12-20「足す」(OD-LOCAL-20261220-PROMOTE-MINDAYS): with few race days the race-day lower bound above is easily
+# positive (no-difference simulation: 15.5% at 3 days, 6.0% at 4, 2.2% at 10), so from decisions made on DAYS_FROM a
+# candidate is PROMOTED only if it was also compared with the delivered version on >= MIN_DAYS race days. Demotion, the
+# variant already promoted, the venue adoptions and the budget series are unchanged. Rollback: DAYS_FROM = '9999-12-31'.
+DAYS_FROM = '2026-12-20'
+MIN_DAYS = 10
+DAYS_RULE = 'RACE_DAYS_GE_10'
+
+
+def days_check(rows, cand, champ):
+    return len({r.get('day') for r in rows if r.get('day') and cand in r and champ in r}) >= MIN_DAYS
 
 
 def _rows(root, since):
@@ -285,18 +322,30 @@ def decide(root, today, rows_fn=None):
                                                     'candidate': cmpd['candidate'], 'champion': cmpd['champion'],
                                                     'venues': cmpd['venues'], 'against': champ_variant,
                                                     'delivered_budget': cmpd.get('delivered_budget')}
-            try:   # B5 n254/n255: evidence only (bootstrap p, power at 100R); never read by the rules below
+            try:   # B5 n254/n255: evidence; the rules below read only ci90 and day_block.lower_fixed_looks
                 from runtime.local_autopilot import multiplicity
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)
                 rec['evaluated'][cid]['stats']['sign'] = multiplicity.sign_consistency(rows, variant, champ_variant)
                 rec['evaluated'][cid]['stats']['ticket_change'] = multiplicity.ticket_change(rows, variant, champ_variant)
                 rec['evaluated'][cid]['stats']['day_block'] = multiplicity.day_block(rows, variant, champ_variant, seed=today)
+                rec['evaluated'][cid]['stats']['day_effect'] = multiplicity.day_effect(rows, variant, champ_variant, seed=today)
             except Exception as exc:
                 rec['evaluated'][cid]['stats'] = {'error': f'{type(exc).__name__}:{str(exc)[:80]}'}
             if today >= SIGNIF_FROM:   # Owner 2026-12-14「足す」(OD-LOCAL-20261210-PROMOTE-SIGNIF)
                 sig = significance_check(rows, variant, champ_variant, today, rec['evaluated'][cid].get('stats'))
                 rec['evaluated'][cid]['checks']['significant_ci90'] = sig
                 cmpd['passes'] = bool(cmpd['passes'] and sig)
+                rec['evaluated'][cid]['passes'] = cmpd['passes']
+            if today >= LOOKS_FROM:   # Owner 2026-12-19「足す」(OD-LOCAL-20261219-PROMOTE-LOOKS)
+                lk = looks_check(rows, variant, champ_variant, today,
+                                 (rec['evaluated'][cid].get('stats') or {}).get('day_block'))
+                rec['evaluated'][cid]['checks']['day_block_looks17'] = lk
+                cmpd['passes'] = bool(cmpd['passes'] and lk)
+                rec['evaluated'][cid]['passes'] = cmpd['passes']
+            if today >= DAYS_FROM:   # Owner 2026-12-20「足す」(OD-LOCAL-20261220-PROMOTE-MINDAYS)
+                dk = days_check(rows, variant, champ_variant)
+                rec['evaluated'][cid]['checks']['race_days_10'] = dk
+                cmpd['passes'] = bool(cmpd['passes'] and dk)
                 rec['evaluated'][cid]['passes'] = cmpd['passes']
             if cmpd['passes'] and (best is None or cmpd['candidate']['pfs_ex_top1'] > best[2]['candidate']['pfs_ex_top1']):
                 best = (cid, variant, cmpd)

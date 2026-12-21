@@ -67,19 +67,45 @@ def schedule(date):
     return {r["race_id"]: r.get("post") for r in races if r.get("race_id") and r.get("post")}
 
 
-def notices_for(date, race_id):
-    """(observed_at, [notice]) from the latest official observation for this race, or (None, None)."""
+NOTICE_MAX_AGE_SECONDS = 15 * 60
+
+
+def meeting_label(race_id, meeting_key):
+    """'0720260402' (venue 07 / 2026 / 4th meeting / day 2) + KM-JRA-CHK-... -> '4回中京2日', else None."""
+    if not re.fullmatch(r"\d{10}", str(meeting_key or "")):
+        return None
+    name = next((k for k, v in NAME.items() if v == race_id.split("-")[2]), None)
+    return f"{int(meeting_key[6:8])}回{name}{int(meeting_key[8:10])}日" if name else None
+
+
+def notices_for(date, race_id, meeting_key=None, now=None):
+    """(observed_at, [notice]) for this race from the LATEST official observation, or (None, None) = unknown.
+
+    "No notice" ([]) is returned only when the latest observation itself carries the notices, lists this very
+    meeting day and this very race. A failed latest fetch, a stale one (> 15 min before now), one stamped after now, another day of
+    the same venue (the page lists yesterday and today side by side on consecutive days) or a missing race
+    row is unknown, so check() retries inside the window instead of freezing an empty record.
+    """
     doc = _j(ROOT / f"runtime/jra_official_daily/{date}.json") or {}
-    obs = [o for o in doc.get("observations") or [] if o.get("notices")]
-    if not obs:
+    last = (doc.get("observations") or [None])[-1]
+    if not last or not last.get("notices"):
         return None, None
-    last = obs[-1]
+    seen = last.get("last_seen_at") or last.get("observed_at")
+    if now is not None:
+        try:
+            age = (now - dt.datetime.fromisoformat(str(seen).replace("Z", "+00:00"))).total_seconds()
+        except (ValueError, TypeError):
+            return None, None
+        if age < 0 or age > NOTICE_MAX_AGE_SECONDS:   # < 0: not yet observed at `now`
+            return None, None
     venue, rno = race_id.split("-")[2], str(int(race_id.rsplit("-R", 1)[1]))
-    for m in last["notices"].get("meetings") or []:
-        name = re.sub(r"^\d+回|\d+日$", "", m.get("meeting") or "")
-        if NAME.get(name) == venue:
-            return last.get("last_seen_at") or last.get("observed_at"), list((m.get("races") or {}).get(rno) or [])
-    return last.get("last_seen_at") or last.get("observed_at"), []
+    label = meeting_label(race_id, meeting_key)
+    hits = [m for m in last["notices"].get("meetings") or []
+            if NAME.get(re.sub(r"^\d+回|\d+日$", "", m.get("meeting") or "")) == venue
+            and (label is None or m.get("meeting") == label)]
+    if len(hits) != 1 or (hits[0].get("races") or {}).get(rno) is None:
+        return None, None
+    return seen, list(hits[0]["races"][rno])
 
 
 def build(race_id, final, observed_at, notices, now):
@@ -228,9 +254,10 @@ def check(date, now=None):
         final = _j(ROOT / f"runtime/final_artifacts/{rid}.json")
         if dst.exists() or not final or (final.get("final_ticket") or {}).get("no_bet"):
             continue
-        observed_at, notices = notices_for(date, rid)
+        key = (intent_for(rid).get("jra_source") or {}).get("jra_meeting_key")
+        observed_at, notices = notices_for(date, rid, key, now)
         if observed_at is None:
-            continue  # no official observation yet; the next loop iteration retries inside the window
+            continue  # no usable official observation yet; the next loop iteration retries inside the window
         rec = build(rid, final, observed_at, notices, now)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(json.dumps(rec, ensure_ascii=False, indent=1) + "\n")

@@ -1,0 +1,13 @@
+{
+ "profile": "KM-LOCAL-OWNER-DECISION-20261219-PROMOTE-LOOKS",
+ "decision_id": "OD-LOCAL-20261219-PROMOTE-LOOKS",
+ "decided_at": "2026-12-19T21:15:00+09:00",
+ "decided_by": "Owner 上濵さん（Claude セッションでの回答「足す」）",
+ "question": "地方の自動昇格に、判定回数の補正（開催日単位の下限を 5%/17 で取り、0より上）を足すか",
+ "decision": "足す",
+ "rule": "自動昇格（auto_promote の PROMOTE）は、従来の条件すべて（レース単位の90%区間の下限>0 を含む）に加え、候補と配信中の版の同じレースでの PFS 差について、開催日をひとまとまりにした対ブートストラップ（B=4000、判定日で seed 固定、multiplicity.day_block）の片側 5%/17 の下限が 0 を上回ること（DAY_BLOCK_LOWER_5PCT_DIV17_GT_0）",
+ "effective_from": "2026-12-20",
+ "unchanged": "降格（試用期間の判定）、すでに採用中の版、場別の採用（venue_improve）、予算系列・Rev2・KRS 入力の採用（auto_policy）、従来の昇格条件、券面の生成・60点上限・資金方針",
+ "evidence": "差の無い模擬で期間中に一度は昇格条件を満たす率：C13 24.0→13.3%、C28 26.3→4.0%、C30 13.0→6.7%、C35 5.0→3.0%。払戻が本当に2割多い候補の採用率：88→82%、36→20%、35→25%、20→14%（4候補、各300回、誤差±2.5pt程度）",
+ "rollback": "runtime/local_autopilot/auto_promote.py の LOOKS_FROM を '9999-12-31' にする"
+}

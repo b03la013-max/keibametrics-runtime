@@ -59,3 +59,24 @@ def test_equipment_blinker_positive_only_when_declared():
     assert list(out) == ["1"] and out["1"]["equipment_effect"]["category"] == "POSITIVE"
     req["source_snapshot"]["jra_official_equipment_declarations"]["complete"] = False
     assert FC.equip_features(req) == {}
+
+
+def test_paddock_bands_cover_nakayama_chukyo_hanshin(tmp_path, monkeypatch):
+    import gzip
+    d = tmp_path / "jra/2026-12-06"; d.mkdir(parents=True)
+    pages = {"パドック情報": {"tables": [{"rows": [["A", "①"], ["穴", "③"]]}]}}
+    rec = {"races": [{"kb_id": k, "pages": pages} for k in ("202605050211", "202604020211", "202605010211", "202609990211")]}
+    with gzip.open(d / "keibabook_pages_PD1500.json.gz", "wt") as f:
+        json.dump(rec, f)
+    monkeypatch.setattr(FC, "PRIVATE", tmp_path)
+    a4 = FC.A4()
+    rids = [f"KM-JRA-{v}-20261206-R11" for v in ("NKY", "CHK", "HSN")]
+    out = FC.build_paddock_bands("2026-12-06", {r: "15:40" for r in rids}, a4)
+    assert sorted(out) == sorted(rids)
+    assert out[rids[0]]["bands"] == {"1": "STRONG", "3": "POSITIVE"}
+    assert [e["reason"] for e in a4.errors] == ["UNKNOWN_KB_VENUE"]      # unseen codes still fail closed
+
+
+def test_kb_venue_agrees_with_pack_builder():
+    import jra_external_pack_builder as PB
+    assert all(PB.VENUE_BY_KEIBABOOK[k] == v for k, v in FC.KB_VENUE.items())

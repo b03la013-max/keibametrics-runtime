@@ -145,3 +145,88 @@ def test_unknown_going_is_listed_for_the_last_edition_only_and_never_a_flag(tmp_
     assert g['unknown_without_body_weight'] == 1 and g['unknown_by_venue'] == {'KSM': 1, 'SON': 1}
     assert o['flag_counts'] == {'BW_LOW': 1}                       # the going never becomes a flag
     assert '不明 2R（KSM_01、SON_01）' in dc.md(o)
+
+
+def _nh_race(root, day, key, newcomers=1, new=(9,), order=(9, 1, 2), odds=None, non_starters=()):
+    dd = root / day
+    (dd / 'formal').mkdir(parents=True, exist_ok=True)
+    nos = list(range(1, 10))
+    odds = odds or {n: 10.0 + n for n in nos}
+    (dd / f'{key}.json').write_text(json.dumps({'newcomers': newcomers, 'prediction': {
+        'ranking': [{'no': n, 'win': odds.get(n)} for n in nos]}}))
+    (dd / 'formal' / f'{key}.full29.json').write_text(json.dumps({'runners': [
+        {'no': n, 'indices': {k: 52.0 if n in new else 40.0 + n for k in dc.NO_HISTORY_IDX}} for n in nos]}))
+    (dd / 'formal' / f'{key}.summary.json').write_text(json.dumps({
+        'ranking': [str(n) for n in nos], 'roles': {str(n): ['W', 'P2', 'P3'] if n < 4 else ['P3'] for n in nos}}))
+    if order:
+        (dd / f'{key}.result.json').write_text(json.dumps({'order': list(order), 'non_starters': list(non_starters)}))
+
+
+def test_no_history_runner_is_listed_with_rank_odds_and_finish(tmp_path):
+    _nh_race(tmp_path, '2026-12-11', 'FNB_01', odds={**{n: 10.0 + n for n in range(1, 9)}, 9: 2.5})
+    rows = dc.no_history_scan(tmp_path, '2026-12-11')
+    assert [(r['no'], r['formal_rank'], r['odds_rank'], r['finish'], r['roles']) for r in rows] == [(9, 9, 1, 1, ['P3'])]
+    s = dc.no_history_summary(rows)
+    assert (s['runners'], s['races'], s['lower_third'], s['wins'], s['wins_field_average']) == (1, 1, 1, 1, 0.11)
+    assert s['odds_favourites'] == {'runners': 1, 'wins': 1, 'in_W': 0}
+
+
+def test_no_history_skips_all_new_fields_non_starters_and_later_days(tmp_path):
+    _nh_race(tmp_path, '2026-12-10', 'SON_01', newcomers=9, new=tuple(range(1, 10)))      # nobody has a start
+    _nh_race(tmp_path, '2026-12-10', 'SON_02', order=(1, 2, 3), non_starters=(9,))          # scratched
+    _nh_race(tmp_path, '2026-12-12', 'SAG_01')                                            # after the day asked for
+    assert dc.no_history_scan(tmp_path, '2026-12-10') == []
+
+
+def test_no_history_unknown_odds_and_unsettled_stay_unknown(tmp_path):
+    _nh_race(tmp_path, '2026-12-10', 'SON_01', order=(), odds={9: 0.0})
+    r, = dc.no_history_scan(tmp_path, '2026-12-10')
+    assert r['odds_rank'] is None and r['finish'] is None and r['settled'] is False
+    assert dc.no_history_summary([r])['runners'] == 0
+
+
+def _card_row(no, rider, changed=False):
+    cls, extra, pre = ('profile change', '\n class="attention"', '<span>') if changed else ('profile', '', '')
+    return (f'<tr class="box{no:02d} "><td class="number">{no}</td><td rowspan="3" class="{cls}">牡4<br>栗毛<br>56.0<br>{pre}'
+            f'<a target="_blank" href="https://keiba.rakuten.co.jp/jockey/detail/JOCKEYID/31200"{extra}>{rider}</a>'
+            f'<br>【<span class="hot">0.5%</span>】<br>東眞市<br></td></tr>')
+
+
+def test_jockey_blank_lists_the_rider_the_card_shows():
+    html = '<table>' + _card_row(6, '金山昇') + _card_row(7, '山下裕', True) + _card_row(8, '石川倭') + '</table>'
+    doc = {'prediction': {'ranking': [{'no': 6, 'jockey': '金山昇'}, {'no': 7, 'jockey': None}, {'no': 8, 'jockey': '石川倭'}]}}
+    assert dc.jockey_blank_race(doc, html) == [{'no': 7, 'card_jockey': '山下裕'}]
+    assert dc.jockey_blank_race(doc) == [{'no': 7, 'card_jockey': None}]                  # no stored card: unknown stays unknown
+    assert dc.jockey_blank_race({'prediction': {'ranking': [{'no': 1, 'win': 3.0}]}}, html) == []   # old record without the column
+
+
+def test_jockey_blank_is_reported_per_day_and_is_not_a_flag(tmp_path):
+    (tmp_path / 'SAG_08.json').write_text(json.dumps({'prediction': {'ranking': [{'no': 7, 'jockey': None}, {'no': 8, 'jockey': '石川倭'}]}}))
+    o = dc.day(tmp_path)
+    assert o['jockey_blank'] == [{'no': 7, 'card_jockey': None, 'race': 'SAG_08'}]
+    assert '騎手が空のまま計算した馬 1頭（1R）' in dc.md(o)
+    assert not any('JOCKEY' in k for k in o['flag_counts'])
+
+
+def test_market_blank_lists_an_idle_market_rule():
+    doc = {'prediction': {'ranking': [{'no': 1, 'win': None}, {'no': 2, 'win': None}]}}
+    sm = {'revision': 2, 'auto_promotion': {'variant': 'GEN:WPLUS:add=1'}}
+    assert dc.market_blank_race(doc, sm) == {'rule': 'GEN:WPLUS:add=1', 'uses_market': True, 'revision': 2,
+                                             'card_priced': None, 'active': None}
+    assert dc.market_blank_race(doc, {'auto_promotion': None})['uses_market'] is False
+    for rule, reads in (('GEN:JRACLS:v=0', True), ('GEN:STATRANK:v=0', True), ('GEN:EXCL:k=3', True),   # n389
+                        ('GEN:KRSW:m=2,n=1,p=20', True), ('GEN:KRSCAP:mode=1', False), ('GEN:PYR:v=0', False)):
+        assert dc.market_blank_race(doc, {'auto_promotion': {'variant': rule}})['uses_market'] is reads
+    assert dc.market_blank_race({'prediction': {'ranking': [{'no': 1, 'win': 2.0}, {'no': 2, 'win': None}]}}, sm) is None
+    assert dc.market_blank_race({'prediction': {'ranking': [{'no': 1}]}}, sm) is None      # old record without the column
+    assert dc.market_blank_race(doc, None) is None                                         # no formal prediction
+
+
+def test_market_blank_is_reported_per_day_and_is_not_a_flag(tmp_path):
+    (tmp_path / 'MIZ_01.json').write_text(json.dumps({'prediction': {'ranking': [{'no': 1, 'win': None}]}}))
+    (tmp_path / 'formal').mkdir()
+    (tmp_path / 'formal' / 'MIZ_01.summary.json').write_text(json.dumps({'auto_promotion': {'variant': 'GEN:WPLUS:add=1'}}))
+    o = dc.day(tmp_path)
+    assert [x['race'] for x in o['market_blank']] == ['MIZ_01'] and o['market_blank'][0]['uses_market']
+    assert '人気順が空のまま作った正式版 1R（MIZ_01）' in dc.md(o)
+    assert not any('MARKET' in k for k in o['flag_counts'])

@@ -474,3 +474,48 @@ def test_deadline_soon_defers_evidence_refresh_near_t10():
     assert not run.deadline_soon(q(now + timedelta(minutes=23)), now)
     assert not run.deadline_soon(q(now + timedelta(minutes=10), check10={'status': 'KEEP'}), now)
     assert not run.deadline_soon(q(now + timedelta(minutes=2)), now)                 # past the freeze
+
+
+def test_dead_heat_second_from_payouts():
+    from runtime.local_autopilot import review as rv
+    pay = {'EXACTA': {'9-4': 4910, '9-8': 360}, 'TRIFECTA': {'9-4-8': 11070, '9-8-4': 3480}}
+    assert rv.dead_heat([9, 4, 8, 2], pay) == {2: [4, 8]}           # 佐賀1R 12/19
+    assert rv.dead_heat([1, 2, 3], {'EXACTA': {'1-2': 500}, 'TRIFECTA': {'1-2-3': 900}}) == {}
+    roles = {8: ['W', 'P2'], 9: ['W'], 4: []}
+    ev = rv._track('F', [8, 9, 7, 4], roles, [('EXACTA', [9, 8])], [9, 4, 8], {}, None, {2: [4, 8]})
+    ev = ev['evaluation']
+    assert ev['second_in_P2'] is True and ev['dead_heat'] == {'2': {'horses': [4, 8], 'in_role': [8]}}
+
+
+def test_ban_deadline_defers_evidence_refresh(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    import json, pathlib
+    from runtime.local_autopilot import run
+    now = datetime(2026, 12, 20, 15, 58, 31, tzinfo=timezone(timedelta(hours=9)))
+    qp = tmp_path / '2026-12-20' / 'queue.json'
+    soon = lambda: run.ban_deadline_soon('2026-12-20', now, root=tmp_path)
+    assert not soon()                                                   # no ばんえい meeting / queue
+    qp.parent.mkdir()
+    put = lambda **kw: qp.write_text(json.dumps({'races': {'05': dict({'post': '2026-12-20T16:10:00+09:00',
+                                                                       'state': 'PREDICTION_COMPLETE'}, **kw)}}))
+    put()
+    assert soon()                                                       # ばんえい5R 12/20
+    put(state='DISCOVERED')
+    assert soon()
+    put(check10={'decision': 'KEEP'})
+    assert not soon()
+    put(state='SETTLED')
+    assert not soon()
+    put(post='2026-12-20T16:21:00+09:00')
+    assert not soon()                                                   # 22.5 min away
+    put(post='2026-12-20T16:03:00+09:00')
+    assert not soon()                                                   # past the freeze
+    qp.write_text('{')
+    assert soon()                                                       # unreadable -> wait
+    for bad in ('{}', '{"races": null}', '[]'):
+        qp.write_text(bad)
+        assert soon()                                                   # no 'races' is unreadable (#805)
+    qp.write_text('{"races": {}}')
+    assert not soon()                                                   # no meeting today
+    src = (pathlib.Path(run.__file__).parents[1] / 'banei_autopilot' / 'run.py').read_text()
+    assert f'PRED_FROM, CUTOFF, RESULT_AFTER = 35, {run.BAN_CUTOFF_MIN}, 12' in src and f'CHECK10 = {run.CHECK10_MIN} ' in src

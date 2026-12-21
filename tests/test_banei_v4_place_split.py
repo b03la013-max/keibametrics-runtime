@@ -35,3 +35,17 @@ def test_summary_freezes_roles_and_orders():
     s = challengers._summary({'rows': rows, 'honmei': 1, 'marks': {}}, {'trio': [], 'exact': [], 'points': 0})
     assert s['roles'] == {'W': [1, 2], 'P2': [1, 2, 3, 4], 'P3': [1, 2, 3, 4, 5, 6]}
     assert s['second_order'] == [8, 7, 6, 5, 4, 3, 2, 1] and s['third_order'] == list(range(1, 9))
+
+
+def test_dead_heat_place_split_averages_valid_orders():
+    """12/19 10R：2着同着（4-1-10・4-10-1）。成立した着順ごとに測って平均する。"""
+    c = {'roles': {'W': [4, 2], 'P2': [4, 1, 3], 'P3': [10, 5, 6]},
+         'second_order': [4, 1, 2, 3, 5, 6, 7, 8, 9, 10], 'third_order': [10, 5, 6, 1, 2, 3, 4, 7, 8, 9]}
+    res = {'order': [4, 1, 10], 'payouts': {'TRIFECTA': {'4-1-10': 60980, '4-10-1': 68870}}}
+    m = review.place_split_dead_heat(c, res)
+    a, b = review.place_split_metrics(c, 4, 1, 10), review.place_split_metrics(c, 4, 10, 1)
+    assert m['dead_heat_orders'] == 2
+    assert m['second_in_p2'] == (a['second_in_p2'] + b['second_in_p2']) / 2 == 0.5
+    assert m['place_capture_excess'] == round((a['place_capture_excess'] + b['place_capture_excess']) / 2, 4)
+    one = review.place_split_dead_heat(c, {'order': [4, 1, 10], 'payouts': {'TRIFECTA': {'4-1-10': 100}}})
+    assert one == a                                          # 同着でなければ従来どおり

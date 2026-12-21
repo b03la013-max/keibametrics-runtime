@@ -30,6 +30,33 @@ WEATHER = {"1": "晴", "2": "曇", "3": "雨", "4": "小雨", "5": "雪", "6": "
 CLASS = {"701": "新馬", "702": "未出走", "703": "未勝利", "005": "1勝クラス", "010": "2勝クラス", "016": "3勝クラス", "999": "オープン"}
 SEX = {"1": "牡", "2": "牝", "3": "セ"}
 RESULT_KUBUN = {"7", "A", "B"}  # SE データ区分：7=成績(月曜) A/B=地方・海外。当日の出走表に混ざってはならない
+# SE 異常区分のうち発走後に決まるもの（4=競走中止 5=失格 6=落馬再騎乗 7=降着）。締切前の出走表に現れてはならない。
+# 1=出走取消・2=発走除外・3=競走除外は発走前の事象なので、従来どおり出走集合から外す（scratched）。
+# （2026-12-15 追加：P0-A 研究で確定 SE の異常区分 4 が出走集合の判定に漏れた件の fail-closed の強化。生成物の内容は変えない＝版は R3 のまま）
+POST_START_ABNORMAL = {"4", "5", "6", "7"}
+# 仕様で意味の決まっている発走前の異常区分（1=出走取消・2=発走除外・3=競走除外）。
+# これ以外の値（空白・0・4〜7 を除く。例 8・9・X）は仕様外で、従来どおり出走集合から外す（scratched）が、
+# 黙って取消と同じに扱われないよう warnings に「JRAVAN_SE_ABNORMAL_UNRECOGNIZED:<馬番>:<値>」を残す（記録のみ。
+# 出走集合・指数・券面は変えない。正常な入力では warnings は空のままで生成物は従来と同一）。
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP018 の当日 SE 試験で、意味未確定の 8・9・X が 180例とも非出走に入る件。
+#   受領時に保留する案は #729 のコメントで返却済み。保留に切り替えるかは発生の実例を見てから判断する）
+PRE_START_ABNORMAL = {"1", "2", "3"}
+# KS・CH（騎手・調教師マスタ）のヘッダ 3 桁目はデータ区分（1=新規・2=更新・0=削除＝提供ミスによる削除レコード）で、17 桁目の抹消区分とは別。
+# HC・WC は data_kubun "0" を除いているが、KS・CH は区分を見ずに作成日の最新行を使うため、最新行が削除指示でもその成績が計算に入る。
+# 記録のみ：計算に使う行（版ごとの選択後、同じコードは最後に採られる行）のデータ区分が 0 なら
+# warnings に「JRAVAN_PERSON_MASTER_DELETE_RECORD:<KS|CH>:<コード>」を残す。値・出走集合・指数・券面は変えない。
+# 正常な入力では warnings は増えず生成物は従来と同一。除く・保留にするかは実データの発生件数を見てから判断する。
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP020 の架空 60 条件×KS・CH で削除行の値の差が 20 指数・W・券面に届く反例。#747 のコメント 7902309686）
+PERSON_DELETE_KUBUN = "0"
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP021、#747 コメント 7906359046）
+# ①R4 以降、同じコード・同じ最新作成日に通常行と削除行が並ぶと、選ばれた通常行には削除の印が無く上の警告が出ない（競合数 1 だけが残る）。
+#   記録のみ：その場合は warnings に「JRAVAN_PERSON_MASTER_DELETE_CONFLICT:<KS|CH>:<コード>」を残す。値・選ぶ行は変えない。
+# ②後から足した記録のみの警告（下の LATE_WARNING_FAMILIES）は、足す前に作った SOURCE を今のコードで作り直すと warnings だけが
+#   食い違う（架空 264 条件中 112 件）。verify_artifact_raw は、保存物にその系統の警告が 1 件も無いときに限り、作り直した側の
+#   その系統を「足す前の作成版」として比べず、notes に REGENERATION_LATE_WARNING_FAMILY_ABSENT:<系統> を残す。
+#   保存物に 1 件でもあれば従来どおり完全一致で比べる（警告を無視して通すのではなく、作成版を保存物から確定する）。
+LATE_WARNING_FAMILIES = ("JRAVAN_SE_ABNORMAL_UNRECOGNIZED", "JRAVAN_PERSON_MASTER_DELETE_RECORD",
+                         "JRAVAN_PERSON_MASTER_DELETE_CONFLICT")
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -62,7 +89,26 @@ def surface_of(track: str):
 # 行が 2 行残ることがある（抹消区分などが違う）。R3 以前は束の中で後の行が勝ち、データ作成日の古い行が使われる場合があった
 # （2026-11-01 以降に騎乗・管理したコードで KS 1・CH 1）。R4 から同じコードはデータ作成日（ヘッダ 4〜11 桁）の最新の行を使う
 # （同日は後の行）。R3 以前の記録は記録どおり再生成する。
-ADAPTER_REVISION = "R4"
+# R5（2026-12-17 Astra 6.3 の #741 独立監査の指摘 3 件への対応）：
+#   ①未来情報：変更なし。既に全版で、作成日がレース日より後の KS・CH（と PAST_RA・PAST_SE・UM）の行は止めている
+#     （JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET、build_artifact の「固定情報の作成日は対象日以前」）。試験を追加して固定した。
+#     12/13 本番束 25 レース：KS 345 行・CH 330 行すべてレース日より前。
+#   ②同じコード・同じ作成日の行が複数あるとき、束の並び順に依らず決まるよう、行の内容（バイト列）の大きい方を使う
+#     （R4 は後の行）。件数を jravan_provenance.person_master_same_made_conflicts に記録する。実データでは 0 件（12/13 本番束・11/22〜12/13 書き出し）。
+#   ③版の比較を文字列（"R10" < "R4" になる）から番号の比較に変える（rev_num）。R1〜R4 の結果は変わらない。
+# R4 以前の記録は記録どおり再生成する。
+# R6（2026-12-17 Astra #751 の追加指摘、#754 で実装・R6 以降のみ有効）：候補 B の照合で、トレセン欠損・終い 1F 欠損・調教日より前に
+#   取得された識別を照合しない（MATCH_GUARD_MIN_REVISION）。2026-12-21 に既定へ引き上げ。12/19・12/20 の実戦束 72 競走では
+#   1 競走 1 頭（終い 1F が双方欠損で一致扱いになっていた）だけが照合なしに変わり、他の値は同一。R5 以前の記録は記録どおり再生成する。
+ADAPTER_REVISION = "R6"
+
+
+def rev_num(rev: str) -> int:
+    """'R5' → 5。版の前後は番号で比べる（文字列比較だと R10 が R4 より前になる）。"""
+    # 表記は "R" と先頭 0 なしの ASCII 数字だけ（"R05"・"r5"・全角は不正。記録の版の文字列と番号を 1 対 1 にする）
+    if not (isinstance(rev, str) and len(rev) >= 2 and rev[0] == "R" and rev[1:].isascii() and rev[1:].isdigit() and rev[1] != "0"):
+        raise JravanSourceError(f"JRAVAN_ADAPTER_REVISION_INVALID:{rev!r}")
+    return int(rev[1:])
 
 
 def hurdle_surface(turf_going_code: str, dirt_going_code: str):
@@ -97,7 +143,7 @@ def decode_records(entries: List[Dict[str, Any]], kind: str) -> List[bytes]:
 def parse_ra(b: bytes, rev: str = "R1") -> Dict[str, Any]:
     cls = next((CLASS.get(F(b, p, 3), F(b, p, 3)) for p in (623, 626, 629, 632, 635) if F(b, p, 3) not in ("", "000")), None)
     surf = surface_of(F(b, 706, 2))
-    if rev >= "R2" and surf == "障":
+    if rev_num(rev) >= 2 and surf == "障":
         hs = hurdle_surface(F(b, 889, 1), F(b, 890, 1))
         tg, dg = GOING.get(F(b, 889, 1)), GOING.get(F(b, 890, 1))
         going = f"{tg}/{dg}" if hs == "芝ダ" else (dg if hs == "ダ" else tg)
@@ -341,8 +387,15 @@ def _name(x) -> str:
     return "".join(unicodedata.normalize("NFKC", str(x or "")).split())
 
 
+def _jst_d8(ts) -> str:
+    return _ts(ts).astimezone(dt.timezone(dt.timedelta(hours=9))).strftime("%Y%m%d")
+
+
+MATCH_GUARD_MIN_REVISION = 6   # 識別の欠損・時刻の検査（2026-12-17）は R6 以降。R5 以前の記録は記録された版どおりに再生成で一致する
+
+
 def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str, cutoff: dt.datetime,
-                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None) -> Dict[str, Any]:
+                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None, revision: str = "R1") -> Dict[str, Any]:
     """候補 B：承認済み情報源（競馬ブック）で特定された最終追い切りを、JRA-VAN の HC/WC 原本に 1 対 1 で対応づける。
     同じ馬・同じ日・同じトレセン・同じ種別・終い 1F 一致（全体時計があればそれも一致）で 1 本に決まる場合だけ接続する。
     0 本・2 本以上は接続しない（最新・最速での代用はしない）。帯は既存の JRA-WORKOUT-FINAL1F-BAND-v1（下流、不変）。"""
@@ -382,6 +435,13 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             stats["not_identified"] += 1
         elif x["course"] not in KB_COURSE:
             stats["not_hill_or_wood"] += 1; row["match_status"] = "NOT_HILL_OR_WOOD"
+        elif rev_num(revision) >= MATCH_GUARD_MIN_REVISION and (
+                x.get("tresen") not in ("栗", "美") or x.get("final1f") is None or _jst_d8(x["captured_at"]) < x["date"]):
+            # 2026-12-17（Astra #751 の追加指摘）：トレセン欠損を美浦扱いにしない・終い 1F が欠損した識別を照合しない
+            # （双方欠損で一致扱いになるため）・調教日より前に取得された識別は使わない。いずれも照合しない（fail-closed、代用なし）
+            key = ("tresen_missing" if x.get("tresen") not in ("栗", "美") else
+                   "final1f_missing" if x.get("final1f") is None else "captured_before_workout")
+            stats[key] = stats.get(key, 0) + 1; row["match_status"] = key.upper()
         else:
             stats["identified"] += 1
             tre = "1" if x["tresen"] == "栗" else "0"
@@ -439,19 +499,55 @@ def _source_entry(kind: str, raws: List[bytes], fetched_at: str, cutoff: dt.date
     return snap
 
 
-def latest_person_records(raws: List[bytes]) -> List[bytes]:
-    """同じコード（12 桁目から 5 桁）の行が複数あれば、データ作成日（4 桁目から 8 桁）の最新を 1 行だけ残す（同日は後の行）。
-    並びは各コードが最初に現れた順を保つ。"""
-    best: Dict[str, bytes] = {}
+def latest_person_records(raws: List[bytes], deterministic_tie: bool = False, count_conflicts: bool = False):
+    """同じコード（12 桁目から 5 桁）の行が複数あれば、データ作成日（4 桁目から 8 桁）の最新を 1 行だけ残す。
+    同じ作成日：R4（deterministic_tie=False）は後の行、R5（True）は束の並び順に依らないよう行の内容（バイト列）の大きい方。
+    並びは各コードが最初に現れた順を保つ。count_conflicts=True なら（行, 競合コード数）を返す。
+    競合コード数＝最新の作成日に内容の異なる行が 2 つ以上あるコードの数（古い日付の行どうしの違いは数えない。Astra #749 の定義の提案）。"""
+    groups: Dict[str, List[bytes]] = {}
     order: List[str] = []
     for b in raws:
         code = F(b, 12, 5)
-        if code not in best:
+        if code not in groups:
             order.append(code)
-            best[code] = b
-        elif F(b, 4, 8) >= F(best[code], 4, 8):
-            best[code] = b
-    return [best[c] for c in order]
+            groups[code] = []
+        groups[code].append(b)
+    out, conflicts = [], 0
+    for code in order:
+        rows = groups[code]
+        top = max(F(b, 4, 8) for b in rows)
+        latest = [b for b in rows if F(b, 4, 8) == top]
+        if len(set(latest)) > 1:
+            conflicts += 1
+        out.append(max(latest) if deterministic_tie else latest[-1])
+    return (out, conflicts) if count_conflicts else out
+
+
+def person_delete_codes(raws: List[bytes]) -> List[str]:
+    """計算に使われる行（同じコードは最後の行＝dict の上書きと同じ）のうち、データ区分（3 桁目）が削除のコード。"""
+    last: Dict[str, bytes] = {}
+    for b in raws:
+        last[F(b, 12, 5)] = b
+    return sorted(c for c, b in last.items() if F(b, 3, 1) == PERSON_DELETE_KUBUN)
+
+
+def person_delete_conflict_codes(raws: List[bytes], deterministic_tie: bool = False) -> List[str]:
+    """R4 以降の選び方（latest_person_records）で、最新作成日の行に削除行があるのに、選ばれた行が削除行でないコード。"""
+    groups: Dict[str, List[bytes]] = {}
+    for b in raws:
+        groups.setdefault(F(b, 12, 5), []).append(b)
+    out = []
+    for code, rows in groups.items():
+        top = max(F(b, 4, 8) for b in rows)
+        latest = [b for b in rows if F(b, 4, 8) == top]
+        chosen = max(latest) if deterministic_tie else latest[-1]
+        if F(chosen, 3, 1) != PERSON_DELETE_KUBUN and any(F(b, 3, 1) == PERSON_DELETE_KUBUN for b in latest):
+            out.append(code)
+    return sorted(out)
+
+
+def _warning_family(w: str) -> str:
+    return w.split(":", 1)[0]
 
 
 def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
@@ -479,7 +575,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     today = [parse_se(b) for b in se_raw]
     if any(x["key"] != ra["key"] for x in today):
         raise JravanSourceError("JRAVAN_RUNNER_RACE_MISMATCH")
-    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] for x in today):
+    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] or x["abnormal"] in POST_START_ABNORMAL for x in today):
         raise JravanSourceError("JRAVAN_FUTURE_RESULT_IN_CARD")
     nos = [x["horse_no"] for x in today]
     if len(set(nos)) != len(nos) or not nos:
@@ -489,9 +585,12 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     for b in decode_records(recs.get("AV"), "AV"):
         if race_key(b) == ra["key"]:
             scratched.add(I(b, 36, 2))
+    se_warnings: List[str] = []
     for x in today:
         if x["abnormal"] not in ("", "0"):
             scratched.add(x["horse_no"])
+            if x["abnormal"] not in PRE_START_ABNORMAL:
+                se_warnings.append(f"JRAVAN_SE_ABNORMAL_UNRECOGNIZED:{x['horse_no']}:{x['abnormal']}")
     # オッズ・馬体重（締切前の発表だけ）
     if ra["registered"] and len(today) != ra["registered"]:
         raise JravanSourceError("JRAVAN_SE_COUNT_NOT_EQUAL_RA_REGISTERED")
@@ -563,8 +662,20 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     um = {u["horse_id"]: u for u in (parse_um(b) for b in decode_records(recs.get("UM"), "UM"))}
     year = d8[:4]
     ks_raw, ch_raw = decode_records(recs.get("KS"), "KS"), decode_records(recs.get("CH"), "CH")
-    if rev >= "R4":
+    person_conflicts = 0
+    conflict_warnings = []
+    if rev_num(rev) >= 4:
+        conflict_warnings = [f"JRAVAN_PERSON_MASTER_DELETE_CONFLICT:{kind}:{c}"
+                             for kind, raws in (("KS", ks_raw), ("CH", ch_raw))
+                             for c in person_delete_conflict_codes(raws, deterministic_tie=rev_num(rev) >= 5)]
+    if rev_num(rev) >= 5:
+        ks_raw, n1 = latest_person_records(ks_raw, deterministic_tie=True, count_conflicts=True)
+        ch_raw, n2 = latest_person_records(ch_raw, deterministic_tie=True, count_conflicts=True)
+        person_conflicts = n1 + n2
+    elif rev_num(rev) >= 4:
         ks_raw, ch_raw = latest_person_records(ks_raw), latest_person_records(ch_raw)
+    person_warnings = [f"JRAVAN_PERSON_MASTER_DELETE_RECORD:{kind}:{c}"
+                       for kind, raws in (("KS", ks_raw), ("CH", ch_raw)) for c in person_delete_codes(raws)] + conflict_warnings
     ks = {p["code"]: p for p in (parse_person(b, "jockey", year) for b in ks_raw)}
     ch = {p["code"]: p for p in (parse_person(b, "trainer", year) for b in ch_raw)}
 
@@ -641,7 +752,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     uni = comp(PROFILE + "-RUNNER-UNIVERSE", runner_count=len(universe), runners=universe, universe_type="DECLARED")
     uni["runner_universe_sha256"] = sha_obj(universe)
     act_uni = uni
-    if rev >= "R3":
+    if rev_num(rev) >= 3:
         act_uni = comp(PROFILE + "-RUNNER-UNIVERSE", runner_count=len(active), runners=active, universe_type="ACTIVE")
         act_uni["runner_universe_sha256"] = sha_obj(active)
     art = dict(schema="KM-JRA-SOURCE-ARTIFACT-v1", profile=PROFILE, family_id="JRA", race_id=rid, provider=PROVIDER,
@@ -657,7 +768,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                                                     observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
                official_runner_universe=act_uni, jra_official_runner_universe=act_uni, jra_declared_runner_universe=uni,
                aki_external_observation_status=aki_status,
-               sources=sources, errors=errors, warnings=[], conflicts=[], stale_sources=[], post_cutoff_sources=[],
+               sources=sources, errors=errors, warnings=list(se_warnings) + person_warnings, conflicts=[], stale_sources=[], post_cutoff_sources=[],
                missing_required_sources=[], jma_weather_required=False,
                jravan_provenance=dict(provider=PROVIDER, jvlink=bundle.get("jvlink_version"), adapter=PROFILE,
                                       collected_at=fetched, record_counts={k: len(v) for k, v in recs.items() if v},
@@ -665,6 +776,8 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                                       weight_announced=(wh[-1]["announced"] if wh else None)))
     if rev != "R1":
         art["jravan_provenance"]["adapter_revision"] = rev
+    if rev_num(rev) >= 5:
+        art["jravan_provenance"]["person_master_same_made_conflicts"] = person_conflicts
     if series:
         # Current Authority R56：AKI コンパイラは観測の権限が SOURCE の提供元と一致するものだけを受け付ける
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
@@ -695,7 +808,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
             nm = {d["runner_id"]: d["horse_name"] for d in detail}
             mf = matched_final_workouts(training_raw, ids, d8, cutoff,
                                         [dict(u, horse_id=hid[u["runner_id"]], horse_name=nm[u["runner_id"]]) for u in universe],
-                                        freeze=collected)
+                                        freeze=collected, revision=rev)
             art["jra_registered_common"] = mf
             art["jra_registered_common_sha256"] = sha_obj(mf)
             art["keibabook_final_workouts"] = ids   # 再生成用（識別情報のみ：日付・コース・時計・出所。本文は持たない）
@@ -710,9 +823,10 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     return art
 
 
-def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
+def verify_artifact_raw(art: Dict[str, Any], notes: List[str] | None = None) -> Tuple[bool, List[str]]:
     """保存された元レコードだけから SOURCE を作り直し、署名対象の全項目が一致するかを確かめる。
-    record_lengths を持たない旧形式は、出走馬（SE）の照合だけを行う（後方互換、2026-12-13 午前の記録）。"""
+    record_lengths を持たない旧形式は、出走馬（SE）の照合だけを行う（後方互換、2026-12-13 午前の記録）。
+    notes（任意）：後から足した記録のみの警告系統を「足す前の作成版」として比べなかったときの記録（LATE_WARNING_FAMILIES）。"""
     errs: List[str] = []
     srcs = {s["source_id"]: s for s in art.get("sources") or []}
     try:
@@ -747,6 +861,17 @@ def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
                 if k == "sources":
                     if strip_gzip(art.get(k)) != strip_gzip(v):
                         errs.append("REGENERATION_MISMATCH:sources")
+                    continue
+                if k == "warnings":
+                    stored = list(art.get(k) or [])
+                    have = {_warning_family(w) for w in stored}
+                    absent = sorted({_warning_family(w) for w in v or []} & (set(LATE_WARNING_FAMILIES) - have))
+                    if absent:
+                        v = [w for w in v if _warning_family(w) not in absent]
+                        if notes is not None:
+                            notes.extend(f"REGENERATION_LATE_WARNING_FAMILY_ABSENT:{f}" for f in absent)
+                    if stored != v:
+                        errs.append(f"REGENERATION_MISMATCH:{k}")
                     continue
                 if art.get(k) != v:
                     errs.append(f"REGENERATION_MISMATCH:{k}")
