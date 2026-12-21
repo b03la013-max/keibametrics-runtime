@@ -3899,6 +3899,148 @@ def evaluate_drive42_forward(root=ROOT, saved_at=_d41_git_saved_at):
                                     DRIVE42_FIRST_ELIGIBLE, DRIVE42_RACE_GATE)
 
 
+# ---- DRIVE43: research path count, third-place width per pair at the same 27 paths (n425), record only ----
+# (中央版 Drive 精読タスク, 2026-12-21; profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE43.json;
+#  source: Astra HQ3_JRA_CP022 J22_FUTURE.md / CANDIDATE_PREREG.json, study JRA-ASTRA-P3-27-01)
+# Ordered-path capture only: no stake, purchase, payout or profit is attached, and production tickets are untouched.
+# The widths were chosen on known results (the earlier 127 races), so nothing before 12/26 counts as evidence.
+DRIVE43_FIRST_ELIGIBLE = '20261226'
+DRIVE43_LAST_CARD = '20281231'
+DRIVE43_RACE_GATE = '3240 races and 90 dates (whole last date), or 2028-12-31'
+DRIVE43_ARMS = ('P3_27_VARWIDTH', 'P3_27_FIXED3_CONTROL')
+DRIVE43_WIDTHS = (3, 3, 2, 4, 4, 3, 4, 2, 2)
+DRIVE43_CONTROL_WIDTHS = (3,) * 9
+DRIVE43_FIELD = (6, 18)
+DRIVE43_FREEZE_MARGIN_S = 120
+DRIVE43_SEED = 2026122122
+
+
+def drive43_paths(ranking, widths=DRIVE43_WIDTHS):
+    """27 ordered (1st, 2nd, 3rd) paths from one ranking, or None outside 6..18 runners.
+
+    Heads: ranks 1-3. Seconds: the best three of the rest for each head. Pairs in head rank, then second rank.
+    Thirds: the best `widths[k]` runners left after removing the pair's two."""
+    rank = [str(r) for r in ranking or []]
+    if len(set(rank)) != len(rank) or not DRIVE43_FIELD[0] <= len(rank) <= DRIVE43_FIELD[1]:
+        return None
+    pairs = [(h, s) for h in rank[:3] for s in [x for x in rank if x != h][:3]]
+    if len(widths) != len(pairs) or sum(widths) != 27:
+        raise ValueError('DRIVE43 widths must give 9 pairs and 27 paths')
+    return [(h, s, t) for (h, s), w in zip(pairs, widths) for t in [x for x in rank if x not in (h, s)][:w]]
+
+
+def drive43_capture(paths, finish_order):
+    """1 if the official ordered top three is one of the paths, else 0 (None if fewer than three finishers)."""
+    top3 = tuple(str(x) for x in (finish_order or [])[:3])
+    return None if len(top3) < 3 or paths is None else int(top3 in set(paths))
+
+
+def _d43_row(final, official):
+    rank = (final.get('static_prediction') or {}).get('ranking')
+    a, c = drive43_paths(rank), drive43_paths(rank, DRIVE43_CONTROL_WIDTHS)
+    if a is None:
+        return None
+    ka, kc = drive43_capture(a, official.get('finish_order')), drive43_capture(c, official.get('finish_order'))
+    if ka is None:
+        return None
+    return {'date': str(final.get('race_id') or '')[-12:-4], DRIVE43_ARMS[0]: ka, DRIVE43_ARMS[1]: kc, 'diff': ka - kc}
+
+
+def drive43_day_interval(rows, n_boot=100000, seed=DRIVE43_SEED):
+    """Mean capture difference (candidate - control, one vote per race) and a paired meeting-day bootstrap 95% interval."""
+    import numpy as np
+    days = sorted({r['date'] for r in rows})
+    if not rows:
+        return {'races': 0, 'dates': 0, 'diff': None, 'ci95': None}
+    s = np.array([sum(r['diff'] for r in rows if r['date'] == d) for d in days], dtype=float)
+    n = np.array([sum(1 for r in rows if r['date'] == d) for d in days], dtype=float)
+    out = {'races': int(n.sum()), 'dates': len(days), 'diff': float(s.sum() / n.sum())}
+    if len(days) < 4:
+        return {**out, 'ci95': None, 'note': 'fewer than 4 dates: no interval'}
+    g = np.random.Generator(np.random.PCG64(seed))
+    idx = g.integers(0, len(days), size=(n_boot, len(days)))
+    lo, hi = np.quantile(s[idx].sum(1) / n[idx].sum(1), [0.025, 0.975])
+    return {**out, 'ci95': [float(lo), float(hi)]}
+
+
+def drive43_verdict(summary):
+    """HOLD until the gate; then SUPPORTED (lower > 0), WORSE (upper < 0) or NO_DIFFERENCE."""
+    if summary.get('races', 0) < 3240 or summary.get('dates', 0) < 90 or not summary.get('ci95'):
+        return 'HOLD'
+    lo, hi = summary['ci95']
+    return 'SUPPORTED' if lo > 0 else 'WORSE' if hi < 0 else 'NO_DIFFERENCE'
+
+
+def drive43_review(dates, root=ROOT):
+    """Known-result reference (NOT forward OOS, NOT evidence): the stored Static ranking of each FINAL."""
+    rows = []
+    for d in dates:
+        for p in sorted(glob.glob(str(root / f'runtime/final_artifacts/KM-JRA-*-{d}-R*.json'))):
+            rp = root / 'runtime/results' / f'{Path(p).stem}.json'
+            if not rp.exists():
+                continue
+            row = _d43_row(json.loads(Path(p).read_text()), json.loads(rp.read_text())['official_result'])
+            if row is not None:
+                rows.append({'race_id': Path(p).stem, **row})
+    summ = drive43_day_interval(rows, n_boot=10000)
+    return {'profile': 'KM-JRA-DRIVE43-P3-WIDTH-REVIEW-v1',
+            'classification': 'KNOWN_RESULT_REPLAY / NOT_FORWARD_OOS / NON_PRODUCTION / NOT_EVIDENCE',
+            'summary': {**summ, **{a: sum(r[a] for r in rows) for a in DRIVE43_ARMS}}, 'rows': rows}
+
+
+def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELIGIBLE, last=DRIVE43_LAST_CARD):
+    """Why a FINAL cannot count as forward evidence for DRIVE43, or None.
+
+    The paths are a fixed function of the frozen Static ranking, so the FINAL (saved >= 120 s before the
+    scheduled post, on the race id's JST day) is the frozen input. Unresolved races stay on the roster."""
+    rid = str(final.get('race_id') or '')
+    if not (first <= rid[-12:-4] <= last):
+        return 'OUTSIDE_PERIOD'
+    if drive43_paths((final.get('static_prediction') or {}).get('ranking')) is None:
+        return 'FIELD_OUTSIDE_6_18'
+    post = _d41_time(final.get('scheduled_post_at'))
+    if post is None or not final.get('sha256'):
+        return 'TIME_OR_IDENTITY_UNKNOWN'
+    if post.astimezone(_D41_JST).strftime('%Y%m%d') != rid[-12:-4]:
+        return 'RACE_DATE_MISMATCH'
+    if saved_at is None:
+        return 'SAVED_AT_UNKNOWN'
+    if (post - saved_at).total_seconds() < DRIVE43_FREEZE_MARGIN_S:
+        return 'SAVED_WITHIN_120S_OF_POST'
+    if official is None:
+        return 'RESULT_UNRESOLVED'
+    captured = _d41_time(official.get('captured_at'))
+    if captured is None or captured < post:
+        return 'RESULT_TIME_INVALID'
+    if len(official.get('finish_order') or []) < 3:
+        return 'FEWER_THAN_3_FINISHERS'
+    return None
+
+
+def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000):
+    rows, excluded = [], []
+    for p in sorted(glob.glob(str(root / 'runtime/final_artifacts/KM-JRA-*-R*.json'))):
+        final = json.loads(Path(p).read_text())
+        rid = Path(p).stem
+        if final.get('race_id') != rid or not (DRIVE43_FIRST_ELIGIBLE <= rid[-12:-4] <= DRIVE43_LAST_CARD):
+            continue
+        rp = root / 'runtime/results' / f'{rid}.json'
+        result = json.loads(rp.read_text()) if rp.exists() else None
+        official = result['official_result'] if result is not None and drive41_result_bound(result, final) else None
+        reason = drive43_forward_exclusion(final, official, saved_at(Path(p)))
+        if reason:
+            excluded.append({'race_id': rid, 'reason': reason})
+            continue
+        rows.append({'race_id': rid, **_d43_row(final, official)})
+    summ = drive43_day_interval(rows, n_boot=n_boot)
+    unresolved = sum(1 for x in excluded if x['reason'] not in ('OUTSIDE_PERIOD', 'FIELD_OUTSIDE_6_18'))
+    return {'classification': 'FORWARD_OOS research path count (no stake, no payout)',
+            'first_eligible': DRIVE43_FIRST_ELIGIBLE, 'race_gate': DRIVE43_RACE_GATE,
+            'summary': {**summ, 'unresolved_on_roster': unresolved,
+                        'verdict': 'HOLD' if unresolved else drive43_verdict(summ)},
+            'excluded': excluded, 'rows': rows}
+
+
 def _settle(f, official):
     s = settle_final(f, official)
     return s.get('effective_investment', s.get('total_investment', 0)) or 0, s.get('total_payout', 0) or 0
@@ -4388,8 +4530,12 @@ def evaluate_forward(root=ROOT):
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('freeze', 'evaluate', 'noninterference', 'nobet', 'nobet-forward',
-                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39', 'drive40', 'drive41', 'drive41-forward', 'drive42', 'drive42-forward'):
-    if sys.argv[1] in ('drive42', 'drive42-forward'):
+                                                              'drive35', 'drive35-forward', 'drive36', 'drive37', 'drive38', 'drive39', 'drive40', 'drive41', 'drive41-forward', 'drive42', 'drive42-forward', 'drive43', 'drive43-forward'):
+    if sys.argv[1] in ('drive43', 'drive43-forward'):
+        rep = (drive43_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'drive43'
+               else evaluate_drive43_forward())
+        print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
+    elif sys.argv[1] in ('drive42', 'drive42-forward'):
         rep = (drive42_review([d.replace('-', '') for d in sys.argv[2:]]) if sys.argv[1] == 'drive42'
                else evaluate_drive42_forward())
         print(json.dumps({k: v for k, v in rep.items() if k != 'rows'}, ensure_ascii=False, indent=1))
