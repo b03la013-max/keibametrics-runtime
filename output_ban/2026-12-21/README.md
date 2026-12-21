@@ -10,9 +10,9 @@
 | 6 | 16:50 | SETTLED | 29 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 88.3 | EXACT |
 | 7 | 17:25 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 140.0 | NONE |
 | 8 | 18:00 | SETTLED | 30 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 0.0 | PAIR-P3-TERMINAL |
-| 9 | 18:35 | PREDICTION_COMPLETE | 29 | ISSUE-DECLARED-FORMAL | 済 | 修正版 |  |  |
+| 9 | 18:35 | SETTLED | 29 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 0.0 | ROLE |
 | 10 | 19:10 | PREDICTION_COMPLETE | 30 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
 | 11 | 19:40 | DISCOVERED |  |  |  |  |  |  |
 | 12 | 20:10 | DISCOVERED |  |  |  |  |  |  |
 
-投資 22,800円／払戻 36,410円／回収率 159.7%（100円均等・未較正）
+投資 25,700円／払戻 36,410円／回収率 141.7%（100円均等・未較正）
