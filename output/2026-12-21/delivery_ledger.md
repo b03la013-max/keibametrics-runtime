@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-21（16:16時点）
+# 地方版 配送台帳 2026-12-21（16:23時点）
 
-- 管理Race 48／発走済み 25
-- PAPER：凍結 48・Push検証 48・送信 29（発走前 29）・読み戻し一致 29（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 48／発走済み 26
+- PAPER：凍結 48・Push検証 46・送信 29（発走前 29）・読み戻し一致 29（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 29・Signed FINAL 29（NO-BET 0）・発走前送信 29・読み戻し一致 29
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -23,9 +23,9 @@
 | MIZ_07 | 14:00 | POSTRESULT_DIAGNOSTIC | 13:23 | ○ | SIGNED_FINAL | 13:53 | ○ |  |
 | MIZ_08 | 14:35 | POSTRESULT_DIAGNOSTIC | 14:20 | ○ | SIGNED_FINAL | 14:26 | ○ |  |
 | MIZ_09 | 15:10 | POSTRESULT_DIAGNOSTIC | 14:40 | ○ | SIGNED_FINAL | 15:01 | ○ |  |
-| MIZ_10 | 15:45 | PRESTART_PUSH_VERIFIED | 15:20 | ○ | SIGNED_FINAL | 15:38 | ○ |  |
+| MIZ_10 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:38 | ○ |  |
 | MIZ_11 | 16:20 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 16:13 | ○ |  |
-| MIZ_12 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_12 | 16:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_01 | 14:30 | POSTRESULT_DIAGNOSTIC | 14:20 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | NGY_02 | 15:00 | POSTRESULT_DIAGNOSTIC | 14:32 | ○ | SIGNED_FINAL | 14:52 | ○ |  |
 | NGY_03 | 15:35 | POSTRESULT_DIAGNOSTIC | 14:59 | ○ | SIGNED_FINAL | 15:26 | ○ |  |
@@ -40,9 +40,9 @@
 | NGY_12 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_01 | 14:45 | POSTRESULT_DIAGNOSTIC | 14:20 | ○ | SIGNED_FINAL | 14:36 | ○ |  |
 | SAG_02 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:40 | ○ | SIGNED_FINAL | 15:08 | ○ |  |
-| SAG_03 | 15:50 | PRESTART_PUSH_VERIFIED | 15:20 | ○ | SIGNED_FINAL | 15:44 | ○ |  |
+| SAG_03 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:44 | ○ |  |
 | SAG_04 | 16:25 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 16:16 | ○ |  |
-| SAG_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_05 | 17:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_08 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
