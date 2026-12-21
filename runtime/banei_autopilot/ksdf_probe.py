@@ -37,38 +37,81 @@ def _input_ok(rows):
     return None
 
 
+def _revision_kind(rev):
+    """CP009 検収（#816 追試）：版は整数の 1・2 だけを明示とみなす。None は旧形式の版なし。
+    文字列 "2"・小数・真偽値など型の違う版は初版へ黙って振り替えず、別の保留理由にする。"""
+    if rev is None:
+        return 'IMPLICIT'
+    if type(rev) is int and rev in (1, 2):
+        return 'EXPLICIT'
+    return 'TYPE_UNKNOWN'
+
+
+def _order_ok(order, nos):
+    """CP009 検収：上位3頭が整数（真偽値は除く）・相異なる・出走集合に属することを結合前に確かめる。
+    [1,1,3] を集合化して2頭で結合しない。"""
+    top = order[:3]
+    if any(type(x) is not int for x in top):
+        return 'ORDER_NOT_INT'
+    if len(set(top)) != 3:
+        return 'ORDER_DUPLICATE'
+    if not set(top) <= nos:
+        return 'ORDER_NOT_IN_FIELD'
+    return None
+
+
 def races(root, audit=None):
-    """記録専用の KSDF 標本。audit に dict を渡すと、予定数・入力適格数・保留の理由・結果未結合数を数える（#815）。"""
+    """記録専用の KSDF 標本。audit に dict を渡すと、レビューの件数・結果条件の通過数・入力適格数・保留の理由・
+    結果未結合数を数える（#815、CP009 検収）。
+    - review_files：review の件数（予定台帳ではない。予定数は出走予定台帳から別に数える）
+    - result_held：着順なし・返還あり・着順3頭未満（結果側の理由で KSDF に入らない）
+    - reviewed：結果条件を通過したレビュー数（旧 CLI の「予定」はこの限定数だった）"""
     root = pathlib.Path(root)
     out = []
     a = audit if audit is not None else {}
-    a.setdefault('reviewed', 0)
-    a.setdefault('input_ok', 0)
-    a.setdefault('held', {})
-    a.setdefault('result_unmatched', 0)
-    a.setdefault('implicit_revision', 0)
+    for k_, v_ in (('review_files', 0), ('result_held', {}), ('reviewed', 0), ('input_ok', 0),
+                   ('held', {}), ('result_unmatched', 0), ('implicit_revision', 0)):
+        a.setdefault(k_, v_)
+
+    def _hold(bucket, why):
+        a[bucket][why] = a[bucket].get(why, 0) + 1
+
     for rvf in sorted(root.glob('20*/review/R*.review.json')):
+        a['review_files'] += 1
         rv = json.loads(rvf.read_text())
-        if not rv.get('order') or rv.get('refund') or len(rv['order']) < 3:
+        if not rv.get('order'):
+            _hold('result_held', 'NO_ORDER')
+            continue
+        if rv.get('refund'):
+            _hold('result_held', 'REFUND')
+            continue
+        if len(rv['order']) < 3:
+            _hold('result_held', 'ORDER_LT3')
             continue
         a['reviewed'] += 1
         day, key = rvf.parent.parent.name, rvf.name[1:3]
+        kind = _revision_kind(rv.get('revision'))
+        if kind == 'TYPE_UNKNOWN':
+            _hold('held', 'REVISION_TYPE_UNKNOWN')
+            continue
         try:
             rows = _record(rvf.parent.parent, key, rv.get('revision'))['evaluation']['rows']
         except (OSError, ValueError, KeyError, TypeError):
-            why = 'REV2_MISSING' if rv.get('revision') == 2 else 'RECORD_UNREADABLE'
-            a['held'][why] = a['held'].get(why, 0) + 1
+            _hold('held', 'REV2_MISSING' if rv.get('revision') == 2 else 'RECORD_UNREADABLE')
             continue
         why = _input_ok(rows)          # 結果（order）はここまで見ない
         if why or len(rows) < 5:
-            why = why or 'FEWER_THAN_5'
-            a['held'][why] = a['held'].get(why, 0) + 1
+            _hold('held', why or 'FEWER_THAN_5')
             continue
         a['input_ok'] += 1
-        if not set(rv['order'][:3]) <= {r['no'] for r in rows}:
+        bad = _order_ok(rv['order'], {r['no'] for r in rows})
+        if bad == 'ORDER_NOT_IN_FIELD':
             a['result_unmatched'] += 1
             continue
-        explicit = rv.get('revision') in (1, 2)
+        if bad:
+            _hold('held', bad)
+            continue
+        explicit = kind == 'EXPLICIT'
         if not explicit:
             a['implicit_revision'] += 1
         out.append({'day': day, 'key': key, 'rows': rows, 'top3': set(rv['order'][:3]),
@@ -165,6 +208,6 @@ def table(acc):
 if __name__ == '__main__':
     aud = {}
     rs = races(sys.argv[1] if len(sys.argv) > 1 else 'output_ban', aud)
-    print(f"入力：予定 {aud['reviewed']}R・適格 {aud['input_ok']}R・保留 {aud['held']}・結果未結合 {aud['result_unmatched']}R・版の明示なし {aud['implicit_revision']}R\n")
+    print(f"入力：レビュー {aud['review_files']}件・結果側の除外 {aud['result_held']}・結果条件の通過 {aud['reviewed']}R（予定数ではない）・適格 {aud['input_ok']}R・保留 {aud['held']}・結果未結合 {aud['result_unmatched']}R・版の明示なし {aud['implicit_revision']}R\n")
     print(f'{len(rs)}R（前半 {len(rs) // 2}R で探索・後半で確認、定義は {DEFINED_AT} に固定、結果既知の事後研究）\n')
     print(table(study(rs)))
