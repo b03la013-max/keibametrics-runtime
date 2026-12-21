@@ -3584,6 +3584,8 @@ def _d41_emulate_adoption(final):
 
 
 DRIVE41_FIRST_ELIGIBLE = '20261226'
+import datetime as _d41dt  # noqa: E402
+_D41_JST = _d41dt.timezone(_d41dt.timedelta(hours=9))
 DRIVE41_RACE_GATE = '100 (closed at 200)'
 
 
@@ -3705,6 +3707,8 @@ def drive41_forward_exclusion(pre, final, official, saved_at, arms=DRIVE41_ARMS,
         return 'FROZEN_POST_TIME_UNKNOWN'
     if frozen_post != post:  # held until the change of the post time is traced
         return 'POST_TIME_MISMATCH'
+    if post.astimezone(_D41_JST).strftime('%Y%m%d') != str(pre.get('race_id') or '')[-12:-4]:
+        return 'RACE_DATE_MISMATCH'  # post time on another JST day than the race id: held until the change is traced
     if frozen >= post:
         return 'FROZEN_NOT_BEFORE_POST'
     # frozen_at is the start of the whole batch; the last commit of this race's file bounds when it was saved

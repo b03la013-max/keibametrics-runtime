@@ -95,3 +95,21 @@ def test_forward_uses_the_same_checks_as_drive41(tmp_path, monkeypatch):
     assert uneven["summary"]["comparable_races"] == 1 and uneven["equal_effective_investment"]["races"] == 0
     pre["arms"][ARMS[0]]["tickets"][0]["stake"] = 200
     assert run(pre)["excluded"] == [{"race_id": RID, "reason": "TICKETS_NOT_REPRODUCED"}]
+
+
+def test_post_on_another_jst_day_than_the_race_id_is_held():
+    f = {**_final(), "sha256": "s"}
+    pre = {"race_id": RID, "final_sha256": "s",
+           "arms": {a: {"tickets": rc.drive42_tickets(f, control=a != ARMS[0])} for a in ARMS}}
+    saved = dt.datetime.fromisoformat("2026-12-26T00:55:00+00:00")
+    def reason(post, saved_at=None):
+        frozen = (dt.datetime.fromisoformat(post) - dt.timedelta(minutes=7)).isoformat()
+        g = {**f, "scheduled_post_at": post}
+        s = saved_at or dt.datetime.fromisoformat(post) - dt.timedelta(minutes=5)
+        return rc.drive41_forward_exclusion({**pre, "scheduled_post_at": post, "frozen_at": frozen}, g, None, s,
+                                            rc.DRIVE42_ARMS, rc.drive42_tickets, rc.DRIVE42_FIRST_ELIGIBLE)
+    assert reason("2026-12-25T10:00:00+09:00") == "RACE_DATE_MISMATCH"
+    assert reason("2026-12-27T10:00:00+09:00") == "RACE_DATE_MISMATCH"
+    # same JST day kept, even when the UTC date is the day before
+    for ok in ("2026-12-26T10:00:00+09:00", "2026-12-26T00:30:00+09:00", "2026-12-25T15:30:00+00:00"):
+        assert reason(ok) is None
