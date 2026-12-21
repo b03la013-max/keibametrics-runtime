@@ -492,6 +492,10 @@ def evaluate_forward(root: Path) -> dict:
                 c["rejected_reason"] = "forward OOS degradation (CI lower > 0)"
             elif n >= 100 and bs[1949] < 0:
                 c["status"] = "PROMOTION_ELIGIBLE"  # Owner approval still required
+        if diffs:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import jra_exact_verdict as X  # record-only integer re-check (#811); status above is unchanged
+            res["exact_check"] = X.research_forward_check(diffs, c["status"])
         report[c["candidate_id"]] = {"status": c["status"], **res}
     p.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return report
