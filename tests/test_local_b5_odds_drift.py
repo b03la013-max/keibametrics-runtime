@@ -85,3 +85,11 @@ def test_non_finite_or_bool_prices_are_missing():
     s = od.summarize([od.race_drift(_pred([(1, None), (2, 2.0)]), _res([2, 1], {'2': 200}), _bf({1: 1, 2: 2}))])
     assert s['w_win']['paired_n'] == 0 and s['w_win']['paired_frozen'] is None
     assert s['w_win']['return_rate_at_frozen'] is None and s['w_win']['return_rate_at_close'] == 0.0
+
+
+def test_report_labels_the_paper_w_apart_from_the_formal_w():
+    """n419 (Drive HQ3_LOCAL_CP018 CLAUDE_HANDOFF): the W here is the PAPER ranking's first, not the formal W."""
+    a = od.race_drift(_pred([(1, None), (2, 2.0)]), _res([1, 2], {'1': 300}), _bf({1: 1, 2: 2}))
+    text = od.md(dict({'day': '2026-12-21'}, **od.summarize([a])))
+    assert 'PAPER 予想の首位（W。正式版の W とは別工程）の単勝 1R' in text
+    assert '同一標本 0R、凍結時価格欠測 1R' in text and '凍結時オッズで回収 —' in text

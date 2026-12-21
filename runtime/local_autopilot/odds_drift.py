@@ -189,7 +189,7 @@ def md(o):
     w = o['w_win']
     L = [f"# {o['day']} 凍結時オッズと確定オッズ（証拠のみ）", '',
          f"- 精算済み {o['races']}R、照合 {o['compared']}R（結果ページ未取得 {o['unknown']}R）、出走 {o['runners']}頭。",
-         f"- ◎（W）の単勝 {w['bets']}R・的中 {w['hits']}：凍結時オッズで回収 {f(w['return_rate_at_frozen'])}、"
+         f"- PAPER 予想の首位（W。正式版の W とは別工程）の単勝 {w['bets']}R・的中 {w['hits']}：凍結時オッズで回収 {f(w['return_rate_at_frozen'])}、"
          f"確定配当で回収 {f(w['return_rate_at_close'])}（PAPER 精算・券面・昇格判定は変えない）。",
          f"- 同一標本 {w['paired_n']}R、凍結時価格欠測 {w['missing_price_n']}R。"
          f"価格ありの仮想回収 {f(w['paired_frozen'])}、同じ対象の確定配当 {f(w['paired_close'])}。",
