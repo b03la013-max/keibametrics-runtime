@@ -54,6 +54,13 @@
    "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP025』J25_829.json・J25_PROBE.json（#829 の独立検収、架空反例）",
    "change": "判定の手順だけを厳しくする（幅・対照・主指標・門・採用/戻す条件は不変）。(1) 着順の上位3頭に重複や出走外の馬番がある・凍結 Static 順位に重複がある・ファイル名と競走IDが違う → 両群不的中や一覧外にせず未解決（FINISH_ORDER_INVALID / RANKING_INVALID / FILE_ID_MISMATCH）として一覧に残す。(2) 判定は、日付順に全レースを数えて初めて 3,240R・90開催日に達した日（gate_date）までの行だけで一度決め、以後の日は after_gate として別に集計し rollback_if の材料にだけ使う（呼び出すたびに全日で判定し直さない）。gate_date までに未解決があれば HOLD",
    "data_seen": "12/26 以前の前向きデータは0件（初回対象日の前の改定）"
+  },
+  {
+   "at": "2026-12-22T07:30:00+09:00",
+   "before_first_card": true,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP026』J26_833.json・J26_C758.json・TEST_REPORT.md（架空例、実運用での発生は未確認）",
+   "change": "判定の手順だけを厳しくする（幅・対照・主指標・門・採用/戻す条件は不変）。凍結 FINAL の Static 順位が無い・空・配列でない（文字列 \"123456789\" 等）ときは FIELD_OUTSIDE_6_18（正当な対象外）にせず RANKING_INVALID（未解決）として一覧に残す。公式着順が配列でない（\"123\" 等）ときは FINISH_ORDER_INVALID。ファイル欠落や部分保存（9頭→5頭）はこの修正では識別できず、対象一覧・出走集合との突合が別途必要（RESEARCH）",
+   "data_seen": "12/26 以前の前向きデータは0件（初回対象日の前の改定）"
   }
  ]
 }

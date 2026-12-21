@@ -110,3 +110,18 @@ def test_unresolved_after_gate_does_not_hold_the_gate_but_before_does():
     r = rc.drive43_gate_report(first, early, n_boot=50)["summary"]
     assert r["verdict"] == "HOLD" and r["unresolved_on_roster"] == 1
     assert rc.drive43_gate_report(first[:100], [], n_boot=50)["summary"]["gate_date"] is None
+
+
+def test_missing_or_string_ranking_and_finish_order_stay_unresolved():
+    # Astra HQ3_JRA_CP026 (#833 re-acceptance): `or []` turned a missing ranking into FIELD_OUTSIDE_6_18 (benign)
+    ok = dt.datetime(2026, 12, 26, 10, 0, tzinfo=JST)
+    off = {"captured_at": "2026-12-26T10:10:00+09:00", "finish_order": [1, 2, 3]}
+    no_rank = {k: v for k, v in _final().items() if k != "static_prediction"}
+    assert rc.drive43_forward_exclusion(no_rank, off, ok) == "RANKING_INVALID"
+    assert rc.drive43_forward_exclusion({**_final(), "static_prediction": {"ranking": []}}, off, ok) == "RANKING_INVALID"
+    assert rc.drive43_forward_exclusion({**_final(), "static_prediction": {"ranking": "123456789"}}, off, ok) == "RANKING_INVALID"
+    assert rc.drive43_forward_exclusion(_final(), {**off, "finish_order": "123"}, ok) == "FINISH_ORDER_INVALID"
+    # a real small field is still a legitimate exclusion, and a normal race still counts
+    assert rc.drive43_forward_exclusion({**_final(), "static_prediction": {"ranking": RANK[:5]}}, off, ok) == "FIELD_OUTSIDE_6_18"
+    assert rc.drive43_forward_exclusion(_final(), off, ok) is None
+    assert "RANKING_INVALID" not in ("OUTSIDE_PERIOD", "FIELD_OUTSIDE_6_18")

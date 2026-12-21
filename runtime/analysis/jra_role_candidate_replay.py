@@ -3996,7 +3996,10 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     rid = str(final.get('race_id') or '')
     if not (first <= rid[-12:-4] <= last):
         return 'OUTSIDE_PERIOD'
-    rank = [str(r) for r in (final.get('static_prediction') or {}).get('ranking') or []]
+    raw = (final.get('static_prediction') or {}).get('ranking')
+    if not isinstance(raw, list) or not raw:
+        return 'RANKING_INVALID'  # missing / empty / non-list ranking: unresolved, never FIELD_OUTSIDE_6_18 (CP026 #833)
+    rank = [str(r) for r in raw]
     if len(set(rank)) != len(rank):
         return 'RANKING_INVALID'  # duplicated runner in the frozen ranking: unresolved, not a legitimate field exclusion
     if drive43_paths(rank) is None:
@@ -4015,9 +4018,12 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     captured = _d41_time(official.get('captured_at'))
     if captured is None or captured < post:
         return 'RESULT_TIME_INVALID'
-    if len(official.get('finish_order') or []) < 3:
+    fo = official.get('finish_order')
+    if fo is not None and not isinstance(fo, list):
+        return 'FINISH_ORDER_INVALID'  # e.g. "123" must not pass as a list (CP026 #833)
+    if len(fo or []) < 3:
         return 'FEWER_THAN_3_FINISHERS'
-    top3 = [str(x) for x in official['finish_order'][:3]]
+    top3 = [str(x) for x in fo[:3]]
     if len(set(top3)) != 3 or not set(top3) <= set(rank):
         return 'FINISH_ORDER_INVALID'  # duplicated or off-field finisher: unresolved (CP025 J25_829), never a double miss
     return None
