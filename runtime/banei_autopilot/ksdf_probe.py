@@ -45,8 +45,13 @@ def races(root):
 def pair_features(a, b):
     """発走前の値だけから作る組の属性（会員向けの生の値は出さない、区分だけ）。"""
     f = {}
-    if a.get('front_type') and b.get('front_type'):
-        f['same_front_type'] = a['front_type'] == b['front_type']
+    # #810: derive.py は front_type を bool で持つ。False 同士・True と False の組も比べる
+    # （測っているのは「先行フラグの一致」で、同じ脚質とは限らない）。欠測（None・空文字）は比べない。
+    x, y = a.get('front_type'), b.get('front_type')
+    if type(x) is bool and type(y) is bool:
+        f['same_front_type'] = (x == y)
+    elif isinstance(x, str) and isinstance(y, str) and x.strip() and y.strip():
+        f['same_front_type'] = (x == y)  # 旧形式（文字列の区分）
     if a.get('load') is not None and b.get('load') is not None:
         f['load_gap_ge20'] = abs(a['load'] - b['load']) >= 20
     if a.get('bta') is not None and b.get('bta') is not None:
