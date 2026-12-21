@@ -81,7 +81,10 @@ def surface_of(track: str):
 #     （R4 は後の行）。件数を jravan_provenance.person_master_same_made_conflicts に記録する。実データでは 0 件（12/13 本番束・11/22〜12/13 書き出し）。
 #   ③版の比較を文字列（"R10" < "R4" になる）から番号の比較に変える（rev_num）。R1〜R4 の結果は変わらない。
 # R4 以前の記録は記録どおり再生成する。
-ADAPTER_REVISION = "R5"
+# R6（2026-12-17 Astra #751 の追加指摘、#754 で実装・R6 以降のみ有効）：候補 B の照合で、トレセン欠損・終い 1F 欠損・調教日より前に
+#   取得された識別を照合しない（MATCH_GUARD_MIN_REVISION）。2026-12-21 に既定へ引き上げ。12/19・12/20 の実戦束 72 競走では
+#   1 競走 1 頭（終い 1F が双方欠損で一致扱いになっていた）だけが照合なしに変わり、他の値は同一。R5 以前の記録は記録どおり再生成する。
+ADAPTER_REVISION = "R6"
 
 
 def rev_num(rev: str) -> int:

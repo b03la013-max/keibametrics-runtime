@@ -486,7 +486,7 @@ def test_r5_trainer_master_duplicate_uses_latest_made_row_like_jockey():
     new, old = ch("01101", "20981230", 9), ch("01101", "20980101", 2, kubun="1")
     for order in ([new, old], [old, new]):
         art = J.build_artifact(bundle(CH=ent(order)), "2099-01-01T15:00:00+09:00")
-        assert art["jravan_provenance"]["adapter_revision"] == "R5"
+        assert art["jravan_provenance"]["adapter_revision"] == J.ADAPTER_REVISION
         assert art["jra_official_person_stats"]["runners"]["1"]["trainer"]["current_year_flat"]["wins"] == 9
         assert J.verify_artifact_raw(art)[0]
     # R3 の記録は束の後ろの行（古い行）のまま再生成して一致する
@@ -531,7 +531,7 @@ def test_r5_revision_compared_by_number_not_string():
         with pytest.raises(J.JravanSourceError):
             J.rev_num(bad)
     # R1〜R4 の記録の再生成は従来どおり一致する（障害・取消・重複の各分岐）
-    for rv in ("R1", "R2", "R3", "R4", "R5"):
+    for rv in ("R1", "R2", "R3", "R4", "R5", "R6"):
         art = J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", rv)
         assert J.verify_artifact_raw(art)[0], rv
 
@@ -588,7 +588,7 @@ def test_revision_single_parser_for_adapter_and_match_guard():
     候補 B 照合の検査（R6 以降）も同じ関数で判定する。"""
     assert not hasattr(J, "_rev_number")
     assert [J.rev_num(f"R{i}") for i in (1, 4, 5, 6, 10, 12)] == [1, 4, 5, 6, 10, 12]
-    assert J.rev_num(J.ADAPTER_REVISION) == 5 and J.MATCH_GUARD_MIN_REVISION == 6
+    assert J.rev_num(J.ADAPTER_REVISION) == 6 and J.MATCH_GUARD_MIN_REVISION == 6
     for bad in ("R05", "R0", "r5", "R5 ", " R5", "R５", "R+5", "R-1", 5, b"R5"):
         with pytest.raises(J.JravanSourceError):
             J.rev_num(bad)
