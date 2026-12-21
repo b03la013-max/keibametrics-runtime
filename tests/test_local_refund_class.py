@@ -519,3 +519,26 @@ def test_ban_deadline_defers_evidence_refresh(tmp_path):
     assert not soon()                                                   # no meeting today
     src = (pathlib.Path(run.__file__).parents[1] / 'banei_autopilot' / 'run.py').read_text()
     assert f'PRED_FROM, CUTOFF, RESULT_AFTER = 35, {run.BAN_CUTOFF_MIN}, 12' in src and f'CHECK10 = {run.CHECK10_MIN} ' in src
+def test_runtime_call_never_waits_past_cutoff(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import formal_rakuten as fr
+    now = datetime(2026, 12, 21, 13, 41, 6, tzinfo=timezone(timedelta(hours=9)))
+    monkeypatch.setattr(fr, '_now', lambda: now)
+    monkeypatch.setattr(fr, '_DEADLINE', now + timedelta(minutes=6))          # 浦和4R 12/21: cutoff 13:47
+    assert fr._cap(240) == 240
+    monkeypatch.setattr(fr, '_DEADLINE', now + timedelta(seconds=150))
+    assert fr._cap(240) == 105
+    calls = []
+    def once(base, path, payload, timeout):
+        calls.append((path, timeout))
+        if len(calls) == 1:
+            raise TimeoutError('The read operation timed out')
+        return 200, {}
+    monkeypatch.setattr(fr, '_call_once', once)
+    assert fr._call('x', '/source/acquire', {}, 200) == (200, {}) and len(calls) == 2
+    calls.clear()
+    import pytest
+    with pytest.raises(TimeoutError):
+        fr._call('x', '/final', {}, 200)                                          # never repeated
+    monkeypatch.setattr(fr, '_DEADLINE', None)
+    assert fr._cap(240) == 240

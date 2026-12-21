@@ -161,7 +161,30 @@ def _endpoint():
     return resolve_endpoint()[0]
 
 
+_DEADLINE = None             # the running formal's prediction cutoff (set by run_formal)
+DEADLINE_MARGIN_S = 45       # leave this much before the cutoff for signing what is left
+RETRY_PATHS = ('/health', '/source/acquire', '/source/verify', '/verify')   # safe to repeat
+
+
+def _cap(timeout):
+    """No single Runtime call may wait past the cutoff (浦和4R 12/21: one call hung 240 s inside the T-10 rerun,
+    the Rev2 ended TimeoutError at 263 s with 1.5 min left and Rev1 stayed)."""
+    if _DEADLINE is None:
+        return timeout
+    left = (_DEADLINE - _now()).total_seconds() - DEADLINE_MARGIN_S
+    return max(5, min(timeout, left))
+
+
 def _call(base, path, payload=None, timeout=240):
+    try:
+        return _call_once(base, path, payload, _cap(timeout))
+    except (TimeoutError, urllib.error.URLError, OSError) as e:
+        if isinstance(e, urllib.error.HTTPError) or path not in RETRY_PATHS or _cap(timeout) < 30:
+            raise
+        return _call_once(base, path, payload, _cap(timeout))   # one retry of a read-like call while time allows
+
+
+def _call_once(base, path, payload, timeout):
     data = None if payload is None else json.dumps(payload, ensure_ascii=False, separators=(',', ':')).encode()
     rq = urllib.request.Request(base + path, data=data, method='GET' if payload is None else 'POST',
                                 headers={'content-type': 'application/json'})
@@ -284,6 +307,8 @@ def build_static(race, source_env, rows, numerical, policy, now, ranked_override
 # ---------------------------------------------------------------- orchestrator
 def run_formal(r, out_dir, deadline):
     """r: autopilot queue race. Returns (summary, artifacts). Never raises."""
+    global _DEADLINE
+    _DEADLINE = deadline
     from runtime.local_autopilot import shadow29
     from minimum_efficient_coverage import (MEC_PROFILE, build_mec_plan, canonicalize_role_pair_third_closure,
                                             validate_mec_plan)
@@ -637,6 +662,7 @@ def run_formal(r, out_dir, deadline):
                 'call_elapsed_s': round(now_m - probe['started'], 1),
                 'remaining_s': round((deadline - _now()).total_seconds(), 1)}
     summary['elapsed_s'] = round(time.monotonic() - t0, 1)
+    _DEADLINE = None
     return summary, arts
 
 
