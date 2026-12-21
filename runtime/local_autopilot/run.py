@@ -548,6 +548,18 @@ def ledger_now(q, out):
         return False
 
 
+def queue_now(q, out):
+    """n418 (Drive HQ3_LOCAL_CP019, #822): the near-cutoff PAPER publish wrote the ledger from the new in-memory
+    queue but pushed the previous queue.json (the normal save comes at the end of the tick). Save the same queue
+    first. Never raises: a write failure is logged and the publish still goes ahead (the deadline comes first)."""
+    try:
+        dump(out / 'queue.json', q)
+        return True
+    except Exception as exc:
+        log('QUEUE_NOW_FAIL', type(exc).__name__, str(exc)[:120])
+        return False
+
+
 def publish_now(reason):
     """Commit + push the data checkout immediately (same commands as the workflow's publish())."""
     if os.environ.get('KM_LOCAL_PUBLISH_MIDTICK', '1') == '0':
@@ -1736,7 +1748,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     if str((r.get('check10') or {}).get('decision')).startswith('REVISION_2'):
                         rev2_waiting.append(key)
                     if rev2_publish_ready(rev2_waiting, jobs, q, tried10, now_jst()):
-                        dump(out / 'queue.json', q)   # the files and the queue's 'rev2 is effective' go together
+                        queue_now(q, out)             # the files and the queue's 'rev2 is effective' go together
                         ledger_now(q, out)            # n415: and the ledger rows derived from that queue
                         publish_now(f"{'・'.join(rev2_waiting)} rev2")
                         rev2_waiting = []
@@ -1852,6 +1864,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     # P0-1 (ChatGPT 11/21 review, 佐賀3R pushed 1m13s after cutoff): a revision close to its cutoff is
                     # committed and pushed right away instead of waiting for the end of the tick.
                     if (cutoff(r) - now_jst()).total_seconds() < PUBLISH_NOW_MIN * 60:
+                        queue_now(q, out)             # n418 (#822): the queue the ledger is derived from
                         ledger_now(q, out)            # n415: same publish unit as the revision
                         publish_now(f'{key} {edition}')
             except rk.SourceStop as exc:
