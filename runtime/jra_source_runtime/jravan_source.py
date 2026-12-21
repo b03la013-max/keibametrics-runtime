@@ -34,6 +34,13 @@ RESULT_KUBUN = {"7", "A", "B"}  # SE データ区分：7=成績(月曜) A/B=地�
 # 1=出走取消・2=発走除外・3=競走除外は発走前の事象なので、従来どおり出走集合から外す（scratched）。
 # （2026-12-15 追加：P0-A 研究で確定 SE の異常区分 4 が出走集合の判定に漏れた件の fail-closed の強化。生成物の内容は変えない＝版は R3 のまま）
 POST_START_ABNORMAL = {"4", "5", "6", "7"}
+# 仕様で意味の決まっている発走前の異常区分（1=出走取消・2=発走除外・3=競走除外）。
+# これ以外の値（空白・0・4〜7 を除く。例 8・9・X）は仕様外で、従来どおり出走集合から外す（scratched）が、
+# 黙って取消と同じに扱われないよう warnings に「JRAVAN_SE_ABNORMAL_UNRECOGNIZED:<馬番>:<値>」を残す（記録のみ。
+# 出走集合・指数・券面は変えない。正常な入力では warnings は空のままで生成物は従来と同一）。
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP018 の当日 SE 試験で、意味未確定の 8・9・X が 180例とも非出走に入る件。
+#   受領時に保留する案は #729 のコメントで返却済み。保留に切り替えるかは発生の実例を見てから判断する）
+PRE_START_ABNORMAL = {"1", "2", "3"}
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -511,9 +518,12 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     for b in decode_records(recs.get("AV"), "AV"):
         if race_key(b) == ra["key"]:
             scratched.add(I(b, 36, 2))
+    se_warnings: List[str] = []
     for x in today:
         if x["abnormal"] not in ("", "0"):
             scratched.add(x["horse_no"])
+            if x["abnormal"] not in PRE_START_ABNORMAL:
+                se_warnings.append(f"JRAVAN_SE_ABNORMAL_UNRECOGNIZED:{x['horse_no']}:{x['abnormal']}")
     # オッズ・馬体重（締切前の発表だけ）
     if ra["registered"] and len(today) != ra["registered"]:
         raise JravanSourceError("JRAVAN_SE_COUNT_NOT_EQUAL_RA_REGISTERED")
@@ -679,7 +689,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                                                     observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
                official_runner_universe=act_uni, jra_official_runner_universe=act_uni, jra_declared_runner_universe=uni,
                aki_external_observation_status=aki_status,
-               sources=sources, errors=errors, warnings=[], conflicts=[], stale_sources=[], post_cutoff_sources=[],
+               sources=sources, errors=errors, warnings=list(se_warnings), conflicts=[], stale_sources=[], post_cutoff_sources=[],
                missing_required_sources=[], jma_weather_required=False,
                jravan_provenance=dict(provider=PROVIDER, jvlink=bundle.get("jvlink_version"), adapter=PROFILE,
                                       collected_at=fetched, record_counts={k: len(v) for k, v in recs.items() if v},
