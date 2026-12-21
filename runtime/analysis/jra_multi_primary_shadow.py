@@ -364,7 +364,7 @@ def settle(date=None, backfill: int = 0, fetch=fetch_payouts) -> list:
     targets = [p.stem for p in pre_paths]
     if backfill:
         # Known-result context only: past races get their payouts so the replay can be computed.
-        targets += [p.stem for p in sorted((ROOT / "runtime/final_artifacts").glob("KM-JRA-*-2026*-R*.json"))
+        targets += [p.stem for p in sorted((ROOT / "runtime/final_artifacts").glob("KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json"))
                     if p.stem[-12:-4] >= "20261011" and not (OUT / "payouts" / f"{p.stem}.json").exists()]
     fetched = 0
     for rid in dict.fromkeys(targets):
@@ -481,7 +481,7 @@ def summary() -> dict:
         row["git_added_at"] = added.isoformat() if added else None
         (fwd if row["forward_eligible"] else ctx).append(row)
     # Known-result context: past FINALs rebuilt with the same fixed rules (never forward evidence).
-    for p in sorted((ROOT / "runtime/final_artifacts").glob("KM-JRA-*-2026*-R*.json")):
+    for p in sorted((ROOT / "runtime/final_artifacts").glob("KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")):
         if p.stem[-12:-4] >= FIRST_ELIGIBLE:
             continue
         pay = _j(OUT / "payouts" / f"{p.stem}.json"); res = _j(ROOT / f"runtime/results/{p.stem}.json")
