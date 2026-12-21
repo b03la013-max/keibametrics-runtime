@@ -247,6 +247,26 @@ def first_site(corners):
     return {4: '1角', 3: '2角', 2: '3角', 1: '4角'}.get(len(corners or []))
 
 
+def named_site(pairs, kaku=True):
+    """#798 追試（2026-12-22）：結果ページの地点名から最初の通過地点を読む。名前が全部「N角／Nコーナー」で読め、
+    番号が連続して4で終わるときだけ 'N角'。1角→4角のように飛ぶ、2周、番号が重なる・読めない名前があるときは None
+    （保留）。名前が全く無いときは first_site（数え方）に任せる＝'COUNT' を返す。"""
+    names = [str(name) for name, v in pairs or [] if 'コーナー' in str(name) or (kaku and str(name).endswith('角'))]
+    if not names:
+        return 'COUNT'
+    if any('周' in n for n in names):
+        return None
+    nums = []
+    for n in names:
+        m = re.search(r'([1-4])\s*(?:角|コーナー)', n)
+        if not m:
+            return 'COUNT'
+        nums.append(int(m.group(1)))
+    if nums[-1] != 4 or nums != list(range(nums[0], 5)):
+        return None
+    return f'{nums[0]}角'
+
+
 def from_rakuten_backfill(rec, kaku=False):
     """runtime/local_autopilot/backfill.py record -> race (order / payouts / header; per-row cells mapped
     where the class names are known: number, order, position=枠). kaku: see official_corners / load_sources."""

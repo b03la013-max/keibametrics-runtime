@@ -48,7 +48,10 @@ def _corners(res):
     cs = hist_stats.official_corners(res.get('corners'))
     if not cs:
         return None, None, None
-    return hist_stats.corner_positions(cs[0]), hist_stats.corner_positions(cs[-1]), hist_stats.first_site(cs)
+    site = hist_stats.named_site(res.get('corners'))               # #798 追試：名前があれば名前で、飛び・2周は保留
+    if site == 'COUNT':
+        site = hist_stats.first_site(cs)
+    return hist_stats.corner_positions(cs[0]), hist_stats.corner_positions(cs[-1]), site
 
 
 def _hist_corners(root):
@@ -162,14 +165,19 @@ def _stage(rows):
     for r in have:
         sites[site(r)] = sites.get(site(r), 0) + 1
     st = {'races_with_passing_order': len(have), 'races_without': len(rows) - len(have), 'first_site': sites}
+    sub_err, sub_n = 0.0, 0                                          # #798 追試：4角の予測が無く3角で代用した馬は別に数える
     for cn, key in (('1角', 'first_corner'), ('3角', 'first_corner'), ('4角', 'last_corner')):
         err, inside, n = 0.0, 0, 0
         for r in have:
             if key == 'first_corner' and site(r) != cn:
                 continue
             for h, p in r['pos'].items():
-                q = p.get(cn) or (p.get('3角') if cn == '4角' and not p.get('4角') else None)
+                q = p.get(cn)
                 a = r[key].get(h)
+                if cn == '4角' and not q and p.get('3角') and a is not None and p['3角'].get('median') is not None:
+                    sub_err += abs(p['3角']['median'] - a)
+                    sub_n += 1
+                    continue
                 if not q or a is None or q.get('median') is None:
                     continue
                 err += abs(q['median'] - a)
@@ -177,6 +185,7 @@ def _stage(rows):
                 n += 1
         st[cn] = {'horses': n, 'mae_positions': round(err / n, 2) if n else None,
                   'inside_p25_p75': round(inside / n, 3) if n else None, 'nominal': 0.5}
+    st['4角_substituted_from_3角'] = {'horses': sub_n, 'mae_positions': round(sub_err / sub_n, 2) if sub_n else None}
     lead_ok = lead_n = keep_pred = keep_act = keep_n = 0
     for r in have:
         if site(r) != '1角':
@@ -274,6 +283,14 @@ def compare_variants(root):
         B = [r for r in races(root) if (r['day'], r['key']) in keys]
         both = {(r['day'], r['key']) for r in B}                        # #800: a race only one side has counts for neither
         V = [r for r in V if (r['day'], r['key']) in both]
+        # #800 追試（2026-12-22）：どちらかの腕で勝者評価に使えない（SSR-W が全馬0）・対象馬の集合が違う対は両腕から外す
+        vk = {(r['day'], r['key']): r for r in V}
+        ok = {k for k, r in ((( r['day'], r['key']), r) for r in B)
+              if k in vk and any(r['krs_w'].values()) and any(vk[k]['krs_w'].values())
+              and set(r['krs_w']) == set(vk[k]['krs_w'])}
+        dropped = len(both & set(vk)) - len(ok)
+        B = [r for r in B if (r['day'], r['key']) in ok]
+        V = [r for r in V if (r['day'], r['key']) in ok]
         row = {}
         for lab, R in (('formal', B), (name, V)):
             st = _stage(R)
@@ -281,6 +298,7 @@ def compare_variants(root):
             row[lab] = {'races': len(R), 'log_loss': ws.get('log_loss'), 'ece': ws.get('ece'),
                         'front3_stays_front3': st['front3_stays_front3'], '1角_mae': st['1角']['mae_positions'],
                         '4角_mae': st['4角']['mae_positions'], 'auc_top3': _increment(R)['auc_top3_krs']}
+        row['unusable_pairs_dropped'] = dropped
         out[name] = row
     return out
 
