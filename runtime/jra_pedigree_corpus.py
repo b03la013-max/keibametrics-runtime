@@ -28,6 +28,97 @@ HARVEST_PROFILE = "KM-JRA-OFFICIAL-PEDIGREE-HARVEST-v1.0-20261010"
 REPO = "b03la013-max/keibametrics-runtime"
 _CACHE: dict[str, dict] = {}
 _ATTEST_CACHE: dict[tuple, tuple[bool, list[datetime]]] = {}
+_ATTEST_TRANSIENT_RETRIES = 2
+# Observed 2026-12-17 (PE docs/shadow/bvi_db_pool/probe): ~2/440 correctly
+# signed artifacts per pass failed with the trust-root selection error below,
+# yet verified on the other passes. Only these markers are treated as transient.
+_ATTEST_TRANSIENT_MARKERS = (
+    "failed to choose verifier based on provided bundle issuer",
+    "failed to fetch trusted root", "timeout", "timed out", "context deadline exceeded",
+    "connection reset", "connection refused", "502 bad gateway", "503 service unavailable", "504 gateway timeout",
+)
+# A definite verdict on the artifact itself (wrong signer workflow etc.). It
+# takes priority over any transient wording in the same output: no retry, and
+# the negative result is cached (as before this change).
+_ATTEST_DEFINITE_MARKERS = (
+    'verifying with issuer "sigstore.dev"',
+    "no attestations found",
+    "digest mismatch",
+)
+
+
+# Words that, left over after removing a transient phrase, make the line's
+# class undecidable (e.g. "wrong signer: timeout", "x509: certificate has
+# expired ...: 503 ...", "... bundle issuer: unsupported issuer").
+_ATTEST_CONFLICT_WORDS = (
+    "signer", "certificate", "x509", "issuer", "unsupported", "mismatch",
+    "invalid", "expired", "wrong", "revoked", "digest", "untrusted",
+    "not match", "denied", "forbidden", "401", "403", "404", "not found",
+)
+
+
+def _attest_failure_kind(stderr: str | None) -> str:
+    """DEFINITE (cache, no retry) > TRANSIENT (retry, never cached) > UNKNOWN.
+
+    UNKNOWN is rejected without retry and is NOT cached, so it is never
+    confused with a definite invalid verdict; acceptance still needs exit 0.
+    """
+    text = (stderr or "").lower()
+    if any(m in text for m in _ATTEST_DEFINITE_MARKERS):
+        return "DEFINITE"
+    if not any(m in text for m in _ATTEST_TRANSIENT_MARKERS):
+        return "UNKNOWN"
+    # Retry only a purely transient output: every error line must itself carry
+    # a transient marker. A mixed message (e.g. a signer/certificate/issuer
+    # complaint next to a timeout) has no decisive class -> UNKNOWN (reject,
+    # no retry, no cache) instead of spending retries on it.
+    error_lines = [ln for ln in text.splitlines() if "error" in ln] or [text]
+    for ln in error_lines:
+        if not any(m in ln for m in _ATTEST_TRANSIENT_MARKERS):
+            return "UNKNOWN"
+        # Within-line conflict: once the transient phrase is removed, nothing
+        # may remain that speaks about the artifact/signer/certificate itself.
+        rest = ln
+        for m in _ATTEST_TRANSIENT_MARKERS:
+            rest = rest.replace(m, " ")
+        if any(w in rest for w in _ATTEST_CONFLICT_WORDS):
+            return "UNKNOWN"
+    return "TRANSIENT"
+
+
+def _attest_failure_is_transient(stderr: str | None) -> bool:
+    return _attest_failure_kind(stderr) == "TRANSIENT"
+
+
+def _attest_witnessed_times(stdout: str) -> list[datetime] | None:
+    """Parse `gh attestation verify --format json`; None if the shape is unexpected."""
+    data = json.loads(stdout)
+    if not isinstance(data, list):
+        return None
+    witnessed: list[datetime] = []
+    for item in data:
+        if not isinstance(item, dict):
+            return None
+        # Type-check BEFORE any default: false / {} must not become an empty
+        # (cacheable) success shape.
+        result = item.get("verificationResult")
+        if not isinstance(result, dict):
+            return None
+        stamps = result.get("verifiedTimestamps")
+        if not isinstance(stamps, list):
+            return None
+        for stamp in stamps:
+            if not isinstance(stamp, dict):
+                return None
+            t = _dt(stamp.get("timestamp") or stamp.get("time"))
+            if t is not None:
+                witnessed.append(t)
+    return witnessed
+
+
+def _attest_sleep(seconds: float) -> None:
+    import time
+    time.sleep(seconds)
 
 
 def _sha(obj: Any) -> str:
@@ -120,22 +211,36 @@ def _attested(path: Path, *, signer: str | None = None,
     if bundle_digest:
         cmd += ["--bundle", str(bundle)]
     try:
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           text=True, timeout=20, check=False)
-        if r.returncode != 0:
-            _ATTEST_CACHE[cache_key] = (False, [])
+        # A Sigstore trust-root / network hiccup is NOT evidence that the
+        # artifact is unsigned. Retry only those transient failures; success
+        # still requires `gh attestation verify` to exit 0 (fail-closed), and a
+        # failure that stayed transient is not cached so a later call in the
+        # same process re-verifies instead of silently dropping the input.
+        r = None
+        for attempt in range(_ATTEST_TRANSIENT_RETRIES + 1):
+            try:
+                r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   text=True, timeout=20, check=False)
+            except subprocess.TimeoutExpired:
+                r = None
+            if r is not None and (r.returncode == 0 or not _attest_failure_is_transient(getattr(r, "stderr", ""))):
+                break
+            if attempt < _ATTEST_TRANSIENT_RETRIES:
+                _attest_sleep(1.5 * (attempt + 1))
+        if r is None:
             return False
-        data = json.loads(r.stdout)
-        witnessed = []
-        for item in data:
-            result = item.get("verificationResult") or {}
-            for stamp in result.get("verifiedTimestamps") or []:
-                t = _dt(stamp.get("timestamp") or stamp.get("time"))
-                if t is not None:
-                    witnessed.append(t)
+        if r.returncode != 0:
+            if _attest_failure_kind(getattr(r, "stderr", "")) == "DEFINITE":
+                _ATTEST_CACHE[cache_key] = (False, [])
+            return False
+        witnessed = _attest_witnessed_times(r.stdout)
+        if witnessed is None:
+            # Exit 0 with an unexpected response shape: reject, do not cache.
+            return False
         _ATTEST_CACHE[cache_key] = (True, witnessed)
         return bool(not_after is None or any(t <= not_after for t in witnessed))
-    except (FileNotFoundError, OSError, subprocess.TimeoutExpired, ValueError, TypeError):
+    except (FileNotFoundError, OSError, subprocess.TimeoutExpired, ValueError, TypeError,
+            AttributeError):
         return False
 
 
