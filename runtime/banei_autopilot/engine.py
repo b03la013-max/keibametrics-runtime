@@ -49,6 +49,8 @@ NEP_RULE = None          # production None; shadow NEP_TRIM（2026-12-08 開催�
 NO_HONMEI_MAJORITY_IGNORE = True    # 本番 True（2026-12-05 P0）。本命禁止（5-2 強制降格・MOP・POF・ADF）が出走の半数以上に付いたら、
                                     # 見分けに使えていないとみなし◎は勝ち順位1位（全頭禁止のときの従来の扱いと同じ）。
                                     # 12/04 11R：10頭中9頭が禁止→免れた勝ち順位10位の馬が◎になった（全頭なら1位、9頭なら10位という不連続）
+NO_HONMEI_IGNORE_ALL = False         # 本番 False。影の候補 HONMEI_NO_BAN（2026-12-21）で True：本命禁止（5-2・MOP・POF・ADF）を
+                                     # ◎選びに使わず、勝ち順位1位を◎にする（12/21 6R・10R は禁止された1位が勝った）
 
 RULESET = 'KM-BAN-v4.0-static-r1'
 
@@ -440,7 +442,9 @@ def _race_level(rows, race):
     by_win = sorted(rows, key=lambda r: r['win_rank'])
     by_place = sorted(rows, key=lambda r: r['place_rank'])
     banned = sum(1 for r in rows if r['no_honmei'])
-    if NO_HONMEI_MAJORITY_IGNORE and banned * 2 >= len(rows):     # 過半数が禁止なら禁止で◎を選ばない（P0 2026-12-05）
+    if NO_HONMEI_IGNORE_ALL:                                      # 影の候補 HONMEI_NO_BAN だけ
+        honmei = by_win[0]
+    elif NO_HONMEI_MAJORITY_IGNORE and banned * 2 >= len(rows):   # 過半数が禁止なら禁止で◎を選ばない（P0 2026-12-05）
         honmei = by_win[0]
     else:
         honmei = next((r for r in by_win if not r['no_honmei']), by_win[0])
