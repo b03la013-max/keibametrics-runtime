@@ -414,15 +414,53 @@ def diagnostics(races):
         for j in range(i + 1, len(keep)):
             pairs.append((abs(C[i, j]), INDEX_IDS[keep[i]], INDEX_IDS[keep[j]], round(float(C[i, j]), 3)))
     pairs.sort(reverse=True)
-    try:
-        inv = np.linalg.pinv(C)
-        vif = {INDEX_IDS[keep[i]]: round(float(inv[i, i]), 2) for i in range(len(keep))}
-    except Exception:
-        vif = {}
+    vif, dependent, failed = _vif_aux(Xk)
+    vif = {INDEX_IDS[keep[i]]: v for i, v in vif.items()}
+    dep = [INDEX_IDS[keep[i]] for i in dependent]
     return {'rows': int(X.shape[0]), 'constant_indices': [INDEX_IDS[j] for j in range(X.shape[1]) if j not in keep],
             'top_correlations': [{'a': a, 'b': b, 'r': r} for _, a, b, r in pairs[:15]],
             'vif': dict(sorted(vif.items(), key=lambda kv: -kv[1])),
-            'vif_over_10': [k for k, v in vif.items() if v > 10]}
+            'vif_method': 'aux_regression',                    # 2026-12-22 #835：pinv の対角は使わない
+            'vif_dependent': dep,                              # 完全従属（有限の VIF に含めない）
+            'vif_failed': [INDEX_IDS[keep[i]] for i in failed],
+            'vif_over_10': dep + [k for k, v in vif.items() if v > 10]}
+
+
+def _vif_aux(X):
+    """VIF = 1/(1-R²) を補助回帰で計算（#835）。中心化・列ノルムをそろえた行列で共通の数値許容幅を使い、
+    1列を除いても数値ランクが変わらない列は完全従属として別に返す（有限値にしない）。診断のみ。"""
+    vif, dependent, failed = {}, [], []
+    if X.ndim != 2 or X.shape[1] == 0:
+        return vif, dependent, failed
+    Z = X - X.mean(axis=0)
+    nrm = np.linalg.norm(Z, axis=0)
+    nrm[nrm == 0] = 1.0
+    Z = Z / nrm
+    try:
+        s = np.linalg.svd(Z, compute_uv=False)
+    except Exception:
+        return vif, dependent, list(range(X.shape[1]))
+    tol = max(Z.shape) * np.finfo(float).eps * (s[0] if len(s) else 0.0)
+    full = int(np.sum(s > tol))
+    for j in range(Z.shape[1]):
+        others = np.delete(Z, j, axis=1)
+        try:
+            if others.shape[1] == 0:
+                vif[j] = 1.0
+                continue
+            if np.linalg.matrix_rank(others, tol=tol) == full:
+                dependent.append(j)
+                continue
+            coef, *_ = np.linalg.lstsq(others, Z[:, j], rcond=None)
+            rss = float(np.sum((Z[:, j] - others @ coef) ** 2))
+            r2 = 1.0 - rss / float(np.sum(Z[:, j] ** 2))
+            if 1.0 - r2 <= 1e-12:
+                dependent.append(j)
+            else:
+                vif[j] = round(1.0 / (1.0 - r2), 2)
+        except Exception:
+            failed.append(j)
+    return vif, dependent, failed
 
 
 def model_path(root, cutoff):

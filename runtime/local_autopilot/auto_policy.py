@@ -255,11 +255,19 @@ def decide_revision(root, today, rows=None):
     nxt = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
     a = st.get('revision')
     start = max(REV_FIRST, (a or {}).get('effective_from', ''), st.get('blocked', {}).get('REVISION', ''))
-    rows = [r for r in (rows if rows is not None else rev_rows(root)) if r['day'] >= start]
+    rows = [r for r in (rows if rows is not None else rev_rows(root)) if start <= r['day'] <= today]
+    seen, dups = set(), []                                         # 2026-12-22 #834：通常と記録用の保存先の同じ競走
+    for r in rows:
+        k = (r['day'], r['key'])
+        if k in seen and k not in dups:
+            dups.append(k)
+        seen.add(k)
     r1, r2 = _agg(rows, 'REV1'), _agg(rows, 'REV2')
     rec = {'kind': 'REVISION', 'day': today, 'action': 'KEEP', 'races': len(rows), 'rev1': r1, 'rev2': r2,
            'mode': 'KEEP_REV1' if a else 'DELIVER_REV2'}
-    if len(rows) >= MIN_RACES:
+    if dups:                                                       # 同じ競走が2回数えられる → 判定全体を保留（現状維持）
+        rec.update(hold='DUPLICATE_RACE', duplicates=[f'{d}/{k}' for d, k in dups[:20]], unique_races=len(seen))
+    elif len(rows) >= MIN_RACES:
         if not a and r1['pfs'] > r2['pfs'] and r1['pfs_ex_top1'] > r2['pfs_ex_top1']:
             st['revision'] = {'mode': 'KEEP_REV1', 'effective_from': nxt, 'adopted_on': today}
             rec.update(action='ADOPT', series='Rev1 を配信（Rev2 は記録のみ）', effective_from=nxt)
