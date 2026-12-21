@@ -23,7 +23,8 @@ def test_race_drift_roles_popularity_and_winner_ratio():
     assert h[3]['role'] == 'W' and h[3]['frozen_pop'] == 2 and h[3]['close_pop'] == 1 and h[3]['pop_shift'] == 1
     assert h[2]['role'] == 'OTHER' and h[2]['in3'] is True and h[5]['in3'] is False
     assert e['winner'] == {'no': 3, 'role': 'W', 'frozen_odds': 4.0, 'close_odds': 2.8, 'ratio': 0.7, 'shortened_25': True}
-    assert e['w_win'] == {'no': 3, 'hit': True, 'frozen_odds': 4.0, 'return_at_frozen': 400, 'return_at_close': 280}
+    assert e['w_win'] == {'no': 3, 'hit': True, 'frozen_odds': 4.0, 'return_at_frozen': 400, 'return_at_close': 280,
+                          'dead_heat': False}
     # missing backfill or a dead heat (two WIN keys): no guess
     assert od.race_drift(pred, _res([3], {'3': 280}), None)['status'] == 'UNKNOWN'
     assert od.race_drift(pred, _res([3, 1], {'3': 280, '1': 150}), _bf({1: 1, 3: 2}))['winner'] is None
@@ -37,7 +38,8 @@ def test_summary_shift_groups_and_w_return():
     s = od.summarize([a, b, {'status': 'UNKNOWN'}])
     assert s['compared'] == 2 and s['unknown'] == 1 and s['runners'] == 8
     assert s['w_win'] == {'bets': 2, 'hits': 1, 'return_rate_at_frozen': 2.5, 'return_rate_at_close': 1.25,
-                         'paired_n': 2, 'missing_price_n': 0, 'paired_frozen': 2.5, 'paired_close': 1.25}
+                         'paired_n': 2, 'missing_price_n': 0, 'paired_frozen': 2.5, 'paired_close': 1.25,
+                         'close_unknown_n': 0, 'dead_heat_n': 0}
     assert s['winners']['n'] == 2 and s['winners']['shortened_25_rate'] == 1.0
     assert s['shift_groups']['backed(+2以上)']['n'] == 3 and s['shift_groups']['drifted(-2以下)']['n'] == 2
     assert s['band_moves']['1']['2-3'] == 2

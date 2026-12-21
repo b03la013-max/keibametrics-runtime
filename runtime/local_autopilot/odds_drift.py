@@ -107,10 +107,26 @@ def race_drift(pred, result, bf):
     w_ret = None
     if w_no is not None and order:
         fo = frozen.get(w_no)
-        hit = bool(winner and winner['no'] == w_no)
-        w_ret = {'no': w_no, 'hit': hit, 'frozen_odds': fo,
-                 'return_at_frozen': (round(100 * fo) if hit else 0) if fo is not None else None,
-                 'return_at_close': round(100 * winner['close_odds']) if hit else 0}
+        # n421 (#819 follow-up): every valid WIN dividend counts on the close side (a dead heat pays each
+        # winner); an empty/invalid WIN table stays unknown instead of a 0 return, and with a dead heat
+        # the frozen side is unknown (the single-winner price at the freeze does not apply).
+        paid = {}
+        for k, pay in win.items():
+            kn = _int(k)
+            if kn is not None and type(pay) in (int, float) and math.isfinite(pay) and pay > 0:
+                paid[kn] = pay
+        if not paid:
+            w_ret = {'no': w_no, 'hit': None, 'frozen_odds': fo, 'return_at_frozen': None,
+                     'return_at_close': None, 'dead_heat': None}
+        else:
+            hit = w_no in paid
+            dead = len(paid) > 1
+            if not hit:
+                rf = 0 if fo is not None else None
+            else:
+                rf = None if (fo is None or dead) else round(100 * fo)
+            w_ret = {'no': w_no, 'hit': hit, 'frozen_odds': fo, 'return_at_frozen': rf,
+                     'return_at_close': round(paid[w_no]) if hit else 0, 'dead_heat': dead}
     return {'status': 'OK', 'horses': horses, 'winner': winner, 'w_win': w_ret}
 
 
@@ -148,22 +164,26 @@ def summarize(races):
     wins = [r['winner'] for r in ok if r.get('winner') and r['winner'].get('ratio') is not None]
     ww = [r['w_win'] for r in ok if r.get('w_win')]
     n_w = len(ww)
-    paired = [x for x in ww if x.get('frozen_odds') is not None and x.get('return_at_frozen') is not None]
+    paired = [x for x in ww if x.get('frozen_odds') is not None and x.get('return_at_frozen') is not None
+              and x.get('return_at_close') is not None]
     n_p = len(paired)
     rf = sum(x['return_at_frozen'] for x in paired)
     cp = sum(x['return_at_close'] for x in paired)
-    rc = sum(x['return_at_close'] for x in ww)
+    known = [x for x in ww if x.get('return_at_close') is not None]
+    rc = sum(x['return_at_close'] for x in known)
     return {'races': len(races), 'compared': len(ok), 'unknown': len(races) - len(ok), 'runners': len(hs),
             'by_role': by_role, 'band_moves': moves, 'shift_groups': shift,
             'winners': {'n': len(wins), 'ratio_mean': _mean([w['ratio'] for w in wins]),
                         'shortened_25_rate': _rate([w['shortened_25'] for w in wins]),
                         'lengthened_rate': _rate([w['ratio'] > 1.0 for w in wins])},
             'w_win': {'bets': n_w, 'hits': sum(1 for x in ww if x['hit']),
+                      'close_unknown_n': n_w - len(known),
+                      'dead_heat_n': sum(1 for x in ww if x.get('dead_heat')),
                       'return_rate_at_frozen': round(rf / (100 * n_w), 4) if n_w and n_p == n_w else None,
                       'paired_n': n_p, 'missing_price_n': n_w - n_p,
                       'paired_frozen': round(rf / (100 * n_p), 4) if n_p else None,
                       'paired_close': round(cp / (100 * n_p), 4) if n_p else None,
-                      'return_rate_at_close': round(rc / (100 * n_w), 4) if n_w else None}}
+                      'return_rate_at_close': round(rc / (100 * n_w), 4) if n_w and len(known) == n_w else None}}
 
 
 def day(day_dir, backfill_root=None):
@@ -191,7 +211,8 @@ def md(o):
          f"- 精算済み {o['races']}R、照合 {o['compared']}R（結果ページ未取得 {o['unknown']}R）、出走 {o['runners']}頭。",
          f"- PAPER 予想の首位（W。正式版の W とは別工程）の単勝 {w['bets']}R・的中 {w['hits']}：凍結時オッズで回収 {f(w['return_rate_at_frozen'])}、"
          f"確定配当で回収 {f(w['return_rate_at_close'])}（PAPER 精算・券面・昇格判定は変えない）。",
-         f"- 同一標本 {w['paired_n']}R、凍結時価格欠測 {w['missing_price_n']}R。"
+         f"- 同一標本 {w['paired_n']}R、凍結時価格欠測 {w['missing_price_n']}R、"
+         f"確定配当不明 {w.get('close_unknown_n', 0)}R、1着同着 {w.get('dead_heat_n', 0)}R。"
          f"価格ありの仮想回収 {f(w['paired_frozen'])}、同じ対象の確定配当 {f(w['paired_close'])}。",
          f"- 勝ち馬 {o['winners']['n']}頭：確定÷凍結 平均 {f(o['winners']['ratio_mean'])}、25%以上縮んだ割合 "
          f"{f(o['winners']['shortened_25_rate'])}、伸びた割合 {f(o['winners']['lengthened_rate'])}。",
