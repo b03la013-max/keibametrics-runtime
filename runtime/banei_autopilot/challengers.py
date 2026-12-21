@@ -10,6 +10,7 @@ import copy
 import json
 from pathlib import Path
 
+import blend_ties
 import derive
 import engine
 import tickets
@@ -135,6 +136,12 @@ def run_all(race, rebuild, candidates=None, production=None):
                     rc['pace'] = derive.race_pace(rc['horses'])
                 ev = engine.evaluate(rc)
                 out[cid] = dict(_summary(ev, tickets.compile_race(ev)), config_sha=config_sha(cfg))
+                try:                                             # 2026-12-22 #837：十進同点の食い違いを記録のみ
+                    dt = blend_ties.decimal_ties(ev['rows'], engine.MARKET_W)
+                    if dt:
+                        out[cid]['decimal_tie'] = dt
+                except Exception:
+                    pass
         except Exception as e:                                   # a challenger never stops production
             out[cid] = {'error': f'{type(e).__name__}:{str(e)[:120]}'}
     return out
