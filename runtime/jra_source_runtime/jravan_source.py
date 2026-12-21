@@ -48,6 +48,15 @@ PRE_START_ABNORMAL = {"1", "2", "3"}
 # 正常な入力では warnings は増えず生成物は従来と同一。除く・保留にするかは実データの発生件数を見てから判断する。
 # （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP020 の架空 60 条件×KS・CH で削除行の値の差が 20 指数・W・券面に届く反例。#747 のコメント 7902309686）
 PERSON_DELETE_KUBUN = "0"
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP021、#747 コメント 7906359046）
+# ①R4 以降、同じコード・同じ最新作成日に通常行と削除行が並ぶと、選ばれた通常行には削除の印が無く上の警告が出ない（競合数 1 だけが残る）。
+#   記録のみ：その場合は warnings に「JRAVAN_PERSON_MASTER_DELETE_CONFLICT:<KS|CH>:<コード>」を残す。値・選ぶ行は変えない。
+# ②後から足した記録のみの警告（下の LATE_WARNING_FAMILIES）は、足す前に作った SOURCE を今のコードで作り直すと warnings だけが
+#   食い違う（架空 264 条件中 112 件）。verify_artifact_raw は、保存物にその系統の警告が 1 件も無いときに限り、作り直した側の
+#   その系統を「足す前の作成版」として比べず、notes に REGENERATION_LATE_WARNING_FAMILY_ABSENT:<系統> を残す。
+#   保存物に 1 件でもあれば従来どおり完全一致で比べる（警告を無視して通すのではなく、作成版を保存物から確定する）。
+LATE_WARNING_FAMILIES = ("JRAVAN_SE_ABNORMAL_UNRECOGNIZED", "JRAVAN_PERSON_MASTER_DELETE_RECORD",
+                         "JRAVAN_PERSON_MASTER_DELETE_CONFLICT")
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -522,6 +531,25 @@ def person_delete_codes(raws: List[bytes]) -> List[str]:
     return sorted(c for c, b in last.items() if F(b, 3, 1) == PERSON_DELETE_KUBUN)
 
 
+def person_delete_conflict_codes(raws: List[bytes], deterministic_tie: bool = False) -> List[str]:
+    """R4 以降の選び方（latest_person_records）で、最新作成日の行に削除行があるのに、選ばれた行が削除行でないコード。"""
+    groups: Dict[str, List[bytes]] = {}
+    for b in raws:
+        groups.setdefault(F(b, 12, 5), []).append(b)
+    out = []
+    for code, rows in groups.items():
+        top = max(F(b, 4, 8) for b in rows)
+        latest = [b for b in rows if F(b, 4, 8) == top]
+        chosen = max(latest) if deterministic_tie else latest[-1]
+        if F(chosen, 3, 1) != PERSON_DELETE_KUBUN and any(F(b, 3, 1) == PERSON_DELETE_KUBUN for b in latest):
+            out.append(code)
+    return sorted(out)
+
+
+def _warning_family(w: str) -> str:
+    return w.split(":", 1)[0]
+
+
 def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
     """revision：未指定は最新（ADAPTER_REVISION）。再生成（verify_artifact_raw）は記録された版で作り直す。"""
     rev = revision or ADAPTER_REVISION
@@ -635,6 +663,11 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     year = d8[:4]
     ks_raw, ch_raw = decode_records(recs.get("KS"), "KS"), decode_records(recs.get("CH"), "CH")
     person_conflicts = 0
+    conflict_warnings = []
+    if rev_num(rev) >= 4:
+        conflict_warnings = [f"JRAVAN_PERSON_MASTER_DELETE_CONFLICT:{kind}:{c}"
+                             for kind, raws in (("KS", ks_raw), ("CH", ch_raw))
+                             for c in person_delete_conflict_codes(raws, deterministic_tie=rev_num(rev) >= 5)]
     if rev_num(rev) >= 5:
         ks_raw, n1 = latest_person_records(ks_raw, deterministic_tie=True, count_conflicts=True)
         ch_raw, n2 = latest_person_records(ch_raw, deterministic_tie=True, count_conflicts=True)
@@ -642,7 +675,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     elif rev_num(rev) >= 4:
         ks_raw, ch_raw = latest_person_records(ks_raw), latest_person_records(ch_raw)
     person_warnings = [f"JRAVAN_PERSON_MASTER_DELETE_RECORD:{kind}:{c}"
-                       for kind, raws in (("KS", ks_raw), ("CH", ch_raw)) for c in person_delete_codes(raws)]
+                       for kind, raws in (("KS", ks_raw), ("CH", ch_raw)) for c in person_delete_codes(raws)] + conflict_warnings
     ks = {p["code"]: p for p in (parse_person(b, "jockey", year) for b in ks_raw)}
     ch = {p["code"]: p for p in (parse_person(b, "trainer", year) for b in ch_raw)}
 
@@ -790,9 +823,10 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     return art
 
 
-def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
+def verify_artifact_raw(art: Dict[str, Any], notes: List[str] | None = None) -> Tuple[bool, List[str]]:
     """保存された元レコードだけから SOURCE を作り直し、署名対象の全項目が一致するかを確かめる。
-    record_lengths を持たない旧形式は、出走馬（SE）の照合だけを行う（後方互換、2026-12-13 午前の記録）。"""
+    record_lengths を持たない旧形式は、出走馬（SE）の照合だけを行う（後方互換、2026-12-13 午前の記録）。
+    notes（任意）：後から足した記録のみの警告系統を「足す前の作成版」として比べなかったときの記録（LATE_WARNING_FAMILIES）。"""
     errs: List[str] = []
     srcs = {s["source_id"]: s for s in art.get("sources") or []}
     try:
@@ -827,6 +861,17 @@ def verify_artifact_raw(art: Dict[str, Any]) -> Tuple[bool, List[str]]:
                 if k == "sources":
                     if strip_gzip(art.get(k)) != strip_gzip(v):
                         errs.append("REGENERATION_MISMATCH:sources")
+                    continue
+                if k == "warnings":
+                    stored = list(art.get(k) or [])
+                    have = {_warning_family(w) for w in stored}
+                    absent = sorted({_warning_family(w) for w in v or []} & (set(LATE_WARNING_FAMILIES) - have))
+                    if absent:
+                        v = [w for w in v if _warning_family(w) not in absent]
+                        if notes is not None:
+                            notes.extend(f"REGENERATION_LATE_WARNING_FAMILY_ABSENT:{f}" for f in absent)
+                    if stored != v:
+                        errs.append(f"REGENERATION_MISMATCH:{k}")
                     continue
                 if art.get(k) != v:
                     errs.append(f"REGENERATION_MISMATCH:{k}")
