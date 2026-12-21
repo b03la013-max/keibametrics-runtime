@@ -457,3 +457,37 @@ def test_r4_person_master_duplicate_uses_latest_made_row():
     art3 = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R3")
     assert art3["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] == 3
     assert J.verify_artifact_raw(art3)[0]
+
+
+def test_candidate_b_r6_guards_tresen_final1f_and_capture_time():
+    """2026-12-17（Astra #751 追加指摘）：R6 以降はトレセン欠損・終い 1F 欠損・調教日より前の取得を照合しない。R5 以前は記録どおり。"""
+    hcs = [hc("2095100001", "20981226", "0730", "127", tresen="0"), hc("2095100002", "20981226", "0730", "000"),
+           hc("2095100003", "20981226", "0730", "125")]
+    ids = [kbid(1, "20981226", "坂", 12.7, tresen=""), kbid(2, "20981226", "坂", None),
+           kbid(3, "20981226", "坂", 12.5, at="2098-12-25T21:00:00+09:00")]
+    b = bundle(HC=ent(hcs)); b["keibabook_final_workouts"] = ids
+    new = {r["runner_id"]: r for r in J.build_artifact(b, "2099-01-01T15:00:00+09:00", revision="R6")
+           ["jra_registered_common"]["workout"]["runners"]}
+    assert [new[k]["match_status"] for k in "123"] == ["TRESEN_MISSING", "FINAL1F_MISSING", "CAPTURED_BEFORE_WORKOUT"]
+    assert all(new[k]["final1f"] is None for k in "123")
+    old_art = J.build_artifact(b, "2099-01-01T15:00:00+09:00", revision="R4")
+    old = {r["runner_id"]: r for r in old_art["jra_registered_common"]["workout"]["runners"]}
+    assert old["1"]["match_status"].startswith("MATCHED") and old["2"]["match_status"].startswith("MATCHED")   # 従来の挙動（記録の再生成用）
+    assert J.verify_artifact_raw(old_art)[0]
+
+
+def test_keibabook_band_js_year_rollover(tmp_path):
+    import json, shutil, subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node なし")
+    js = Path(__file__).resolve().parents[1] / "runtime/capture/keibabook_bands.js"
+    prog = (f"global.window={{}};require({json.dumps(str(js))});const f=window.__kmBands;"
+            "const mk=(d8,dc)=>f({date8:d8,races:[{id:'x',t:'t',s:[],w:[[1,'A',null,[[dc,12.0]]]]}]})[0].h[0].wspd;"
+            "console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));")
+    out = json.loads(subprocess.run([node, "-e", prog], capture_output=True, text=True, check=True).stdout)
+    assert out == ["STRONG", "STRONG", None]   # 1 月のレースの 12 月の追い切りを前年として採る。12 月のレースは不変。未来日は採らない
+    prog2 = prog.replace("console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));",
+                         "console.log(JSON.stringify([mk('20990105','13/01 美Ｗ'),mk('20990315','2/30 美Ｗ'),mk('20990105','1/00 美Ｗ')]));")
+    out2 = json.loads(subprocess.run([node, "-e", prog2], capture_output=True, text=True, check=True).stdout)
+    assert out2 == [None, None, None]   # 存在しない月日（Date の繰り上げ）は採らない（Astra #751 の反例）
