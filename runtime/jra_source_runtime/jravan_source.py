@@ -41,6 +41,13 @@ POST_START_ABNORMAL = {"4", "5", "6", "7"}
 # （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP018 の当日 SE 試験で、意味未確定の 8・9・X が 180例とも非出走に入る件。
 #   受領時に保留する案は #729 のコメントで返却済み。保留に切り替えるかは発生の実例を見てから判断する）
 PRE_START_ABNORMAL = {"1", "2", "3"}
+# KS・CH（騎手・調教師マスタ）のヘッダ 3 桁目はデータ区分（1=新規・2=更新・0=削除＝提供ミスによる削除レコード）で、17 桁目の抹消区分とは別。
+# HC・WC は data_kubun "0" を除いているが、KS・CH は区分を見ずに作成日の最新行を使うため、最新行が削除指示でもその成績が計算に入る。
+# 記録のみ：計算に使う行（版ごとの選択後、同じコードは最後に採られる行）のデータ区分が 0 なら
+# warnings に「JRAVAN_PERSON_MASTER_DELETE_RECORD:<KS|CH>:<コード>」を残す。値・出走集合・指数・券面は変えない。
+# 正常な入力では warnings は増えず生成物は従来と同一。除く・保留にするかは実データの発生件数を見てから判断する。
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP020 の架空 60 条件×KS・CH で削除行の値の差が 20 指数・W・券面に届く反例。#747 のコメント 7902309686）
+PERSON_DELETE_KUBUN = "0"
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -507,6 +514,14 @@ def latest_person_records(raws: List[bytes], deterministic_tie: bool = False, co
     return (out, conflicts) if count_conflicts else out
 
 
+def person_delete_codes(raws: List[bytes]) -> List[str]:
+    """計算に使われる行（同じコードは最後の行＝dict の上書きと同じ）のうち、データ区分（3 桁目）が削除のコード。"""
+    last: Dict[str, bytes] = {}
+    for b in raws:
+        last[F(b, 12, 5)] = b
+    return sorted(c for c, b in last.items() if F(b, 3, 1) == PERSON_DELETE_KUBUN)
+
+
 def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
     """revision：未指定は最新（ADAPTER_REVISION）。再生成（verify_artifact_raw）は記録された版で作り直す。"""
     rev = revision or ADAPTER_REVISION
@@ -626,6 +641,8 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         person_conflicts = n1 + n2
     elif rev_num(rev) >= 4:
         ks_raw, ch_raw = latest_person_records(ks_raw), latest_person_records(ch_raw)
+    person_warnings = [f"JRAVAN_PERSON_MASTER_DELETE_RECORD:{kind}:{c}"
+                       for kind, raws in (("KS", ks_raw), ("CH", ch_raw)) for c in person_delete_codes(raws)]
     ks = {p["code"]: p for p in (parse_person(b, "jockey", year) for b in ks_raw)}
     ch = {p["code"]: p for p in (parse_person(b, "trainer", year) for b in ch_raw)}
 
@@ -718,7 +735,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                                                     observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
                official_runner_universe=act_uni, jra_official_runner_universe=act_uni, jra_declared_runner_universe=uni,
                aki_external_observation_status=aki_status,
-               sources=sources, errors=errors, warnings=list(se_warnings), conflicts=[], stale_sources=[], post_cutoff_sources=[],
+               sources=sources, errors=errors, warnings=list(se_warnings) + person_warnings, conflicts=[], stale_sources=[], post_cutoff_sources=[],
                missing_required_sources=[], jma_weather_required=False,
                jravan_provenance=dict(provider=PROVIDER, jvlink=bundle.get("jvlink_version"), adapter=PROFILE,
                                       collected_at=fetched, record_counts={k: len(v) for k, v in recs.items() if v},
