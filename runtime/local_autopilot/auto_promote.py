@@ -390,8 +390,41 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
                                                  'source': f"AUTO_PROMOTED:{promo['candidate']}"})
     new = dict(capped, tickets=out, kept_count=len(out), kept_investment=100 * len(out),
                auto_promotion={'profile': PROFILE, **promo}, champion_r54_60_tickets=capped['tickets'])
+    try:   # n426 (record only): which champion tickets the promoted variant dropped, by their R54 priority
+        new['displaced_audit'] = displaced_audit(capped['tickets'], out, ranking)
+    except Exception as e:  # never blocks the cap
+        new['displaced_audit'] = {'error': type(e).__name__}
     new.pop('sha256', None)
     return new
+
+
+def displaced_audit(champion, promoted, ranking):
+    """GAP n426 (Drive 精読 12/22, HQ3_LOCAL_CP021 L21_RETAIN / 司令部22 P1-01 名古屋2R・7R): the added-head variants
+    (w_plus_market) keep the FIRST tickets of the 60-point cap in MEC (array) order and drop its tail, so a ticket the
+    R54 priority (tier, rank sum, MEC order — cap_tickets) ranks high can be dropped while a low-priority one stays.
+    Record only: for every champion ticket missing from the delivered set, its position in that priority order and
+    tier, and how many kept champion tickets rank BELOW it (priority inversions). Tickets are not changed."""
+    tier = {'CORE': 0, 'PROTECTION': 1, 'TAIL': 2}
+    pos = {str(h): i for i, h in enumerate(ranking or [])}
+    key = lambda t: (str(t.get('bet_type')), tuple(str(x) for x in t.get('selection') or []))
+    order = sorted(range(len(champion)), key=lambda i: (tier.get(str(champion[i].get('mec_tier')), 3),
+                                                        sum(pos.get(str(x), 99) for x in champion[i].get('selection') or []), i))
+    prio = {key(champion[i]): p for p, i in enumerate(order)}
+    have = {key(t) for t in promoted}
+    kept_prio = sorted(prio[k] for k in prio if k in have)
+    rows = []
+    for i in order:
+        t = champion[i]
+        k = key(t)
+        if k in have:
+            continue
+        p = prio[k]
+        rows.append({'bet_type': k[0], 'selection': list(k[1]), 'priority_pos': p, 'mec_pos': i,
+                     'tier': t.get('mec_tier'), 'kept_below_n': sum(1 for q in kept_prio if q > p)})
+    return {'rule': 'R54 priority = (tier, rank sum, MEC order)', 'champion_n': len(champion),
+            'displaced_n': len(rows), 'inverted_n': sum(1 for r in rows if r['kept_below_n'] > 0),
+            'core_displaced_n': sum(1 for r in rows if r['tier'] == 'CORE'),
+            'trifecta_displaced_n': sum(1 for r in rows if r['bet_type'] == 'TRIFECTA'), 'displaced': rows}
 
 
 def md(rec):
