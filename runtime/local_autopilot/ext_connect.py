@@ -33,7 +33,8 @@ EXT_SHARE = 0.30
 NEUTRAL = 52.0
 FIXED_W = {'VMI': 0.25, 'TMI': 0.06, 'KBA': 0.06, 'PACE': 0.03}
 MEASURED = ['JKY', 'FRM', 'HRS', 'PAT', 'SPD', 'KM3', 'ITV', 'BWS', 'BWP', 'SHF', 'FRS',
-            'LDX', 'SSX', 'RS2', 'FSL', 'DBX', 'CLF', 'DBI', 'BMO', 'FAW', 'FWT', 'FLT', 'LCL', 'FH2', 'FLD', 'FJD']
+            'LDX', 'SSX', 'RS2', 'FSL', 'DBX', 'CLF', 'DBI', 'BMO', 'FAW', 'FWT', 'FLT', 'LCL', 'FH2', 'FLD', 'FJD',
+            'FAG']
 # first fit 2026-11-21 (tables < 2026-08-09, fit 08-09..10-03, hold-out 10-04..10-31 log-loss 0.45268 market ->
 # 0.44788); refit weekly by ensure(refit=True)
 DEFAULT_BETA = {'JKY': 0.35, 'FRM': 0.3, 'HRS': 0.0, 'PAT': 0.3, 'SPD': 0.8,
@@ -48,7 +49,8 @@ DEFAULT_BETA = {'JKY': 0.35, 'FRM': 0.3, 'HRS': 0.0, 'PAT': 0.3, 'SPD': 0.8,
                 'LCL': 0.0,   # B3 seventh part (前走逃げ×同型の有無, 2026-11-26 12), same rule
                 'FH2': 0.0,   # B3 eighth part (上位人気×同じ相手との比較, 2026-11-26 15), same rule
                 'FLD': 0.0,   # B3 ninth part (上位人気×斤量の前走差, 2026-11-26 18), same rule
-                'FJD': 0.0}   # B3 tenth part (上位人気×中央でのダート経験, 2026-11-26 21), same rule
+                'FJD': 0.0,   # B3 tenth part (上位人気×中央でのダート経験, 2026-11-26 21), same rule
+                'FAG': 0.0}   # B3 eleventh part (近走の古さ, 2026-12-19 15), same rule
 SPD_WITH_SBO = 0.5          # 水分ボンバー present: the own speed figure counts half (same past races, 条項 6.1)
 FIT_NAMES = list(MEASURED)
 REFIT_DAYS = 7
@@ -117,6 +119,12 @@ def ensure(root, day, refit=True):
                     table_window.write(root, day, races, FIT_NAMES, cur0)
                 except Exception as e:   # noqa: BLE001 - evidence must never block the refit
                     r['table_window_error'] = f'{type(e).__name__}:{str(e)[:120]}'
+                try:   # B5 n395: the same hold-out with the '3角' passing orders read (evidence only, never adopted)
+                    from runtime.local_autopilot import table_window
+                    table_window.write_kaku(root, day, hs.load_sources(root, os.environ.get('KM_NAR_ROOT'), kaku=True)[0],
+                                            FIT_NAMES, cur0)
+                except Exception as e:   # noqa: BLE001
+                    r['kaku_check_error'] = f'{type(e).__name__}:{str(e)[:120]}'
             wdoc['current'] = {k: round(v, 4) for k, v in r['weights'].items()}
             wdoc['history'] = (wdoc.get('history') or [])[-50:] + [{k: v for k, v in r.items() if k != 'weights'}]
             wp.parent.mkdir(parents=True, exist_ok=True)

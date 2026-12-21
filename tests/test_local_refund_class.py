@@ -239,8 +239,13 @@ def test_handoff_waits_for_due_race_work():
     # 金沢11R 12/14: a worker gap (cancel + 10-min checkout) swallowed its T-10 window; the automatic handoff
     # must wait while race work is due and be forced only near the job limit
     wf = open('.github/workflows/km-local-race-day-autopilot.yml', encoding='utf-8').read()
-    assert 'if [ "$EL" -gt 19500 ] && { [ "$PENDING" = 0 ] || [ "$EL" -gt 20000 ]; }; then' in wf
-    assert wf.index('--pending') < wf.index('"$EL" -gt 19500')   # PENDING is computed before the handoff check
+    # 12/18（ばんえい司令部 P0-1）：ばんえいの窓が引き継ぎの空白に入るときも待つ（BG_HOLD）。強制の時刻 18900 は不変
+    assert ('if [ "$EL" -gt 18000 ] && { { [ "$PENDING" = 0 ] && [ "${BG_HOLD:-1}" = 0 ]; } || [ "$EL" -gt 18900 ]; }; then'
+            in wf)
+    assert wf.index('--pending') < wf.index('"$EL" -gt 18000')   # PENDING is computed before the handoff check
+    # 12/17: the clock is the job start (setup counted), and the Mac data branch is a persistent clone
+    assert 'START=${KM_JOB_T0:-$(date +%s)}' in wf and wf.index('KM_JOB_T0=$(date +%s)') < wf.index('actions/checkout')
+    assert '$HOME/.km_local_data' in wf and 'fetch-depth: 5' not in wf
 
 
 def test_budget_cut_keeps_trio_protection_forward_only():
@@ -442,3 +447,75 @@ def test_gap_robust_read_from_given_revision_dir(tmp_path):
     (tmp_path / 'K_01.numerical_prediction.json').write_text(json.dumps({'runner_scores': [{'overall': 60}, {'overall': 55}]}))
     (tmp_path / 'K_01.krs_prediction_utility.json').write_text(json.dumps({'summary': [{'horse_no': 4, 'Robustness': 'D'}]}))
     assert bs._gap_robust(tmp_path, 'K_01', ['4', '1']) == {'gap': 5.0, 'robust': 'D'}
+
+
+def test_r54_60_is_the_60_point_set_when_budget_cut_and_no_promotion():
+    from runtime.local_autopilot import formal_mix as fm
+    t = lambda n: [{'bet_type': 'EXACTA', 'selection': [1, i]} for i in range(2, 2 + n)]
+    assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60)})) == 60
+    assert len(fm.signed({'tickets': t(30), 'tickets_before_budget': t(60), 'tickets_r54_60': t(50)})) == 50
+    assert len(fm.signed({'tickets': t(40)})) == 40
+
+
+def test_robust_metrics():
+    from runtime.local_autopilot import formal_mix as fm
+    r = fm.robust([(100, 0, 0), (100, 50, 1), (100, 900, 1), (100, 0, 0), (100, 0, 0)], ['A', 'A', 'B', 'B', 'B'])
+    assert r['pfs'] == 190.0 and r['pfs_ex_top1'] == 10.0 and r['pfs_ex_top3'] == 0.0 and r['net'] == 450
+    assert r['profit_rate'] == 20.0 and r['max_loss_streak'] == 2 and r['by_venue'] == {'A': 25.0, 'B': 300.0}
+
+
+def test_deadline_soon_defers_evidence_refresh_near_t10():
+    from datetime import datetime, timedelta, timezone
+    from runtime.local_autopilot import run
+    now = datetime(2026, 12, 18, 16, 4, 54, tzinfo=timezone(timedelta(hours=9)))
+    q = lambda post, **kw: {'races': {'KAW_04': dict({'post_current': post.isoformat()}, **kw)}}
+    assert run.deadline_soon(q(now + timedelta(minutes=10, seconds=6)), now)          # 川崎4R 12/18
+    assert run.deadline_soon(q(now + timedelta(minutes=21)), now)
+    assert not run.deadline_soon(q(now + timedelta(minutes=23)), now)
+    assert not run.deadline_soon(q(now + timedelta(minutes=10), check10={'status': 'KEEP'}), now)
+    assert not run.deadline_soon(q(now + timedelta(minutes=2)), now)                 # past the freeze
+
+
+def test_dead_heat_second_from_payouts():
+    from runtime.local_autopilot import review as rv
+    pay = {'EXACTA': {'9-4': 4910, '9-8': 360}, 'TRIFECTA': {'9-4-8': 11070, '9-8-4': 3480}}
+    assert rv.dead_heat([9, 4, 8, 2], pay) == {2: [4, 8]}           # 佐賀1R 12/19
+    assert rv.dead_heat([1, 2, 3], {'EXACTA': {'1-2': 500}, 'TRIFECTA': {'1-2-3': 900}}) == {}
+    roles = {8: ['W', 'P2'], 9: ['W'], 4: []}
+    ev = rv._track('F', [8, 9, 7, 4], roles, [('EXACTA', [9, 8])], [9, 4, 8], {}, None, {2: [4, 8]})
+    ev = ev['evaluation']
+    assert ev['second_in_P2'] is True and ev['dead_heat'] == {'2': {'horses': [4, 8], 'in_role': [8]}}
+
+
+def test_ban_deadline_defers_evidence_refresh(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    import json, pathlib
+    from runtime.local_autopilot import run
+    now = datetime(2026, 12, 20, 15, 58, 31, tzinfo=timezone(timedelta(hours=9)))
+    qp = tmp_path / '2026-12-20' / 'queue.json'
+    soon = lambda: run.ban_deadline_soon('2026-12-20', now, root=tmp_path)
+    assert not soon()                                                   # no ばんえい meeting / queue
+    qp.parent.mkdir()
+    put = lambda **kw: qp.write_text(json.dumps({'races': {'05': dict({'post': '2026-12-20T16:10:00+09:00',
+                                                                       'state': 'PREDICTION_COMPLETE'}, **kw)}}))
+    put()
+    assert soon()                                                       # ばんえい5R 12/20
+    put(state='DISCOVERED')
+    assert soon()
+    put(check10={'decision': 'KEEP'})
+    assert not soon()
+    put(state='SETTLED')
+    assert not soon()
+    put(post='2026-12-20T16:21:00+09:00')
+    assert not soon()                                                   # 22.5 min away
+    put(post='2026-12-20T16:03:00+09:00')
+    assert not soon()                                                   # past the freeze
+    qp.write_text('{')
+    assert soon()                                                       # unreadable -> wait
+    for bad in ('{}', '{"races": null}', '[]'):
+        qp.write_text(bad)
+        assert soon()                                                   # no 'races' is unreadable (#805)
+    qp.write_text('{"races": {}}')
+    assert not soon()                                                   # no meeting today
+    src = (pathlib.Path(run.__file__).parents[1] / 'banei_autopilot' / 'run.py').read_text()
+    assert f'PRED_FROM, CUTOFF, RESULT_AFTER = 35, {run.BAN_CUTOFF_MIN}, 12' in src and f'CHECK10 = {run.CHECK10_MIN} ' in src

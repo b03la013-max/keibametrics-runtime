@@ -188,14 +188,22 @@ def test_all_reviews_reads_meeting_from_queue(tmp_path):
     assert [x['meeting'] for x in revs] == ['0417', '0418']
 
 
+def _proof(day, cfg):
+    """発走前の証跡（STRICT、Owner 2026-12-18）：凍結時刻と設定の指紋。"""
+    import challengers
+    return {'frozen_at': f'{day}T13:50:00+09:00', 'config_sha': challengers.config_sha(cfg)}
+
+
 def test_step_one_meeting_one_band_does_not_promote(tmp_path):
     d = tmp_path / '2026-11-22'
     (d / 'review').mkdir(parents=True)
     (d / 'queue.json').write_text(json.dumps({'meeting': '2026112203041702', 'races': {}}))
     for i in range(120):
-        base = {'winner_win_rank': 3, 'top3_in_place5': 2, 'stake': 2800, 'return': 1000 if i % 3 == 0 else 0}
+        base = {'winner_win_rank': 3, 'top3_in_place5': 2, 'stake': 2800, 'return': 1000 if i % 3 == 0 else 0,
+                **_proof('2026-11-22', {})}
         (d / 'review' / f'R{i:03d}.review.json').write_text(json.dumps(
-            {'moisture_band': 'WET', 'shadow': {'BASE': base, 'MKT30': dict(base, winner_win_rank=1)}}))
+            {'post': '2026-11-22T14:00:00+09:00', 'moisture_band': 'WET', 'shadow': {'BASE': base, 'MKT30': dict(
+                base, winner_win_rank=1, **_proof('2026-11-22', {'patch': {'MARKET_W': 0.3}}))}}))
     ev = registry.step(tmp_path)
     reg = registry.load(tmp_path)
     assert reg['production']['id'] == 'BASE' and 'PROMOTED' not in [e[0] for e in ev]

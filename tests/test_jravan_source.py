@@ -25,10 +25,10 @@ def ra(key=KEY, post="1530", kubun="2"):
                             888: "1", 889: "1", 890: "1"})
 
 
-def se(no, hid, key=KEY, kubun="2", finish="00", jockey="01001", trainer="01101"):
+def se(no, hid, key=KEY, kubun="2", finish="00", jockey="01001", trainer="01101", abnormal="0"):
     return rec("SE", 555, {3: kubun, **key, 28: "1", 29: f"{no:02d}", 31: hid, 41: f"テストウマ{no}", 79: "1", 83: "04",
                            86: trainer, 91: "調教師", 289: "570", 297: jockey, 307: "騎手", 325: "480", 328: "+", 329: "004",
-                           332: "0", 335: finish})
+                           332: abnormal, 335: finish})
 
 
 def ent(raws):
@@ -71,6 +71,22 @@ def test_rejects_result_in_card():
     b = bundle(SE=ent([se(1, "2095100001", kubun="7", finish="01"), se(2, "2095100002")]))
     with pytest.raises(J.JravanSourceError, match="FUTURE_RESULT"):
         J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+
+
+@pytest.mark.parametrize("code", ["4", "5", "6", "7"])
+def test_rejects_post_start_abnormal_in_card(code):
+    # 発走後に決まる異常区分（中止・失格・再騎乗・降着）は着順が空でも結果の漏れとして拒否する
+    b = bundle(SE=ent([se(1, "2095100001", abnormal=code), se(2, "2095100002"), se(3, "2095100003")]))
+    with pytest.raises(J.JravanSourceError, match="FUTURE_RESULT"):
+        J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+
+
+@pytest.mark.parametrize("code", ["1", "2", "3"])
+def test_pre_start_abnormal_is_scratched_not_rejected(code):
+    b = bundle(SE=ent([se(1, "2095100001", abnormal=code), se(2, "2095100002"), se(3, "2095100003")]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    ok, errs = J.verify_artifact_raw(art)
+    assert ok, errs
 
 
 def test_rejects_past_run_on_or_after_target_day():
@@ -272,7 +288,7 @@ def test_training_latest_valid_workout_within_60_days_feeds_registered_band():
     assert (w["2"]["course"], w["2"]["final1f"]) == ("栗東CW", 11.5)     # 測定不良（000）は飛ばして次の最新
     assert w["3"]["final1f"] is None                                     # 調教なし
     assert workout_final_1f_band(w["1"]["final1f"], w["1"]["course"]) == "EXCEPTIONAL"
-    assert workout_final_1f_band(11.8, "美浦W") == "NEUTRAL"             # 既存の帯：CW・坂路以外は中立のまま
+    assert workout_final_1f_band(11.8, "美浦W") == "VERY_STRONG"         # v2（11/15 承認）：美浦W はウッドの閾値（12/17 修復）
     ok, errs = J.verify_artifact_raw(art)
     assert ok, errs
 
@@ -531,3 +547,52 @@ def test_r5_conflict_count_is_codes_with_differing_rows_on_latest_date():
     for perm in itertools.permutations([o1, a, b2]):
         rows, n = J.latest_person_records(list(perm), True, True)
         assert rows == [max(a, b2)] and n == 1
+
+
+def test_candidate_b_r6_guards_tresen_final1f_and_capture_time():
+    """2026-12-17（Astra #751 追加指摘）：R6 以降はトレセン欠損・終い 1F 欠損・調教日より前の取得を照合しない。R5 以前は記録どおり。"""
+    hcs = [hc("2095100001", "20981226", "0730", "127", tresen="0"), hc("2095100002", "20981226", "0730", "000"),
+           hc("2095100003", "20981226", "0730", "125")]
+    ids = [kbid(1, "20981226", "坂", 12.7, tresen=""), kbid(2, "20981226", "坂", None),
+           kbid(3, "20981226", "坂", 12.5, at="2098-12-25T21:00:00+09:00")]
+    b = bundle(HC=ent(hcs)); b["keibabook_final_workouts"] = ids
+    new = {r["runner_id"]: r for r in J.build_artifact(b, "2099-01-01T15:00:00+09:00", revision="R6")
+           ["jra_registered_common"]["workout"]["runners"]}
+    assert [new[k]["match_status"] for k in "123"] == ["TRESEN_MISSING", "FINAL1F_MISSING", "CAPTURED_BEFORE_WORKOUT"]
+    assert all(new[k]["final1f"] is None for k in "123")
+    old_art = J.build_artifact(b, "2099-01-01T15:00:00+09:00", revision="R4")
+    old = {r["runner_id"]: r for r in old_art["jra_registered_common"]["workout"]["runners"]}
+    assert old["1"]["match_status"].startswith("MATCHED") and old["2"]["match_status"].startswith("MATCHED")   # 従来の挙動（記録の再生成用）
+    assert J.verify_artifact_raw(old_art)[0]
+
+
+def test_keibabook_band_js_year_rollover(tmp_path):
+    import json, shutil, subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node なし")
+    js = Path(__file__).resolve().parents[1] / "runtime/capture/keibabook_bands.js"
+    prog = (f"global.window={{}};require({json.dumps(str(js))});const f=window.__kmBands;"
+            "const mk=(d8,dc)=>f({date8:d8,races:[{id:'x',t:'t',s:[],w:[[1,'A',null,[[dc,12.0]]]]}]})[0].h[0].wspd;"
+            "console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));")
+    out = json.loads(subprocess.run([node, "-e", prog], capture_output=True, text=True, check=True).stdout)
+    assert out == ["STRONG", "STRONG", None]   # 1 月のレースの 12 月の追い切りを前年として採る。12 月のレースは不変。未来日は採らない
+    prog2 = prog.replace("console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));",
+                         "console.log(JSON.stringify([mk('20990105','13/01 美Ｗ'),mk('20990315','2/30 美Ｗ'),mk('20990105','1/00 美Ｗ')]));")
+    out2 = json.loads(subprocess.run([node, "-e", prog2], capture_output=True, text=True, check=True).stdout)
+    assert out2 == [None, None, None]   # 存在しない月日（Date の繰り上げ）は採らない（Astra #751 の反例）
+
+
+def test_revision_single_parser_for_adapter_and_match_guard():
+    """#747 と #754 の統合（2026-12-21）：版の比較は rev_num の 1 つだけ。表記の揺れは不正（fail-closed）、
+    候補 B 照合の検査（R6 以降）も同じ関数で判定する。"""
+    assert not hasattr(J, "_rev_number")
+    assert [J.rev_num(f"R{i}") for i in (1, 4, 5, 6, 10, 12)] == [1, 4, 5, 6, 10, 12]
+    assert J.rev_num(J.ADAPTER_REVISION) == 5 and J.MATCH_GUARD_MIN_REVISION == 6
+    for bad in ("R05", "R0", "r5", "R5 ", " R5", "R５", "R+5", "R-1", 5, b"R5"):
+        with pytest.raises(J.JravanSourceError):
+            J.rev_num(bad)
+    # 入口（build_artifact・再生成）でも不正な版は止まる（以前の _rev_number は -1 を返し、照合の検査を黙って飛ばしえた）
+    for bad in ("R05", "r6"):
+        with pytest.raises(J.JravanSourceError):
+            J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", bad)

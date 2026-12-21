@@ -374,13 +374,13 @@ def prepare_production_numerical(intent: Dict[str,Any], source_env: Dict[str,Any
     """
     try:
         from .jra_zero_touch_source_index_orchestrator import build_source_runner_stubs
-        from .jra_source_to_evidence_features import compile_source_to_features, source_feature_runner_coverage
+        from .jra_source_to_evidence_features import compile_source_to_features, source_feature_runner_coverage, source_priority_applies, precedence_record
         from .jra_evidence_to_base_production import load_mapping, build_production_ledger, evaluate_partial_production_base_indices
         from .jra_index_provenance_builder import materialize_index_provenance
         from .jra_supplemental_evidence_pack import apply_supplemental_evidence_pack
     except ImportError:
         from jra_zero_touch_source_index_orchestrator import build_source_runner_stubs
-        from jra_source_to_evidence_features import compile_source_to_features, source_feature_runner_coverage
+        from jra_source_to_evidence_features import compile_source_to_features, source_feature_runner_coverage, source_priority_applies, precedence_record
         from jra_evidence_to_base_production import load_mapping, build_production_ledger, evaluate_partial_production_base_indices
         from jra_index_provenance_builder import materialize_index_provenance
         from jra_supplemental_evidence_pack import apply_supplemental_evidence_pack
@@ -427,12 +427,18 @@ def prepare_production_numerical(intent: Dict[str,Any], source_env: Dict[str,Any
     req["source_to_evidence_feature_sha256"] = features["sha256"]
     req["source_to_evidence_feature_runner_coverage"] = source_feature_runner_coverage(features)
     gaps = []
+    precedence = []
     for runner in req["runners"]:
         rid = runner["runner_id"]
         rr = features["runners"][rid]
         runner.update(rr["factual_runner_updates"])
         runner["bvi_acquisition_failure"] = rr.get("bvi_acquisition_failure")
         for name, value in rr["generated_production_features"].items():
+            if source_priority_applies(name, value) and name in runner["evidence_features"]:
+                # 登録済みの優先規則（候補 B の workout_speed は補助パックより優先）。置き換えた値と根拠を残す。
+                precedence.append(dict(precedence_record(name, runner["evidence_features"][name], value), runner_id=rid))
+                runner["evidence_features"][name] = copy.deepcopy(value)
+                continue
             runner["evidence_features"].setdefault(name, copy.deepcopy(value))
         for name, row in rr["source_feature_trace"]["features"].items():
             if row["production_feature_state"] != "MISSING":
@@ -448,6 +454,7 @@ def prepare_production_numerical(intent: Dict[str,Any], source_env: Dict[str,Any
                          "evidence_refs":row["evidence_refs"],
                          "missing_reason":row["missing_reason"],
                          "correct_owner":"JRA_SOURCE_ADAPTER" if row["fact_available"] is False else "JRA_PRODUCTION_FEATURE_EVALUATOR_OR_AUTHORITY"})
+    req["evidence_feature_precedence"] = precedence   # 最終採用元と照合根拠（空なら置き換えなし）
     numeric_error = None
     try:
         req["index_provenance_ledger"] = build_production_ledger(intent["race_id"], req["runners"], mapping)

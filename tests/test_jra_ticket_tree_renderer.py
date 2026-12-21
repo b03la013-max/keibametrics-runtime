@@ -66,3 +66,49 @@ def test_mixed_stakes_are_shown_and_reflattened_with_exact_amounts():
     assert rendered['canonical_roundtrip_verified']
     assert rendered['reflattened_tickets']==tickets
     assert '1→2→3　100円' in rendered['text'] and '1→2→4　300円' in rendered['text']
+
+
+
+def _aki_art(gate_outer=None, gate_pkg=None, signed="2026-12-19T10:00:00+09:00", category=None):
+    a = art([t('EXACTA', 4, 2)])
+    axes = {'W-AKI': 1.0, 'P2-AKI': 1.0, 'P3-AKI': 1.0, 'ASI': 50.0, 'RSI': 1.0, 'external_change': 100.0, 'solid_finish_correction': 0.0}
+    a['static_prediction']['aki_jra_v21'] = {'total': 10.0, 'axes': axes}
+    if signed:
+        a['final_receipt'] = {'receipt': {'timestamp': signed}}
+    if gate_outer is not None:
+        a['aki_information_gate'] = gate_outer
+    if gate_pkg is not None:
+        a['final_prediction_package']['aki_information_gate'] = gate_pkg
+    if category is not None:
+        a['final_prediction_package']['official_aki_package'] = {'components': {'external_change': {
+            'contributions': [{'category': category, 'contribution': 100}]}}}
+    return a
+
+
+LIM = {'status': 'LIMITED', 'action': 'PAPER', 'reason': 'EXTERNAL_VARIATION_UNOBSERVABLE'}
+NEW = {'status': 'LIMITED', 'action': 'PAPER', 'reason': 'NEWCOMER_ROLE_POLICY_UNVALIDATED / OBSERVED_CHANNELS_NOT_BET_CONFIDENCE'}
+
+
+def test_v2_uses_package_contribution_category():
+    assert '外部変動：比較観測不足' in render_ticket_tree(_aki_art(gate_pkg=LIM, category='UNOBSERVABLE'))['text']
+    # 初出走の LIMITED でも観測がある（HIGH＝値 100）なら数値を表示する（Astra #753 追試 1）
+    txt = render_ticket_tree(_aki_art(gate_pkg=NEW, category='HIGH'))['text']
+    assert '外部変動 100.000' in txt and '比較観測不足' not in txt
+    assert '外部変動 100.000' in render_ticket_tree(_aki_art(gate_pkg={'status': 'KNOWN'}, category='LOW'))['text']
+    # パッケージの寄与が無ければゲートの理由で判定
+    assert '外部変動：比較観測不足' in render_ticket_tree(_aki_art(gate_pkg=LIM))['text']
+    assert '外部変動 100.000' in render_ticket_tree(_aki_art(gate_pkg=NEW))['text']
+
+
+def test_v1_finals_keep_saved_rendering():
+    # 境界より前に署名・署名時刻なしの FINAL は従来（外側のゲートだけ）と同じ表示＝保存済みの表示の再投影が一致
+    for signed in ("2026-12-13T11:20:00+09:00", None):
+        assert '外部変動 100.000' in render_ticket_tree(_aki_art(gate_pkg=LIM, signed=signed, category='UNOBSERVABLE'))['text']
+        assert '外部変動：比較観測不足' in render_ticket_tree(_aki_art(gate_outer=LIM, signed=signed))['text']
+    render_ticket_tree(_aki_art(gate_outer={'status': 'KNOWN'}, gate_pkg=LIM, signed="2026-12-13T11:20:00+09:00"))   # v1 は不一致検査もしない
+
+
+def test_gate_mismatch_between_outer_and_package_is_rejected():
+    import pytest
+    with pytest.raises(TicketTreeError, match='AKI_INFORMATION_GATE_MISMATCH'):
+        render_ticket_tree(_aki_art(gate_outer={'status': 'KNOWN'}, gate_pkg={'status': 'LIMITED'}))

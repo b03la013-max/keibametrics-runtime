@@ -20,6 +20,41 @@ class TicketTreeError(ValueError):
     pass
 
 
+# 2026-12-17（Astra #753）：AKI の外部変動の表示規則 v2。
+# 正式経路はゲートを final_prediction_package に入れ、外側の FINAL には持たないため、v1 は観測不足でも「外部変動 100.000」と表示した。
+# v2 は検証済みパッケージの外部変動の寄与区分（UNOBSERVABLE）で判定する（初出走の LIMITED は観測不足とは限らない）。
+# 既に保存した表示（read_presentation の再投影・再保存）を変えないよう、FINAL の署名時刻が AKI_GATE_RENDER_FROM 以後のものだけ v2。
+AKI_GATE_RENDER_FROM = "2026-12-19T00:00:00+09:00"   # マージ時刻より後に設定する（マージが遅れる場合はその時刻以後に改める）
+
+
+def _final_signed_at(final_artifact):
+    from datetime import datetime
+    ts = (((final_artifact.get("final_receipt") or {}).get("receipt") or {}).get("timestamp"))
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def aki_external_unobservable(final_artifact):
+    """v2 の FINAL なら外部変動が観測不能か（bool）を返す。v1（署名時刻が無い・境界より前）なら None。"""
+    from datetime import datetime
+    at = _final_signed_at(final_artifact)
+    if at is None or at.tzinfo is None or at < datetime.fromisoformat(AKI_GATE_RENDER_FROM):
+        return None
+    fpp = final_artifact.get("final_prediction_package") or {}
+    outer_gate, pkg_gate = final_artifact.get("aki_information_gate"), fpp.get("aki_information_gate")
+    if outer_gate is not None and pkg_gate is not None and outer_gate != pkg_gate:
+        raise TicketTreeError("AKI_INFORMATION_GATE_MISMATCH")
+    comps = ((((fpp.get("official_aki_package") or {}).get("components") or {}).get("external_change") or {}).get("contributions"))
+    if isinstance(comps, list) and comps:
+        return any((c or {}).get("category") == "UNOBSERVABLE" or (c or {}).get("external_state") == "UNOBSERVABLE" for c in comps)
+    gate = pkg_gate or outer_gate or {}
+    return gate.get("status") == "LIMITED" and "EXTERNAL_VARIATION_UNOBSERVABLE" in str(gate.get("reason") or "")
+
+
 def _branch(items, indent=""):
     items = list(items)
     return [f"{indent}{'└─' if i == len(items) - 1 else '├─'} {x}" for i, x in enumerate(items)]
@@ -100,8 +135,10 @@ def render_ticket_tree(final_artifact: dict) -> dict:
         lines.append(f"総合 {official['total']:.3f}／W-AKI {axes['W-AKI']:.3f}")
         lines.append(f"P2-AKI {axes['P2-AKI']:.3f}／P3-AKI {axes['P3-AKI']:.3f}")
         lines.append(f"ASI {axes['ASI']:.3f}／軸飛びリスク {100-axes['ASI']:.3f}／RSI {axes['RSI']:.3f}")
-        gate=final_artifact.get("aki_information_gate") or {}
-        if gate.get("status")=="LIMITED":
+        unobs = aki_external_unobservable(final_artifact)
+        if unobs is None:   # 表示規則 v1（AKI_GATE_RENDER_FROM より前に署名された FINAL）：保存済みの表示と同じ結果を保つ
+            unobs = (final_artifact.get("aki_information_gate") or {}).get("status") == "LIMITED"
+        if unobs:
             lines.append("外部変動：比較観測不足（平穏判定不可）")
         else:
             lines.append(f"外部変動 {axes['external_change']:.3f}／堅決着補正 {axes['solid_finish_correction']:.3f}")

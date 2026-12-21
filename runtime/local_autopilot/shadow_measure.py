@@ -196,28 +196,55 @@ def _harville_ll(pr, order, lam2, lam3):
     return ll
 
 
-def benter(rows_q):
-    """Benter information test: does the PAPER model add to the market? Leave-one-day-out fit of
-    log P = a*log p_model + b*log q_market (grid), scored by winner log-loss on the held-out day."""
-    grid = [(a / 10, b / 10) for a in range(0, 16) for b in range(0, 16) if a or b]
-    ll = lambda rows, a, b: -sum(math.log(_combine(q, p, a, b)[w]) for q, p, w, _ in rows) / len(rows)
-    days = sorted({d for *_, d in rows_q})
+BENTER_GRID = [(a / 10, b / 10) for a in range(0, 16) for b in range(0, 16) if a or b]
+BENTER_MIN_TRAIN = 20
+
+
+def _benter_held(rows_q, past_only):
+    """[(row, a, b)] with (a, b) fitted on other days, and the fits. past_only: earlier days only (walk-forward).
+    Per-day loss sums are computed once, so both directions cost one pass over the races."""
+    days = sorted({x[3] for x in rows_q})
+    by = {d: [x for x in rows_q if x[3] == d] for d in days}
+    loss = {d: [-sum(math.log(_combine(q, p, a, b)[w]) for q, p, w, _ in by[d]) for a, b in BENTER_GRID] for d in days}
     held, fits = [], {}
     for d in days:
-        train = [x for x in rows_q if x[3] != d]
-        test = [x for x in rows_q if x[3] == d]
-        if len(train) < 20:
+        tr = [t for t in days if (t < d if past_only else t != d)]
+        n = sum(len(by[t]) for t in tr)
+        if n < BENTER_MIN_TRAIN:
             continue
-        a, b = min(grid, key=lambda g: ll(train, *g))
+        tot = [sum(loss[t][i] for t in tr) / n for i in range(len(BENTER_GRID))]
+        a, b = BENTER_GRID[min(range(len(tot)), key=tot.__getitem__)]
         fits[d] = [a, b]
-        held += [(x, a, b) for x in test]
-    n = len(held)
-    if not n:
+        held += [(x, a, b) for x in by[d]]
+    return held, fits
+
+
+def _benter_losses(held):
+    m = lambda f: round(-sum(math.log(f(x, a, b)) for x, a, b in held) / len(held), 4)
+    return {'logloss_market': m(lambda x, a, b: x[0][x[2]]), 'logloss_model': m(lambda x, a, b: x[1][x[2]]),
+            'logloss_combined_oos': m(lambda x, a, b: _combine(x[0], x[1], a, b)[x[2]])}
+
+
+def benter(rows_q):
+    """Benter information test: does the PAPER model add to the market? Leave-one-day-out fit of
+    log P = a*log p_model + b*log q_market (grid), scored by winner log-loss on the held-out day.
+
+    Leave-one-day-out lets LATER days choose (a, b) for an earlier day (KMI_Astra63_WORLD013B HIST013: features known
+    before the race do not make the fitted coefficients known before it). 'past_only' repeats the test with earlier
+    days only, on its own (smaller) set of races, next to the market on that same set. Record only."""
+    held, fits = _benter_held(rows_q, False)
+    if not held:
         return {'status': 'INSUFFICIENT', 'races': len(rows_q)}
-    m = lambda f: round(-sum(math.log(f(x, a, b)) for x, a, b in held) / n, 4)
-    return {'races': n, 'days': days, 'fits_by_heldout_day': fits,
-            'logloss_market': m(lambda x, a, b: x[0][x[2]]), 'logloss_model': m(lambda x, a, b: x[1][x[2]]),
-            'logloss_combined_oos': m(lambda x, a, b: _combine(x[0], x[1], a, b)[x[2]]),
+    ph, pf = _benter_held(rows_q, True)
+    past = {'status': 'INSUFFICIENT', 'races': 0}
+    if ph:
+        same = {id(x) for x, _, _ in ph}
+        past = {'races': len(ph), 'fits_by_day': pf, **_benter_losses(ph),
+                'logloss_leave_one_day_out_same_races':
+                    _benter_losses([h for h in held if id(h[0]) in same])['logloss_combined_oos']}
+    return {'races': len(held), 'days': sorted({x[3] for x in rows_q}), 'fits_by_heldout_day': fits,
+            **_benter_losses(held), 'past_only': past,
+            'time_direction': 'leave-one-day-out: later days are in the fit (diagnostic); past_only: earlier days only',
             'reading': 'combined < market means the model carries information the odds do not (Benter); '
                        'no EV/Kelly use until calibration is approved'}
 
@@ -455,9 +482,14 @@ def md(o):
             elif v:
                 L.append(f"| {g} | 勝ち馬が断層より上 | {v['races']} | {v['win_rate']}% | | | |")
     b = o.get('benter_information_test') or {}
+    po = b.get('past_only') or {}
     L += ['', '## Benter情報量テスト（日単位の交差検証、勝ち馬の対数損失・小さいほど良い）', '',
           f"- 市場のみ {b.get('logloss_market')}／モデルのみ {b.get('logloss_model')}／結合（検証日外で推定）{b.get('logloss_combined_oos')}"
-          f"（{b.get('races', 0)}R）", f"- 2・3着の確率モデル（対数損失）：{o.get('place_order_model')}", '']
+          f"（{b.get('races', 0)}R。検証日より後の日も推定に入る）",
+          *([f"- 過去の日だけで推定：市場のみ {po.get('logloss_market')}／モデルのみ {po.get('logloss_model')}"
+             f"／結合 {po.get('logloss_combined_oos')}（{po['races']}R。同じRを前後の日で推定した結合は "
+             f"{po.get('logloss_leave_one_day_out_same_races')}）"] if po.get('races') else []),
+          f"- 2・3着の確率モデル（対数損失）：{o.get('place_order_model')}", '']
     return '\n'.join(L)
 
 

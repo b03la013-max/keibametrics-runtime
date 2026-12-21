@@ -45,6 +45,22 @@ def _consumer_ranking(r, head, active, html, fetched_at):
     return [str(x) for x in rank], sh.get('index_terminalization_hash')
 
 
+def stage_role_diff(rev1_base, new_rank):
+    """Evidence only (n383, Drive HQ3_LOCAL_CP001 L03): Revision 1's ranking holds the external (EXT) layer, the T-10
+    ranking above does not, so ROLE_SET_CHANGE also fires when nothing changed. This repeats the role comparison
+    against Revision 1's ranking BEFORE that layer (summary.ranking_base). The trigger itself is unchanged.
+    Revision 1's Full29 may still hold external evidence slots, so a remaining difference is not proof of a change."""
+    base = [str(x) for x in rev1_base or []]
+    if not base:
+        return {'status': 'UNKNOWN_NO_BASE_RANKING'}
+    new = [str(x) for x in new_rank or []]
+    if not new or len(set(new)) != len(new) or len(set(base)) != len(base) or set(new) - set(base):
+        return {'status': 'UNKNOWN_INVALID_RANKING'}   # empty / repeated / unknown horse is not a role change (n387)
+    ro, rn = _roles_from_ranking(base), _roles_from_ranking(new_rank)
+    d = {k: {'in': sorted(rn[k] - ro[k], key=int), 'out': sorted(ro[k] - rn[k], key=int)} for k in ro if ro[k] != rn[k]}
+    return {'status': 'CHANGED' if d else 'SAME', 'role_diff': d}
+
+
 def compare(r, fdir, key, new_html, fetched_at, rev1_ranking):
     from runtime.local_autopilot import rakuten as rk
     old_html, old_sha, _ = _rev1_card(fdir, key)

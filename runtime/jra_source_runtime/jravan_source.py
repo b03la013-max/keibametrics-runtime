@@ -30,6 +30,17 @@ WEATHER = {"1": "晴", "2": "曇", "3": "雨", "4": "小雨", "5": "雪", "6": "
 CLASS = {"701": "新馬", "702": "未出走", "703": "未勝利", "005": "1勝クラス", "010": "2勝クラス", "016": "3勝クラス", "999": "オープン"}
 SEX = {"1": "牡", "2": "牝", "3": "セ"}
 RESULT_KUBUN = {"7", "A", "B"}  # SE データ区分：7=成績(月曜) A/B=地方・海外。当日の出走表に混ざってはならない
+# SE 異常区分のうち発走後に決まるもの（4=競走中止 5=失格 6=落馬再騎乗 7=降着）。締切前の出走表に現れてはならない。
+# 1=出走取消・2=発走除外・3=競走除外は発走前の事象なので、従来どおり出走集合から外す（scratched）。
+# （2026-12-15 追加：P0-A 研究で確定 SE の異常区分 4 が出走集合の判定に漏れた件の fail-closed の強化。生成物の内容は変えない＝版は R3 のまま）
+POST_START_ABNORMAL = {"4", "5", "6", "7"}
+# 仕様で意味の決まっている発走前の異常区分（1=出走取消・2=発走除外・3=競走除外）。
+# これ以外の値（空白・0・4〜7 を除く。例 8・9・X）は仕様外で、従来どおり出走集合から外す（scratched）が、
+# 黙って取消と同じに扱われないよう warnings に「JRAVAN_SE_ABNORMAL_UNRECOGNIZED:<馬番>:<値>」を残す（記録のみ。
+# 出走集合・指数・券面は変えない。正常な入力では warnings は空のままで生成物は従来と同一）。
+# （2026-12-21 追加：Astra 6.3 HQ3_JRA_CP018 の当日 SE 試験で、意味未確定の 8・9・X が 180例とも非出走に入る件。
+#   受領時に保留する案は #729 のコメントで返却済み。保留に切り替えるかは発生の実例を見てから判断する）
+PRE_START_ABNORMAL = {"1", "2", "3"}
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -75,7 +86,8 @@ ADAPTER_REVISION = "R5"
 
 def rev_num(rev: str) -> int:
     """'R5' → 5。版の前後は番号で比べる（文字列比較だと R10 が R4 より前になる）。"""
-    if not (isinstance(rev, str) and len(rev) >= 2 and rev[0] == "R" and rev[1:].isdigit()):
+    # 表記は "R" と先頭 0 なしの ASCII 数字だけ（"R05"・"r5"・全角は不正。記録の版の文字列と番号を 1 対 1 にする）
+    if not (isinstance(rev, str) and len(rev) >= 2 and rev[0] == "R" and rev[1:].isascii() and rev[1:].isdigit() and rev[1] != "0"):
         raise JravanSourceError(f"JRAVAN_ADAPTER_REVISION_INVALID:{rev!r}")
     return int(rev[1:])
 
@@ -356,8 +368,15 @@ def _name(x) -> str:
     return "".join(unicodedata.normalize("NFKC", str(x or "")).split())
 
 
+def _jst_d8(ts) -> str:
+    return _ts(ts).astimezone(dt.timezone(dt.timedelta(hours=9))).strftime("%Y%m%d")
+
+
+MATCH_GUARD_MIN_REVISION = 6   # 識別の欠損・時刻の検査（2026-12-17）は R6 以降。R5 以前の記録は記録された版どおりに再生成で一致する
+
+
 def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str, cutoff: dt.datetime,
-                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None) -> Dict[str, Any]:
+                           runners: List[Dict[str, Any]], freeze: dt.datetime | None = None, revision: str = "R1") -> Dict[str, Any]:
     """候補 B：承認済み情報源（競馬ブック）で特定された最終追い切りを、JRA-VAN の HC/WC 原本に 1 対 1 で対応づける。
     同じ馬・同じ日・同じトレセン・同じ種別・終い 1F 一致（全体時計があればそれも一致）で 1 本に決まる場合だけ接続する。
     0 本・2 本以上は接続しない（最新・最速での代用はしない）。帯は既存の JRA-WORKOUT-FINAL1F-BAND-v1（下流、不変）。"""
@@ -397,6 +416,13 @@ def matched_final_workouts(raws: List[bytes], ids: List[Dict[str, Any]], d8: str
             stats["not_identified"] += 1
         elif x["course"] not in KB_COURSE:
             stats["not_hill_or_wood"] += 1; row["match_status"] = "NOT_HILL_OR_WOOD"
+        elif rev_num(revision) >= MATCH_GUARD_MIN_REVISION and (
+                x.get("tresen") not in ("栗", "美") or x.get("final1f") is None or _jst_d8(x["captured_at"]) < x["date"]):
+            # 2026-12-17（Astra #751 の追加指摘）：トレセン欠損を美浦扱いにしない・終い 1F が欠損した識別を照合しない
+            # （双方欠損で一致扱いになるため）・調教日より前に取得された識別は使わない。いずれも照合しない（fail-closed、代用なし）
+            key = ("tresen_missing" if x.get("tresen") not in ("栗", "美") else
+                   "final1f_missing" if x.get("final1f") is None else "captured_before_workout")
+            stats[key] = stats.get(key, 0) + 1; row["match_status"] = key.upper()
         else:
             stats["identified"] += 1
             tre = "1" if x["tresen"] == "栗" else "0"
@@ -503,7 +529,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     today = [parse_se(b) for b in se_raw]
     if any(x["key"] != ra["key"] for x in today):
         raise JravanSourceError("JRAVAN_RUNNER_RACE_MISMATCH")
-    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] for x in today):
+    if any(x["data_kubun"] in RESULT_KUBUN or x["finish"] or x["abnormal"] in POST_START_ABNORMAL for x in today):
         raise JravanSourceError("JRAVAN_FUTURE_RESULT_IN_CARD")
     nos = [x["horse_no"] for x in today]
     if len(set(nos)) != len(nos) or not nos:
@@ -513,9 +539,12 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
     for b in decode_records(recs.get("AV"), "AV"):
         if race_key(b) == ra["key"]:
             scratched.add(I(b, 36, 2))
+    se_warnings: List[str] = []
     for x in today:
         if x["abnormal"] not in ("", "0"):
             scratched.add(x["horse_no"])
+            if x["abnormal"] not in PRE_START_ABNORMAL:
+                se_warnings.append(f"JRAVAN_SE_ABNORMAL_UNRECOGNIZED:{x['horse_no']}:{x['abnormal']}")
     # オッズ・馬体重（締切前の発表だけ）
     if ra["registered"] and len(today) != ra["registered"]:
         raise JravanSourceError("JRAVAN_SE_COUNT_NOT_EQUAL_RA_REGISTERED")
@@ -686,7 +715,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
                                                     observation_only=True, status="PASS" if o1 else "NOT_OBSERVED"),
                official_runner_universe=act_uni, jra_official_runner_universe=act_uni, jra_declared_runner_universe=uni,
                aki_external_observation_status=aki_status,
-               sources=sources, errors=errors, warnings=[], conflicts=[], stale_sources=[], post_cutoff_sources=[],
+               sources=sources, errors=errors, warnings=list(se_warnings), conflicts=[], stale_sources=[], post_cutoff_sources=[],
                missing_required_sources=[], jma_weather_required=False,
                jravan_provenance=dict(provider=PROVIDER, jvlink=bundle.get("jvlink_version"), adapter=PROFILE,
                                       collected_at=fetched, record_counts={k: len(v) for k, v in recs.items() if v},
@@ -726,7 +755,7 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
             nm = {d["runner_id"]: d["horse_name"] for d in detail}
             mf = matched_final_workouts(training_raw, ids, d8, cutoff,
                                         [dict(u, horse_id=hid[u["runner_id"]], horse_name=nm[u["runner_id"]]) for u in universe],
-                                        freeze=collected)
+                                        freeze=collected, revision=rev)
             art["jra_registered_common"] = mf
             art["jra_registered_common_sha256"] = sha_obj(mf)
             art["keibabook_final_workouts"] = ids   # 再生成用（識別情報のみ：日付・コース・時計・出所。本文は持たない）

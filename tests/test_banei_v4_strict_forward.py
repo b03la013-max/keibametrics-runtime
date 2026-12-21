@@ -1,6 +1,6 @@
 """ばんえい司令部3 2026-12-09 非開催日研究（Drive q-1149）§3：counts_forward は凍結時刻・発走時刻・事前登録が欠けても、
 config_sha の一致だけで前向き比較に数え、時刻は文字列で比べる。厳密な前向き比較（事前登録 ≤ 凍結 < 発走、オフセット付き日時、
-指紋一致）を別に記録する（記録のみ。counts_forward・昇格判定は不変）。司令部の合成12例を再現する。"""
+指紋一致）で影の候補の昇格・引退を数える（Owner 2026-12-18「２揃ったものだけ」。counts_forward は不変）。司令部の合成12例を再現する。"""
 import os
 import sys
 
@@ -54,7 +54,7 @@ def test_reasons_are_named():
     assert not ok and {'no_frozen_at', 'no_row_sha', 'no_preregistration'} <= set(why)
 
 
-def test_compare_adds_strict_split_without_changing_promote(monkeypatch):
+def test_compare_promotes_on_strict_races_only(monkeypatch):
     import challengers
     cfg = {'patch': {}}
     cand = {'config': cfg, 'registered': REG}
@@ -71,7 +71,20 @@ def test_compare_adds_strict_split_without_changing_promote(monkeypatch):
     r = registry.compare([], 'X', None, 1, cand=cand, base_cfg={})
     assert r['strict_forward_n'] == 60 and r['legacy_forward_n'] == 60
     assert r['legacy_reasons'] == {'cand:no_row_sha': 60}
-    assert r['promote'] is True                               # 昇格判定は従来の数え方のまま
+    assert r['n'] == 60 and r['n_counts_forward'] == 120 and r['decision_basis'] == 'STRICT'
+    assert r['promote'] is False                              # Owner 2026-12-18：STRICT 60R では 100R に足りない
+    guard = registry.compare([], 'PREV', None, 1, cand=dict(cand, guard_of='X'), base_cfg={})
+    assert guard['n'] == 120 and guard['decision_basis'] == 'COUNTS_FORWARD'   # 戻す判定は従来のまま
+    for _, c, _ in pairs:
+        c['config_sha'] = sha
+    r = registry.compare([], 'X', None, 1, cand=cand, base_cfg={})
+    assert r['n'] == 120 and r['promote'] is True
+    for _, c, _ in pairs:
+        c['config_sha'] = None
+    r = registry.compare([], 'X', None, 1, cand=cand, base_cfg={})
+    assert r['n'] == 0 and r['legacy_forward_n'] == 120 and not r.get('promote')
+    monkeypatch.setitem(registry.STRICT_PROMOTE, 'enabled', False)            # 元に戻すスイッチ
+    assert registry.compare([], 'X', None, 1, cand=cand, base_cfg={})['promote'] is True
 
 
 def test_status_md_shows_strict_table(tmp_path):

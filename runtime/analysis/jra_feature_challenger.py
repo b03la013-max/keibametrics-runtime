@@ -62,7 +62,8 @@ ARMS = ["PROD"] + [f"CH_{g}" for g in GROUPS] + ["CH_ALL"]
 PUBLIC_GROUPS = {"KB4", "EQUIP"}   # bands available in the public repo (EQUIP is read from the request)
 JRA_VENUE = {"01": "SAP", "02": "HKD", "03": "FKS", "04": "NGT", "05": "TKY", "06": "NKY",
              "07": "CHK", "08": "KYO", "09": "HSN", "10": "KKR"}
-KB_VENUE = {"04": "TKY", "00": "KYO", "06": "FKS"}   # codes seen on Keibabook nittei pages; others fail closed (A4)
+KB_VENUE = {"04": "TKY", "00": "KYO", "06": "FKS",
+            "05": "NKY", "02": "CHK", "01": "HSN"}   # codes seen on Keibabook pages; others fail closed (A4)
 KB_RULES = json.loads((ROOT / "profiles/KM_JRA_CHALLENGER_FEATURE_RULES_20261122_KB.json").read_text())["feature_rules"]
 CIRCLED = {chr(0x2460 + i): i + 1 for i in range(20)}
 

@@ -29,3 +29,30 @@ def test_publish_now_commits_and_pushes(tmp_path, monkeypatch):
     monkeypatch.setenv('KM_LOCAL_PUBLISH_MIDTICK', '0')
     (data / 'output' / 'rev2.json').write_text('{}')
     assert run.publish_now('off') is False
+
+
+def test_rev2_is_published_after_delivery_but_never_before_a_due_t10_check():
+    from datetime import datetime
+    now = datetime.fromisoformat('2026-12-20T14:41:00+09:00')
+    base = {'rid': 'x', 'formal': {'status': 'SIGNED_FINAL'}, 'check10': None, 'status': 'FORMAL'}
+    done = {**base, 'post_current': '2026-12-20T14:50:00+09:00', 'check10': {'decision': 'REVISION_2_SIGNED'}}
+    later = {**base, 'post_current': '2026-12-20T15:25:00+09:00'}
+    due = {**base, 'post_current': '2026-12-20T14:49:00+09:00'}
+    ready = run.rev2_publish_ready
+    assert ready(['MIZ_08'], [], {'races': {'MIZ_08': done, 'MIZ_09': later}}, {'MIZ_08'}, now)
+    assert ready(['MIZ_08'], [(4, 1, 'SAG_01', 'KRS')], {'races': {'MIZ_08': done}}, {'MIZ_08'}, now)
+    assert not ready([], [], {'races': {'MIZ_08': done}}, set(), now)
+    assert not ready(['MIZ_08'], [(0.9, 0, 'SAG_01', 'CHECK10')], {'races': {'MIZ_08': done}}, set(), now)
+    assert not ready(['MIZ_08'], [], {'races': {'MIZ_08': done, 'SAG_01': due}}, {'MIZ_08'}, now)
+    assert ready(['MIZ_08'], [], {'races': {'MIZ_08': done, 'SAG_01': due}}, {'MIZ_08', 'SAG_01'}, now)   # already tried
+
+
+def test_tick_publishes_a_delivered_rev2_at_once(tmp_path, monkeypatch):
+    """The tick pushes the Rev2 files with the queue that calls them effective, before its remaining jobs."""
+    import inspect
+    src = inspect.getsource(run)
+    a = src.index('                    check10(reader, r, key, out)')
+    b = src.index("if edition == 'KRS':", a)
+    block = src[a:b]
+    assert block.index("dump(out / 'queue.json', q)") < block.index('publish_now(')
+    assert "startswith('REVISION_2')" in block
