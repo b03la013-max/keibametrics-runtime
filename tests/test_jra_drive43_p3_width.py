@@ -65,3 +65,48 @@ def test_forward_has_no_rows_before_first_card():
     rep = rc.evaluate_drive43_forward(n_boot=10)
     assert all(r["race_id"][-12:-4] >= "20261226" for r in rep["rows"])
     assert rep["summary"]["verdict"] in ("HOLD", "SUPPORTED", "WORSE", "NO_DIFFERENCE")
+
+
+def test_invalid_finish_order_and_ranking_stay_unresolved():
+    # Astra HQ3_JRA_CP025 J25_829: [1,2,2] / [1,2,44] must not count as a double miss
+    ok = dt.datetime(2026, 12, 26, 10, 0, tzinfo=JST)
+    off = {"captured_at": "2026-12-26T10:10:00+09:00"}
+    assert rc.drive43_forward_exclusion(_final(), {**off, "finish_order": [1, 2, 2]}, ok) == "FINISH_ORDER_INVALID"
+    assert rc.drive43_forward_exclusion(_final(), {**off, "finish_order": [1, 2, 44]}, ok) == "FINISH_ORDER_INVALID"
+    dup = {**_final(), "static_prediction": {"ranking": RANK[:8] + ["1"]}}
+    assert rc.drive43_forward_exclusion(dup, {**off, "finish_order": [1, 2, 3]}, ok) == "RANKING_INVALID"
+    small = {**_final(), "static_prediction": {"ranking": RANK[:5]}}
+    assert rc.drive43_forward_exclusion(small, {**off, "finish_order": [1, 2, 3]}, ok) == "FIELD_OUTSIDE_6_18"
+
+
+def _rows(days, per_day, diff, start=0):
+    base = dt.date(2027, 1, 1)
+    out = []
+    for d in range(start, start + days):
+        ds = (base + dt.timedelta(days=d)).strftime("%Y%m%d")
+        out += [{"race_id": f"KM-JRA-NAK-{ds}-R{i + 1:02d}", "date": ds, "diff": diff(d, i)} for i in range(per_day)]
+    return out
+
+
+def test_gate_verdict_is_fixed_at_first_gate_date():
+    first = _rows(90, 36, lambda d, i: 1 if (i == 0 and d < 6) else 0)
+    rep = rc.drive43_gate_report(first, [], n_boot=200)
+    assert rep["summary"]["gate_date"] == first[-1]["date"] and rep["after_gate"] is None
+    v0 = rep["summary"]["verdict"]
+    assert v0 in ("SUPPORTED", "NO_DIFFERENCE")
+    later = _rows(1, 36, lambda d, i: -1, start=90)  # a 91st day cannot re-decide the gate
+    rep2 = rc.drive43_gate_report(first + later, [], n_boot=200)
+    assert rep2["summary"]["verdict"] == v0 and rep2["summary"]["races"] == 3240
+    assert rep2["after_gate"]["races"] == 36 and rep2["after_gate"]["diff"] == -1.0
+
+
+def test_unresolved_after_gate_does_not_hold_the_gate_but_before_does():
+    first = _rows(90, 36, lambda d, i: 0)
+    gd = first[-1]["date"]
+    late = [{"race_id": "KM-JRA-NAK-20270402-R01", "reason": "FINISH_ORDER_INVALID"}]
+    early = [{"race_id": f"KM-JRA-NAK-{first[0]['date']}-R99", "reason": "FILE_ID_MISMATCH"}]
+    assert rc.drive43_gate_report(first, late, n_boot=50)["summary"]["verdict"] != "HOLD"
+    assert gd < "20270402"
+    r = rc.drive43_gate_report(first, early, n_boot=50)["summary"]
+    assert r["verdict"] == "HOLD" and r["unresolved_on_roster"] == 1
+    assert rc.drive43_gate_report(first[:100], [], n_boot=50)["summary"]["gate_date"] is None

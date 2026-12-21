@@ -3996,7 +3996,10 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     rid = str(final.get('race_id') or '')
     if not (first <= rid[-12:-4] <= last):
         return 'OUTSIDE_PERIOD'
-    if drive43_paths((final.get('static_prediction') or {}).get('ranking')) is None:
+    rank = [str(r) for r in (final.get('static_prediction') or {}).get('ranking') or []]
+    if len(set(rank)) != len(rank):
+        return 'RANKING_INVALID'  # duplicated runner in the frozen ranking: unresolved, not a legitimate field exclusion
+    if drive43_paths(rank) is None:
         return 'FIELD_OUTSIDE_6_18'
     post = _d41_time(final.get('scheduled_post_at'))
     if post is None or not final.get('sha256'):
@@ -4014,6 +4017,9 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
         return 'RESULT_TIME_INVALID'
     if len(official.get('finish_order') or []) < 3:
         return 'FEWER_THAN_3_FINISHERS'
+    top3 = [str(x) for x in official['finish_order'][:3]]
+    if len(set(top3)) != 3 or not set(top3) <= set(rank):
+        return 'FINISH_ORDER_INVALID'  # duplicated or off-field finisher: unresolved (CP025 J25_829), never a double miss
     return None
 
 
@@ -4022,7 +4028,10 @@ def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=10000
     for p in sorted(glob.glob(str(root / 'runtime/final_artifacts/KM-JRA-*-R*.json'))):
         final = json.loads(Path(p).read_text())
         rid = Path(p).stem
-        if final.get('race_id') != rid or not (DRIVE43_FIRST_ELIGIBLE <= rid[-12:-4] <= DRIVE43_LAST_CARD):
+        if not (DRIVE43_FIRST_ELIGIBLE <= rid[-12:-4] <= DRIVE43_LAST_CARD):
+            continue
+        if final.get('race_id') != rid:
+            excluded.append({'race_id': rid, 'reason': 'FILE_ID_MISMATCH'})  # stays on the roster as unresolved
             continue
         rp = root / 'runtime/results' / f'{rid}.json'
         result = json.loads(rp.read_text()) if rp.exists() else None
@@ -4032,12 +4041,34 @@ def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=10000
             excluded.append({'race_id': rid, 'reason': reason})
             continue
         rows.append({'race_id': rid, **_d43_row(final, official)})
-    summ = drive43_day_interval(rows, n_boot=n_boot)
-    unresolved = sum(1 for x in excluded if x['reason'] not in ('OUTSIDE_PERIOD', 'FIELD_OUTSIDE_6_18'))
+    return drive43_gate_report(rows, excluded, n_boot=n_boot)
+
+
+def drive43_gate_date(rows, races=3240, dates=90):
+    """First meeting date at which the counted rows (whole dates, in date order) reach the gate, or None."""
+    n, seen = 0, 0
+    for d in sorted({r['date'] for r in rows}):
+        n += sum(1 for r in rows if r['date'] == d)
+        seen += 1
+        if n >= races and seen >= dates:
+            return d
+    return None
+
+
+def drive43_gate_report(rows, excluded, n_boot=100000):
+    """The verdict is fixed on the rows up to the first gate date (CP025 J25_829): later dates are reported
+    separately (for rollback_if) and never re-decide the gate. Unresolved races up to that date keep it HOLD."""
+    benign = ('OUTSIDE_PERIOD', 'FIELD_OUTSIDE_6_18')
+    gd = drive43_gate_date(rows)
+    upto = [r for r in rows if gd is None or r['date'] <= gd]
+    later = [r for r in rows if gd is not None and r['date'] > gd]
+    unresolved = sum(1 for x in excluded if x['reason'] not in benign and (gd is None or str(x['race_id'])[-12:-4] <= gd))
+    summ = drive43_day_interval(upto, n_boot=n_boot)
     return {'classification': 'FORWARD_OOS research path count (no stake, no payout)',
             'first_eligible': DRIVE43_FIRST_ELIGIBLE, 'race_gate': DRIVE43_RACE_GATE,
-            'summary': {**summ, 'unresolved_on_roster': unresolved,
+            'summary': {**summ, 'gate_date': gd, 'unresolved_on_roster': unresolved,
                         'verdict': 'HOLD' if unresolved else drive43_verdict(summ)},
+            'after_gate': drive43_day_interval(later, n_boot=n_boot) if later else None,
             'excluded': excluded, 'rows': rows}
 
 
