@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-21（18:04時点）
+# 地方版 配送台帳 2026-12-21（18:13時点）
 
-- 管理Race 48／発走済み 36
+- 管理Race 48／発走済み 37
 - PAPER：凍結 48・Push検証 47・送信 39（発走前 39）・読み戻し一致 39（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 39・Signed FINAL 39（NO-BET 0）・発走前送信 39・読み戻し一致 39
+- 正式：試行 40・Signed FINAL 40（NO-BET 0）・発走前送信 40・読み戻し一致 40
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 37／重要変更 33／Revision 2署名 32
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.944／8.89／9.922分（37R）・PAPER送信の締切前 6.65／31.767／40.333分（39R）・正式送信の締切前 2.583／4.55／36.983分（39R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 38／重要変更 34／Revision 2署名 33
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.944／8.89／9.922分（38R）・PAPER送信の締切前 6.65／31.767／40.333分（39R）・正式送信の締切前 2.583／4.55／36.983分（40R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -45,7 +45,7 @@
 | SAG_05 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:30 | ○ | SIGNED_FINAL | 16:54 | ○ |  |
 | SAG_06 | 17:35 | POSTRESULT_DIAGNOSTIC | 17:04 | ○ | SIGNED_FINAL | 17:27 | ○ |  |
 | SAG_07 | 18:10 | PRESTART_PUSH_VERIFIED | 17:40 | ○ | SIGNED_FINAL | 18:02 | ○ |  |
-| SAG_08 | 18:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_08 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 18:13 | ○ |  |
 | SAG_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -61,6 +61,6 @@
 | URW_09 | 16:35 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
 | URW_10 | 17:10 | POSTRESULT_DIAGNOSTIC | 16:30 | ○ | SIGNED_FINAL | 16:33 | ○ |  |
 | URW_11 | 17:45 | PRESTART_PUSH_VERIFIED | 17:04 | ○ | SIGNED_FINAL | 17:37 | ○ |  |
-| URW_12 | 18:20 | PRESTART_PUSH_VERIFIED | 17:40 | ○ | SIGNED_FINAL | 17:41 | ○ |  |
+| URW_12 | 18:20 | PRESTART_PUSH_VERIFIED | 17:40 | ○ | SIGNED_FINAL | 18:12 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
