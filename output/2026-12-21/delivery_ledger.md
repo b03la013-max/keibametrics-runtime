@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-21（17:03時点）
+# 地方版 配送台帳 2026-12-21（17:05時点）
 
 - 管理Race 48／発走済み 31
-- PAPER：凍結 48・Push検証 46・送信 33（発走前 33）・読み戻し一致 33（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 34・Signed FINAL 34（NO-BET 0）・発走前送信 34・読み戻し一致 34
+- PAPER：凍結 48・Push検証 48・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 35・Signed FINAL 35（NO-BET 0）・発走前送信 35・読み戻し一致 35
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
 - 10分前チェック：確認 32／重要変更 28／Revision 2署名 27
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.944／8.89／9.922分（32R）・PAPER送信の締切前 6.65／31.733／40.333分（33R）・正式送信の締切前 2.583／4.55／36.983分（34R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 6.944／8.89／9.922分（32R）・PAPER送信の締切前 6.65／31.733／40.333分（35R）・正式送信の締切前 2.583／4.55／36.983分（35R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -43,7 +43,7 @@
 | SAG_03 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:44 | ○ |  |
 | SAG_04 | 16:25 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 16:16 | ○ |  |
 | SAG_05 | 17:00 | PRESTART_PUSH_VERIFIED | 16:30 | ○ | SIGNED_FINAL | 16:54 | ○ |  |
-| SAG_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 17:03 | ○ |  |
+| SAG_06 | 17:35 | PRESTART_PUSH_VERIFIED | 17:04 | ○ | SIGNED_FINAL | 17:03 | ○ |  |
 | SAG_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_08 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -58,9 +58,9 @@
 | URW_06 | 14:50 | POSTRESULT_DIAGNOSTIC | 14:20 | ○ | SIGNED_FINAL | 14:42 | ○ |  |
 | URW_07 | 15:25 | POSTRESULT_DIAGNOSTIC | 14:44 | ○ | SIGNED_FINAL | 15:17 | ○ |  |
 | URW_08 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:20 | ○ | SIGNED_FINAL | 15:52 | ○ |  |
-| URW_09 | 16:35 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
+| URW_09 | 16:35 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 16:27 | ○ |  |
 | URW_10 | 17:10 | PRESTART_PUSH_VERIFIED | 16:30 | ○ | SIGNED_FINAL | 16:33 | ○ |  |
-| URW_11 | 17:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| URW_11 | 17:45 | PRESTART_PUSH_VERIFIED | 17:04 | ○ | SIGNED_FINAL | 17:05 | ○ |  |
 | URW_12 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
