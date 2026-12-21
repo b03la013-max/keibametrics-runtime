@@ -39,7 +39,7 @@ def constants():
     """算式に効く定数をコードから読む（関数・正規表現など JSON にできないものは除く）。"""
     out = {}
     for mod, names in ((engine, ('BSI_W', 'SBO_SHARE', 'PICKS_W', 'TRACKFIT_W', 'BTA_BANDS', 'MPA_BANDS', 'MPA_BACK', 'BRS_BANDS',
-                                 'BRS_BACK', 'SCORE', 'COMP_W', 'MARKET_FREE', 'MARKET_W', 'NO_HONMEI_MAJORITY_IGNORE', 'RULESET')),
+                                 'BRS_BACK', 'SCORE', 'COMP_W', 'MARKET_FREE', 'MARKET_W', 'NO_HONMEI_MAJORITY_IGNORE', 'NO_HONMEI_IGNORE_ALL', 'RULESET')),
                        (derive, ('CUTS', 'FRONT_WORDS', 'FADE_WORDS')),
                        (tickets, ('CAP_TOTAL', 'FORCE_TRIO_AXIS', 'EXACT_RULE', 'EXACT_PICK'))):
         for n in names:
