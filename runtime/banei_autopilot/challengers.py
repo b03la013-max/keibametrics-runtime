@@ -237,10 +237,18 @@ def reference_races(root):
     return out
 
 
-def reference(root, cfg, base_cfg=None, where=None):
+def reference(root, cfg, base_cfg=None, where=None, production=None):
     """結果既知の参考値（前向きの比較・昇格には数えない）。BASE も同じ再計算で並べる（再計算の誤差を両方に同じに入れる）。
-    where(rec, ev_base) -> bool で、狙いの条件のレースだけの集計も返す。"""
-    if not replayable(cfg):
+    where(rec, ev_base) -> bool で、狙いの条件のレースだけの集計も返す。
+    production（registry の本番 config）を渡すと、BASE＝本番、候補＝本番の上に候補の差分を重ねた実効設定で比べる
+    （影の運用 run_all と同じ物差し）。渡さないとコード既定値（人気混合なし）どうしの比較になる。
+    2026-12-22 Drive 精読（HQ3_BAN_CP012 B12_PAIRING）：HONMEI_NO_BAN の登録時の参考値（177R、勝ち馬順位 3.893、
+    回収 446,490→448,460円）は本番 MKT50 ではなく旧既定値どうしの比較で、本番の上では 393,270→371,490円（−21,480円）だった。
+    どちらの物差しかを結果に残す（base_is_code_default・両側の config_sha）。記録のみ・本番・券面は不変。"""
+    if production:
+        base_cfg = base_cfg if base_cfg is not None else production
+        cfg = effective_config({'config': cfg}, production)
+    if not replayable(cfg) or not replayable(base_cfg):
         return None
     races = reference_races(root)
     rows = []
@@ -269,6 +277,8 @@ def reference(root, cfg, base_cfg=None, where=None):
                 'stake': [S('base', 'stake'), S('cand', 'stake')], 'return': [S('base', 'return'), S('cand', 'return')],
                 'max_points_cand': max(x['cand']['stake'] for x in sel) // 100}
     return {'note': '結果既知の参考値（公開の凍結済み合成値からの再計算）。前向きの比較・昇格には数えない',
+            'base_is_code_default': not (base_cfg or {}), 'base_config_sha': config_sha(base_cfg or {}),
+            'cand_config_sha': config_sha(cfg or {}),
             'all': agg(rows), 'target': agg([x for x in rows if x['target']]) if where else None}
 
 
