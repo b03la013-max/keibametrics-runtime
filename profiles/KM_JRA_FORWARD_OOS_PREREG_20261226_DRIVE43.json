@@ -1,0 +1,50 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261226-DRIVE43",
+ "registered_at": "2026-12-21T22:30:00+09:00",
+ "registered_by": "Claude（中央版 Drive 精読タスク、Owner 2026-11-21 23:40 承認・2026-11-28 の改善方針。記録のみ）",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。中央の芝・ダート平地で、凍結 FINAL の Static 順位が6〜18頭のレース。券面・金額は付けない研究用の経路数"
+ },
+ "first_eligible_card": "2026-12-26",
+ "last_card": "2028-12-31",
+ "eligibility_note": "main にマージされた後、FINAL が発走予定の120秒以上前に保存され、発走の日本日付が競走IDの日付と同じレースだけ。結果が未確定・結果の紐付けができない・保存時刻不明は対象一覧に残し、未解決がある間は判定しない（母集団を縮めて優越としない）",
+ "sources": {
+  "n425": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP022』J22_FUTURE.md・CANDIDATE_PREREG.json（研究 JRA-ASTRA-P3-27-01、locked af904197e005e4da02828e6b02dfa43f7e9c388f）、CP023 J23_HEAD.md・CP024 J24_DIAGNOSTIC.md（4位への移動・保存有無の反証）"
+ },
+ "duplicate_check": "既存の P3 系（P3_MARKET_TOP5・DRIVE11 XDI_TSL_ALLDROP_P3・P3_SHORTEN_SPRINT_FRONT 等）は3着役に馬を足す案で、同じ27経路のまま組ごとの3着幅を配り直す案は無い。DRIVE41・42 は W 幅、DRIVE08〜10・27・31・37 は券種の配分。Astra 側の研究登録は v1.2 順位（C）を使い、本件は runtime の凍結 Static 順位を使う別の記録（Astra は馬場別順位 S でも同じ幅を独立に選んでいる）",
+ "definitions": {
+  "heads": "Static 順位1〜3位",
+  "seconds": "各1着候補を除いた Static 上位3頭。組の順は1着の順位、次に2着の順位（9組）",
+  "candidate": "組ごとの3着幅を順に 3,3,2,4,4,3,4,2,2（合計27経路）。3着は組の2頭を除いた Static 上位から幅の数だけ",
+  "control": "各組3頭固定の27経路（同じ組・同じ点数）",
+  "metric": "正順捕捉（公式1〜3着の順番が27経路のどれかに一致すれば1）"
+ },
+ "inputs_rule": "凍結 FINAL の Static 順位だけ。オッズ・人気・結果は選択に使わない。幅は事前に固定し、結果を見て変えない",
+ "fire_rule": "候補と対照は対象の全レースで必ず両方計算する。単価・購入・払戻・収益は一切付けない",
+ "evidence_rule": "主指標は全適格レースの正順捕捉率の差（候補−対照、1レース1票）。開催日単位の対付き再標本化（NumPy PCG64、種 2026122122、10万回）の95%区間。W・先着2頭・正集合・3着候補・正順の損失数は補助（探索、独立の成功に数えない）。同着は公式の着順の先頭3頭で数える（Astra の等分票とは違う、限界として併記）",
+ "known_result_context": "参考値（結果既知の再計算、Forward OOS ではない、幅の選択と同じ期間を含むので判断に使わない）：runtime の Static 順位で 2026-11-15〜12-06 の9日198R、候補28・対照24、差 +2.02ポイント（日単位95%区間 +0.57〜+3.30、1万回）。Astra の C 順位では198R で28→28（後期71R は12→14 だが、幅は前期127R の結果で選んだ）。Astra 自身の 4位へ3経路を移す案（CP023）は全体28→28 で見送り",
+ "budget_note": "金額・点数・券面に一切触れない。60点上限・資金方針・三布告は変えない",
+ "arms": [
+  {
+   "id": "P3_27_VARWIDTH",
+   "gap": "n425",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py（drive43_paths・evaluate_drive43_forward）",
+   "kind": "SHADOW_RESEARCH_PATH_COUNT",
+   "rule": "組ごとの3着幅 3,3,2,4,4,3,4,2,2（27経路）",
+   "metric": "対照との正順捕捉率の差と開催日単位95%区間",
+   "promote_if": "適格3,240R以上かつ90開催日以上（最後の日は全レース）に達し、対象一覧に未解決が無く、差の95%区間の下限が0より上 → 正順捕捉の研究結果として採用し、券面に入れる前の金額比較（同じ点数の三連単配分）の事前登録を別に作る。本番の券面・金額はこの登録だけでは変えない",
+   "rollback_if": "採用後の続きの前向き1,000R以上で、差の95%区間の上限が0未満 → 研究結果の採用を取り消す",
+   "reject_if": "門に達した時点で区間の上限が0未満（劣化）、または2028-12-31 までに門に達しない・Static の算出方法が変わった・対象選択を復元できない → 保留または不採用で記録を閉じる"
+  },
+  {
+   "id": "P3_27_FIXED3_CONTROL",
+   "gap": "n425",
+   "kind": "SAME_COUNT_CONTROL",
+   "rule": "各組3頭固定の27経路（同じ組・同じ Static 順位）"
+  }
+ ],
+ "verdict_function": "drive43_verdict（HOLD / SUPPORTED / WORSE / NO_DIFFERENCE）"
+}
