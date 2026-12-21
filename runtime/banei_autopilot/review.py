@@ -171,6 +171,17 @@ def compression_loss_what(path_trio, path_exact):
     return f'1〜3着は役割に入っていたのに、{stage}（三連複 {paths[0] or "-"}・三連単 {paths[1] or "-"}）'
 
 
+def compression_loss_stage(path_trio, path_exact):
+    """P1:COMPRESSION_LOSS の段階の区分（2026-12-22 Drive 精読 HQ3_BAN_CP012 B12_MATCH・TRANSITIONS）。
+    12/13〜21 の60R で既存の圧縮損失ラベル8件は8件とも頭（組み立て）の時点で着順の組が作られておらず、5件では
+    削除された券すら無かった。id と数え方は変えず、集計で分けられるよう evidence に段階を残す（記録のみ）。
+    REMOVED＝作ったが30点への圧縮で削除／NOT_FORMED＝組み立てで作られず／MIXED＝券種で両方／OTHER＝それ以外。"""
+    paths = [str(p or '') for p in (path_trio, path_exact)]
+    removed = any(p.startswith('REMOVED') for p in paths)
+    not_formed = any(p == 'NOT_FORMED' for p in paths)
+    return 'MIXED' if removed and not_formed else 'REMOVED' if removed else 'NOT_FORMED' if not_formed else 'OTHER'
+
+
 def trio_in_unordered_universe(roles, trio):
     """三連複の組 {a,b,c} が順序なしの役割集合にあるか（W・P2・P3 に別々の馬を1頭ずつ割り当てられるか）。
 
@@ -830,6 +841,7 @@ def _race_review_core(out, key, r):
         P.append({'id': 'P1:COMPRESSION_LOSS', 'level': 'P1',
                   'what': compression_loss_what(funnel.get('path_trio'), funnel.get('path_exact')),
                   'evidence': {**{k: funnel.get(k) for k in ('compressed_out_trio', 'compressed_out_exact', 'path_trio', 'path_exact')},
+                               'stage': compression_loss_stage(funnel.get('path_trio'), funnel.get('path_exact')),
                                'compression': tk.get('compression')}})   # どの規則で外したか（REMOVED:<規則>）と券面の圧縮の記録
     chain = failure_chain(ev['rows'], ev.get('marks'), tk, res['order'])
     orders = result_orders(res)
