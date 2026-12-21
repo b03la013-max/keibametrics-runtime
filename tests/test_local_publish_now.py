@@ -59,7 +59,7 @@ def test_tick_publishes_a_delivered_rev2_at_once(tmp_path, monkeypatch):
 
 
 def test_midtick_publish_writes_the_ledger_first():
-    """n414 (Drive HQ3_LOCAL_CP017): each mid-tick publish carries the ledger derived from the same queue."""
+    """n415 (Drive HQ3_LOCAL_CP017): each mid-tick publish carries the ledger derived from the same queue."""
     import inspect
     src = inspect.getsource(run)
     a = src.index('                    check10(reader, r, key, out)')

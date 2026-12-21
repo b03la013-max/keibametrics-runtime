@@ -536,7 +536,7 @@ PUBLISH_NOW_MIN = 20
 
 
 def ledger_now(q, out):
-    """n414 (Drive HQ3_LOCAL_CP017): a mid-tick publish pushed the Rev2 queue with the previous tick's
+    """n415 (Drive HQ3_LOCAL_CP017): a mid-tick publish pushed the Rev2 queue with the previous tick's
     delivery ledger (11 races observed with the old ledger next to the new queue). Write the derived ledger
     from the same in-memory queue first, so one publish unit carries both. Record only; never raises."""
     try:
@@ -1737,7 +1737,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         rev2_waiting.append(key)
                     if rev2_publish_ready(rev2_waiting, jobs, q, tried10, now_jst()):
                         dump(out / 'queue.json', q)   # the files and the queue's 'rev2 is effective' go together
-                        ledger_now(q, out)            # n414: and the ledger rows derived from that queue
+                        ledger_now(q, out)            # n415: and the ledger rows derived from that queue
                         publish_now(f"{'・'.join(rev2_waiting)} rev2")
                         rev2_waiting = []
                     continue
@@ -1852,7 +1852,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     # P0-1 (ChatGPT 11/21 review, 佐賀3R pushed 1m13s after cutoff): a revision close to its cutoff is
                     # committed and pushed right away instead of waiting for the end of the tick.
                     if (cutoff(r) - now_jst()).total_seconds() < PUBLISH_NOW_MIN * 60:
-                        ledger_now(q, out)            # n414: same publish unit as the revision
+                        ledger_now(q, out)            # n415: same publish unit as the revision
                         publish_now(f'{key} {edition}')
             except rk.SourceStop as exc:
                 r['status'] = 'SOURCE_HOLD'
