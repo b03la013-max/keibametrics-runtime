@@ -132,7 +132,7 @@ def test_forward_counts_only_verified_races(tmp_path, monkeypatch):
     early, saved = "2026-12-26T00:50:00+00:00", {}
     def pre(i, **kw):
         f = _race(tmp_path, i, kw.pop("result", OK))
-        body = {"race_id": RID % i, "final_sha256": f["sha256"], "frozen_at": early,
+        body = {"race_id": RID % i, "final_sha256": f["sha256"], "scheduled_post_at": "2026-12-26T10:00:00+09:00", "frozen_at": early,
                 "arms": {a: {"tickets": rc.drive41_tickets(f, control=a != ARMS[0])} for a in ARMS}}
         at = kw.pop("saved", "2026-12-26T00:55:00+00:00"); body.update(kw)
         p = _write(tmp_path, f"{rc.FWD}/{RID % i}/pre_result.json", body)
@@ -151,7 +151,7 @@ def test_forward_counts_only_verified_races(tmp_path, monkeypatch):
 
 def test_forward_excludes_cards_before_the_first_eligible_day():
     f = {**_final(), "sha256": "s", "scheduled_post_at": "2026-12-20T10:00:00+09:00"}
-    pre = {"race_id": "KM-JRA-TST-20261220-R01", "final_sha256": "s", "frozen_at": "2026-12-20T00:00:00+00:00"}
+    pre = {"race_id": "KM-JRA-TST-20261220-R01", "final_sha256": "s", "scheduled_post_at": "2026-12-26T10:00:00+09:00", "frozen_at": "2026-12-20T00:00:00+00:00"}
     assert rc.drive41_forward_exclusion(pre, f, None, None) == "BEFORE_FIRST_ELIGIBLE_CARD"
 
 
@@ -161,7 +161,7 @@ def test_forward_rejects_copies_swapped_arms_and_broken_time_order(tmp_path, mon
     saved = lambda p: dt.datetime.fromisoformat("2026-12-26T00:55:00+00:00")
     def body(f, i, **kw):
         k, c = rc.drive41_tickets(f), rc.drive41_tickets(f, control=True)
-        return {"race_id": RID % i, "final_sha256": f["sha256"], "frozen_at": "2026-12-26T00:50:00+00:00",
+        return {"race_id": RID % i, "final_sha256": f["sha256"], "scheduled_post_at": "2026-12-26T10:00:00+09:00", "frozen_at": "2026-12-26T00:50:00+00:00",
                 "arms": {ARMS[0]: {"tickets": k}, ARMS[1]: {"tickets": c}}, **kw}
     def put(i, b):
         _write(tmp_path, f"{rc.FWD}/{RID % i}/pre_result.json", b)
@@ -195,7 +195,7 @@ def test_forward_uses_only_results_bound_to_the_race_and_final(tmp_path, monkeyp
               {"official_result": good["official_result"]}]
     f = _race(tmp_path, 1, OK)
     _write(tmp_path, f"{rc.FWD}/{RID % 1}/pre_result.json",
-           {"race_id": RID % 1, "final_sha256": "s1", "frozen_at": "2026-12-26T00:50:00+00:00",
+           {"race_id": RID % 1, "final_sha256": "s1", "scheduled_post_at": "2026-12-26T10:00:00+09:00", "frozen_at": "2026-12-26T00:50:00+00:00",
             "arms": {a: {"tickets": rc.drive41_tickets(f, control=a != ARMS[0])} for a in ARMS}})
     run = lambda: rc.evaluate_drive41_forward(
         root=tmp_path, saved_at=lambda p: dt.datetime.fromisoformat("2026-12-26T00:55:00+00:00"))["summary"]
