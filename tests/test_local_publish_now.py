@@ -56,3 +56,28 @@ def test_tick_publishes_a_delivered_rev2_at_once(tmp_path, monkeypatch):
     block = src[a:b]
     assert block.index("dump(out / 'queue.json', q)") < block.index('publish_now(')
     assert "startswith('REVISION_2')" in block
+
+
+def test_midtick_publish_writes_the_ledger_first():
+    """n414 (Drive HQ3_LOCAL_CP017): each mid-tick publish carries the ledger derived from the same queue."""
+    import inspect
+    src = inspect.getsource(run)
+    a = src.index('                    check10(reader, r, key, out)')
+    b = src.index("if edition == 'KRS':", a)
+    block = src[a:b]
+    assert block.index("dump(out / 'queue.json', q)") < block.index('ledger_now(q, out)') < block.index('publish_now(')
+    c = src.index("if (cutoff(r) - now_jst()).total_seconds() < PUBLISH_NOW_MIN * 60:")
+    near = src[c:src.index('publish_now(', c) + 12]
+    assert 'ledger_now(q, out)' in near
+
+
+def test_ledger_now_writes_and_never_raises(tmp_path, monkeypatch):
+    from runtime.local_autopilot import delivery_ledger
+    seen = []
+    monkeypatch.setattr(delivery_ledger, 'write', lambda q, d, *a: seen.append((q, d)))
+    assert run.ledger_now({'races': {}}, tmp_path) is True and seen == [({'races': {}}, tmp_path)]
+
+    def boom(*a):
+        raise ValueError('x')
+    monkeypatch.setattr(delivery_ledger, 'write', boom)
+    assert run.ledger_now({'races': {}}, tmp_path) is False

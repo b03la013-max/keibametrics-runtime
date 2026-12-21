@@ -535,6 +535,19 @@ def _git(out, *args):
 PUBLISH_NOW_MIN = 20
 
 
+def ledger_now(q, out):
+    """n414 (Drive HQ3_LOCAL_CP017): a mid-tick publish pushed the Rev2 queue with the previous tick's
+    delivery ledger (11 races observed with the old ledger next to the new queue). Write the derived ledger
+    from the same in-memory queue first, so one publish unit carries both. Record only; never raises."""
+    try:
+        from runtime.local_autopilot import delivery_ledger
+        delivery_ledger.write(q, out, now_jst(), CUTOFF_MIN, MAX_ATTEMPTS)
+        return True
+    except Exception as exc:
+        log('DELIVERY_LEDGER_FAIL', type(exc).__name__, str(exc)[:120])
+        return False
+
+
 def publish_now(reason):
     """Commit + push the data checkout immediately (same commands as the workflow's publish())."""
     if os.environ.get('KM_LOCAL_PUBLISH_MIDTICK', '1') == '0':
@@ -1724,6 +1737,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         rev2_waiting.append(key)
                     if rev2_publish_ready(rev2_waiting, jobs, q, tried10, now_jst()):
                         dump(out / 'queue.json', q)   # the files and the queue's 'rev2 is effective' go together
+                        ledger_now(q, out)            # n414: and the ledger rows derived from that queue
                         publish_now(f"{'・'.join(rev2_waiting)} rev2")
                         rev2_waiting = []
                     continue
@@ -1838,6 +1852,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     # P0-1 (ChatGPT 11/21 review, 佐賀3R pushed 1m13s after cutoff): a revision close to its cutoff is
                     # committed and pushed right away instead of waiting for the end of the tick.
                     if (cutoff(r) - now_jst()).total_seconds() < PUBLISH_NOW_MIN * 60:
+                        ledger_now(q, out)            # n414: same publish unit as the revision
                         publish_now(f'{key} {edition}')
             except rk.SourceStop as exc:
                 r['status'] = 'SOURCE_HOLD'
