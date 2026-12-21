@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import json
 import re
+import math
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -71,7 +73,7 @@ def race_drift(pred, result, bf):
         n = _int(r.get('no'))
         w = r.get('win')
         if n is not None:
-            frozen[n] = float(w) if isinstance(w, (int, float)) and w > 0 else None
+            frozen[n] = float(w) if type(w) in (int, float) and 0 < w <= sys.float_info.max / 100.0 and math.isfinite(w) else None
     fpop = _pop_rank(frozen)
     cpop = {_int(r.get('number')): _int(r.get('rank')) for r in rows}
     order = [int(x) for x in (result.get('order') or []) if str(x).isdigit()]
@@ -107,7 +109,7 @@ def race_drift(pred, result, bf):
         fo = frozen.get(w_no)
         hit = bool(winner and winner['no'] == w_no)
         w_ret = {'no': w_no, 'hit': hit, 'frozen_odds': fo,
-                 'return_at_frozen': round(100 * fo) if hit and fo else 0,
+                 'return_at_frozen': (round(100 * fo) if hit else 0) if fo is not None else None,
                  'return_at_close': round(100 * winner['close_odds']) if hit else 0}
     return {'status': 'OK', 'horses': horses, 'winner': winner, 'w_win': w_ret}
 
@@ -146,7 +148,10 @@ def summarize(races):
     wins = [r['winner'] for r in ok if r.get('winner') and r['winner'].get('ratio') is not None]
     ww = [r['w_win'] for r in ok if r.get('w_win')]
     n_w = len(ww)
-    rf = sum(x['return_at_frozen'] for x in ww)
+    paired = [x for x in ww if x.get('frozen_odds') is not None and x.get('return_at_frozen') is not None]
+    n_p = len(paired)
+    rf = sum(x['return_at_frozen'] for x in paired)
+    cp = sum(x['return_at_close'] for x in paired)
     rc = sum(x['return_at_close'] for x in ww)
     return {'races': len(races), 'compared': len(ok), 'unknown': len(races) - len(ok), 'runners': len(hs),
             'by_role': by_role, 'band_moves': moves, 'shift_groups': shift,
@@ -154,7 +159,10 @@ def summarize(races):
                         'shortened_25_rate': _rate([w['shortened_25'] for w in wins]),
                         'lengthened_rate': _rate([w['ratio'] > 1.0 for w in wins])},
             'w_win': {'bets': n_w, 'hits': sum(1 for x in ww if x['hit']),
-                      'return_rate_at_frozen': round(rf / (100 * n_w), 4) if n_w else None,
+                      'return_rate_at_frozen': round(rf / (100 * n_w), 4) if n_w and n_p == n_w else None,
+                      'paired_n': n_p, 'missing_price_n': n_w - n_p,
+                      'paired_frozen': round(rf / (100 * n_p), 4) if n_p else None,
+                      'paired_close': round(cp / (100 * n_p), 4) if n_p else None,
                       'return_rate_at_close': round(rc / (100 * n_w), 4) if n_w else None}}
 
 
@@ -183,6 +191,8 @@ def md(o):
          f"- 精算済み {o['races']}R、照合 {o['compared']}R（結果ページ未取得 {o['unknown']}R）、出走 {o['runners']}頭。",
          f"- ◎（W）の単勝 {w['bets']}R・的中 {w['hits']}：凍結時オッズで回収 {f(w['return_rate_at_frozen'])}、"
          f"確定配当で回収 {f(w['return_rate_at_close'])}（PAPER 精算・券面・昇格判定は変えない）。",
+         f"- 同一標本 {w['paired_n']}R、凍結時価格欠測 {w['missing_price_n']}R。"
+         f"価格ありの仮想回収 {f(w['paired_frozen'])}、同じ対象の確定配当 {f(w['paired_close'])}。",
          f"- 勝ち馬 {o['winners']['n']}頭：確定÷凍結 平均 {f(o['winners']['ratio_mean'])}、25%以上縮んだ割合 "
          f"{f(o['winners']['shortened_25_rate'])}、伸びた割合 {f(o['winners']['lengthened_rate'])}。",
          '- 勝ち馬以外の確定オッズは結果ページに無いので、人気順の変化（凍結時の人気−確定人気、+は凍結後に売れた）で見る。', '',
