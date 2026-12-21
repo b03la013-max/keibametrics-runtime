@@ -1282,4 +1282,4 @@
 | 2026-12-20 | KOC_10 | `a3bb047f2bf862a6` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
 | 2026-12-20 | SAG_11 | `96241c1b607c7e74` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
 | 2026-12-20 | KOC_11 | `365f9073e3f09b46` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
-| 2026-12-21 | MIZ_01 | `e52191d28bafa594` | 待 | – | – | – | – |
+| 2026-12-21 | MIZ_01 | `fb23abb05cd1d46a` | 待 | – | – | – | – |
