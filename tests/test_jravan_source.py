@@ -25,10 +25,10 @@ def ra(key=KEY, post="1530", kubun="2"):
                             888: "1", 889: "1", 890: "1"})
 
 
-def se(no, hid, key=KEY, kubun="2", finish="00", jockey="01001", trainer="01101"):
+def se(no, hid, key=KEY, kubun="2", finish="00", jockey="01001", trainer="01101", abnormal="0"):
     return rec("SE", 555, {3: kubun, **key, 28: "1", 29: f"{no:02d}", 31: hid, 41: f"テストウマ{no}", 79: "1", 83: "04",
                            86: trainer, 91: "調教師", 289: "570", 297: jockey, 307: "騎手", 325: "480", 328: "+", 329: "004",
-                           332: "0", 335: finish})
+                           332: abnormal, 335: finish})
 
 
 def ent(raws):
@@ -71,6 +71,22 @@ def test_rejects_result_in_card():
     b = bundle(SE=ent([se(1, "2095100001", kubun="7", finish="01"), se(2, "2095100002")]))
     with pytest.raises(J.JravanSourceError, match="FUTURE_RESULT"):
         J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+
+
+@pytest.mark.parametrize("code", ["4", "5", "6", "7"])
+def test_rejects_post_start_abnormal_in_card(code):
+    # 発走後に決まる異常区分（中止・失格・再騎乗・降着）は着順が空でも結果の漏れとして拒否する
+    b = bundle(SE=ent([se(1, "2095100001", abnormal=code), se(2, "2095100002"), se(3, "2095100003")]))
+    with pytest.raises(J.JravanSourceError, match="FUTURE_RESULT"):
+        J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+
+
+@pytest.mark.parametrize("code", ["1", "2", "3"])
+def test_pre_start_abnormal_is_scratched_not_rejected(code):
+    b = bundle(SE=ent([se(1, "2095100001", abnormal=code), se(2, "2095100002"), se(3, "2095100003")]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    ok, errs = J.verify_artifact_raw(art)
+    assert ok, errs
 
 
 def test_rejects_past_run_on_or_after_target_day():
@@ -446,7 +462,7 @@ def test_r4_person_master_duplicate_uses_latest_made_row():
     """P0 KS・CH 重複プローブで検出：同じコードの 2 行は、束の後ろの行ではなくデータ作成日の最新を使う（R4）。"""
     new, old = ks("01001", "20981230", 7), ks("01001", "20980101", 3, kubun="1")
     b = bundle(KS=ent([new, old]))
-    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R4")
     assert art["jravan_provenance"]["adapter_revision"] == "R4"
     pj = art["jra_official_person_stats"]["runners"]["1"]["jockey"]
     assert pj["current_year_flat"]["wins"] == 7
@@ -457,3 +473,126 @@ def test_r4_person_master_duplicate_uses_latest_made_row():
     art3 = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R3")
     assert art3["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] == 3
     assert J.verify_artifact_raw(art3)[0]
+
+
+def ch(code, made, wins, kubun="0"):
+    """架空の調教師マスタ（CH 705 桁目から今年の平地成績）。"""
+    return rec("CH", 3862, {3: "1", 4: made, 12: code, 17: kubun, 42: "テスト調教師", 705: "2099", 705 + 44: f"{wins:06d}",
+                            705 + 50: "000010"})
+
+
+def test_r5_trainer_master_duplicate_uses_latest_made_row_like_jockey():
+    """Astra 6.3 監査④：KS だけでなく CH も同じ規則（作成日の最新）で、束の並びに依らない。"""
+    new, old = ch("01101", "20981230", 9), ch("01101", "20980101", 2, kubun="1")
+    for order in ([new, old], [old, new]):
+        art = J.build_artifact(bundle(CH=ent(order)), "2099-01-01T15:00:00+09:00")
+        assert art["jravan_provenance"]["adapter_revision"] == J.ADAPTER_REVISION
+        assert art["jra_official_person_stats"]["runners"]["1"]["trainer"]["current_year_flat"]["wins"] == 9
+        assert J.verify_artifact_raw(art)[0]
+    # R3 の記録は束の後ろの行（古い行）のまま再生成して一致する
+    art3 = J.build_artifact(bundle(CH=ent([new, old])), "2099-01-01T15:00:00+09:00", "R3")
+    assert art3["jra_official_person_stats"]["runners"]["1"]["trainer"]["current_year_flat"]["wins"] == 2
+    assert J.verify_artifact_raw(art3)[0]
+
+
+def test_r5_person_master_made_after_race_day_is_rejected():
+    """Astra 6.3 監査①：レース日より後に作られたマスタ行（未来の成績を含みうる）は、選択（latest_person_records）の前に全版で止まる。"""
+    fut = ks("01001", "20990102", 7)
+    with pytest.raises(J.JravanSourceError, match="JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:(KS|CH)"):
+        J.build_artifact(bundle(KS=ent([fut])), "2099-01-01T15:00:00+09:00")
+    with pytest.raises(J.JravanSourceError, match="JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:(KS|CH)"):
+        J.build_artifact(bundle(CH=ent([ch("01101", "20990102", 1)])), "2099-01-01T15:00:00+09:00")
+    same_day = ks("01001", "20990101", 7)   # レース当日の作成は可（束の収集は締切前であることを別に確認している）
+    assert J.build_artifact(bundle(KS=ent([same_day])), "2099-01-01T15:00:00+09:00")["jra_official_person_stats"]
+    for rv in ("R1", "R3", "R4"):   # 古い版でも止まる（選択関数に締切を渡さなくても上流で除外済み）
+        with pytest.raises(J.JravanSourceError, match="JRAVAN_FIXED_RECORD_MADE_AFTER_TARGET:KS"):
+            J.build_artifact(bundle(KS=ent([fut, ks("01001", "20981230", 3)])), "2099-01-01T15:00:00+09:00", rv)
+
+
+def test_r5_same_made_duplicates_are_order_independent_and_counted():
+    """Astra 6.3 監査②：同じコード・同じ作成日の行は束の並びに依らず同じ行が選ばれ、件数が記録される。"""
+    a, b2 = ks("01001", "20981230", 4), ks("01001", "20981230", 6, kubun="1")
+    arts = [J.build_artifact(bundle(KS=ent(o)), "2099-01-01T15:00:00+09:00") for o in ([a, b2], [b2, a])]
+    w = [x["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] for x in arts]
+    assert w[0] == w[1]
+    assert all(x["jravan_provenance"]["person_master_same_made_conflicts"] == 1 for x in arts)
+    assert all(J.verify_artifact_raw(x)[0] for x in arts)
+    # R4 は後の行（並びに依存する）＝R4 の記録は R4 のまま再生成する
+    r4 = [J.build_artifact(bundle(KS=ent(o)), "2099-01-01T15:00:00+09:00", "R4") for o in ([a, b2], [b2, a])]
+    assert [x["jra_official_person_stats"]["runners"]["1"]["jockey"]["current_year_flat"]["wins"] for x in r4] == [6, 4]
+    assert all(J.verify_artifact_raw(x)[0] for x in r4)
+    assert J.latest_person_records([a, a]) == [a] and J.latest_person_records([a, a], True, True) == ([a], 0)
+
+
+def test_r5_revision_compared_by_number_not_string():
+    """Astra 6.3 監査③：'R10' は 'R4' より後。文字列比較では逆になる。"""
+    assert "R10" < "R4" and J.rev_num("R10") > J.rev_num("R4") and J.rev_num("R5") == 5
+    for bad in ("", "R", "4", "Rx", None):
+        with pytest.raises(J.JravanSourceError):
+            J.rev_num(bad)
+    # R1〜R4 の記録の再生成は従来どおり一致する（障害・取消・重複の各分岐）
+    for rv in ("R1", "R2", "R3", "R4", "R5", "R6"):
+        art = J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", rv)
+        assert J.verify_artifact_raw(art)[0], rv
+
+
+def test_r5_conflict_count_is_codes_with_differing_rows_on_latest_date():
+    """競合の数え方（Astra #749 の提案）：最新の作成日に内容の違う行がある「コード」の数。古い日付どうしの違いは数えない。"""
+    import itertools
+    o1, o2, new = ks("01001", "20980101", 1), ks("01001", "20980101", 2, kubun="1"), ks("01001", "20981230", 3)
+    for perm in itertools.permutations([o1, o2, new]):
+        rows, n = J.latest_person_records(list(perm), True, True)
+        assert rows == [new] and n == 0
+    a, b2 = ks("01001", "20981230", 4), ks("01001", "20981230", 6, kubun="1")
+    for perm in itertools.permutations([o1, a, b2]):
+        rows, n = J.latest_person_records(list(perm), True, True)
+        assert rows == [max(a, b2)] and n == 1
+
+
+def test_candidate_b_r6_guards_tresen_final1f_and_capture_time():
+    """2026-12-17（Astra #751 追加指摘）：R6 以降はトレセン欠損・終い 1F 欠損・調教日より前の取得を照合しない。R5 以前は記録どおり。"""
+    hcs = [hc("2095100001", "20981226", "0730", "127", tresen="0"), hc("2095100002", "20981226", "0730", "000"),
+           hc("2095100003", "20981226", "0730", "125")]
+    ids = [kbid(1, "20981226", "坂", 12.7, tresen=""), kbid(2, "20981226", "坂", None),
+           kbid(3, "20981226", "坂", 12.5, at="2098-12-25T21:00:00+09:00")]
+    b = bundle(HC=ent(hcs)); b["keibabook_final_workouts"] = ids
+    new = {r["runner_id"]: r for r in J.build_artifact(b, "2099-01-01T15:00:00+09:00", revision="R6")
+           ["jra_registered_common"]["workout"]["runners"]}
+    assert [new[k]["match_status"] for k in "123"] == ["TRESEN_MISSING", "FINAL1F_MISSING", "CAPTURED_BEFORE_WORKOUT"]
+    assert all(new[k]["final1f"] is None for k in "123")
+    old_art = J.build_artifact(b, "2099-01-01T15:00:00+09:00", revision="R4")
+    old = {r["runner_id"]: r for r in old_art["jra_registered_common"]["workout"]["runners"]}
+    assert old["1"]["match_status"].startswith("MATCHED") and old["2"]["match_status"].startswith("MATCHED")   # 従来の挙動（記録の再生成用）
+    assert J.verify_artifact_raw(old_art)[0]
+
+
+def test_keibabook_band_js_year_rollover(tmp_path):
+    import json, shutil, subprocess
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node なし")
+    js = Path(__file__).resolve().parents[1] / "runtime/capture/keibabook_bands.js"
+    prog = (f"global.window={{}};require({json.dumps(str(js))});const f=window.__kmBands;"
+            "const mk=(d8,dc)=>f({date8:d8,races:[{id:'x',t:'t',s:[],w:[[1,'A',null,[[dc,12.0]]]]}]})[0].h[0].wspd;"
+            "console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));")
+    out = json.loads(subprocess.run([node, "-e", prog], capture_output=True, text=True, check=True).stdout)
+    assert out == ["STRONG", "STRONG", None]   # 1 月のレースの 12 月の追い切りを前年として採る。12 月のレースは不変。未来日は採らない
+    prog2 = prog.replace("console.log(JSON.stringify([mk('20270105','12/30 美Ｗ'),mk('20261219','12/16 美Ｗ'),mk('20270105','1/07 美Ｗ')]));",
+                         "console.log(JSON.stringify([mk('20990105','13/01 美Ｗ'),mk('20990315','2/30 美Ｗ'),mk('20990105','1/00 美Ｗ')]));")
+    out2 = json.loads(subprocess.run([node, "-e", prog2], capture_output=True, text=True, check=True).stdout)
+    assert out2 == [None, None, None]   # 存在しない月日（Date の繰り上げ）は採らない（Astra #751 の反例）
+
+
+def test_revision_single_parser_for_adapter_and_match_guard():
+    """#747 と #754 の統合（2026-12-21）：版の比較は rev_num の 1 つだけ。表記の揺れは不正（fail-closed）、
+    候補 B 照合の検査（R6 以降）も同じ関数で判定する。"""
+    assert not hasattr(J, "_rev_number")
+    assert [J.rev_num(f"R{i}") for i in (1, 4, 5, 6, 10, 12)] == [1, 4, 5, 6, 10, 12]
+    assert J.rev_num(J.ADAPTER_REVISION) == 6 and J.MATCH_GUARD_MIN_REVISION == 6
+    for bad in ("R05", "R0", "r5", "R5 ", " R5", "R５", "R+5", "R-1", 5, b"R5"):
+        with pytest.raises(J.JravanSourceError):
+            J.rev_num(bad)
+    # 入口（build_artifact・再生成）でも不正な版は止まる（以前の _rev_number は -1 を返し、照合の検査を黙って飛ばしえた）
+    for bad in ("R05", "r6"):
+        with pytest.raises(J.JravanSourceError):
+            J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", bad)

@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT / "runtime"))
 sys.path.insert(0, str(ROOT / "runtime/analysis"))
 from jra_index_provenance_builder import ZAI_V12_EFFECTIVE_DATE, zai_win_value  # noqa: E402
 import jra_index_research as IR  # noqa: E402
+import jra_exact_verdict as X  # noqa: E402  (record-only integer re-check, #811)
 
 OUT = "runtime/jra_zaiw_rebase_v12"
 PROFILE = "KM-JRA-ZAIW-C6F0-REBASE-V12-v1"
@@ -167,7 +168,7 @@ def judge(rows: list) -> dict:
         verdict = "CONTINUE"
     return {"races": len(rows), "paired_top3_mean_rank_diff": sum(diff) / len(diff), "ci95": ci,
             "winner_in_top3_diff": w3, "strata_surface": strata, "conditions": conds, "verdict": verdict,
-            **mean}
+            **mean, "exact_check": X.zaiw_v12_check(rows, verdict)}
 
 
 def summary(root: Path) -> dict:
@@ -192,7 +193,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = Path(a.root)
     if a.cmd == "freeze":
-        pat = a.date.replace("-", "") if a.date else "2026*"
+        pat = a.date.replace("-", "") if a.date else "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]"
         cand = candidate(root)
         res = [freeze_one(Path(p), root, cand) for p in
                sorted(glob.glob(str(root / f"runtime/final_artifacts/KM-JRA-*-{pat}-R*.json")))

@@ -32,6 +32,16 @@ apart (the JRACLS candidate covers them). Day-level table only, never a race fla
 day's first races (the same races that have no body weight). going_summary lists them; day-level only, never a race
 flag, and an unknown going stays unknown (it is not filled from the result).
 
+過去走の無い馬 (2026-12-20, KMI_Astra63_HK024B DRC19・DRC20「履歴の無い馬の順位は中立値の置き方だけで決まる」を受けた当方の
+照合)：a runner without any prior start on the card gets 52 for ability / form / pace, so in a race where the others have
+starts its formal rank says little about it. no_history_* list those runners (formal rank, frozen odds rank, finish),
+for the day and cumulatively; a race where nobody has a start is left out. The value and the tickets are unchanged.
+
+人気順が空の正式版 (2026-12-20, HQ3_LOCAL_CP003 L34 を受けた当方の照合)：rules that add heads by the odds (C24 / GEN:WPLUS ...)
+read the odds order of the latest PAPER revision. In the day's first race the odds are not open when it is frozen, so the
+rule adds nothing, and a Revision 2 still reads that empty order although its own card has every price. market_blank
+lists those races with the rule delivered; day-level only, the rule and the tickets are unchanged.
+
 Starting to capture RT/CPU would change production F3S: that is an Owner
 decision, not done here.
 """
@@ -42,7 +52,7 @@ import re
 import unicodedata
 from pathlib import Path
 
-PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.3-20261219'
+PROFILE = 'KM-LOCAL-DATA-COVERAGE-v1.5-20261220'
 PRIOR_MIN = 0.90
 BLOOD_MIN = 0.50
 BW_MIN = 0.80
@@ -195,6 +205,124 @@ def keibabook_summary(races):
             'note': 'KBA missing is scored as 52 by engine (KBA_WEIGHT has no effect); capture start = Owner decision'}
 
 
+NO_HISTORY_IDX = ('HPI-L', 'RFIg-L', 'EVI/CEV')
+
+
+def no_history_race(doc, full29, summary, result):
+    """Runners without a prior start in a race where others have one (the frozen 52 in all three history indices).
+    [{no, formal_rank, field, odds_rank, roles, finish}]; [] when not applicable. Unknown stays None."""
+    if not (isinstance(doc, dict) and doc.get('newcomers')):
+        return []
+    idx = {int(r['no']): r.get('indices') or {} for r in (full29 or {}).get('runners') or [] if r.get('no') is not None}
+    new = {h for h, v in idx.items() if all(isinstance(v.get(k), (int, float)) and abs(v[k] - 52.0) < 1e-9
+                                            for k in NO_HISTORY_IDX)}
+    res = result if isinstance(result, dict) else {}
+    order = [int(x) for x in res.get('order') or []]
+    gone = {int(x) for x in (res.get('non_starters') or [])}
+    rank = [int(x) for x in (summary or {}).get('ranking') or [] if int(x) not in gone]
+    if not new or len(new) >= len(idx) or not rank:
+        return []
+    odds = {int(x['no']): x.get('win') for x in (doc.get('prediction') or {}).get('ranking') or [] if x.get('no') is not None}
+    priced = sorted((h for h, o in odds.items() if isinstance(o, (int, float)) and o > 0 and h not in gone),
+                    key=lambda h: (odds[h], h))
+    roles = (summary or {}).get('roles') or {}
+    return [{'no': h, 'formal_rank': rank.index(h) + 1, 'field': len(rank),
+             'odds_rank': priced.index(h) + 1 if h in priced else None, 'roles': roles.get(str(h)) or [],
+             'finish': order.index(h) + 1 if h in order else None, 'settled': bool(order)}
+            for h in sorted(new) if h in rank]
+
+
+def no_history_summary(rows):
+    """Settled runners only: wins / top 3 against the field average (1/N, 3/N) and the lower-third share."""
+    s = [r for r in rows if r['settled']]
+    top = lambda r, k: r['finish'] is not None and r['finish'] <= k
+    fav = [r for r in s if r['odds_rank'] == 1]
+    return {'runners': len(s), 'races': len({(r.get('day'), r.get('race')) for r in s}),
+            'lower_third': sum(r['formal_rank'] > r['field'] * 2 / 3 for r in s), 'in_W': sum('W' in r['roles'] for r in s),
+            'wins': sum(top(r, 1) for r in s), 'wins_field_average': round(sum(1 / r['field'] for r in s), 2),
+            'top3': sum(top(r, 3) for r in s), 'top3_field_average': round(sum(min(1, 3 / r['field']) for r in s), 2),
+            'odds_favourites': {'runners': len(fav), 'wins': sum(top(r, 1) for r in fav),
+                                'in_W': sum('W' in r['roles'] for r in fav)}}
+
+
+def no_history_scan(root, until):
+    """Every day up to `until` (inclusive) under the data root. The day's own file decides whether a race is opened."""
+    out = []
+    for dd in sorted(Path(root).glob('20??-??-??')):
+        if dd.name > until:
+            continue
+        for f in sorted(dd.glob('*.json')):
+            key = f.name[:-5]
+            doc = _j(f) if KEY_RE.match(key) else None
+            if not isinstance(doc, dict) or not doc.get('newcomers'):
+                continue
+            for r in no_history_race(doc, _j(dd / 'formal' / f'{key}.full29.json'),
+                                     _j(dd / 'formal' / f'{key}.summary.json'), _j(dd / f'{key}.result.json')):
+                out.append(dict(r, day=dd.name, race=key))
+    return out
+
+
+CHANGED_JOCKEY = re.compile(r'class="profile change".*?jockey/detail/JOCKEYID/\d+"[^>]*>([^<]+)</a>', re.S)
+
+
+def jockey_blank_race(doc, card_html=None):
+    """Active runners whose frozen jockey is empty (JTI-L and the EXT jockey tables then stay 52). Until
+    2026-12-20 rakuten.parse_card did not match a 騎手変更 cell; it does since OD-LOCAL-20261220-CHANGED-JOCKEY, so a
+    new row here means another unread card form. `card_jockey` = the rider the same frozen card shows (None when not
+    readable). Evidence only (n380)."""
+    rows = ((doc or {}).get('prediction') or {}).get('ranking') or []
+    blank = sorted(int(x['no']) for x in rows if x.get('no') is not None and 'jockey' in x and not x['jockey'])
+    shown = {}
+    for blk in re.split(r'<tr class="box\d+(?=[ "])', card_html or '')[1:]:
+        n = re.search(r'<t[dh][^>]*class="number[^"]*"[^>]*>(.*?)</t[dh]>', blk, re.S)
+        n = re.sub(r'<[^>]+>|\s', '', n[1]) if n else ''
+        m = CHANGED_JOCKEY.search(blk)
+        if n.isdigit() and m:
+            shown[int(n)] = m[1].strip()
+    return [{'no': h, 'card_jockey': shown.get(h)} for h in blank]
+
+
+# same-budget families whose tickets read the odds order in formal_mix.gen_variant (JRACLS / STATRANK add G008's market
+# heads, EXCL protects the 3 shortest odds; n389). Says the family CAN read it, not that the race's tickets changed.
+MARKET_RULES = ('GEN:WPLUS', 'GEN:TRIOPROT', 'GEN:MKTP2', 'GEN:P2PLUS', 'GEN:KRSW:m=', 'W_PLUS_TOP2POP',
+                'GEN:JRACLS', 'GEN:STATRANK', 'GEN:EXCL')
+
+
+def market_blank_race(doc, summary, card_html=None):
+    """None when the frozen PAPER has any price, else {'rule', 'uses_market', 'revision', 'card_priced', 'active'}:
+    the same-budget rule delivered with the race, whether it reads the odds order, and how many runners the card of the
+    delivered revision prices (None when that card is not readable). Evidence only (n386)."""
+    rows = ((doc or {}).get('prediction') or {}).get('ranking') or []
+    if not rows or not summary or not any('win' in x for x in rows) or any(x.get('win') for x in rows):
+        return None
+    rule = (summary.get('auto_promotion') or {}).get('variant')
+    priced = active = None
+    if card_html:
+        from runtime.local_autopilot import rakuten as rk
+        a, _ = rk.parse_card(card_html)
+        priced, active = sum(bool(x.get('win_odds')) for x in a), len(a)
+    return {'rule': rule, 'uses_market': bool(rule) and str(rule).startswith(MARKET_RULES),
+            'revision': summary.get('revision', 1), 'card_priced': priced, 'active': active}
+
+
+def _market_blank(dd, key, doc):
+    try:
+        from runtime.local_autopilot import checkpoint10 as c10
+        sm = _j(c10.effective_dir(dd, key) / f'{key}.summary.json')
+        return market_blank_race(doc, sm, _card_html(dd, key)) if market_blank_race(doc, sm) else None
+    except Exception as exc:   # evidence only: never stops the daily report
+        return {'rule': None, 'uses_market': False, 'error': type(exc).__name__}
+
+
+def _card_html(day_dir, key):
+    """The Rakuten card frozen with the delivered revision; None when not stored."""
+    try:
+        from runtime.local_autopilot import checkpoint10 as c10
+        return c10._rev1_card(c10.effective_dir(day_dir, key), key)[0]
+    except (OSError, ValueError, KeyError, StopIteration, TypeError):
+        return None
+
+
 def _mean(xs):
     xs = [x for x in xs if isinstance(x, (int, float))]
     return (round(sum(xs) / len(xs), 4), len(xs)) if xs else (None, 0)
@@ -212,6 +340,10 @@ def day(day_dir):
             continue
         c = race_coverage(doc, _j(dd / 'formal' / f'{key}.full29.json'))
         c['race'] = key
+        c['jockey_blank'] = jockey_blank_race(doc)
+        if c['jockey_blank']:
+            c['jockey_blank'] = jockey_blank_race(doc, _card_html(dd, key))
+        c['market_blank'] = _market_blank(dd, key, doc)
         res = _j(dd / f'{key}.result.json')
         if isinstance(res, dict) and res.get('order'):
             c['settled'] = True
@@ -230,6 +362,7 @@ def day(day_dir):
         return {'races': len(rs), 'pfs_mean': pfs, 'pfs_n': n,
                 'win_rate': round(sum(wins) / len(wins), 4) if wins else None}
 
+    nh = no_history_scan(dd.parent, dd.name)
     flag_counts = {}
     for r in races:
         for fl in r['flags']:
@@ -239,6 +372,9 @@ def day(day_dir):
             'races_total': len(races), 'flag_counts': flag_counts,
             'keibabook': keibabook_summary(races), 'class_reading': class_summary(races),
             'going': going_summary(races),
+            'jockey_blank': [dict(x, race=r['race']) for r in races for x in r['jockey_blank']],
+            'market_blank': [dict(r['market_blank'], race=r['race']) for r in races if r['market_blank']],
+            'no_history': {'today': [r for r in nh if r['day'] == dd.name], 'cumulative': no_history_summary(nh)},
             'settled_all': agg(settled), 'settled_without_thin': agg(clean), 'settled_thin_only': agg(thin),
             'races': races}
 
@@ -274,6 +410,25 @@ def md(o):
     if g.get('unknown'):
         L += ['', f"- 馬場の取得（直前版 {g['races_last_edition']}R）：不明 {g['unknown']}R（{'、'.join(g['unknown_races'])}）。"
                   f"うち馬体重も未取得 {g['unknown_without_body_weight']}R。不明のまま扱い、結果の馬場では埋めない。"]
+    jb = o.get('jockey_blank') or []
+    if jb:
+        L += ['', f"- 騎手が空のまま計算した馬 {len(jb)}頭（{len({x['race'] for x in jb})}R）："
+                  + '、'.join(f"{x['race']} {x['no']}番（出馬表は {x['card_jockey'] or '不明'}）" for x in jb)
+                  + '。騎手の指数は中立52になる（12/20 に騎手変更の欄の読み取りを修正。以後に出た場合は別の読み取り漏れ）。']
+    mb = o.get('market_blank') or []
+    if mb:
+        idle = [x for x in mb if x.get('uses_market')]
+        L += ['', f"- 人気順が空のまま作った正式版 {len(mb)}R（{'、'.join(x['race'] for x in mb)}）。うち人気順を読む方式の"
+                  f"配信は {len(idle)}R" + (f"（{'、'.join(x['race'] for x in idle)}）。人気による変更は働いていない" if idle else '')
+                  + '。券面は変えない。']
+    nh = o.get('no_history') or {}
+    c = nh.get('cumulative') or {}
+    if c.get('runners'):
+        fv = c['odds_favourites']
+        L += ['', f"- 過去走の無い馬（ほかの馬に過去走があるレースだけ）：今日 {len(nh['today'])}頭。累計 {c['races']}R・{c['runners']}頭は"
+                  f"正式順位の下位3分の1に {c['lower_third']}頭、W に {c['in_W']}頭。実際は1着 {c['wins']}（頭数どおりなら "
+                  f"{c['wins_field_average']}）・3着内 {c['top3']}（同 {c['top3_field_average']}）。うち単勝1番人気は {fv['runners']}頭で1着 "
+                  f"{fv['wins']}・W に {fv['in_W']}。中立52で計算しているための順位で、本番の値は変えない。"]
     thin = [r for r in o['races'] if r['flags']]
     if thin:
         L += ['', '| レース | 版 | 前走 | 血統 | 馬体重 | 該当 |', '|---|---|---|---|---|---|']

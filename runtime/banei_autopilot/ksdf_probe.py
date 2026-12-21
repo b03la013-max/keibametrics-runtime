@@ -19,34 +19,116 @@ SIMS = 2000
 
 
 def _record(day_dir, key, revision):
+    # #815: 第2版を指したのにファイルが無いときは初版へ振り替えない（版の異なる代用を 0 にする）。
     f = day_dir / (f'R{key}.rev2.json' if revision == 2 else f'R{key}.json')
-    return json.loads((f if f.exists() else day_dir / f'R{key}.json').read_text())
+    return json.loads(f.read_text())
 
 
-def races(root):
+def _input_ok(rows):
+    """結果を見る前の入力判定（#815）：馬番が一意で、全馬の単勝が有限かつ 1.0 以上。
+    1頭でも欠けたら競走ごと保留（欠測馬を消してから上位3頭を確かめると、欠測馬の着順で標本が変わる）。"""
+    nos = [r.get('no') for r in rows]
+    if None in nos or len(set(nos)) != len(nos):
+        return 'DUPLICATE_OR_MISSING_NO'
+    for r in rows:
+        o = r.get('odds')
+        if isinstance(o, bool) or not isinstance(o, (int, float)) or not math.isfinite(o) or o < 1.0:
+            return 'MISSING_OR_INVALID_WIN_ODDS'
+    return None
+
+
+def _revision_kind(rev):
+    """CP009 検収（#816 追試）：版は整数の 1・2 だけを明示とみなす。None は旧形式の版なし。
+    文字列 "2"・小数・真偽値など型の違う版は初版へ黙って振り替えず、別の保留理由にする。"""
+    if rev is None:
+        return 'IMPLICIT'
+    if type(rev) is int and rev in (1, 2):
+        return 'EXPLICIT'
+    return 'TYPE_UNKNOWN'
+
+
+def _order_ok(order, nos):
+    """CP009 検収：上位3頭が整数（真偽値は除く）・相異なる・出走集合に属することを結合前に確かめる。
+    [1,1,3] を集合化して2頭で結合しない。"""
+    top = order[:3]
+    if any(type(x) is not int for x in top):
+        return 'ORDER_NOT_INT'
+    if len(set(top)) != 3:
+        return 'ORDER_DUPLICATE'
+    if not set(top) <= nos:
+        return 'ORDER_NOT_IN_FIELD'
+    return None
+
+
+def races(root, audit=None):
+    """記録専用の KSDF 標本。audit に dict を渡すと、レビューの件数・結果条件の通過数・入力適格数・保留の理由・
+    結果未結合数を数える（#815、CP009 検収）。
+    - review_files：review の件数（予定台帳ではない。予定数は出走予定台帳から別に数える）
+    - result_held：着順なし・返還あり・着順3頭未満（結果側の理由で KSDF に入らない）
+    - reviewed：結果条件を通過したレビュー数（旧 CLI の「予定」はこの限定数だった）"""
     root = pathlib.Path(root)
     out = []
+    a = audit if audit is not None else {}
+    for k_, v_ in (('review_files', 0), ('result_held', {}), ('reviewed', 0), ('input_ok', 0),
+                   ('held', {}), ('result_unmatched', 0), ('implicit_revision', 0)):
+        a.setdefault(k_, v_)
+
+    def _hold(bucket, why):
+        a[bucket][why] = a[bucket].get(why, 0) + 1
+
     for rvf in sorted(root.glob('20*/review/R*.review.json')):
+        a['review_files'] += 1
         rv = json.loads(rvf.read_text())
-        if not rv.get('order') or rv.get('refund') or len(rv['order']) < 3:
+        if not rv.get('order'):
+            _hold('result_held', 'NO_ORDER')
             continue
+        if rv.get('refund'):
+            _hold('result_held', 'REFUND')
+            continue
+        if len(rv['order']) < 3:
+            _hold('result_held', 'ORDER_LT3')
+            continue
+        a['reviewed'] += 1
         day, key = rvf.parent.parent.name, rvf.name[1:3]
+        kind = _revision_kind(rv.get('revision'))
+        if kind == 'TYPE_UNKNOWN':
+            _hold('held', 'REVISION_TYPE_UNKNOWN')
+            continue
         try:
             rows = _record(rvf.parent.parent, key, rv.get('revision'))['evaluation']['rows']
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, TypeError):
+            _hold('held', 'REV2_MISSING' if rv.get('revision') == 2 else 'RECORD_UNREADABLE')
             continue
-        rows = [r for r in rows if r.get('odds')]
-        if len(rows) < 5 or not set(rv['order'][:3]) <= {r['no'] for r in rows}:
+        why = _input_ok(rows)          # 結果（order）はここまで見ない
+        if why or len(rows) < 5:
+            _hold('held', why or 'FEWER_THAN_5')
             continue
-        out.append({'day': day, 'key': key, 'rows': rows, 'top3': set(rv['order'][:3])})
+        a['input_ok'] += 1
+        bad = _order_ok(rv['order'], {r['no'] for r in rows})
+        if bad == 'ORDER_NOT_IN_FIELD':
+            a['result_unmatched'] += 1
+            continue
+        if bad:
+            _hold('held', bad)
+            continue
+        explicit = kind == 'EXPLICIT'
+        if not explicit:
+            a['implicit_revision'] += 1
+        out.append({'day': day, 'key': key, 'rows': rows, 'top3': set(rv['order'][:3]),
+                    'revision_explicit': explicit})
     return out
 
 
 def pair_features(a, b):
     """発走前の値だけから作る組の属性（会員向けの生の値は出さない、区分だけ）。"""
     f = {}
-    if a.get('front_type') and b.get('front_type'):
-        f['same_front_type'] = a['front_type'] == b['front_type']
+    # #810: derive.py は front_type を bool で持つ。False 同士・True と False の組も比べる
+    # （測っているのは「先行フラグの一致」で、同じ脚質とは限らない）。欠測（None・空文字）は比べない。
+    x, y = a.get('front_type'), b.get('front_type')
+    if type(x) is bool and type(y) is bool:
+        f['same_front_type'] = (x == y)
+    elif isinstance(x, str) and isinstance(y, str) and x.strip() and y.strip():
+        f['same_front_type'] = (x == y)  # 旧形式（文字列の区分）
     if a.get('load') is not None and b.get('load') is not None:
         f['load_gap_ge20'] = abs(a['load'] - b['load']) >= 20
     if a.get('bta') is not None and b.get('bta') is not None:
@@ -124,6 +206,8 @@ def table(acc):
 
 
 if __name__ == '__main__':
-    rs = races(sys.argv[1] if len(sys.argv) > 1 else 'output_ban')
+    aud = {}
+    rs = races(sys.argv[1] if len(sys.argv) > 1 else 'output_ban', aud)
+    print(f"入力：レビュー {aud['review_files']}件・結果側の除外 {aud['result_held']}・結果条件の通過 {aud['reviewed']}R（予定数ではない）・適格 {aud['input_ok']}R・保留 {aud['held']}・結果未結合 {aud['result_unmatched']}R・版の明示なし {aud['implicit_revision']}R\n")
     print(f'{len(rs)}R（前半 {len(rs) // 2}R で探索・後半で確認、定義は {DEFINED_AT} に固定、結果既知の事後研究）\n')
     print(table(study(rs)))

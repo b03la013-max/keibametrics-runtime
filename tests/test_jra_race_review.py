@@ -112,3 +112,51 @@ def test_going_provenance_race_day_and_official_result():
     g, pv = R.going_provenance(None, {}, "障害", "2026-12-06")
     assert g is None and pv["going_source"] == "NONE"
     assert not R.condition_at_is_race_day(None, "2026-12-06")
+
+
+def test_dead_heat_places():
+    run = lambda *fs: {"runners": [{"horse_no": i + 1, "finish": f} for i, f in enumerate(fs)]}
+    assert R.tied_slots({}, run(1, 2, 3, 4)) == {}
+    assert R.tied_slots({}, run(1, 2, 3, 3, 5)) == {3: ["3", "4"]}
+    assert R.tied_slots({}, run(1, 2, 2, 4)) == {2: ["2", "3"], 3: ["2", "3"]}
+    assert R.tied_slots({}, run(1, 1, 3, None)) == {1: ["1", "2"], 2: ["1", "2"]}
+    assert R.tied_slots({}, run(1, 2, 2, 2)) == {2: ["2", "3", "4"], 3: ["2", "3", "4"]}
+    pay = lambda t: {"official_result": {"payouts": {"TRIFECTA": t}}}
+    assert R.tied_slots(pay([{"selection": [7, 8, 2]}, {"selection": [7, 8, 5]}]), None) == {3: ["2", "5"]}
+    assert R.tied_slots(pay([{"selection": [12, 4, 13]}, {"selection": [12, 13, 4]}]), {}) == {2: ["4", "13"], 3: ["4", "13"]}
+    assert R.tied_slots(pay({"selection": [1, 2, 3]}), None) == {} and R.tied_slots(None, None) == {}
+
+
+def _tied_final(monkeypatch, roles):
+    final = {"static_prediction": {"ranking": [1, 2, 3, 4]}, "final_ticket": {"tickets": []}}
+    monkeypatch.setattr(R, "jload", lambda p, d=None: final if "final_artifacts" in str(p) else d)
+    monkeypatch.setattr(R, "live", lambda f, c: [str(h) for h in roles[c]])
+    monkeypatch.setattr(R, "pack_sources", lambda rid, f=None: ({"BLOODB-": 1, "KEIBABOOK-": 1, "TSL-": 1}, {}))
+
+
+def _labels(listed, finishes):
+    """build() with the history listing the tied runners in the given order."""
+    h = {"runners": [{"horse_no": n, "finish": finishes[n], "popularity": n} for n in listed]}
+    rec = R.build("KM-JRA-TKY-20261122-R12", "2026-11-22", {}, {"KM-JRA-TKY-20261122-R12": h}, {}, {})
+    return rec, (rec["weakness_types"], rec["p1"], rec["p2"])
+
+
+def test_dead_heat_labels_do_not_depend_on_the_listed_order(monkeypatch):
+    win, orders = {1: 1, 2: 1, 3: 3, 4: 4}, ((1, 2, 3, 4), (2, 1, 3, 4))
+    cases = [({"W": [2], "P2": [1], "P3": [3]}, None),                      # one of the tied winners is in W
+             ({"W": [2], "P2": [4], "P3": [3]}, "P2_MISS_WITH_W_HIT"),      # and no tied runner is in P2
+             ({"W": [4], "P2": [1], "P3": [3]}, "W_ROLE_MISS_SINGLE")]      # W misses both winners
+    for roles, label in cases:
+        _tied_final(monkeypatch, roles)
+        (a, la), (b, lb) = (_labels(o, win) for o in orders)
+        assert la == lb and la[0] == ([label] if label else [])
+        assert any("W 外" in x for x in la[1]) == (label == "W_ROLE_MISS_SINGLE")
+        assert [a["winner"]["horse_no"], b["winner"]["horse_no"]] == ["1", "2"]  # the listed runner is kept
+    _tied_final(monkeypatch, {"W": [4], "P2": [1], "P3": [2, 3]})
+    third = {4: 1, 1: 2, 3: 3, 2: 3}
+    assert _labels((4, 1, 3, 2), third)[1] == _labels((4, 1, 2, 3), third)[1]
+
+
+def test_no_dead_heat_keeps_the_listed_runner():
+    p = {"horse_no": "7", "static_rank": 5, "in_role": False}
+    assert R.representative(p) is p

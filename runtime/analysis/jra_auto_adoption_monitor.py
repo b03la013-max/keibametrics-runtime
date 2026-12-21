@@ -28,6 +28,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "runtime"))
 import jra_index_provenance_builder as B  # noqa: E402
+sys.path.insert(0, str(ROOT / "runtime/analysis"))
+import jra_exact_verdict as X  # noqa: E402  (record-only integer re-check, #811 / #766)
 
 LEDGER = "profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json"
 OUT = "runtime/jra_auto_adoption/monitor.json"
@@ -100,6 +102,7 @@ def verdict(entry: dict, rows: list) -> dict:
         out["verdict"] = "ROLLBACK_DUE"
     else:
         out["verdict"] = "KEEP"
+    out["exact_check"] = X.monitor_rank_check(diffs, out["verdict"], MIN_RACES)  # record only
     return out
 
 
@@ -167,6 +170,7 @@ def w_width_verdict(entry: dict, rows: list) -> dict:
         out["verdict"] = "ROLLBACK_DUE"
     else:
         out["verdict"] = "KEEP"
+    out["exact_check"] = X.w_width_check(rows, out["verdict"], MIN_RACES)  # record only
     return out
 
 

@@ -76,10 +76,64 @@ def krs_eval(sm, util, res):
     s_w, k_w = rk(static, order[0]), rk(krs_w, order[0])
     s_c, k_c = len(set(static[:3]) & top3), len(set(krs_t3[:3]) & top3)
     score = (s_w - k_w if s_w and k_w else 0) + 2 * (k_c - s_c)
-    return {'winner_rank_static': s_w, 'winner_rank_krs_ssr_w': k_w, 'top3_capture_static': s_c,
-            'top3_capture_krs_ssr_t3': k_c,
-            'verdict': 'IMPROVED' if score > 0 else 'WORSENED' if score < 0 else 'NEUTRAL',
-            'utility_class': (util or {}).get('utility_class')}
+    out = {'winner_rank_static': s_w, 'winner_rank_krs_ssr_w': k_w, 'top3_capture_static': s_c,
+           'top3_capture_krs_ssr_t3': k_c,
+           'verdict': 'IMPROVED' if score > 0 else 'WORSENED' if score < 0 else 'NEUTRAL',
+           'utility_class': (util or {}).get('utility_class')}
+    tie = krs_eval_tie_aware(static, krs_w, krs_t3, order, res.get('payouts'))
+    if tie:
+        out['tie_aware'] = tie
+    return out
+
+
+def _valid_orders(order, payouts):
+    """Every official finishing order of the first three places when the payouts show a dead heat (1st from 単勝,
+    2nd / 3rd from review.dead_heat). [] when there is no dead heat or the payouts do not tell."""
+    from itertools import permutations, product
+    from runtime.local_autopilot.review import dead_heat
+    if not isinstance(payouts, dict) or len(order) < 3:
+        return []
+    win = sorted(int(x) for x in (payouts.get('WIN') or {}))
+    ties = dead_heat(order, payouts)
+    if len(win) > 1:
+        groups = [win]
+    elif ties.get(2):
+        groups = [[order[0]], ties[2]]
+    elif ties.get(3):
+        groups = [[order[0]], [order[1]], ties[3]]
+    else:
+        return []
+    rest = [h for h in order if not any(h in g for g in groups)]
+    out = []
+    for parts in product(*[list(permutations(g)) for g in groups]):
+        o = [h for part in parts for h in part] + rest
+        if o[:3] not in out:
+            out.append(o[:3])
+    return out
+
+
+def krs_eval_tie_aware(static, krs_w, krs_t3, order, payouts):
+    """Evidence only (Drive 精読 n408, Astra LOCAL CP013 / #809): with a dead heat the first three of the order list
+    are only one of several official orders, so the KRS verdict can flip with the listed order (12/17 園田1R).
+    Winner rank and top-3 capture are averaged over every official order before the sign is taken. The existing
+    'verdict' is not changed. None when there is no dead heat."""
+    orders = _valid_orders(order, payouts)
+    if not orders:
+        return None
+    rk = lambda lst, h: lst.index(h) + 1 if h in lst else None
+    n = len(orders)
+    sw = [rk(static, o[0]) for o in orders]
+    kw = [rk(krs_w, o[0]) for o in orders]
+    if any(x is None for x in sw + kw):
+        rank_term = 0.0
+    else:
+        rank_term = sum(sw) / n - sum(kw) / n
+    sc = sum(len(set(static[:3]) & set(o)) for o in orders) / n
+    kc = sum(len(set(krs_t3[:3]) & set(o)) for o in orders) / n
+    score = rank_term + 2 * (kc - sc)
+    return {'orders': n, 'top3_capture_static': round(sc, 3), 'top3_capture_krs_ssr_t3': round(kc, 3),
+            'winner_rank_diff': round(rank_term, 3),
+            'verdict': 'IMPROVED' if score > 1e-9 else 'WORSENED' if score < -1e-9 else 'NEUTRAL'}
 
 
 SMALL = (5, 10, 20, 30)   # research caps (C05/C10/C20/C30); Control = R54 60 (Production unchanged)
@@ -163,7 +217,12 @@ def evaluate_day(day_dir):
                      'mec': mec_composition(sm)})
     agg = {'races': len(rows),
            'krs_verdicts': {v: sum(1 for r in rows if r['krs']['verdict'] == v)
-                            for v in ('IMPROVED', 'NEUTRAL', 'WORSENED', 'NOT_AVAILABLE')}}
+                            for v in ('IMPROVED', 'NEUTRAL', 'WORSENED', 'NOT_AVAILABLE')},
+           # the same count with dead-heat races judged over every official order (evidence, n408)
+           'krs_verdicts_tie_aware': {v: sum(1 for r in rows if ((r['krs'].get('tie_aware') or {}).get('verdict')
+                                                              or r['krs']['verdict']) == v)
+                                      for v in ('IMPROVED', 'NEUTRAL', 'WORSENED', 'NOT_AVAILABLE')},
+           'krs_dead_heat_races': sum(1 for r in rows if r['krs'].get('tie_aware'))}
     for mode in ('LIVE_R54', 'REPLAY_CAP_ONLY'):
         c = [r['cap'] for r in rows if r['cap']['mode'] == mode]
         if c:

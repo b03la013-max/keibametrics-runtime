@@ -492,6 +492,10 @@ def evaluate_forward(root: Path) -> dict:
                 c["rejected_reason"] = "forward OOS degradation (CI lower > 0)"
             elif n >= 100 and bs[1949] < 0:
                 c["status"] = "PROMOTION_ELIGIBLE"  # Owner approval still required
+        if diffs:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import jra_exact_verdict as X  # record-only integer re-check (#811); status above is unchanged
+            res["exact_check"] = X.research_forward_check(diffs, c["status"])
         report[c["candidate_id"]] = {"status": c["status"], **res}
     p.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return report
@@ -499,7 +503,7 @@ def evaluate_forward(root: Path) -> dict:
 
 # ---------------------------------------------------------------- run
 def run_all(root: Path, date8: str | None, weekly: bool) -> dict:
-    reflected = sum(1 for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-2026*-R*.json")))
+    reflected = sum(1 for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")))
                     if reflect_one(root, Path(fp)))
     rows = load_reflections(root)
     out = root / OUT

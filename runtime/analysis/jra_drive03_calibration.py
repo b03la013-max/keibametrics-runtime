@@ -102,7 +102,7 @@ def _fixture_rows(root: Path, date8: str) -> list:
 
 
 def report(root: Path) -> dict:
-    dates = sorted({Path(p).stem.split('-')[3] for p in glob.glob(str(root / 'runtime/final_artifacts/KM-JRA-*-2026*-R*.json'))})
+    dates = sorted({Path(p).stem.split('-')[3] for p in glob.glob(str(root / 'runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json'))})
     fwd, ref = [], []
     for d in dates:
         try:

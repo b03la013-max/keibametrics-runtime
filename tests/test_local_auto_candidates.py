@@ -77,7 +77,8 @@ def test_challenger_vs_active(tmp_path, monkeypatch):
     rows = []
     for i in range(120):
         v = ['OHI', 'KAW', 'FNB'][i % 3]
-        rows.append({'key': f'{v}_{i:02d}', 'R54_60': (6000, 3000, 1, 60), 'MIX_P2BOX20': (6000, 3500, 1, 60),
+        rows.append({'key': f'{v}_{i:02d}', 'day': f'2026-12-{i % 12 + 1:02d}',
+                     'R54_60': (6000, 3000, 1, 60), 'MIX_P2BOX20': (6000, 3500, 1, 60),
                      'GEN:CORE:n=2': (6000, 5000 + i, 1, 60)})
     monkeypatch.setattr(ap, 'CANDIDATES', {})
     rec = ap.decide(tmp_path, '2026-12-30', rows_fn=lambda root, since: rows)

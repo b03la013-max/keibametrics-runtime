@@ -291,7 +291,8 @@ def parse_card(card_html):
         sexage = prof[0] if prof else ''
         age = re.match(r'[牡牝セ騸]\s*(\d+)', sexage)
         load = next((float(x) for x in prof if re.fullmatch(r'\d{2}\.\d', x)), None)
-        jm = re.search(r'jockey/detail/JOCKEYID/\d+">([^<]+)</a>', cell.get('profile', ''))
+        # a 騎手変更 cell adds class="attention" to the link (Owner 2026-12-20「読む」, OD-LOCAL-20261220-CHANGED-JOCKEY)
+        jm = re.search(r'jockey/detail/JOCKEYID/\d+"[^>]*>([^<]+)</a>', cell.get('profile', ''))
         trainer = prof[-1] if prof and not prof[-1].startswith('【') else None
         wr = re.findall(r'\d{3}', text(cell.get('weight')))
         wd = lines(cell.get('weightDistance'))

@@ -45,22 +45,22 @@ def _norm(d):
 
 def _corners(res):
     from runtime.local_autopilot import hist_stats
-    cs = [v for name, v in (res.get('corners') or []) if 'コーナー' in str(name)]
+    cs = hist_stats.official_corners(res.get('corners'))
     if not cs:
-        return None, None
-    return hist_stats.corner_positions(cs[0]), hist_stats.corner_positions(cs[-1])
+        return None, None, None
+    return hist_stats.corner_positions(cs[0]), hist_stats.corner_positions(cs[-1]), hist_stats.first_site(cs)
 
 
 def _hist_corners(root):
     """Official passing order for races settled before result.json kept it: NAR monthly CSVs (the Owner's ZIPs) and
-    the Rakuten result backfill, via hist_stats.load_sources. {VEN_YYYYMMDD_Rnn: (first, last)}; {} if none."""
+    the Rakuten result backfill, via hist_stats.load_sources. {VEN_YYYYMMDD_Rnn: (first, last, first_site)}; {} if none."""
     import os
     try:
         from runtime.local_autopilot import hist_stats
-        races, _ = hist_stats.load_sources(Path(root), os.environ.get('KM_LOCAL_NAR_ROOT'))
+        races, _ = hist_stats.load_sources(Path(root), os.environ.get('KM_LOCAL_NAR_ROOT'), kaku=True)
     except Exception:
         return {}
-    return {rid: (r.get('first_corner') or None, r.get('last_corner') or None) for rid, r in races.items()
+    return {rid: (r.get('first_corner') or None, r.get('last_corner') or None, r.get('first_site')) for rid, r in races.items()
             if r.get('first_corner') and r.get('last_corner')}
 
 
@@ -84,12 +84,12 @@ def races(root, research=None):
             pap = _load(dd / f'{key}.json') or {}
             rk = {int(r['no']): r for r in (pap.get('prediction') or {}).get('ranking') or []}
             fs = _load(dd / 'formal' / f'{key}.summary.json') or {}
-            fc, lc = _corners(res)
+            fc, lc, site = _corners(res)
             if not fc:
                 if hist is None:
                     hist = _hist_corners(root)
                 v, rn = key.split('_')[0], int(key.split('_')[1])
-                fc, lc = hist.get(f"{v}_{dd.name.replace('-', '')}_R{rn:02d}", (None, None))
+                fc, lc, site = hist.get(f"{v}_{dd.name.replace('-', '')}_R{rn:02d}", (None, None, None))
             out.append({'day': dd.name, 'key': key, 'venue': key.split('_')[0], 'order': [int(x) for x in res['order']],
                         'krs_w': _norm({h: s.get('SSR-W') or 0 for h, s in summ.items()}),
                         'krs_t3': {h: min(1.0, (s.get('SSR-T3') or 0)) for h, s in summ.items()},
@@ -97,7 +97,7 @@ def races(root, research=None):
                         'paper_w': _norm({h: (rk.get(h) or {}).get('p_win') or 0 for h in summ}),
                         'mkt_w': _norm({h: 1 / (rk.get(h) or {}).get('win') if (rk.get(h) or {}).get('win') else 0 for h in summ}),
                         'formal_rank': [int(x) for x in fs.get('ranking') or [] if int(x) in summ],
-                        'first_corner': fc, 'last_corner': lc})
+                        'first_corner': fc, 'last_corner': lc, 'first_site': site})
     return out
 
 
@@ -155,10 +155,18 @@ def _fit_t(rows, src):
 
 def _stage(rows):
     have = [r for r in rows if r['first_corner'] and r['last_corner']]
-    st = {'races_with_passing_order': len(have), 'races_without': len(rows) - len(have)}
-    for cn, key in (('1角', 'first_corner'), ('4角', 'last_corner')):
+    # #798: the first recorded order is the 1角 only when the race runs 1-2-3-4. A 3角→4角 race is compared at 3角, a
+    # 2角 start has no KRS position, and on two laps the pass is ambiguous: counted in first_site, not scored as 1角.
+    site = lambda r: r.get('first_site', '1角') or 'AMBIGUOUS'
+    sites = {}
+    for r in have:
+        sites[site(r)] = sites.get(site(r), 0) + 1
+    st = {'races_with_passing_order': len(have), 'races_without': len(rows) - len(have), 'first_site': sites}
+    for cn, key in (('1角', 'first_corner'), ('3角', 'first_corner'), ('4角', 'last_corner')):
         err, inside, n = 0.0, 0, 0
         for r in have:
+            if key == 'first_corner' and site(r) != cn:
+                continue
             for h, p in r['pos'].items():
                 q = p.get(cn) or (p.get('3角') if cn == '4角' and not p.get('4角') else None)
                 a = r[key].get(h)
@@ -171,6 +179,8 @@ def _stage(rows):
                   'inside_p25_p75': round(inside / n, 3) if n else None, 'nominal': 0.5}
     lead_ok = lead_n = keep_pred = keep_act = keep_n = 0
     for r in have:
+        if site(r) != '1角':
+            continue
         med = {h: (p.get('1角') or {}).get('median') for h, p in r['pos'].items() if (p.get('1角') or {}).get('median') is not None}
         if not med:
             continue
@@ -262,6 +272,8 @@ def compare_variants(root):
             continue
         keys = {(r['day'], r['key']) for r in V}
         B = [r for r in races(root) if (r['day'], r['key']) in keys]
+        both = {(r['day'], r['key']) for r in B}                        # #800: a race only one side has counts for neither
+        V = [r for r in V if (r['day'], r['key']) in both]
         row = {}
         for lab, R in (('formal', B), (name, V)):
             st = _stage(R)
@@ -298,7 +310,7 @@ def md(rep):
     L.append(f"- 3着内（SSR-T3）の Brier：{rep.get('krs_top3_brier')}")
     L += ['', '**位置の再現（1角・4角）**', '']
     if s['races_with_passing_order']:
-        for cn in ('1角', '4角'):
+        for cn in ('1角', '3角', '4角'):
             x = s[cn]
             L.append(f"- {cn}：平均ずれ {x['mae_positions']} 頭分、予測の幅（p25〜p75）に入った割合 {x['inside_p25_p75']}（名目 0.5）・{x['horses']}頭")
         f3 = s['front3_stays_front3']

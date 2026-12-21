@@ -535,6 +535,31 @@ def _git(out, *args):
 PUBLISH_NOW_MIN = 20
 
 
+def ledger_now(q, out):
+    """n415 (Drive HQ3_LOCAL_CP017): a mid-tick publish pushed the Rev2 queue with the previous tick's
+    delivery ledger (11 races observed with the old ledger next to the new queue). Write the derived ledger
+    from the same in-memory queue first, so one publish unit carries both. Record only; never raises."""
+    try:
+        from runtime.local_autopilot import delivery_ledger
+        delivery_ledger.write(q, out, now_jst(), CUTOFF_MIN, MAX_ATTEMPTS)
+        return True
+    except Exception as exc:
+        log('DELIVERY_LEDGER_FAIL', type(exc).__name__, str(exc)[:120])
+        return False
+
+
+def queue_now(q, out):
+    """n418 (Drive HQ3_LOCAL_CP019, #822): the near-cutoff PAPER publish wrote the ledger from the new in-memory
+    queue but pushed the previous queue.json (the normal save comes at the end of the tick). Save the same queue
+    first. Never raises: a write failure is logged and the publish still goes ahead (the deadline comes first)."""
+    try:
+        dump(out / 'queue.json', q)
+        return True
+    except Exception as exc:
+        log('QUEUE_NOW_FAIL', type(exc).__name__, str(exc)[:120])
+        return False
+
+
 def publish_now(reason):
     """Commit + push the data checkout immediately (same commands as the workflow's publish())."""
     if os.environ.get('KM_LOCAL_PUBLISH_MIDTICK', '1') == '0':
@@ -998,7 +1023,8 @@ def settle_formal(r, key, out, html):
     r['formal_result_attempts'] = r.get('formal_result_attempts', 0) + 1
     try:
         fdir = formal_dir(out, r, key)    # latest effective revision (Revision 2 when the T-10 check re-signed)
-        sm = json.loads((fdir / f'{key}.summary.json').read_text())
+        ref = (fdir / f'{key}.summary.json').relative_to(out).as_posix()   # the revision that is settled
+        sm = json.loads((out / ref).read_text())
         fin = json.loads((fdir / f'{key}.final_receipt.json').read_text())
         fp = {'edition': 'FORMAL_SIGNED_FINAL', 'revision_id': 'FORMAL:' + f['final_receipt_sha256'][:16],
               'ticket_sha256': f['final_receipt_sha256'], 'saved_at': (sm.get('stages') or {}).get('SIGNED_FINAL'),
@@ -1008,7 +1034,7 @@ def settle_formal(r, key, out, html):
         res = settle.parse_result(html)
         if res is None:
             return
-        st = settle.settle_parsed(res, fp, f'formal/{key}.summary.json', now_jst().isoformat())
+        st = settle.settle_parsed(res, fp, ref, now_jst().isoformat())
         st['classification'] = 'FORMAL_RECOMMENDATION_SETTLEMENT (no real purchase)'
         frozen_total = int(sm.get('total_investment') or 0)
         if st['invest'] != frozen_total:
@@ -1018,7 +1044,7 @@ def settle_formal(r, key, out, html):
         sf = st
         if sm.get('signed_final_tickets') is not None:
             fp_full = dict(fp, prediction=dict(fp['prediction'], tickets=formal_tickets_kb(sm['signed_final_tickets'])))
-            sf = settle.settle_parsed(res, fp_full, f'formal/{key}.summary.json#signed_final', now_jst().isoformat())
+            sf = settle.settle_parsed(res, fp_full, ref + '#signed_final', now_jst().isoformat())
             if sf['invest'] != int(sm.get('signed_final_total_investment') or 0):
                 raise ValueError(f"SIGNED_SETTLEMENT_INVEST_{sf['invest']}_NE_FROZEN_{sm.get('signed_final_total_investment')}")
             st['signed_final_settlement'] = {k: sf.get(k) for k in ('invest', 'refund', 'effective_invest', 'payout', 'pfs')}
@@ -1107,6 +1133,12 @@ def due_check10(q, now):
     return out
 
 
+def rev2_publish_ready(waiting, jobs, q, tried10, now):
+    """Delivered Revision 2 races are waiting for the data branch and no other T-10 check is queued or due (n388)."""
+    return bool(waiting) and not any(j[3] == 'CHECK10' for j in jobs) \
+        and not [k for k in due_check10(q, now) if k not in tried10]
+
+
 def check10(reader, r, key, out):
     """T-10 checkpoint: compare with Revision 1; on a material change re-run the existing formal pipeline
     (Revision 2 in formal/rev2/, Revision 1 kept) only if it can finish before the cutoff."""
@@ -1139,6 +1171,10 @@ def check10(reader, r, key, out):
             rec['weather_change_since_t45'] = cmp['weather_change_since_t45']
         except Exception as exc:
             cmp['weather_t10'] = {'status': 'ERROR', 'error': f'{type(exc).__name__}:{str(exc)[:120]}'}
+        try:   # n383: the same role comparison before the external layer (record only, never a trigger)
+            cmp['role_diff_before_ext'] = c10.stage_role_diff(sm1.get('ranking_base'), cmp.get('new_numeric_ranking') or [])
+        except Exception as exc:
+            cmp['role_diff_before_ext'] = {'status': f'ERROR:{type(exc).__name__}'}
         dump(out / 'formal' / f'{key}.check10.json', cmp)
         if not cmp['material']:
             rec['decision'] = 'KEEP_REVISION_1 (再計算を要する変更なし)'
@@ -1623,6 +1659,9 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         and not (r.get('formal_settlement') or {}).get('result_receipt_verified') \
                         and r.get('formal_result_attempts', 0) < 3:
                     jobs.append((3, mins, key, 'FORMAL_RESULT'))
+                if results and r.get('corners_next_at') and r.get('corners_attempts', 0) < CORNERS_MAX_ATTEMPTS \
+                        and now_jst().isoformat() >= r['corners_next_at']:
+                    jobs.append((5, mins, key, 'CORNERS'))   # passing order published after the result (12/19 P0)
                 continue
             if r['status'] == 'PREDICTION_FAILURE' and r['attempts'] >= MAX_ATTEMPTS:
                 if r.get('failed_code') == CODE_VERSION:
@@ -1650,6 +1689,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
         if jobs:
             log('TICK', day, 'jobs', len(jobs), [f'{k}:{e}' for _, _, k, e in jobs[:6]])
         jobs, tried10 = list(jobs), set()
+        rev2_waiting = []
         while jobs:
             # a long tick can span a whole T-10 window (名古屋3R 12/09: tick 15:10–15:16, window T-10..T-4 missed;
             # ChatGPT 12/09 P0-01): re-check before every job and run a T-10 check that has come due first
@@ -1702,6 +1742,16 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 if edition == 'CHECK10':
                     check10(reader, r, key, out)
                     changed = True
+                    # n388 (Drive HQ3_LOCAL_CP005/CP006): the signed Revision 2 files waited for the end of the tick; 10 of
+                    # 557 reached the data branch after the start (all were delivered before the cutoff). Record only:
+                    # runs after the delivery, and never before another T-10 check that is already due.
+                    if str((r.get('check10') or {}).get('decision')).startswith('REVISION_2'):
+                        rev2_waiting.append(key)
+                    if rev2_publish_ready(rev2_waiting, jobs, q, tried10, now_jst()):
+                        queue_now(q, out)             # the files and the queue's 'rev2 is effective' go together
+                        ledger_now(q, out)            # n415: and the ledger rows derived from that queue
+                        publish_now(f"{'・'.join(rev2_waiting)} rev2")
+                        rev2_waiting = []
                     continue
                 if edition == 'KRS':
                     rev = r['editions'][-1]['rev']
@@ -1739,6 +1789,25 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                                 log('RACE_LEDGER_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
                     changed = True
                     continue
+                if edition == 'CORNERS':   # fills only the empty passing order; the settlement is not touched
+                    r['corners_attempts'] = r.get('corners_attempts', 0) + 1
+                    pr = settle.parse_result(reader.result_page(r['rid'])) or {}
+                    rp = out / f'{key}.result.json'
+                    if pr.get('corners') and rp.exists():
+                        d = json.loads(rp.read_text())
+                        if not d.get('corners'):
+                            d['corners'] = pr['corners']
+                            d['corners_fetched_at'] = now_jst().isoformat()
+                            dump(rp, d)
+                        r.pop('corners_next_at', None)
+                        if r.get('review'):   # re-review with the KRS position check
+                            r['review'], r['review_attempts'] = None, 0
+                        log('CORNERS', key, len(pr['corners']))
+                    else:
+                        r['corners_next_at'] = (now_jst() + timedelta(minutes=30)).isoformat()
+                        log('CORNERS_NOT_READY', key, r['corners_attempts'])
+                    changed = True
+                    continue
                 if edition == 'FORMAL_RESULT':
                     settle_formal(r, key, out, reader.result_page(r['rid']))
                     changed = True
@@ -1774,6 +1843,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         continue
                     if st:
                         dump(out / f'{key}.result.json', st)
+                        if not st.get('corners'):   # 楽天 adds the passing order some time after the result
+                            r['corners_next_at'] = (now_jst() + timedelta(minutes=20)).isoformat()
                         r['settlement'] = {k: st.get(k) for k in ('order', 'invest', 'refund', 'effective_invest', 'payout',
                                                                   'win_hit', 'top_in3', 'top3_capture', 'ordered_pair',
                                                                   'exact_triple', 'settled_at', 'revision', 'ticket_sha256',
@@ -1793,6 +1864,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                     # P0-1 (ChatGPT 11/21 review, 佐賀3R pushed 1m13s after cutoff): a revision close to its cutoff is
                     # committed and pushed right away instead of waiting for the end of the tick.
                     if (cutoff(r) - now_jst()).total_seconds() < PUBLISH_NOW_MIN * 60:
+                        queue_now(q, out)             # n418 (#822): the queue the ledger is derived from
+                        ledger_now(q, out)            # n415: same publish unit as the revision
                         publish_now(f'{key} {edition}')
             except rk.SourceStop as exc:
                 r['status'] = 'SOURCE_HOLD'
@@ -1801,7 +1874,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 changed = True
                 break
             except Exception as exc:
-                if edition in ('KRS', 'FORMAL', 'FORMAL_RESULT', 'REVIEW'):  # research KRS / formal never affect the PAPER prediction state
+                if edition in ('KRS', 'FORMAL', 'FORMAL_RESULT', 'REVIEW', 'CORNERS'):  # research KRS / formal never affect the PAPER prediction state
                     log('KRS_FAIL', key, f'{type(exc).__name__}:{str(exc)[:160]}')
                     changed = True
                     continue
@@ -1838,7 +1911,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 log('AUTO_PROMOTION_FAIL', f'{type(e).__name__}:{str(e)[:160]}')
         evidence = False   # the cumulative evidence refresh (~30 writers over every day, 5-10 min by 12/18) waits
         if q is not None and (reviewed or q['timings'].get('evidence_dirty')):   # while a T-10 window is near
-            if deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN):   # (12/18 川崎4R checked 27 s and 笠松9R 2.4 min
+            if deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN) or ban_deadline_soon(out.name, now_jst()):   # (12/18 川崎4R 27 s, 笠松9R 2.4 min
                 if not q['timings'].get('evidence_dirty'):       #  before cutoff: both windows fell inside it)
                     log('EVIDENCE_DEFERRED', 'T-10 window within', EVIDENCE_FREE_MIN, 'min')
                 q['timings']['evidence_dirty'] = True
@@ -1993,6 +2066,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
 
 
 EVIDENCE_FREE_MIN = 12
+BAN_CUTOFF_MIN = 5       # banei_autopilot/run.py CUTOFF
+CORNERS_MAX_ATTEMPTS = 3
 
 
 def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
@@ -2004,6 +2079,25 @@ def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
         mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
         if CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
             return True
+    return False
+
+
+def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None):
+    """The ばんえい pass shares this worker, so the evidence refresh also waits for its 直前見直し window (T-10..T-6).
+    ばんえい5R 12/20: LOCAL stopped at 15:58:31, the refresh ran to 16:04:20, the window 16:00-16:04 was missed.
+    No ばんえい queue (no meeting, or a day other than the race day) -> False; an unreadable one -> True (wait)."""
+    qp = (root or ROOT.parent / 'output_ban') / str(day) / 'queue.json'
+    if not qp.exists():
+        return False
+    try:
+        for r in json.loads(qp.read_text())['races'].values():         # no 'races' = unreadable, not 'no meeting' (#805)
+            if r.get('state') not in ('DISCOVERED', 'PREDICTION_COMPLETE') or r.get('check10'):
+                continue
+            mins = (datetime.fromisoformat(r['post']) - now).total_seconds() / 60
+            if BAN_CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
+                return True
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return True
     return False
 
 
