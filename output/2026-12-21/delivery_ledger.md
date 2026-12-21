@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-21（14:53時点）
+# 地方版 配送台帳 2026-12-21（15:01時点）
 
-- 管理Race 48／発走済み 16
-- PAPER：凍結 48・Push検証 47・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 20・Signed FINAL 20（NO-BET 0）・発走前送信 20・読み戻し一致 20
+- 管理Race 48／発走済み 17
+- PAPER：凍結 48・Push検証 48・送信 21（発走前 21）・読み戻し一致 21（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 21・Signed FINAL 21（NO-BET 0）・発走前送信 21・読み戻し一致 21
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 17／重要変更 15／Revision 2署名 14
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.403／8.891／9.922分（17R）・PAPER送信の締切前 6.65／31.4／40.333分（20R）・正式送信の締切前 3.367／4.808／36.983分（20R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 18／重要変更 16／Revision 2署名 15
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.403／8.893／9.922分（18R）・PAPER送信の締切前 6.65／31.733／40.333分（21R）・正式送信の締切前 3.367／5.033／36.983分（21R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -21,14 +21,14 @@
 | MIZ_05 | 12:45 | POSTRESULT_DIAGNOSTIC | 12:04 | ○ | SIGNED_FINAL | 12:36 | ○ |  |
 | MIZ_06 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:54 | ○ | SIGNED_FINAL | 13:17 | ○ |  |
 | MIZ_07 | 14:00 | POSTRESULT_DIAGNOSTIC | 13:23 | ○ | SIGNED_FINAL | 13:53 | ○ |  |
-| MIZ_08 | 14:35 | PRESTART_PUSH_VERIFIED | 14:20 | ○ | SIGNED_FINAL | 14:26 | ○ |  |
-| MIZ_09 | 15:10 | PRESTART_PUSH_VERIFIED | 14:40 | ○ | SIGNED_FINAL | 14:43 | ○ |  |
+| MIZ_08 | 14:35 | POSTRESULT_DIAGNOSTIC | 14:20 | ○ | SIGNED_FINAL | 14:26 | ○ |  |
+| MIZ_09 | 15:10 | PRESTART_PUSH_VERIFIED | 14:40 | ○ | SIGNED_FINAL | 15:01 | ○ |  |
 | MIZ_10 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_11 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_12 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_01 | 14:30 | POSTRESULT_DIAGNOSTIC | 14:20 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | NGY_02 | 15:00 | PRESTART_PUSH_VERIFIED | 14:32 | ○ | SIGNED_FINAL | 14:52 | ○ |  |
-| NGY_03 | 15:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_03 | 15:35 | PRESTART_PUSH_VERIFIED | 14:59 | ○ | SIGNED_FINAL | 15:00 | ○ |  |
 | NGY_04 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_05 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 17:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
