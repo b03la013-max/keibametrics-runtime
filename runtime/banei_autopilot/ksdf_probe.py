@@ -19,26 +19,60 @@ SIMS = 2000
 
 
 def _record(day_dir, key, revision):
+    # #815: 第2版を指したのにファイルが無いときは初版へ振り替えない（版の異なる代用を 0 にする）。
     f = day_dir / (f'R{key}.rev2.json' if revision == 2 else f'R{key}.json')
-    return json.loads((f if f.exists() else day_dir / f'R{key}.json').read_text())
+    return json.loads(f.read_text())
 
 
-def races(root):
+def _input_ok(rows):
+    """結果を見る前の入力判定（#815）：馬番が一意で、全馬の単勝が有限かつ 1.0 以上。
+    1頭でも欠けたら競走ごと保留（欠測馬を消してから上位3頭を確かめると、欠測馬の着順で標本が変わる）。"""
+    nos = [r.get('no') for r in rows]
+    if None in nos or len(set(nos)) != len(nos):
+        return 'DUPLICATE_OR_MISSING_NO'
+    for r in rows:
+        o = r.get('odds')
+        if isinstance(o, bool) or not isinstance(o, (int, float)) or not math.isfinite(o) or o < 1.0:
+            return 'MISSING_OR_INVALID_WIN_ODDS'
+    return None
+
+
+def races(root, audit=None):
+    """記録専用の KSDF 標本。audit に dict を渡すと、予定数・入力適格数・保留の理由・結果未結合数を数える（#815）。"""
     root = pathlib.Path(root)
     out = []
+    a = audit if audit is not None else {}
+    a.setdefault('reviewed', 0)
+    a.setdefault('input_ok', 0)
+    a.setdefault('held', {})
+    a.setdefault('result_unmatched', 0)
+    a.setdefault('implicit_revision', 0)
     for rvf in sorted(root.glob('20*/review/R*.review.json')):
         rv = json.loads(rvf.read_text())
         if not rv.get('order') or rv.get('refund') or len(rv['order']) < 3:
             continue
+        a['reviewed'] += 1
         day, key = rvf.parent.parent.name, rvf.name[1:3]
         try:
             rows = _record(rvf.parent.parent, key, rv.get('revision'))['evaluation']['rows']
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError, TypeError):
+            why = 'REV2_MISSING' if rv.get('revision') == 2 else 'RECORD_UNREADABLE'
+            a['held'][why] = a['held'].get(why, 0) + 1
             continue
-        rows = [r for r in rows if r.get('odds')]
-        if len(rows) < 5 or not set(rv['order'][:3]) <= {r['no'] for r in rows}:
+        why = _input_ok(rows)          # 結果（order）はここまで見ない
+        if why or len(rows) < 5:
+            why = why or 'FEWER_THAN_5'
+            a['held'][why] = a['held'].get(why, 0) + 1
             continue
-        out.append({'day': day, 'key': key, 'rows': rows, 'top3': set(rv['order'][:3])})
+        a['input_ok'] += 1
+        if not set(rv['order'][:3]) <= {r['no'] for r in rows}:
+            a['result_unmatched'] += 1
+            continue
+        explicit = rv.get('revision') in (1, 2)
+        if not explicit:
+            a['implicit_revision'] += 1
+        out.append({'day': day, 'key': key, 'rows': rows, 'top3': set(rv['order'][:3]),
+                    'revision_explicit': explicit})
     return out
 
 
@@ -129,6 +163,8 @@ def table(acc):
 
 
 if __name__ == '__main__':
-    rs = races(sys.argv[1] if len(sys.argv) > 1 else 'output_ban')
+    aud = {}
+    rs = races(sys.argv[1] if len(sys.argv) > 1 else 'output_ban', aud)
+    print(f"入力：予定 {aud['reviewed']}R・適格 {aud['input_ok']}R・保留 {aud['held']}・結果未結合 {aud['result_unmatched']}R・版の明示なし {aud['implicit_revision']}R\n")
     print(f'{len(rs)}R（前半 {len(rs) // 2}R で探索・後半で確認、定義は {DEFINED_AT} に固定、結果既知の事後研究）\n')
     print(table(study(rs)))
