@@ -307,17 +307,27 @@ def run_formal(r, out_dir, deadline):
     def guard(stage):
         if _now() >= deadline:
             raise FormalStop(stage, 'PRESTART_DEADLINE_PASSED')
+    # n422 (#826, Astra LOCAL issue): the opening calls run before the first mark(), so a timeout in /health and
+    # one in /source/acquire looked identical (HOLD / INTERNAL). Note which call was in flight (fixed labels and
+    # numbers only, no body/URL/message); the HOLD rule and the call order are unchanged.
+    probe = {}
+
+    def calling(phase, timeout_s):
+        probe.clear()
+        probe.update(phase=phase, timeout_s=timeout_s, started=time.monotonic())
     try:
         authority = resolve_authority(_now())
         summary['authority'] = authority
         numeric_krs = authority['consumption']['krs_input_authority']
         base = _endpoint()
+        calling('HEALTH', 30)
         hc, health = _call(base, '/health', None, 30)
         if hc >= 300 or health.get('status') != 'READY':
             raise FormalStop('SOURCE_FREEZE', f'RUNTIME_NOT_READY:{hc}')
         pub = health['receipt_public_key_b64']
         policy = json.loads(POLICY_PATH.read_text())
         guard('SOURCE_FREEZE')
+        calling('ACQUIRE', 200)
         sc, src = _call(base, '/source/acquire', {
             'family_id': 'LOCAL', 'race_id': race['formal_race_id'], 'manifest_profile': RAKUTEN_PROFILE,
             'venue_id': fv, 'race_date': r['race_date'], 'race_no': r['race_no'],
@@ -327,10 +337,12 @@ def run_formal(r, out_dir, deadline):
             raise FormalStop('SOURCE_FREEZE', f"HTTP_{sc}:{(src.get('receipt') or {}).get('errors') or src.get('detail')}")
         if not _verify_sig(src, pub):
             raise FormalStop('SOURCE_FREEZE', 'SOURCE_RECEIPT_SHA_MISMATCH')
+        calling('VERIFY', 60)
         vc, sv = _call(base, '/source/verify', src, 60)
         if vc >= 300 or sv.get('valid') is not True:
             raise FormalStop('SOURCE_FREEZE', 'SOURCE_VERIFY_FAILED')
         art = src['artifact']
+        probe.clear()
         mark('SOURCE_FREEZE', receipt_sha256=src['receipt_sha256'], snapshot_sha256=art['source_snapshot_sha256'])
         snap = next(s for s in art['sources'] if s['source_id'] == 'RAKUTEN_RACE_CARD')
         raw = gzip.decompress(base64.b64decode(snap['raw_gzip_b64']))
@@ -618,6 +630,12 @@ def run_formal(r, out_dir, deadline):
     except Exception as e:  # never break the autopilot
         summary.update(status='HOLD', first_failed_stage=summary['first_failed_stage'] or 'INTERNAL',
                        error=f'{type(e).__name__}:{str(e)[:300]}')
+        if probe and not stages:
+            now_m = time.monotonic()
+            summary['opening_call_failure'] = {
+                'phase': probe['phase'], 'type': type(e).__name__, 'timeout_s': probe['timeout_s'],
+                'call_elapsed_s': round(now_m - probe['started'], 1),
+                'remaining_s': round((deadline - _now()).total_seconds(), 1)}
     summary['elapsed_s'] = round(time.monotonic() - t0, 1)
     return summary, arts
 
