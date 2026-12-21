@@ -15,6 +15,7 @@ import os
 import sys
 import time
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -406,6 +407,25 @@ def change_ledger(r1, r2):
             'diffs': diffs, 'evidence_only': True}
 
 
+def _moisture_dec(m):
+    """水分値を十進で読む（n423 / #824）。bool・非数値・非有限は None。"""
+    if isinstance(m, bool) or not isinstance(m, (int, float, str)):
+        return None
+    try:
+        d = Decimal(str(m))
+    except (InvalidOperation, ValueError):
+        return None
+    return d if d.is_finite() else None
+
+
+def ban_mg(m1, m2):
+    """BAN-MG (spec 第5章): 水分差0.8ポイント以上、または乾燥帯↔湿った帯の横断。
+    n423 (#824): 差は十進で比べる（2.4−1.6 が二進浮動小数で 0.7999… になり閾値を下回る漏れを防ぐ）。定義は変えない。"""
+    d1, d2 = _moisture_dec(m1), _moisture_dec(m2)
+    b1, b2 = engine.moisture_band(m1), engine.moisture_band(m2)
+    return (d1 is not None and d2 is not None and abs(d2 - d1) >= Decimal('0.8')) or ({b1, b2} == {'DRY', 'WET'})
+
+
 def check10(reader, q, key, out, hist):
     """直前見直し (発走10分前, 地方版 checkpoint10 と同じ型): 出馬表(取消・馬体重・オッズ)と水分ボンバーの馬場水分を取り直して
     再計算し、券面・出走馬・水分帯・区分のどれかが変わったときだけ修正版(Rev2)を保存・配信する。Rev1は残す。
@@ -426,7 +446,7 @@ def check10(reader, q, key, out, hist):
             reasons.append('出走馬の変更（取消・除外）')
         m1, m2 = r1.get('moisture'), r2.get('moisture')
         b1, b2 = engine.moisture_band(m1), engine.moisture_band(m2)
-        mg = (m1 is not None and m2 is not None and abs(m2 - m1) >= 0.8) or ({b1, b2} == {'DRY', 'WET'})
+        mg = ban_mg(m1, m2)
         if b1 != b2:
             reasons.append(f'馬場水分の区分変化 {m1}%→{m2}%')
         if r1['evaluation']['marks'] != r2['evaluation']['marks']:
@@ -457,10 +477,16 @@ def check10(reader, q, key, out, hist):
                      formality=r2['tickets']['formality'], moisture=m2, paper=bool(mg))
             rec['decision'] = 'REVISION_2' + ('_PAPER (BAN-MG)' if mg else '')
             deliver(q, key, out, rev=2, reasons=reasons)
+            if not r.get('delivered_rev2'):                       # n424 (#823): 記録のみ。到達不明の Rev2 を残す
+                rec['rev2_delivery_unconfirmed'] = r.get('delivery_error') or 'NO_RECEIPT'
     except RK.SourceStop:
         raise
     except Exception as e:                                       # Rev1 stays valid and delivered
         rec['decision'] = f'KEEP_REVISION_1 (CHECK_FAILED:{type(e).__name__}:{str(e)[:100]})'
+        if r.get('effective') == 'rev2':                          # n424 (#823): 判定 KEEP と有効版 Rev2 の食い違いを記録（値は変えない）
+            rec['effective_conflict'] = 'REV2_EFFECTIVE_BUT_CHECK_FAILED'
+            if not r.get('delivered_rev2'):
+                rec['rev2_delivery_unconfirmed'] = r.get('delivery_error') or 'NOT_ATTEMPTED'
     rec['finished_at'] = now_jst().isoformat()
     log(out, 'CHECK10', key, rec['decision'], rec.get('reasons'))
     fetch_odds(reader, q, key, out)
@@ -535,6 +561,12 @@ def deliver(q, key, out, rev=1, reasons=None):
     body = (f"### 🐴 帯広{r['no']}R {r['post'][11:16]}発走｜{render.formality_label(r['formality'])}{'｜修正版' if rev == 2 else ''}\n\n{img}{head}```\n{text}```\n"
             f"<sub>ケイバメトリクスばんえい v4.0-BAN 自動予想。凍結 {(r.get('frozen_at_rev2') if rev == 2 else r['frozen_at'])[11:19]}／券面SHA `{r['ticket_sha256'][:12]}`"
             f"／未較正（確率・EVではありません）</sub>")
+    try:                                                         # n424 (#823): 送信直前に時刻を取り直して記録のみ（送信は止めない）
+        if now_jst() >= datetime.fromisoformat(r["post"]) - timedelta(minutes=CUTOFF):
+            r['send_after_cutoff' if rev == 1 else 'send_after_cutoff_rev2'] = now_jst().isoformat()
+            log(out, 'SEND_AFTER_CUTOFF', key, f'rev{rev}')
+    except (KeyError, TypeError, ValueError):
+        pass
     try:
         c = post_issue_comment(issue, {'body': body})
         if rev == 1:
@@ -599,6 +631,8 @@ def settle_race(reader, q, key, out):
                'pfs': round(100 * back / stake, 1) if stake else None,
                'first_failure_layer': first_failure(tk, res['order']), 'formality': r.get('formality'),
                'effective_revision': 2 if eff else 1, 'paper': bool(r.get('paper')), 'rev_audit': audit,
+               # n424 (#823): 記録のみ（精算・PFS は変えない）。Rev2 の配信受領が無いものは証拠上の保留として分けて数えられるように
+               'rev2_delivery': (('CONFIRMED' if r.get('delivered_rev2') else 'UNCONFIRMED') if eff else None),
                'settled_at': now_jst().isoformat()}
     dump(out / f'R{key}.result.json', out_res)
     r.update(state='SETTLED', pfs=out_res['pfs'], ffl=out_res['first_failure_layer'])
@@ -668,6 +702,9 @@ def watch(q, out, now):
             alert(q, out, 'REPEATED_ERROR', key, f"{r['no']}R で {r['err_n']} 回連続して失敗しています: {r.get('last_error')}")
         if r['state'] == 'PREDICTION_COMPLETE' and not r.get('delivered') and now >= post - timedelta(minutes=CUTOFF):
             alert(q, out, 'NOT_DELIVERED', key, f"{r['no']}R の予想は作成済みですが締切までに配信できませんでした: {r.get('delivery_error')}")
+        if (r.get('effective') == 'rev2' and not r.get('delivered_rev2') and r['state'] != 'ABANDONED'
+                and now >= post - timedelta(minutes=CUTOFF)):    # n424 (#823): 有効版 Rev2 の配信受領が無いまま締切
+            alert(q, out, 'REV2_NOT_DELIVERED', key, f"{r['no']}R の修正版 Rev2 は有効版ですが締切までに配信の受領を確認できませんでした: {r.get('delivery_error') or '送信記録なし'}（精算は Rev2、証拠上は保留として分けて数えます）")
         if str((r.get('check10') or {}).get('decision', '')).startswith('MISSED_WINDOW'):
             alert(q, out, 'CHECK10_MISSED', key, f"{r['no']}R（{r['post'][11:16]}発走）の直前見直し（発走10分前）の時間帯に実行がありませんでした（ランナーの停止・遅れの疑い）。Rev1 が有効です。")
         if r['state'] == 'PREDICTION_COMPLETE' and now >= post + timedelta(minutes=ALERT_SETTLE_MIN):
