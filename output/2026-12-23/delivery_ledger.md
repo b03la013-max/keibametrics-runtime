@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-23（23:47時点）
+# 地方版 配送台帳 2026-12-23（23:55時点）
 
 - 管理Race 48／発走済み 0
-- PAPER：凍結 17・Push検証 10・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 24・Push検証 17・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -17,17 +17,17 @@
 | KNZ_01 | 12:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_02 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_03 | 13:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_04 | 13:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_05 | 14:35 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_06 | 15:10 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_04 | 13:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_05 | 14:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_06 | 15:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_07 | 15:45 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_08 | 16:20 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_09 | 16:55 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_10 | 17:35 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_11 | 18:10 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_12 | 18:45 | DISCOVERED |  | … | - | - | - |  |
-| NGY_01 | 14:40 | DISCOVERED |  | … | - | - | - |  |
-| NGY_02 | 15:15 | DISCOVERED |  | … | - | - | - |  |
+| NGY_01 | 14:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_02 | 15:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_03 | 15:50 | DISCOVERED |  | … | - | - | - |  |
 | NGY_04 | 16:25 | DISCOVERED |  | … | - | - | - |  |
 | NGY_05 | 17:00 | DISCOVERED |  | … | - | - | - |  |
@@ -43,20 +43,20 @@
 | SON_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_04 | 12:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_05 | 12:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SON_06 | 13:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_08 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_09 | 15:00 | DISCOVERED |  | … | - | - | - |  |
+| SON_06 | 13:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_08 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_09 | 15:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_10 | 15:35 | DISCOVERED |  | … | - | - | - |  |
 | SON_11 | 16:10 | DISCOVERED |  | … | - | - | - |  |
 | SON_12 | 16:45 | DISCOVERED |  | … | - | - | - |  |
 | URW_01 | 12:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_02 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| URW_03 | 13:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| URW_04 | 13:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| URW_05 | 14:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| URW_06 | 14:50 | DISCOVERED |  | … | - | - | - |  |
-| URW_07 | 15:25 | DISCOVERED |  | … | - | - | - |  |
+| URW_03 | 13:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_04 | 13:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_05 | 14:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_06 | 14:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| URW_07 | 15:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_08 | 16:00 | DISCOVERED |  | … | - | - | - |  |
 | URW_09 | 16:35 | DISCOVERED |  | … | - | - | - |  |
 | URW_10 | 17:10 | DISCOVERED |  | … | - | - | - |  |
