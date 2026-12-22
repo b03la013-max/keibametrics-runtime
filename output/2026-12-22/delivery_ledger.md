@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-22（17:53時点）
+# 地方版 配送台帳 2026-12-22（18:08時点）
 
-- 管理Race 48／発走済み 39
-- PAPER：凍結 48・Push検証 47・送信 42（発走前 42）・読み戻し一致 42（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 42・Signed FINAL 42（NO-BET 0）・発走前送信 42・読み戻し一致 42
+- 管理Race 48／発走済み 40
+- PAPER：凍結 48・Push検証 47・送信 43（発走前 43）・読み戻し一致 43（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 43・Signed FINAL 43（NO-BET 0）・発走前送信 43・読み戻し一致 43
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 40／重要変更 36／Revision 2署名 3
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.552／8.896／9.91分（40R）・PAPER送信の締切前 16.5／36.484／39.217分（42R）・正式送信の締切前 3.55／32.267／37.217分（42R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 41／重要変更 36／Revision 2署名 3
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.552／8.896／9.91分（41R）・PAPER送信の締切前 16.5／36.517／39.217分（43R）・正式送信の締切前 3.55／32.35／37.217分（43R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -23,9 +23,9 @@
 | KNZ_07 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:14 | ○ | SIGNED_FINAL | 15:14 | ○ |  |
 | KNZ_08 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:50 | ○ | SIGNED_FINAL | 15:53 | ○ |  |
 | KNZ_09 | 17:05 | POSTRESULT_DIAGNOSTIC | 16:24 | ○ | SIGNED_FINAL | 16:57 | ○ |  |
-| KNZ_10 | 17:40 | PRESTART_PUSH_VERIFIED | 17:00 | ○ | SIGNED_FINAL | 17:01 | ○ |  |
+| KNZ_10 | 17:40 | POSTRESULT_DIAGNOSTIC | 17:00 | ○ | SIGNED_FINAL | 17:01 | ○ |  |
 | KNZ_11 | 18:15 | PRESTART_PUSH_VERIFIED | 17:34 | ○ | SIGNED_FINAL | 17:34 | ○ |  |
-| KNZ_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_12 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_01 | 14:35 | POSTRESULT_DIAGNOSTIC | 13:54 | ○ | SIGNED_FINAL | 14:26 | ○ |  |
 | NGY_02 | 15:10 | POSTRESULT_DIAGNOSTIC | 14:40 | ○ | SIGNED_FINAL | 14:43 | ○ |  |
 | NGY_03 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:04 | ○ | SIGNED_FINAL | 15:04 | ○ |  |
@@ -33,7 +33,7 @@
 | NGY_05 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:14 | ○ | SIGNED_FINAL | 16:14 | ○ |  |
 | NGY_06 | 17:25 | POSTRESULT_DIAGNOSTIC | 16:49 | ○ | SIGNED_FINAL | 16:49 | ○ |  |
 | NGY_07 | 18:00 | PRESTART_PUSH_VERIFIED | 17:19 | ○ | SIGNED_FINAL | 17:21 | ○ |  |
-| NGY_08 | 18:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_08 | 18:35 | PRESTART_PUSH_VERIFIED | 17:54 | ○ | SIGNED_FINAL | 17:54 | ○ |  |
 | NGY_09 | 19:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_10 | 19:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_11 | 20:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
