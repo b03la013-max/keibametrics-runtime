@@ -340,6 +340,15 @@ def _pair_consistent(a, b):
     return o == b['order'] and len(o) == len(set(o)) and set(o) <= ids
 
 
+def _paired_auc(rows):
+    """KRS 同士の3着内 AUC（#800 追試5、2026-12-22 Drive 精読 HQ3_LOCAL_CP027 ISOLATED.patch・L27_MAIN/L27_MASK）。
+    _increment の auc_top3_krs は正式順位の無い行を飛ばすので、正式順位だけを隠すと同じ KRS・同じ結果でも AUC が
+    0.732/0.731→0/0 に変わった（架空の全件マスク）。採否の比較では正式順位に依らず両腕の行全部で計算する。
+    1行でも計算できなければ None（推測で埋めない）。CAL06 の正式順位との比較（_increment）は変えない。"""
+    vals = [_auc_t3(r['krs_t3'], r['order']) for r in rows]
+    return round(sum(vals) / len(vals), 3) if vals and None not in vals else None
+
+
 def compare_variants(root, through=None):
     """Formal KRS vs each research variant on exactly the same races (CAL-01/02 shadow comparison).
     through: 判定日（ISO）。これより後の日の行は両腕とも使わない（#800 追試2）。"""
@@ -366,7 +375,8 @@ def compare_variants(root, through=None):
         ok = {k for k in ok if _pair_consistent(bk[k], vk[k])}
         # #800 追試4：判定日つきの採否の比較では、どちらかの腕の生の表で SSR-T3 の総和が3でない対も外す
         if through is not None:
-            ok = {k for k in ok if bk[k].get('t3_total_ok', True) and vk[k].get('t3_total_ok', True)}
+            ok = {k for k in ok if bk[k].get('t3_total_ok', True) and vk[k].get('t3_total_ok', True)
+                  and len(bk[k]['order']) >= 3 and len(bk[k]['krs_w']) > 3}     # #800 追試5：3着内と圏外が両方ある対だけ
         dropped = len(both & set(vk)) - len(ok)
         B = [r for r in B if (r['day'], r['key']) in ok]
         V = [r for r in V if (r['day'], r['key']) in ok]
@@ -376,7 +386,7 @@ def compare_variants(root, through=None):
             ws = _win_scores(R, 'krs_w') or {}
             row[lab] = {'races': len(R), 'log_loss': ws.get('log_loss'), 'ece': ws.get('ece'),
                         'front3_stays_front3': st['front3_stays_front3'], '1角_mae': st['1角']['mae_positions'],
-                        '4角_mae': st['4角']['mae_positions'], 'auc_top3': _increment(R)['auc_top3_krs']}
+                        '4角_mae': st['4角']['mae_positions'], 'auc_top3': (_increment(R)['auc_top3_krs'] if through is None else _paired_auc(R))}
         row['unusable_pairs_dropped'] = dropped
         row['inconsistent_pairs_dropped'] = usable - len(ok)       # 上の dropped の内訳（#800 追試3 で外した対）
         out[name] = row
