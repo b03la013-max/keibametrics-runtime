@@ -1,13 +1,13 @@
 # 2026-12-22 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 48R：PAPER で使える 45R（482頭・勝ちイベント 45・3着内イベント 135）、KRS で使える 46R。
-- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 1／（KRS）：NO_RESULT 2
+- 凍結 48R：PAPER で使える 47R（504頭・勝ちイベント 47・3着内イベント 141）、KRS で使える 48R。
+- 使えない理由（PAPER）：MARKET_MISSING 1／（KRS）：—
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/7（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
 | KNZ/M | 12 | 12 | 124 | 12 | 12 | — | — | UNCALIBRATED |
-| NGY/M | 12 | 10 | 110 | 10 | 10 | NO_RESULT 2 | NO_RESULT 2 | UNCALIBRATED |
+| NGY/M | 12 | 12 | 132 | 12 | 12 | — | — | UNCALIBRATED |
 | SON/M | 11 | 10 | 99 | 10 | 11 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | SON/S | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
 | URW/L | 1 | 1 | 11 | 1 | 1 | — | — | UNCALIBRATED |
@@ -18,8 +18,8 @@
 
 # 〜2026-12-22 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1434R：PAPER で使える 1355R（14343頭・勝ちイベント 1355・3着内イベント 4065）、KRS で使える 1289R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 71／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 19
+- 凍結 1434R：PAPER で使える 1357R（14365頭・勝ちイベント 1357・3着内イベント 4071）、KRS で使える 1291R。
+- 使えない理由（PAPER）：NO_RESULT 17、MARKET_MISSING 71／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 17
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：14/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, SON/S, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -42,7 +42,7 @@
 | MIZ/M | 160 | 153 | 1691 | 153 | 141 | MARKET_MISSING 7 | KRS_NO_OUTPUT 19 | ELIGIBLE |
 | MIZ/S | 42 | 36 | 347 | 36 | 37 | MARKET_MISSING 6 | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | NGY/L | 10 | 10 | 108 | 10 | 10 | — | — | UNCALIBRATED |
-| NGY/M | 116 | 114 | 1280 | 114 | 112 | NO_RESULT 2 | KRS_NO_OUTPUT 2、NO_RESULT 2 | ELIGIBLE |
+| NGY/M | 116 | 116 | 1302 | 116 | 114 | — | KRS_NO_OUTPUT 2 | ELIGIBLE |
 | NGY/S | 8 | 8 | 88 | 8 | 8 | — | — | UNCALIBRATED |
 | OHI/L | 13 | 13 | 156 | 13 | 11 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
 | OHI/M | 61 | 61 | 704 | 61 | 57 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
