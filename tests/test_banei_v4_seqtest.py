@@ -78,3 +78,39 @@ def test_strong_true_improvement_still_passes_with_sequential_rule():
 def test_false_pass_rate_runs_small():
     r = S.false_pass_rate('PLACE', n_sims=3, seed=1)
     assert 0 <= r['any_look'] <= 1 and r['looks'] == len(S.looks())
+
+
+def test_money_guard_by_day_counts_only_after_registration_and_matches_money_guard():
+    """(n)(3)：開催日ごとの記録は安全弁の登録後のレースだけで、合計は registry.money_guard の純収支差・同額換算差と一致する。"""
+    reg_at = registry.ROLLBACK_MONEY['registered_at']
+    P3 = []
+    for day, post, br, cr, cs in (('2026-12-14', '2026-12-14T20:00:00+09:00', 0, 50000, 3000),     # 登録前：数えない
+                                  ('2026-12-19', '2026-12-19T14:00:00+09:00', 0, 40000, 3000),
+                                  ('2026-12-19', '2026-12-19T15:00:00+09:00', 2000, 0, 3000),
+                                  ('2026-12-20', '2026-12-20T14:00:00+09:00', 9000, 1000, 2000)):
+        P3.append(({'stake': 3000, 'return': br}, {'stake': cs, 'return': cr},
+                   {'day': day, 'post': post, 'key': post[11:13], 'meeting': '2026121903041901', 'moisture_band': 'MID'}))
+    assert P3[0][2]['post'] < reg_at
+    g = S.money_guard_by_day(P3)
+    assert [x['day'] for x in g] == ['2026-12-19', '2026-12-20'] and sum(x['races'] for x in g) == 3
+    d19, d20 = g
+    assert d19['net_diff'] == 40000 - 2000 and d19['top_race'] == '14' and d19['net_diff_ex_top'] == -2000
+    assert d20['net_diff'] == (1000 - 2000) - (9000 - 3000) and d20['equal_stake_diff'] == 1500 - 9000
+    mg = registry.money_guard(P3)
+    assert mg['sum_net_diff'] == sum(x['net_diff'] for x in g)
+    assert abs(mg['sum_equal_stake_diff'] - sum(x['equal_stake_diff'] for x in g)) <= 1
+
+
+def test_split_record_gaps_finds_missing_roles_orders_and_place_split():
+    """(n)(4)：影の券の roles・second_order・third_order と review の place_split_metrics の欠けを候補ごとに数える。"""
+    full = {'roles': {'W': [1]}, 'second_order': [1, 2], 'third_order': [1, 2]}
+    sh = [{'candidates': {'BASE': full, 'X': {'roles': {'W': [1]}, 'second_order': [], 'third_order': [1]},
+                          'Y': {'error': 'boom'}}}]
+    ok_row = {k: 1 for k in S.SPLIT_REVIEW_KEYS}
+    rv = [{'shadow': {'BASE': ok_row, 'X': dict(ok_row, second_rank_cond=None)}}]
+    g = S.split_record_gaps(sh, rv)
+    assert g['shadow_rows'] == 3 and g['shadow_errors'] == 1
+    assert g['shadow_missing'] == {'second_order:X': 1}
+    assert g['review_rows'] == 2 and g['review_missing'] == {'second_rank_cond:X': 1}
+    assert not g['complete']
+    assert S.split_record_gaps([{'candidates': {'BASE': full}}], [{'shadow': {'BASE': ok_row}}])['complete']

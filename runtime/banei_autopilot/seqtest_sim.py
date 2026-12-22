@@ -246,3 +246,78 @@ def to_p3(s, n, start='2026-12-19'):
              'stake': float(s['sc'][i]), 'return': float(s['rc'][i]), 'place_capture_excess': float(s['pc'][i])}
         out.append((b, c, x))
     return out
+
+
+# ---- (n)(3)(4) 前向きの記録（実データ。判定には使わない、記録のみ）-------------------------------------------------
+
+def money_guard_by_day(P3):
+    """資金の安全弁の前向きの記録 (n)(3)：安全弁の登録（ROLLBACK_MONEY['registered_at']）より後に発走したレースだけで、
+    開催日ごとに PREV−本番の純収支差・同額換算差・最高1本（本番・PREV の払戻の大きい方が最大のレース）を除いた差を返す。
+    判定（registry.money_guard）とは別の記録用。P3 は registry._pairs(..., with_rev=True) の (本番行, PREV 行, レース)。"""
+    reg_at = registry.ROLLBACK_MONEY['registered_at']
+    days = {}
+    for b, c, x in P3:
+        if (x or {}).get('post', '') <= reg_at:
+            continue
+        d = days.setdefault((x or {}).get('day') or '', {'races': 0, 'net_diff': 0, 'equal_stake_diff': 0.0,
+                                                          'base_stake': 0, 'cand_stake': 0, '_top': None})
+        nd = (c['return'] - c['stake']) - (b['return'] - b['stake'])
+        d['races'] += 1
+        d['net_diff'] += nd
+        d['equal_stake_diff'] += (c['return'] * b['stake'] / c['stake'] if c['stake'] else 0) - b['return']
+        d['base_stake'] += b['stake']
+        d['cand_stake'] += c['stake']
+        top = max(c['return'], b['return'])
+        if d['_top'] is None or top > d['_top'][0]:
+            d['_top'] = (top, nd, (x or {}).get('key'))
+    out = []
+    for day in sorted(days):
+        d = days[day]
+        top = d.pop('_top')
+        out.append(dict(d, day=day, equal_stake_diff=round(d['equal_stake_diff']), top_race=top[2], top_return=top[0],
+                        net_diff_ex_top=d['net_diff'] - top[1]))
+    return out
+
+
+SPLIT_TICKET_KEYS = ('roles', 'second_order', 'third_order')
+SPLIT_REVIEW_KEYS = ('second_in_p2', 'third_in_p3', 'p2_size', 'p3_size', 'place_capture_excess',
+                     'second_rank_cond', 'third_rank_cond')
+
+
+def split_record_gaps(shadow_docs, review_docs):
+    """PR #739 の回帰 (n)(4)：影の券（R*.shadow.json・R*.rev2.shadow.json の candidates）の roles・second_order・
+    third_order と、review の shadow 行の place_split_metrics の欠けを数える。error の行は別に数える。"""
+    out = {'shadow_rows': 0, 'shadow_errors': 0, 'shadow_missing': {}, 'review_rows': 0, 'review_missing': {}}
+    for s in shadow_docs:
+        for cid, c in ((s or {}).get('candidates') or {}).items():
+            out['shadow_rows'] += 1
+            if 'error' in c:
+                out['shadow_errors'] += 1
+                continue
+            for k in SPLIT_TICKET_KEYS:
+                if not c.get(k):
+                    out['shadow_missing'][f'{k}:{cid}'] = out['shadow_missing'].get(f'{k}:{cid}', 0) + 1
+    for r in review_docs:
+        for cid, v in ((r or {}).get('shadow') or {}).items():
+            out['review_rows'] += 1
+            for k in SPLIT_REVIEW_KEYS:
+                if (v or {}).get(k) is None:
+                    out['review_missing'][f'{k}:{cid}'] = out['review_missing'].get(f'{k}:{cid}', 0) + 1
+    out['complete'] = not out['shadow_missing'] and not out['review_missing'] and not out['shadow_errors']
+    return out
+
+
+def forward_record(root, days):
+    """開催日ごとの (n)(3)(4) の記録（台帳に写す数字）。root は output_ban。"""
+    import json
+    from pathlib import Path
+    revs = registry._all_reviews(root)
+    P3 = registry._pairs(revs, 'PREV', None, with_rev=True)
+    guard = [g for g in money_guard_by_day(P3) if g['day'] in days]
+    gaps = {}
+    for d in days:
+        dd = Path(root) / d
+        sh = [json.loads(f.read_text()) for f in sorted(dd.glob('R*.shadow.json'))]
+        rv = [json.loads(f.read_text()) for f in sorted((dd / 'review').glob('R*.review.json'))]
+        gaps[d] = split_record_gaps(sh, rv)
+    return {'money_guard_by_day': guard, 'split_gaps': gaps}
