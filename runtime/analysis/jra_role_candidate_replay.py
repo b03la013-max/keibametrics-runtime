@@ -3631,9 +3631,40 @@ def _d41_agg(rows, arms=DRIVE41_ARMS):
     return out
 
 
+
+def _d41_finish_disagrees(official, final):
+    """Check a declared finish against the known field and any supplied possible orders.
+    For a dead heat the recorded finish may be any one legal order. Do not change its orientation.
+    """
+    fo = official.get('finish_order')
+    if not isinstance(fo, list) or not fo:
+        return True
+    observed = _d43_canon(fo[:3])
+    if not observed or len(set(observed)) != len(observed):
+        return True
+    rank = _d43_ranking(final)
+    if rank and not set(observed) <= set(rank):
+        return True
+    legal = official.get('top3_orders')
+    if legal is None and official.get('top3') is not None:
+        legal = [official['top3']]
+    if legal is None:
+        return False
+    if not isinstance(legal, list) or not legal:
+        return True
+    valid = []
+    for row in legal:
+        if not isinstance(row, list) or len(row) != 3:
+            return True
+        order = _d43_canon(row)
+        if not order or len(set(order)) != 3 or (rank and not set(order) <= set(rank)) or order in valid:
+            return True
+        valid.append(order)
+    return observed not in valid
+
 def _d41_heads(row, plan, official):
-    win = str((official.get('finish_order') or [None])[0])
-    return {**row, 'added_head_won': win == plan['added'], 'control_head_won': win == plan['control_head']}
+    win = _d41_key((official.get('finish_order') or [None])[0])
+    return {**row, 'added_head_won': win == _d41_key(plan['added']), 'control_head_won': win == _d41_key(plan['control_head'])}
 
 
 def drive41_review(dates, root=ROOT):
@@ -3760,7 +3791,9 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE4
         if not isinstance(pre, dict):
             excluded.append({'race_id': rid, 'reason': 'PRE_PARSE_INVALID' if pre is _D43_BAD else 'PRE_STRUCTURE_INVALID'})
             continue
-        entries = pre.get('arms') or {}
+        entries = pre.get('arms')
+        if entries is None:
+            entries = {}
         if not isinstance(entries, dict) or any(
                 entries.get(a) is not None and (not isinstance(entries[a], dict) or
                                                  entries[a].get('tickets') is not None and not isinstance(entries[a]['tickets'], list))
@@ -3793,7 +3826,13 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE4
         if final is not None and final.get('race_id') != rid:
             reason = 'RACE_ID_MISMATCH'
         else:
-            reason = drive41_forward_exclusion(pre, final, official, saved_at(Path(p)), names, build, first)
+            saved = saved_at(Path(p))
+            try:
+                reason = drive41_forward_exclusion(pre, final, official, saved, names, build, first)
+                if not reason and official is not None and _d41_finish_disagrees(official, final):
+                    reason = 'FINISH_ORDER_INVALID'
+            except (ValueError, TypeError, AttributeError, KeyError, IndexError, OverflowError):
+                reason = 'NESTED_RECORD_INVALID'
         if reason:
             excluded.append({'race_id': rid, 'reason': reason})
             continue
@@ -3806,8 +3845,14 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE4
         if row is None:
             n['unsettleable_races'] += 1
             continue
+        try:
+            marked = mark({'race_id': rid, **row}, final, official)
+        except (ValueError, TypeError, AttributeError, KeyError, IndexError, OverflowError):
+            n['unsettleable_races'] += 1
+            excluded.append({'race_id': rid, 'reason': 'MARK_INVALID'})
+            continue
         n['comparable_races'] += 1
-        rows.append(mark({'race_id': rid, **row}, final, official))
+        rows.append(marked)
     return {'classification': 'FORWARD_OOS (both arms frozen, saved before post)',
             'first_eligible': first, 'race_gate': gate,
             'note': 'race_gate counts comparable_races, not the generic summary races',
@@ -4151,7 +4196,13 @@ def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=10000
             excluded.append({'race_id': rid, 'reason': 'RESULT_STRUCTURE_INVALID'})
             continue
         official = result['official_result'] if result is not None and drive41_result_bound(result, final) else None
-        reason = drive43_forward_exclusion(final, official, saved_at(Path(p)))
+        saved = saved_at(Path(p))
+        try:
+            reason = drive43_forward_exclusion(final, official, saved)
+            if not reason and _d41_finish_disagrees(official, final):
+                reason = 'FINISH_ORDER_INVALID'
+        except (ValueError, TypeError, AttributeError, KeyError, IndexError, OverflowError):
+            reason = 'NESTED_RECORD_INVALID'
         if reason:
             excluded.append({'race_id': rid, 'reason': reason})
             continue
@@ -4170,12 +4221,34 @@ def _d43_day_plan(root, date):
     """(management race ids, scope-excluded ids) from runtime/jra_race_day_plan/<YYYY-MM-DD>.json, or None."""
     p = Path(root) / 'runtime/jra_race_day_plan' / f'{date[:4]}-{date[4:6]}-{date[6:]}.json'
     d = _d43_load(p) if p.exists() else None
-    if not isinstance(d, dict) or str(d.get('race_date') or '').replace('-', '') != date:
+    if not isinstance(d, dict) or d.get('race_date') not in (date, p.stem):
         return None
     ids = d.get('management_race_ids')
-    if not isinstance(ids, list) or not ids or not all(isinstance(x, str) for x in ids):
+    if (not isinstance(ids, list) or not ids or
+            not all(isinstance(x, str) and _re.fullmatch(r'KM-JRA-[A-Z0-9]{3}-' + date + r'-R[0-9]{2}', x) for x in ids)
+            or len(set(ids)) != len(ids)):
         return None
-    ex = {x.get('race_id') for x in (d.get('scope_exclusions') or []) if isinstance(x, dict)}
+    held = d.get('scope_exclusions', [])
+    if not isinstance(held, list) or not all(isinstance(v, dict) and isinstance(v.get('race_id'), str) for v in held):
+        return None
+    ex = {v['race_id'] for v in held}
+    if not ex <= set(ids) or len(ex) != len(held):
+        return None
+
+    def ok(t, key):
+        import hashlib
+        value = {k: v for k, v in t.items() if k != key}
+        raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
+        return t.get(key) == hashlib.sha256(raw).hexdigest()
+
+    if 'cohort' in d:
+        c = d['cohort']
+        if not isinstance(c, dict) or not ok(c, 'sha256') or not ok(d, 'plan_sha256'):
+            return None
+        if c.get('race_ids') != sorted(set(ids) - ex) or c.get('race_count') != len(ids) - len(ex):
+            return None
+    elif 'plan_sha256' in d and not ok(d, 'plan_sha256'):
+        return None
     return set(ids), ex
 
 
@@ -4190,10 +4263,13 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
     races the plan does not list, are reported and keep the verdict HOLD up to the gate date.
     plan(date) -> (ids, scope_excluded) or None; default reads runtime/jra_race_day_plan."""
     plan = plan or (lambda d: _d43_day_plan(root, d))
-    seen = {}
+    seen, conflicts = {}, set()
     for x in [*rows, *excluded]:
         rid = str(x['race_id'])
-        seen.setdefault(rid[-12:-4], set()).add(rid)
+        date = rid[-12:-4]
+        if rid in seen.setdefault(date, set()) or x.get('date',date) != date:
+            conflicts.add(date)
+        seen[date].add(rid)
     dates = set(seen)
     pd = Path(root) / 'runtime/jra_race_day_plan'
     for p in (pd.glob('????-??-??.json') if pd.is_dir() else []):
@@ -4203,10 +4279,13 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
     no_plan, unexpected, missing = [], [], []
     for d in sorted(dates):
         got = plan(d)
-        if got is None:
+        if got is None or d in conflicts:
             no_plan.append(d)
             continue
         ids, scope_ex = got
+        if seen.get(d, set()) & scope_ex:
+            no_plan.append(d)
+            continue
         unexpected += sorted(seen.get(d, set()) - ids)
         for rid in sorted(ids - seen.get(d, set())):
             if rid in scope_ex:
