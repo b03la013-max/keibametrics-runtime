@@ -27,6 +27,9 @@ Adoption (Owner 2026-11-28 23:3x standing authority, profiles/KM_JRA_AUTO_ADOPTI
 ADOPT-20261208-KCPC2-01): KCP-C2 met its promotion rule on 2026-12-08 (112 forward races, C2-B1 95% CI
 upper < 0) and is ACTIVE as KCP-C2-v1 from C2_ADOPTED_FROM. Adoption only allows the C2 value to be shown as
 a 1着 frequency beside SSR-W (runtime/jra_krs_calibrated_frequency.py); never EV / Kelly / purchase / Role.
+KCP-C3 met its promotion rule on 2026-12-22 (123 forward races incl. the JRA-VAN-path signed FINALs of
+12/13-12/20, C3 - T3 identity 95% CI upper < 0, no worse stratum) and is ACTIVE as KCP-C3-v1 from
+C3_ADOPTED_FROM (ADOPT-20261222-KCPC3-01): the C3 value may be shown as a 3着内 frequency beside SSR-T3 only.
 `forward` reports the post-adoption check (C2 vs B1 on races >= C2_ADOPTED_FROM, rollback when >= 30 races
 and the 95% CI lower bound > 0).
 
@@ -59,6 +62,8 @@ C4_FIT_WINDOW = ("20261011", "20261206")
 C4_FIRST_ELIGIBLE = "20261212"
 C2_ADOPTED_FROM = "20261209"
 ADOPTION_MIN_RACES = 30
+C3_ADOPTED_FROM = "20261223"   # ADOPT-20261222-KCPC3-01 (first race day after adoption is 2026-12-26)
+C3_ROLLBACK_MIN_RACES = 100    # C3 prereg rollback: next 100 forward races
 
 
 def races(since: str = "00000000", until: str = "99999999") -> list[dict]:
@@ -244,6 +249,22 @@ def c2_adoption_check(rows: list[dict]) -> dict:
             "min_races": ADOPTION_MIN_RACES, "paired_logloss_C2_minus_B1": d, "verdict": v}
 
 
+def c3_adoption_check(rows: list[dict]) -> dict:
+    """Post-adoption monitor of KCP-C3-v1 against SSR-T3 as published on the same races (C3 prereg rollback):
+    after >= 100 races from the effective date, ROLLBACK_DUE if the paired 95% CI lower > 0 or ECE(C3) > ECE(identity)."""
+    rep = t3_report([r for r in rows if r.get("date", "") >= C3_ADOPTED_FROM])
+    d = rep.get("paired_logloss_C3_minus_T3identity") or {"races": rep["races"]}
+    if rep["races"] < C3_ROLLBACK_MIN_RACES:
+        v = "MONITORING"
+    elif (d.get("ci95") and d["ci95"][0] > 0) or rep["KCP-C3"]["ece"] > rep["T3-IDENTITY"]["ece"]:
+        v = "ROLLBACK_DUE"
+    else:
+        v = "KEEP"
+    return {"adoption_id": "ADOPT-20261222-KCPC3-01", "version": "KCP-C3-v1", "from": C3_ADOPTED_FROM,
+            "min_races": C3_ROLLBACK_MIN_RACES, "races": rep["races"], "paired_logloss_C3_minus_T3identity": d,
+            "ece": {a: (rep.get(a) or {}).get("ece") for a in ("T3-IDENTITY", "KCP-C3")}, "verdict": v}
+
+
 REGISTERED_ENGINE = ("KRS-Engine v1.1.0", "9929df994aa7964173edef9af7e9a705628ce377babf22df3af4e280fc275421",
                      "75cc9d0e8b15de0e95bbfd76d9ed4425fa6b9076d022d1a9c6b5bc812fa3dedc")
 
@@ -287,6 +308,7 @@ def main():
         out["kcp_c3"] = t3_report([r for r in rows if r["date"] >= C3_FIRST_ELIGIBLE])
         out["kcp_c4"] = p2_report([r for r in rows if r["date"] >= C4_FIRST_ELIGIBLE])
         out["kcp_c2_adoption"] = c2_adoption_check(rows)
+        out["kcp_c3_adoption"] = c3_adoption_check(rows)
         (OUT / "forward_summary.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     print(json.dumps({k: out[k] for k in ("kind", "races", "paired_logloss_C2_minus_B1")}, ensure_ascii=False))
 

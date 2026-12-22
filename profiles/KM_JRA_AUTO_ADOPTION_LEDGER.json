@@ -247,6 +247,117 @@
     "Delivery does not show SSR-W today, so no visible output changes; the adopted value is the only calibrated SSR-W frequency allowed in any display, always labelled 参考・確率ではない",
     "Rollback: set status ROLLED_BACK in a PR; jra_krs_calibrated_frequency.active() then returns False"
    ]
+  },
+  {
+   "adoption_id": "ADOPT-20261222-KCPC3-01",
+   "kind": "KRS_CALIBRATION_DISPLAY",
+   "kcp_arm": "KCP-C3",
+   "status": "ACTIVE",
+   "adopted_at": "2026-12-22",
+   "adopted_by": "KCP-JRA weekly session (scheduled, Owner standing authority 2026-11-28 23:3x; KCP 永続実施 2026-11-26 21:25)",
+   "effective_from_race_date": "20261223",
+   "target": "SSR-T3 の 3着内頻度の表示（較正）のみ。Role・MEC・Capital・買い目・EV・Kelly は不変（単調変換なので SSR-T3 の順位も不変）",
+   "new_version": "KCP-C3-v1 (q = sigmoid(0.45*logit(SSR-T3) - 0.56), 馬ごと、正規化しない)",
+   "previous_version": "T3-IDENTITY (SSR-T3 as published)",
+   "implementation": "runtime/jra_krs_calibrated_frequency.py (calibrated_t3 / display_block_t3)",
+   "source_prereg": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_KCP_C3.json",
+   "evidence_at_adoption": {
+    "forward_window": "20261205..20261220",
+    "races": 123,
+    "paired_3in_logloss_C3_minus_T3identity": {
+     "races": 123,
+     "mean": -0.432,
+     "ci95": [
+      -0.6677,
+      -0.1963
+     ]
+    },
+    "logloss_per_race": {
+     "T3-IDENTITY": 7.0056,
+     "KCP-C3": 6.5736
+    },
+    "brier": {
+     "T3-IDENTITY": 0.15523,
+     "KCP-C3": 0.14974
+    },
+    "ece": {
+     "T3-IDENTITY": 0.0563,
+     "KCP-C3": 0.0195
+    },
+    "strata": {
+     "surface=ダ": {
+      "races": 60,
+      "mean": -0.6104,
+      "ci95": [
+       -0.9553,
+       -0.2655
+      ]
+     },
+     "surface=芝": {
+      "races": 63,
+      "mean": -0.2621,
+      "ci95": [
+       -0.5814,
+       0.0573
+      ]
+     },
+     "venue=CHK": {
+      "races": 42,
+      "mean": -0.4106,
+      "ci95": [
+       -0.7829,
+       -0.0383
+      ]
+     },
+     "venue=HSN": {
+      "races": 39,
+      "mean": -0.3421,
+      "ci95": [
+       -0.7434,
+       0.0592
+      ]
+     },
+     "venue=NKY": {
+      "races": 42,
+      "mean": -0.5369,
+      "ci95": [
+       -0.9898,
+       -0.0839
+      ]
+     },
+     "source=jravan_private": {
+      "races": 63,
+      "mean": -0.1796,
+      "ci95": [
+       -0.4465,
+       0.0874
+      ]
+     },
+     "source=public_official": {
+      "races": 60,
+      "mean": -0.6971,
+      "ci95": [
+       -1.0817,
+       -0.3124
+      ]
+     }
+    },
+    "worse_strata": [],
+    "worse_strata_rule": "stratum >= 30 races whose paired 95% CI is entirely worse (lower > 0), same test as the C2 entry",
+    "sources": "public signed FINALs 12/05-12/06 (60R) + JRA-VAN-path signed FINALs 12/13-12/20 in keibametrics-private-evidence (63R; the production FINALs since the jra.go.jp 403 of 12/10, Owner decision 12/12). The prereg input definition (signed FINAL SSR-T3, engine/parameter_map versions) is met by both; only aggregate figures are recorded here",
+    "engine": "KRS-Engine v1.1.0 9929df99… / parameter_map 0.1-provisional 75cc9d0e… (all 123 races, none excluded)",
+    "confirmation_300R": false
+   },
+   "rule": {
+    "monitor_races": 100,
+    "rollback": ">= 100 races from effective date AND (paired 3着内 log loss (C3 - T3 identity) 95% CI lower > 0 OR ECE(C3) > ECE(identity)) → ROLLED_BACK; a rolled-back shape is never re-adopted as is",
+    "monitor": "jra_krs_calibration.py forward → kcp_c3_adoption; jra_auto_adoption_monitor.py evaluate (kcp_arm KCP-C3); private research/daily_review/kcp_private.py for JRA-VAN-path FINALs"
+   },
+   "notes": [
+    "JRA-VAN-path subset alone (63R): mean -0.180, CI [-0.447, +0.087] (better on the mean, not significant); watched in the post-adoption monitor by source",
+    "Delivery does not show SSR-T3 calibrated values today, so no visible output changes; always labelled 参考・確率ではない",
+    "Rollback: set status ROLLED_BACK in a PR; display_block_t3() then returns None"
+   ]
   }
  ]
 }
