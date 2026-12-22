@@ -140,8 +140,8 @@ def run_all(race, rebuild, candidates=None, production=None):
                     dt = blend_ties.decimal_ties(ev['rows'], engine.MARKET_W)
                     if dt:
                         out[cid]['decimal_tie'] = dt
-                except Exception:
-                    pass
+                except Exception:                                # 2026-12-22 CP014 B14_C838：計測できなかったことを
+                    out[cid]['decimal_tie_status'] = 'CHECK_UNAVAILABLE'   # 「差なし」と区別して残す（例外本文は書かない）
         except Exception as e:                                   # a challenger never stops production
             out[cid] = {'error': f'{type(e).__name__}:{str(e)[:120]}'}
     return out
