@@ -204,6 +204,12 @@ Candidates
   切り詰めで落ちたレースだけ。W_WIDTH_TRIO_HOLD は落ちた三連複 k 点を戻し、加えた馬の頭ではない馬単・三連単の末尾 k 点を外す。
   W_WIDTH_TRIO_HOLD_STATIC_NEXT_CONTROL は同じ k 点を外し、旧方式にも本番にも無い Static 上位の三連複 k 点を入れる。
   点数・金額は本番と同じ。drive42_review(dates) が参考精算を出す。本番・閾値は変えない.
+- DRIVE44 (地方/ばんえい Drive 精読タスク J2, 2026-12-23, KMI_Astra63_WORLD016 DRC16 由来 n375・中央では未計測、全場):
+  FORM_FRESH_P3 (凍結出馬表の近走〔着順のある直近5走、今回より前〕の (頭数−着順)/(頭数−1) を、地方 B3 FORMAGE と同じ
+  重み 0.30/0.25/0.20/0.15/0.10 で平均した値と、その重みに 2^(−経過日数/180) を掛けた平均の差が +0.03 を超える＝
+  良い走りが新しい馬 (UP) を、P3 外から Static 上位で最大2頭 P3 に残す) と FORM_FRESH_MARKET_CONTROL (UP でない P3 外の馬を
+  発走前の公式市場順に同数)。地方の追試は減衰で下がる馬 (DN) の3着内 A/E 0.897 で、中央ではその鏡 (UP を残す) を測る (ADAPT)。
+  form_age_shift_jra(ctx, runner, race_day) が差を返す。本番・閾値は変えない.
 - DRIVE12 (Drive 精読 J3 中京 2026-12-03, CHK_DIRT_GATE_P3): 中京 (CHK) only. On dirt 1200/1800/1900 the inner quarter of
   the field (by horse_no), on dirt 1400 (turf start) the outer quarter: up to 2 role-less band runners (best Static) kept as
   P3; the market control keeps the same count of role-less runners outside the band by pre-cutoff market order.
@@ -3927,6 +3933,84 @@ def _drive42_arm(control, tag):
 
 
 CANDIDATES.update({a: _drive42_arm(a != DRIVE42_ARMS[0], a) for a in DRIVE42_ARMS})
+
+# DRIVE44 (地方/ばんえい Drive 精読タスク J2, 2026-12-23 03時台 JST; profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE44.json).
+#  n375 FORM_FRESH_P3: 近走の古さ。地方 B3 FORMAGE (runtime/local_autopilot/b3_labels.form_age_shift) と同じ定義を
+#  凍結出馬表の recent_runs に当てる。UP（減衰で +0.03 超上がる＝良い走りが新しい）の P3 外を Static 上位から最大2頭 P3 に残す。
+#  対照は UP でない P3 外を発走前の公式市場順に同数（両方とも出馬表・市場がある場合だけ発火）。記録のみ.
+FORM_AGE_RECENCY = (0.30, 0.25, 0.20, 0.15, 0.10)
+FORM_AGE_HALF_LIFE, FORM_AGE_BAND = 180.0, 0.03
+DRIVE44_MAX = 2
+
+
+def _race_day(f):
+    import datetime as dt
+    try:
+        t = f['race_id'].split('-')[3]
+        return dt.date(int(t[:4]), int(t[4:6]), int(t[6:8]))
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        return None
+
+
+def form_age_shift_jra(runner, race_day):
+    """Day-decayed minus plain recency-weighted relative finish (last 5 placed starts before race_day); None under 2."""
+    import datetime as dt
+    if race_day is None:
+        return None
+    rows = []
+    for x in runner.get('recent_runs') or []:
+        try:
+            g = (race_day - dt.date.fromisoformat(str(x.get('date')))).days
+            fin, n = int(x.get('finish')), int(x.get('field_size'))
+        except (TypeError, ValueError):
+            continue
+        if g <= 0 or n < 2 or not 1 <= fin <= n:
+            continue
+        rows.append((g, (n - fin) / (n - 1)))
+    rows.sort()
+    rows = rows[:len(FORM_AGE_RECENCY)]
+    if len(rows) < 2:
+        return None
+    plain = FORM_AGE_RECENCY[:len(rows)]
+    dec = [w * 2 ** (-g / FORM_AGE_HALF_LIFE) for w, (g, _) in zip(plain, rows)]
+    return (sum(w * q for w, (_, q) in zip(dec, rows)) / sum(dec)
+            - sum(w * q for w, (_, q) in zip(plain, rows)) / sum(plain))
+
+
+def _drive44_picks(f, control):
+    rc_ = race_card(f)
+    mk = market_ranking(f)
+    if rc_ is None or mk is None:
+        return None
+    _, runners = rc_
+    day = _race_day(f)
+    band = set()
+    for k, r in runners.items():
+        d = form_age_shift_jra(r, day)
+        if d is not None and d > FORM_AGE_BAND:
+            band.add(k)
+    taken = set(_live(f, 'P3'))
+    hit = [k for k in _static_order(f) if k in band and k not in taken][:DRIVE44_MAX]
+    if not hit:
+        return None
+    ctl = [k for k in (str(x) for x in mk) if k not in band and k not in taken][:len(hit)]
+    if len(ctl) != len(hit):
+        return None
+    return ctl if control else hit
+
+
+def _drive44_arm(control, tag):
+    def fn(f):
+        picks = _drive44_picks(f, control)
+        return bool(picks) and _add_thirds(f, picks, tag)
+    fn.__name__ = tag.lower()
+    return fn
+
+
+CANDIDATES.update({
+    'FORM_FRESH_P3': _drive44_arm(False, 'FORM_FRESH_P3'),
+    'FORM_FRESH_MARKET_CONTROL': _drive44_arm(True, 'FORM_FRESH_MARKET_CONTROL'),
+})
 
 
 def drive42_review(dates, root=ROOT):
