@@ -349,6 +349,12 @@ def _bridge_index(ref):
         if sb is not None or sc is not None:                     # 形が残っている行（keep_rows の新しい出力）だけ照合
             if not (isinstance(sb, (list, tuple)) and isinstance(sc, (list, tuple))):
                 return None, 'SHAPE_MISSING'
+            # B5 n457（2026-12-22 Drive 精読 HQ3_BAN_CP018 B18_SHAPE・B18_SHAPE.diff）：形の中身も照合する。空の券種配分・
+            # 型違い（真偽値・小数・文字列）・負数・要素数違い・総額と行の投資額の食い違い・総額≠100円×点数の合計が通っていた。
+            for arm, shape in (('base', sb), ('cand', sc)):
+                if (len(shape) != 4 or any(type(n) is not int or n < 0 for n in shape)
+                        or shape[3] != r['stake_' + arm] or 100 * sum(shape[:3]) != shape[3]):
+                    return None, 'SHAPE_INVALID'
             if r['same_stake'] != (list(sb) == list(sc)):
                 return None, 'SAME_STAKE_SHAPE_DIFFERS'
         key = r.get('day'), r.get('key')
@@ -383,8 +389,11 @@ def same_stake_bridge(ref_a, ref_b):
         return {'status': 'CROSS_CONFIG_INVALID', 'note': 'BASE の設定が違う2つの参考値は同額群の比較に使わない',
                 'base_config_sha': [sha_a, sha_b], 'comparable': 0}
     common = sorted(set(A) & set(B))
+    # B5 n457（HQ3_BAN_CP018 B18_SHAPE）：BASE の投資・払戻が同じでも券種別の点数が違えば同じ BASE ではない（左右の基準違い）
     mism = [k for k in common if (A[k].get('stake_base'), A[k].get('return_base'))
-            != (B[k].get('stake_base'), B[k].get('return_base'))]
+            != (B[k].get('stake_base'), B[k].get('return_base'))
+            or (A[k].get('shape_base') is not None and B[k].get('shape_base') is not None
+                and list(A[k]['shape_base']) != list(B[k]['shape_base']))]
     keys = [k for k in common if k not in set(mism)]
 
     def g(sel, side):

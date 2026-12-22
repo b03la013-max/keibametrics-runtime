@@ -250,14 +250,28 @@ def to_p3(s, n, start='2026-12-19'):
 
 # ---- (n)(3)(4) 前向きの記録（実データ。判定には使わない、記録のみ）-------------------------------------------------
 
-def money_guard_by_day(P3):
+def _record_instant(v):
+    """B5 n456（2026-12-22 Drive 精読 HQ3_BAN_CP018 B18_RECORD・B18_RECORD.diff）：記録の登録境界は文字列でなく
+    オフセット付きの時刻として比べる。文字列比較では同じ瞬間のミリ秒表示（'…:00.000+09:00'）が登録後に数えられ、
+    オフセットの違う表記（UTC の 'Z' 等）で前後が逆転した（架空例）。時刻なし・オフセットなし・'-00:00'（オフセット不明）は None。"""
+    if not isinstance(v, str) or v.endswith('-00:00'):
+        return None
+    return registry._ts_strict(v.replace('Z', '+00:00') if v.endswith('Z') else v)
+
+
+def money_guard_by_day(P3, skipped=None):
     """資金の安全弁の前向きの記録 (n)(3)：安全弁の登録（ROLLBACK_MONEY['registered_at']）より後に発走したレースだけで、
     開催日ごとに PREV−本番の純収支差・同額換算差・最高1本（本番・PREV の払戻の大きい方が最大のレース）を除いた差を返す。
     判定（registry.money_guard）とは別の記録用。P3 は registry._pairs(..., with_rev=True) の (本番行, PREV 行, レース)。"""
-    reg_at = registry.ROLLBACK_MONEY['registered_at']
+    reg_at = _record_instant(registry.ROLLBACK_MONEY['registered_at'])
     days = {}
     for b, c, x in P3:
-        if (x or {}).get('post', '') <= reg_at:
+        t = _record_instant((x or {}).get('post'))
+        if t is None:                                            # 時刻が読めない行は開催日の記録に入れず、別に数える
+            if skipped is not None:
+                skipped['post_time_invalid'] = skipped.get('post_time_invalid', 0) + 1
+            continue
+        if t <= reg_at:
             continue
         d = days.setdefault((x or {}).get('day') or '', {'races': 0, 'net_diff': 0, 'equal_stake_diff': 0.0,
                                                           'base_stake': 0, 'cand_stake': 0, '_top': None})
@@ -303,7 +317,11 @@ def split_record_gaps(shadow_docs, review_docs):
             for k in SPLIT_REVIEW_KEYS:
                 if (v or {}).get(k) is None:
                     out['review_missing'][f'{k}:{cid}'] = out['review_missing'].get(f'{k}:{cid}', 0) + 1
-    out['complete'] = not out['shadow_missing'] and not out['review_missing'] and not out['shadow_errors']
+    # B5 n456（HQ3_BAN_CP018 B18_RECORD）：影の券・review の行が片側でも0件なら「欠けなし」でも complete にしない
+    # （両側が空・片側が空で complete になる架空例）。行が揃ったことと欠けが無いことを分けて返す。
+    out['has_rows'] = out['shadow_rows'] > 0 and out['review_rows'] > 0
+    out['complete'] = (out['has_rows'] and not out['shadow_missing'] and not out['review_missing']
+                       and not out['shadow_errors'])
     return out
 
 
@@ -313,11 +331,13 @@ def forward_record(root, days):
     from pathlib import Path
     revs = registry._all_reviews(root)
     P3 = registry._pairs(revs, 'PREV', None, with_rev=True)
-    guard = [g for g in money_guard_by_day(P3) if g['day'] in days]
+    skipped = {}
+    guard = [g for g in money_guard_by_day(P3, skipped) if g['day'] in days]
     gaps = {}
     for d in days:
         dd = Path(root) / d
         sh = [json.loads(f.read_text()) for f in sorted(dd.glob('R*.shadow.json'))]
         rv = [json.loads(f.read_text()) for f in sorted((dd / 'review').glob('R*.review.json'))]
         gaps[d] = split_record_gaps(sh, rv)
-    return {'money_guard_by_day': guard, 'split_gaps': gaps}
+    return {'money_guard_by_day': guard, 'split_gaps': gaps,
+            'money_guard_time_invalid': skipped.get('post_time_invalid', 0)}
