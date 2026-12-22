@@ -151,7 +151,7 @@ def decide_krs(root, today, cmp=None):
     st = load(root)
     nxt = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
     rec = {'kind': 'KRS', 'day': today, 'action': 'KEEP'}
-    cmp = cmp if cmp is not None else krs_calib.compare_variants(root)
+    cmp = cmp if cmp is not None else krs_calib.compare_variants(root, through=today)
     a = st.get('krs')
     if a:
         x = cmp.get('BASE') or {}

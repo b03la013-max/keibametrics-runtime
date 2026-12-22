@@ -67,6 +67,49 @@ def _hist_corners(root):
             if r.get('first_corner') and r.get('last_corner')}
 
 
+def intact_distribution(rows, tol=1e-3):
+    """#800 追試2（2026-12-22 Drive 精読 HQ3_LOCAL_CP024 L24_ONE）：不出走の除外と再正規化の前に、生の SSR 表が
+    壊れていないかを見る。馬番の欠け・重複、SSR-W / SSR-T3 の欠け・数値でない値・範囲外、SSR-W の総和の1からの
+    食い違い、SSR-W > SSR-T3 のどれかがあれば False（SSR-T3 の総和3は実データでは成り立つが、既存の試験用の表に
+    合わないものがあるので見ない）。実測の 0 はそのまま有効（欠けた値を 0 として再正規化すると、
+    1頭のキーが欠けただけで他馬の勝率が上がり、候補の採否が反転し得る）。実データ 2,109 件はすべて通る（誤差最大 1e-16）。"""
+    if not isinstance(rows, list) or len(rows) < 5 or not all(isinstance(t, dict) for t in rows):
+        return False
+    ids = []
+    for t in rows:
+        try:
+            ids.append(int(t.get('horse_no')))
+        except (TypeError, ValueError):
+            return False
+    if any(h <= 0 for h in ids) or len(set(ids)) != len(ids):
+        return False
+    for key in ('SSR-W', 'SSR-T3'):
+        vals = [t.get(key) for t in rows]
+        if not all(type(x) in (int, float) and math.isfinite(x) and 0 <= x <= 1 for x in vals):
+            return False
+    if abs(math.fsum(t['SSR-W'] for t in rows) - 1.0) > tol:
+        return False
+    return all(t['SSR-W'] <= t['SSR-T3'] + 1e-9 for t in rows)
+
+
+def _comparison_rows(rows, through=None):
+    """#800 追試2：採否の比較に使う行。日付が正しい ISO 形式で、判定日 through 以前のものだけ（両腕に同じ上限）。
+    同じ (日, レース) が片腕に2行以上あるものは両方とも外す。"""
+    from collections import Counter
+    ok = []
+    for r in rows:
+        d = r.get('day')
+        try:
+            if date.fromisoformat(d).isoformat() != d:
+                continue
+        except (TypeError, ValueError):
+            continue
+        if through is None or d <= through:
+            ok.append(r)
+    n = Counter((r['day'], r['key']) for r in ok)
+    return [r for r in ok if n[(r['day'], r['key'])] == 1]
+
+
 def races(root, research=None):
     """research=None: the formal KRS; research='HOLD15' etc.: the after-result research re-run of the same race
     (krs_research.py), only for races that have one."""
@@ -79,6 +122,8 @@ def races(root, research=None):
             res = _load(dd / f'{key}.result.json')
             ku = _load(f)
             if not res or not ku or not res.get('order') or len(res['order']) < 5:
+                continue
+            if not intact_distribution(ku.get('summary')):          # #800 追試2（2026-12-22）：欠け・重複は 0 とみなさない
                 continue
             gone = set(res.get('non_starters') or [])
             summ = {int(s['horse_no']): s for s in ku.get('summary') or [] if int(s['horse_no']) not in gone}
@@ -271,16 +316,17 @@ def evaluate(root):
     return rep
 
 
-def compare_variants(root):
-    """Formal KRS vs each research variant on exactly the same races (CAL-01/02 shadow comparison)."""
+def compare_variants(root, through=None):
+    """Formal KRS vs each research variant on exactly the same races (CAL-01/02 shadow comparison).
+    through: 判定日（ISO）。これより後の日の行は両腕とも使わない（#800 追試2）。"""
     from runtime.local_autopilot import krs_research
     out = {}
     for name in list(krs_research.VARIANTS) + ['BASE']:
-        V = races(root, name)
+        V = _comparison_rows(races(root, name), through)
         if not V:
             continue
         keys = {(r['day'], r['key']) for r in V}
-        B = [r for r in races(root) if (r['day'], r['key']) in keys]
+        B = [r for r in _comparison_rows(races(root), through) if (r['day'], r['key']) in keys]
         both = {(r['day'], r['key']) for r in B}                        # #800: a race only one side has counts for neither
         V = [r for r in V if (r['day'], r['key']) in both]
         # #800 追試（2026-12-22）：どちらかの腕で勝者評価に使えない（SSR-W が全馬0）・対象馬の集合が違う対は両腕から外す
