@@ -1,4 +1,4 @@
-"""DRIVE43 day plans checked against a meeting calendar registered apart from the plan generator (Drive 精読 2026-12-22, n460).
+"""DRIVE43 day plans checked against a meeting calendar registered apart from the plan generator (Drive 精読 2026-12-22, n459).
 
 Source: Astra HQ3_JRA_CP031 J31_CLAUDE.md / FINDINGS.md §1 (synthetic only, public main e7b21ba4 = #848): when a
 meeting date loses its day plan, every FINAL and every result together, nothing on the roster points at that date,

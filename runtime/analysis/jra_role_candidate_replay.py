@@ -4252,7 +4252,7 @@ def _d43_day_plan(root, date):
     return set(ids), ex
 
 
-# ---- DRIVE43 meeting calendar registered apart from the day-plan generator (CP031 J31_CLAUDE / FINDINGS §1, n460) ----
+# ---- DRIVE43 meeting calendar registered apart from the day-plan generator (CP031 J31_CLAUDE / FINDINGS §1, n459) ----
 DRIVE43_CALENDAR = 'runtime/jra_index_research/drive43_meeting_calendar.json'
 
 
@@ -4304,7 +4304,7 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
             dates.add(d)
     cal_dates, cal_ct = cal if cal else ({}, None)
     off_calendar = sorted(d for d in dates if cal_ct and d <= cal_ct and d not in cal_dates)
-    for d in cal_dates:  # a date that lost its plan, FINALs and results together still appears here (n460)
+    for d in cal_dates:  # a date that lost its plan, FINALs and results together still appears here (n459)
         if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
             dates.add(d)
     no_plan, unexpected, missing, count_mismatch = [], [], [], []
@@ -4360,7 +4360,7 @@ def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None, sche
     if cal is not None:
         sched_dates += [*cal.get('count_mismatch', []), *cal.get('off_calendar', [])]
     sched_open = any(gd is None or d <= gd for d in sched_dates)
-    # n460: the gate date must lie inside an independently registered meeting calendar
+    # n459: the gate date must lie inside an independently registered meeting calendar
     if cal is not None and gd is not None and (not cal.get('registered') or (cal.get('covered_through') or '') < gd):
         sched_open = True
     upto = [r for r in rows if gd is None or r['date'] <= gd]
