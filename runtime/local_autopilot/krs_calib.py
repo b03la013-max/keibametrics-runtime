@@ -77,8 +77,12 @@ def intact_distribution(rows, tol=1e-3):
         return False
     ids = []
     for t in rows:
+        h = t.get('horse_no')
+        # #800 追試4（HQ3_LOCAL_CP026）：小数の馬番（3.5 → 3 の切り捨て）や真偽値を馬番として通さない
+        if isinstance(h, bool) or (isinstance(h, float) and not h.is_integer()):
+            return False
         try:
-            ids.append(int(t.get('horse_no')))
+            ids.append(int(h))
         except (TypeError, ValueError):
             return False
     if any(h <= 0 for h in ids) or len(set(ids)) != len(ids):
@@ -90,6 +94,16 @@ def intact_distribution(rows, tol=1e-3):
     if abs(math.fsum(t['SSR-W'] for t in rows) - 1.0) > tol:
         return False
     return all(t['SSR-W'] <= t['SSR-T3'] + 1e-9 for t in rows)
+
+
+def t3_total_ok(rows, tol=1e-3):
+    """#800 追試4（2026-12-22 Drive 精読 HQ3_LOCAL_CP026 ISOLATED.patch）：不出走の除外前の生の表で SSR-T3 の総和が3か。
+    件数だけ揃う異常表（総量の食い違い）を採否の比較に入れないための入口の検査。既存の試験用の表に合わないものが
+    あるので intact_distribution には入れず、判定日を指定した採否の比較（compare_variants(through=...)）だけで使う。"""
+    try:
+        return abs(math.fsum(float(t['SSR-T3']) for t in rows) - 3.0) <= tol
+    except (TypeError, ValueError, KeyError):
+        return False
 
 
 def _comparison_rows(rows, through=None):
@@ -138,7 +152,8 @@ def races(root, research=None):
                     hist = _hist_corners(root)
                 v, rn = key.split('_')[0], int(key.split('_')[1])
                 fc, lc, site = hist.get(f"{v}_{dd.name.replace('-', '')}_R{rn:02d}", (None, None, None))
-            out.append({'day': dd.name, 'key': key, 'venue': key.split('_')[0], 'order': [int(x) for x in res['order']],
+            out.append({'t3_total_ok': t3_total_ok(ku['summary']),
+                        'day': dd.name, 'key': key, 'venue': key.split('_')[0], 'order': [int(x) for x in res['order']],
                         'krs_w': _norm({h: s.get('SSR-W') or 0 for h, s in summ.items()}),
                         'krs_t3': {h: min(1.0, (s.get('SSR-T3') or 0)) for h, s in summ.items()},
                         'pos': {h: s.get('positions') or {} for h, s in summ.items()},
@@ -349,6 +364,9 @@ def compare_variants(root, through=None):
         # SSR-T3 の対象馬の集合が同じ対だけを使う
         bk = {(r['day'], r['key']): r for r in B}
         ok = {k for k in ok if _pair_consistent(bk[k], vk[k])}
+        # #800 追試4：判定日つきの採否の比較では、どちらかの腕の生の表で SSR-T3 の総和が3でない対も外す
+        if through is not None:
+            ok = {k for k in ok if bk[k].get('t3_total_ok', True) and vk[k].get('t3_total_ok', True)}
         dropped = len(both & set(vk)) - len(ok)
         B = [r for r in B if (r['day'], r['key']) in ok]
         V = [r for r in V if (r['day'], r['key']) in ok]
