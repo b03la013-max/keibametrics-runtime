@@ -1,4 +1,4 @@
-"""B5 n448（2026-12-22 Drive 精読 HQ3_BAN_CP017 B17_INTEGRITY・B17_CANDIDATE.diff）：同額群の比較（same_stake_bridge）の
+"""B5 n450（2026-12-22 Drive 精読 HQ3_BAN_CP017 B17_INTEGRITY・B17_CANDIDATE.diff）：同額群の比較（same_stake_bridge）の
 入口照合。重複行・金額の矛盾・券種別点数の違い・ヘッダ件数の不一致は比較不成立。記録のみ（本番・券面・精算は不変）。"""
 import copy
 import os

@@ -308,7 +308,7 @@ def reference(root, cfg, base_cfg=None, where=None, production=None, keep_rows=F
         out['rows'] = [{'day': x['day'], 'key': x['key'], 'same_stake': x['same_stake'],
                         'return_base': x['base']['return'], 'return_cand': x['cand']['return'],
                         'stake_base': x['base']['stake'], 'stake_cand': x['cand']['stake'],
-                        # B5 n448（HQ3_BAN_CP017 CLAUDE_HANDOFF 2）：同額でも券種別の点数が違う行を見分けるための形
+                        # B5 n450（HQ3_BAN_CP017 CLAUDE_HANDOFF 2）：同額でも券種別の点数が違う行を見分けるための形
                         # （三連複・三連単・馬単の点数・総額）。same_stake_bridge の入口照合にだけ使う。
                         'shape_base': list(x['base']['shape']), 'shape_cand': list(x['cand']['shape'])} for x in rows]
     return out
@@ -326,7 +326,7 @@ def _stake_group(sel):
 
 
 def _bridge_index(ref):
-    """same_stake_bridge の入口照合（B5 n448）。(行の索引 or None, 理由 or None)。"""
+    """same_stake_bridge の入口照合（B5 n450）。(行の索引 or None, 理由 or None)。"""
     if ref is None:
         return {}, None
     if not isinstance(ref, dict) or not isinstance(ref.get('rows'), list):
@@ -364,7 +364,7 @@ def same_stake_bridge(ref_a, ref_b):
     """reference(..., keep_rows=True) の2つ（同じ BASE に対する候補 A・B）→ 同額群の分解。
     both：両方とも BASE と同額のレース（A−B の差は純粋な方式の差）、a_only・b_only：片側だけ同額のレース、
     neither：どちらも同額でないレース（同額比較からは両方外れる）。各群で件数と BASE からの増減額を返す。"""
-    # B5 n448（2026-12-22 Drive 精読 HQ3_BAN_CP017 B17_INTEGRITY・B17_CANDIDATE.diff・CLAUDE_HANDOFF 2）：
+    # B5 n450（2026-12-22 Drive 精読 HQ3_BAN_CP017 B17_INTEGRITY・B17_CANDIDATE.diff・CLAUDE_HANDOFF 2）：
     # 比較元に同じ (開催日, レース) の重複行があると後の行が勝って「OK」になり、架空の2行で差が −500円にも 0円にも
     # なった。金額の型・負値、same_stake なのに BASE と候補の投資額が違う行、券種別点数の違う行、ヘッダの件数と
     # 行数の不一致も同じ。どれかがあれば比較不成立（INVALID_REFERENCE）として理由を返す。None は空（従来どおり）。
