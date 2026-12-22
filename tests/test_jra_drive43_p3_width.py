@@ -46,7 +46,8 @@ def test_interval_and_verdict():
 
 def _final(date="20261226", post="2026-12-26T10:05:00+09:00"):
     return {"race_id": f"KM-JRA-NAK-{date}-R01", "sha256": "x", "scheduled_post_at": post,
-            "static_prediction": {"ranking": RANK}}
+            "static_prediction": {"ranking": RANK},
+            "evidence_feature_compiler_attestation": {"runners": {r: {} for r in RANK}}}
 
 
 def test_forward_exclusions():
@@ -75,7 +76,8 @@ def test_invalid_finish_order_and_ranking_stay_unresolved():
     assert rc.drive43_forward_exclusion(_final(), {**off, "finish_order": [1, 2, 44]}, ok) == "FINISH_ORDER_INVALID"
     dup = {**_final(), "static_prediction": {"ranking": RANK[:8] + ["1"]}}
     assert rc.drive43_forward_exclusion(dup, {**off, "finish_order": [1, 2, 3]}, ok) == "RANKING_INVALID"
-    small = {**_final(), "static_prediction": {"ranking": RANK[:5]}}
+    small = {**_final(), "static_prediction": {"ranking": RANK[:5]},
+             "evidence_feature_compiler_attestation": {"runners": {r: {} for r in RANK[:5]}}}
     assert rc.drive43_forward_exclusion(small, {**off, "finish_order": [1, 2, 3]}, ok) == "FIELD_OUTSIDE_6_18"
 
 
@@ -122,6 +124,8 @@ def test_missing_or_string_ranking_and_finish_order_stay_unresolved():
     assert rc.drive43_forward_exclusion({**_final(), "static_prediction": {"ranking": "123456789"}}, off, ok) == "RANKING_INVALID"
     assert rc.drive43_forward_exclusion(_final(), {**off, "finish_order": "123"}, ok) == "FINISH_ORDER_INVALID"
     # a real small field is still a legitimate exclusion, and a normal race still counts
-    assert rc.drive43_forward_exclusion({**_final(), "static_prediction": {"ranking": RANK[:5]}}, off, ok) == "FIELD_OUTSIDE_6_18"
+    small = {**_final(), "static_prediction": {"ranking": RANK[:5]},
+             "evidence_feature_compiler_attestation": {"runners": {r: {} for r in RANK[:5]}}}
+    assert rc.drive43_forward_exclusion(small, off, ok) == "FIELD_OUTSIDE_6_18"
     assert rc.drive43_forward_exclusion(_final(), off, ok) is None
     assert "RANKING_INVALID" not in ("OUTSIDE_PERIOD", "FIELD_OUTSIDE_6_18")
