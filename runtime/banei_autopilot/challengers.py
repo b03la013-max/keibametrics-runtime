@@ -140,6 +140,8 @@ def run_all(race, rebuild, candidates=None, production=None):
                     dt = blend_ties.decimal_ties(ev['rows'], engine.MARKET_W)
                     if dt:
                         out[cid]['decimal_tie'] = dt
+                    # 2026-12-22 CP015 引継ぎ1：差なし・混合なし・人気の欠けを無記録のままにしない
+                    out[cid]['decimal_tie_status'] = blend_ties.check_status(ev['rows'], engine.MARKET_W, dt)
                 except Exception:                                # 2026-12-22 CP014 B14_C838：計測できなかったことを
                     out[cid]['decimal_tie_status'] = 'CHECK_UNAVAILABLE'   # 「差なし」と区別して残す（例外本文は書かない）
         except Exception as e:                                   # a challenger never stops production
@@ -219,7 +221,8 @@ def _metrics(ev, tk, res):
             'third_in_p3': any(r['no'] == t and r.get('role_p3') for r in ev['rows']),
             'winner_in_w': any(r['no'] == w and r.get('role_w') for r in ev['rows']),
             'trio_hit': tr > 0, 'exact_hit': ex > 0, 'stake': tk['points'] * 100, 'return': tr + ex + ea,
-            'tickets': (sorted(map(tuple, tk['trio'])), [tuple(e) for e in tk['exact']])}
+            'tickets': (sorted(map(tuple, tk['trio'])), [tuple(e) for e in tk['exact']]),
+            'shape': (len(tk['trio']), len(tk['exact']), len(tk.get('exacta') or []), tk['points'] * 100)}
 
 
 def reference_races(root):
@@ -244,7 +247,7 @@ def reference_races(root):
     return out
 
 
-def reference(root, cfg, base_cfg=None, where=None, production=None):
+def reference(root, cfg, base_cfg=None, where=None, production=None, keep_rows=False):
     """結果既知の参考値（前向きの比較・昇格には数えない）。BASE も同じ再計算で並べる（再計算の誤差を両方に同じに入れる）。
     where(rec, ev_base) -> bool で、狙いの条件のレースだけの集計も返す。
     production（registry の本番 config）を渡すと、BASE＝本番、候補＝本番の上に候補の差分を重ねた実効設定で比べる
@@ -267,6 +270,7 @@ def reference(root, cfg, base_cfg=None, where=None, production=None):
             continue
         b, c = _metrics(evb, tkb, res), _metrics(evc, tkc, res)
         rows.append({'day': day, 'key': k, 'base': b, 'cand': c, 'differs': b['tickets'] != c['tickets'],
+                     'same_stake': b['shape'] == c['shape'],         # 券種別点数と総額が同じ（同額群、CP015）
                      'target': bool(where(rec, evb)) if where else True})
 
     def agg(sel):
@@ -282,11 +286,55 @@ def reference(root, cfg, base_cfg=None, where=None, production=None):
                 'third_in_p3': [S('base', 'third_in_p3'), S('cand', 'third_in_p3')],
                 'trio_hit': [S('base', 'trio_hit'), S('cand', 'trio_hit')], 'exact_hit': [S('base', 'exact_hit'), S('cand', 'exact_hit')],
                 'stake': [S('base', 'stake'), S('cand', 'stake')], 'return': [S('base', 'return'), S('cand', 'return')],
-                'max_points_cand': max(x['cand']['stake'] for x in sel) // 100}
-    return {'note': '結果既知の参考値（公開の凍結済み合成値からの再計算）。前向きの比較・昇格には数えない',
+                'max_points_cand': max(x['cand']['stake'] for x in sel) // 100,
+                'same_stake': _stake_group([x for x in sel if x['same_stake']]),
+                'stake_changed': _stake_group([x for x in sel if not x['same_stake']])}
+    out = {'note': '結果既知の参考値（公開の凍結済み合成値からの再計算）。前向きの比較・昇格には数えない',
             'base_is_code_default': not (base_cfg or {}), 'base_config_sha': config_sha(base_cfg or {}),
             'cand_config_sha': config_sha(cfg or {}),
             'all': agg(rows), 'target': agg([x for x in rows if x['target']]) if where else None}
+    if keep_rows:
+        out['rows'] = [{'day': x['day'], 'key': x['key'], 'same_stake': x['same_stake'],
+                        'return_base': x['base']['return'], 'return_cand': x['cand']['return'],
+                        'stake_base': x['base']['stake'], 'stake_cand': x['cand']['stake']} for x in rows]
+    return out
+
+
+# ---- 同額群の脱落の分解（2026-12-22 Drive 精読 HQ3_BAN_CP015 B15_SELECTION・引継ぎ2）-------------------------
+# 「当時の券面（BASE）と券種別点数・総額が同じレースだけ」で候補を比べると、候補ごとに母数が変わる。
+# 12/13 以降の 60R で MKT30 の浮動小数は 35R +35,060円、十進は 34R −2,730円だったが、差は三連複 14→13点で
+# 同額群から外れた 12/13 2R（両方 37,790円）だけで、共通 34R の差は 0円だった。集計の符号の逆転を予測力の差と
+# 読まないよう、比較できる件数・片側だけ・両側共通と、それぞれの増減額を並べる。記録のみ・本番と券面は不変。
+def _stake_group(sel):
+    rb, rc = sum(x['base']['return'] for x in sel), sum(x['cand']['return'] for x in sel)
+    return {'races': len(sel), 'stake': sum(x['cand']['stake'] for x in sel), 'return_base': rb, 'return_cand': rc,
+            'net_change': rc - rb}
+
+
+def same_stake_bridge(ref_a, ref_b):
+    """reference(..., keep_rows=True) の2つ（同じ BASE に対する候補 A・B）→ 同額群の分解。
+    both：両方とも BASE と同額のレース（A−B の差は純粋な方式の差）、a_only・b_only：片側だけ同額のレース、
+    neither：どちらも同額でないレース（同額比較からは両方外れる）。各群で件数と BASE からの増減額を返す。"""
+    A = {(r['day'], r['key']): r for r in (ref_a or {}).get('rows') or []}
+    B = {(r['day'], r['key']): r for r in (ref_b or {}).get('rows') or []}
+    keys = sorted(set(A) & set(B))
+
+    def g(sel, side):
+        R = A if side == 'a' else B
+        return sum(R[k]['return_cand'] - R[k]['return_base'] for k in sel)
+    both = [k for k in keys if A[k]['same_stake'] and B[k]['same_stake']]
+    a_only = [k for k in keys if A[k]['same_stake'] and not B[k]['same_stake']]
+    b_only = [k for k in keys if B[k]['same_stake'] and not A[k]['same_stake']]
+    neither = [k for k in keys if not A[k]['same_stake'] and not B[k]['same_stake']]
+    return {'note': '結果既知の参考値。同額群の母数の違いと方式の差を分ける（前向きの比較・昇格には数えない）',
+            'comparable': len(keys), 'only_in_one_reference': len(set(A) ^ set(B)),
+            'a_same_stake': {'races': len(both) + len(a_only), 'net_change': g(both + a_only, 'a')},
+            'b_same_stake': {'races': len(both) + len(b_only), 'net_change': g(both + b_only, 'b')},
+            'both': {'races': len(both), 'net_change_a': g(both, 'a'), 'net_change_b': g(both, 'b'),
+                     'a_minus_b': g(both, 'a') - g(both, 'b')},
+            'a_only': {'races': len(a_only), 'net_change_a': g(a_only, 'a'), 'keys': [f'{d}/{k}' for d, k in a_only]},
+            'b_only': {'races': len(b_only), 'net_change_b': g(b_only, 'b'), 'keys': [f'{d}/{k}' for d, k in b_only]},
+            'neither': {'races': len(neither)}}
 
 
 # ---- #606 の旧/新規則の差の一覧（B8 n336、2026-12-05 LEVEL-3 監査）----------------------------------------

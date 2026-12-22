@@ -756,3 +756,7 @@ Owner 2026-12-01 23:03「ばんえいが無い平日は遊んでるの？開催�
   外れている証拠も無いので、影の候補 HONMEI_NO_BAN（禁止を◎選びに使わない、engine.NO_HONMEI_IGNORE_ALL）を登録して
   前向きに比べる。結果既知の参考値（177R）：券面が変わる 13R、三連複 62→63R・三連単 18→19R、回収 +1,970円
 - **影の候補の1日の成績**（司令部の集計）：本番 167.8% は NOMKT・SBO60・KCP_ABLATE_bta_FULL（169%台）とほぼ同じ。1日では変えない
+
+### 2026-12-22 12時台（Drive 精読 HQ3_BAN_CP015）
+- **十進同点の計測状態**：`decimal_tie_status` を差なしでも必ず残す（CHECKED_NONE・NO_MARKET・INPUT_MISSING）。旧記録は `blend_ties.record_status` で PRE_FEATURE／NO_DIFF_LEGACY に読み分け。記録のみ
+- **同額群の分解**：`challengers.reference` に same_stake／stake_changed、`same_stake_bridge` で片側だけ同額・両側共通を分ける。同額群の符号の逆転を予測力の差と読まないため。記録のみ
