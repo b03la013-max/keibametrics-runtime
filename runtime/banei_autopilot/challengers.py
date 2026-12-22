@@ -210,6 +210,14 @@ def _pay(tk, pay):
     return tr, ex, ea
 
 
+def ticket_identity(tk):
+    """券面の同一性の鍵（B5 n445）：(三連複＝組内も昇順の集合, 三連単＝向きを保った集合, 馬単＝向きを保った集合)。
+    列挙順は的中・払戻を左右しないので無視する。精算・順位・本番の券面には使わない（比較の数え方だけ）。"""
+    return (sorted(tuple(sorted(g)) for g in tk.get('trio') or []),
+            sorted(map(tuple, tk.get('exact') or [])),
+            sorted(map(tuple, tk.get('exacta') or [])))
+
+
 def _metrics(ev, tk, res):
     w, s, t = res['order'][:3]
     wo = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['win_rank'])]
@@ -221,7 +229,10 @@ def _metrics(ev, tk, res):
             'third_in_p3': any(r['no'] == t and r.get('role_p3') for r in ev['rows']),
             'winner_in_w': any(r['no'] == w and r.get('role_w') for r in ev['rows']),
             'trio_hit': tr > 0, 'exact_hit': ex > 0, 'stake': tk['points'] * 100, 'return': tr + ex + ea,
-            'tickets': (sorted(map(tuple, tk['trio'])), [tuple(e) for e in tk['exact']]),
+            # B5 n445（2026-12-22 Drive 精読 HQ3_BAN_CP016 B16_ARCHIVES）：券面の同一性は賭式ごとの集合で見る。
+            # 三連単の記載順だけ違う同じ券面（当時の影記録 1,104対中52対）を「変更」と数えず、三連複は組内も正規化、
+            # 馬単・三連単の組の向きは保つ。馬単だけ違う券面を同じと見なさないよう馬単も含める（記録・比較のみ）。
+            'tickets': ticket_identity(tk),
             'shape': (len(tk['trio']), len(tk['exact']), len(tk.get('exacta') or []), tk['points'] * 100)}
 
 
@@ -317,7 +328,17 @@ def same_stake_bridge(ref_a, ref_b):
     neither：どちらも同額でないレース（同額比較からは両方外れる）。各群で件数と BASE からの増減額を返す。"""
     A = {(r['day'], r['key']): r for r in (ref_a or {}).get('rows') or []}
     B = {(r['day'], r['key']): r for r in (ref_b or {}).get('rows') or []}
-    keys = sorted(set(A) & set(B))
+    # B5 n447（2026-12-22 Drive 精読 HQ3_BAN_CP016 B16_BRIDGE・CLAUDE_HANDOFF 2）：BASE の違う2つの参考値を入れると、
+    # 両方に残る162Rで差0と表示されるのに BASE の額が83R・払戻が42Rで違う（架空の誤用例）。BASE の設定指紋が
+    # 違えば比較不成立（CROSS_CONFIG_INVALID）とし、同じでもレースごとに BASE の投資・払戻が食い違う対は外して数える。
+    sha_a, sha_b = (ref_a or {}).get('base_config_sha'), (ref_b or {}).get('base_config_sha')
+    if sha_a and sha_b and sha_a != sha_b:
+        return {'status': 'CROSS_CONFIG_INVALID', 'note': 'BASE の設定が違う2つの参考値は同額群の比較に使わない',
+                'base_config_sha': [sha_a, sha_b], 'comparable': 0}
+    common = sorted(set(A) & set(B))
+    mism = [k for k in common if (A[k].get('stake_base'), A[k].get('return_base'))
+            != (B[k].get('stake_base'), B[k].get('return_base'))]
+    keys = [k for k in common if k not in set(mism)]
 
     def g(sel, side):
         R = A if side == 'a' else B
@@ -327,6 +348,8 @@ def same_stake_bridge(ref_a, ref_b):
     b_only = [k for k in keys if B[k]['same_stake'] and not A[k]['same_stake']]
     neither = [k for k in keys if not A[k]['same_stake'] and not B[k]['same_stake']]
     return {'note': '結果既知の参考値。同額群の母数の違いと方式の差を分ける（前向きの比較・昇格には数えない）',
+            'status': 'BASE_MISMATCH_EXCLUDED' if mism else 'OK',
+            'base_mismatch': {'races': len(mism), 'keys': [f'{d}/{k}' for d, k in mism]},
             'comparable': len(keys), 'only_in_one_reference': len(set(A) ^ set(B)),
             'a_same_stake': {'races': len(both) + len(a_only), 'net_change': g(both + a_only, 'a')},
             'b_same_stake': {'races': len(both) + len(b_only), 'net_change': g(both + b_only, 'b')},
