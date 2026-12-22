@@ -127,3 +127,46 @@ def test_kcp_c2_v1_display_is_monotone_ledger_bound_and_not_a_probability_use():
     if e["status"] == "ACTIVE":
         b = F.display_block([{"horse_no": 1, "SSR-W": 0.6}, {"horse_no": 2, "SSR-W": 0.4}], "20261212")
         assert b["version"] == "KCP-C2-v1" and "確率ではない" in b["label"]
+
+
+def test_c3_adoption_check_needs_100_races_and_flags_worse_or_ece():
+    good = [{"date": "20261226", "ssr_t3": {"1": 0.95, "2": 0.9, "3": 0.85, "4": 0.8}, "top3": ["1", "2", "4"]}] * 20
+    assert K.c3_adoption_check(good)["verdict"] == "MONITORING"
+    old = [dict(r, date="20261220") for r in good] * 10
+    assert K.c3_adoption_check(old)["races"] == 0
+    # SSR-T3 already sharp and right: the flattening Platt map is worse -> rollback after 100 races
+    sharp = [{"date": "20261226", "ssr_t3": {"1": 0.99, "2": 0.99, "3": 0.99, "4": 0.01}, "top3": ["1", "2", "3"]}] * 100
+    assert K.c3_adoption_check(sharp)["verdict"] == "ROLLBACK_DUE"
+
+
+def test_kcp_c3_v1_display_matches_prereg_and_is_ledger_bound():
+    sys.path.insert(0, str(ROOT / "runtime"))
+    import json
+    import jra_krs_calibrated_frequency as F
+    assert (F.C3_A, F.C3_B) == (K.C3_A, K.C3_B) and F.C3_EFFECTIVE_FROM == K.C3_ADOPTED_FROM
+    pre = json.loads((ROOT / "profiles/KM_JRA_FORWARD_OOS_PREREG_20261205_KCP_C3.json").read_text())
+    assert "0.45" in pre["arms"]["KCP-C3"] and "-0.56" in pre["arms"]["KCP-C3"]
+    led = json.loads((ROOT / "profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json").read_text())
+    e = [x for x in led["entries"] if x["adoption_id"] == F.C3_ADOPTION_ID][0]
+    assert e["effective_from_race_date"] == F.C3_EFFECTIVE_FROM and e["kcp_arm"] == "KCP-C3"
+    assert e["evidence_at_adoption"]["races"] >= 100
+    assert e["evidence_at_adoption"]["paired_3in_logloss_C3_minus_T3identity"]["ci95"][1] < 0
+    assert e["evidence_at_adoption"]["worse_strata"] == []
+    t3 = {"1": 0.9, "2": 0.5, "3": 0.05}
+    q = F.calibrated_t3(t3)
+    assert all(abs(q[k] - v) < 1e-12 for k, v in K.t3_probs(t3, "KCP-C3").items())
+    assert q["1"] > q["2"] > q["3"]
+    s = [{"horse_no": 1, "SSR-T3": 0.9}, {"horse_no": 2, "SSR-T3": 0.5}]
+    assert F.display_block_t3(s, "20261220") is None
+    if e["status"] == "ACTIVE":
+        b = F.display_block_t3(s, "20261226")
+        assert b["version"] == "KCP-C3-v1" and "確率ではない" in b["label"]
+    # C2 block is independent of C3
+    assert F.ADOPTION_ID == "ADOPT-20261208-KCPC2-01" and F.T == 2.65
+
+
+def test_monitor_routes_c3_entry_to_c3_check():
+    import jra_auto_adoption_monitor as M
+    v = M.kcp_verdict(ROOT, {"adoption_id": "ADOPT-20261222-KCPC3-01", "kcp_arm": "KCP-C3",
+                              "effective_from_race_date": "20261223"})
+    assert v["adoption_id"] == "ADOPT-20261222-KCPC3-01" and "paired_logloss_C3_minus_T3identity" in v

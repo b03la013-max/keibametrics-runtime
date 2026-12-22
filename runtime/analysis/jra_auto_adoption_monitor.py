@@ -185,6 +185,8 @@ def kcp_verdict(root: Path, entry: dict) -> dict:
     import jra_krs_calibration as K
     eff = entry["effective_from_race_date"]
     rows = [r for r in K.races(since=eff) if K.engine_ok(r)] if root == ROOT else []
+    if entry.get("kcp_arm") == "KCP-C3":  # ADOPT-20261222-KCPC3-01: 100R, CI lower > 0 or ECE worse
+        return dict(K.c3_adoption_check(rows), kind=KCP_KIND)
     d = K.paired_logloss_diff(rows, "KCP-C2", "KCP-B1")
     out = {"adoption_id": entry["adoption_id"], "kind": KCP_KIND, "races": len(rows),
            "paired_logloss_C2_minus_B1": d}
