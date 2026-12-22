@@ -376,7 +376,8 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
     summ = {'ranking': [str(x) for x in ranking], 'roles': {str(k): v for k, v in roles.items()},
             'tickets': capped['tickets'], 'signed_final_tickets': signed_tickets, '_market_order': market_order,
             '_krs': formal_mix.krs_view(krs), '_abl_src': abl_src,
-            '_jracls': (abl_src or {}).get('jracls'), '_stat': (abl_src or {}).get('stat'),
+            '_jracls': (abl_src or {}).get('jracls'), '_narcls': (abl_src or {}).get('narcls'),
+            '_stat': (abl_src or {}).get('stat'),
             '_statpl': (abl_src or {}).get('statpl'), '_paper_aki': (abl_src or {}).get('paper_aki') or {},
             '_statwin': (abl_src or {}).get('statwin') or {}}
     vt = formal_mix.variant_of(summ, promo['variant'])

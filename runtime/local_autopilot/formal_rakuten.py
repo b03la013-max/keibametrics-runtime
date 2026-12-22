@@ -559,6 +559,11 @@ def run_formal(r, out_dir, deadline):
                         abl['jracls'] = {promo['variant']: jra_transfer.build(
                             race, src, active, html, snap['fetched_at'], arts.get('full29'), abl['ext'], utility,
                             jra_transfer.params_of(promo['variant']))}
+                    if str(promo.get('variant')).startswith('GEN:NARCLS'):   # B9 candidate, only once promoted
+                        from runtime.local_autopilot import nar_class
+                        abl['narcls'] = {promo['variant']: nar_class.build(
+                            race, src, active, html, snap['fetched_at'], arts.get('full29'), abl['ext'], utility,
+                            nar_class.params_of(promo['variant']))}
                     capped = auto_promote.apply_to_cap(capped, req['static_prediction']['ranking'], roles, tickets,
                                                        formal_mix._market_order(Path(out_dir), key), promo,
                                                        krs=arts.get('krs_prediction_utility'),

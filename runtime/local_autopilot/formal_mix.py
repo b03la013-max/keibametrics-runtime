@@ -213,6 +213,16 @@ def gen_variant(summary, name, base=None):
         p2b, wb = _p2(s2)
         base2 = [(t[0], [int(x) for x in t[1]]) for t in jc['r54']]
         return w_plus_market(s2, base2, [int(x) for x in jc['ranking']], wb, p2b, add=jt.CHAMPION_ADD)
+    if fam == 'NARCLS':         # B9 (n367, 2026-12-23): 地方の近走の格の読み取り補正をした正式 Static (nar_class.py) を、JRACLS と同じ
+        # MEC・60点上限・配信中の券面規則（G008 = W＋人気3頭）に通す。補正する近走が無い／作れないレースは配信中の規則そのもの。
+        from runtime.local_autopilot import jra_transfer as jt
+        nc = (summary.get('_narcls') or {}).get(name)
+        if not nc or nc.get('error') or not nc.get('r54'):
+            return w_plus_market(summary, base, rank, w, p2, add=jt.CHAMPION_ADD)
+        s2 = dict(summary, ranking=[str(x) for x in nc['ranking']], roles=nc['roles'])
+        p2b, wb = _p2(s2)
+        base2 = [(t[0], [int(x) for x in t[1]]) for t in nc['r54']]
+        return w_plus_market(s2, base2, [int(x) for x in nc['ranking']], wb, p2b, add=jt.CHAMPION_ADD)
     if fam == 'STATRANK':       # independent statistical ranking (stat_rank, ChatGPT 12/03): v=0 29 indices only, v=1 with
         # the market; the signed MEC capped to 60 in that order, W/P2 from it, and G008's 3 market heads (same budget)
         rk = ((summary.get('_stat') or {}).get('both' if k.get('v') else 'own')) or []
@@ -633,6 +643,15 @@ def races(root, since=None):
             try:
                 qr = json.loads((Path(root) / row_day / 'queue.json').read_text())['races'][key]
                 summ['_jracls'] = {g: jt.ensure(fd, key, qr, g) for g in jr}
+            except (OSError, ValueError, KeyError):
+                pass
+        nr = [g for g in gen if str(g).startswith('GEN:NARCLS')]
+        if nr:   # B9 candidate: corrected ranking from the frozen pre-race artifacts of the effective revision
+            from runtime.local_autopilot import nar_class as nc
+            fd = d if (d / f'{key}.source_receipt.json').exists() else sp.parent
+            try:
+                qr = json.loads((Path(root) / row_day / 'queue.json').read_text())['races'][key]
+                summ['_narcls'] = {g: nc.ensure(fd, key, qr, g) for g in nr}
             except (OSError, ValueError, KeyError):
                 pass
         vv = variants(summ, gen)

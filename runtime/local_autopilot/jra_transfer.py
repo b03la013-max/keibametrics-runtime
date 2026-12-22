@@ -100,11 +100,12 @@ def _table(sh):
     return {int(r['no']): r['indices'] for r in sh['runners']}
 
 
-def corrected_full29(race, active, html, fetched_at, stored_full29, params, base_table=None):
-    """Stored (frozen) Full29 + (converted − unconverted) from the same Production materializer."""
+def corrected_full29(race, active, html, fetched_at, stored_full29, params, base_table=None, injector=None):
+    """Stored (frozen) Full29 + (converted − unconverted) from the same Production materializer.
+    injector (rows, params) -> (rows, n) defaults to the JRA conversion; nar_class passes its own (B9)."""
     from runtime.local_autopilot import shadow29
     B = base_table if base_table is not None else _table(shadow29.run_production(race, active, html, fetched_at))
-    rows, n = inject(active, params)
+    rows, n = (injector or inject)(active, params)
     if not n:
         return stored_full29, B, 0
     I = _table(shadow29.run_production(race, rows, html, fetched_at))
@@ -158,7 +159,7 @@ def params_of(name):
     return {'c0': k['c0'], 'step': k['step'], 'f': k.get('f', 0)}
 
 
-def build(race_formal, receipt, active, html, fetched, full29, ext, utility, params):
+def build(race_formal, receipt, active, html, fetched, full29, ext, utility, params, injector=None, profile=None):
     """Corrected ranking -> the same Static (widths 3/6/9) -> the same MEC -> the same 60-point cap (R54 rule).
     Returns {'ranking','roles','r54','converted_starts'}; the ticket rule on top (W + market heads) is applied by
     formal_mix exactly as for the champion."""
@@ -168,16 +169,16 @@ def build(race_formal, receipt, active, html, fetched, full29, ext, utility, par
     from runtime.local_autopilot import formal_rakuten as fr
     v = race_formal['venue_id']
     race = race_for(race_formal, v, receipt['artifact'].get('rakuten_card_header') or {})
-    f2, _, n = corrected_full29(race, active, html, fetched, full29, params)
+    f2, _, n = corrected_full29(race, active, html, fetched, full29, params, injector=injector)
     rank = [str(x) for x in kiep.ranking(f2, ext)]
     policy = json.loads(fr.POLICY_PATH.read_text())
     req, _ = fr.build_static(race_formal, receipt, active, {'required_indices': INDEX_IDS}, policy,
-                             datetime.now(timezone.utc), ranked_override=rank, consumer={'profile': PROFILE})
+                             datetime.now(timezone.utc), ranked_override=rank, consumer={'profile': profile or PROFILE})
     roles = req['static_prediction']['roles']
     req, _ = canonicalize_role_pair_third_closure(req)
     mec = build_mec_plan(req, utility, strict_head_closure=True, min_stake=100)
     cap = fr.cap_tickets(mec['tickets'], rank, 60)
-    return {'profile': PROFILE, 'params': params, 'ranking': rank, 'roles': roles, 'converted_starts': n,
+    return {'profile': profile or PROFILE, 'params': params, 'ranking': rank, 'roles': roles, 'converted_starts': n,
             'r54': [[t['bet_type'], [int(x) for x in t['selection']]] for t in cap['tickets']]}
 
 

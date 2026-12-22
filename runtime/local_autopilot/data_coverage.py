@@ -285,7 +285,7 @@ def jockey_blank_race(doc, card_html=None):
 # same-budget families whose tickets read the odds order in formal_mix.gen_variant (JRACLS / STATRANK add G008's market
 # heads, EXCL protects the 3 shortest odds; n389). Says the family CAN read it, not that the race's tickets changed.
 MARKET_RULES = ('GEN:WPLUS', 'GEN:TRIOPROT', 'GEN:MKTP2', 'GEN:P2PLUS', 'GEN:KRSW:m=', 'W_PLUS_TOP2POP',
-                'GEN:JRACLS', 'GEN:STATRANK', 'GEN:EXCL')
+                'GEN:JRACLS', 'GEN:NARCLS', 'GEN:STATRANK', 'GEN:EXCL')
 
 
 def market_blank_race(doc, summary, card_html=None):
