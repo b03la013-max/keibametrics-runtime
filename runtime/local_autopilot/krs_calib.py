@@ -124,6 +124,37 @@ def _comparison_rows(rows, through=None):
     return [r for r in ok if n[(r['day'], r['key'])] == 1]
 
 
+def _labels(xs):
+    """#800 追試6（2026-12-22 Drive 精読 HQ3_LOCAL_CP029 ISOLATED.patch・L29_TYPES）：着順・取消・正式順位の馬番を
+    同じ規則で読む。整数か、4桁以内の半角数字の文字列だけ（旧い読取器の '6' を残す）。真偽値・小数・空白付き・重複・
+    0以下が一つでもあれば None（推測で補わない）。取消が数値の 6 と文字列の '6' で別物になり、架空100対の比較が
+    数値なら99対で KEEP・文字列なら100対で ADOPT に分かれた。"""
+    if not isinstance(xs, list):
+        return None
+    out = []
+    for v in xs:
+        if type(v) is int:
+            h = v
+        elif isinstance(v, str) and v.isascii() and v.isdecimal() and len(v) <= 4:
+            h = int(v)
+        else:
+            return None
+        if h <= 0 or h in out:
+            return None
+        out.append(h)
+    return out
+
+
+def _cal06_rank(fs, gone, summ):
+    """正式順位（formal/<key>.summary.json の ranking）を同じ規則で読み、取消を除いた集合が KRS の表と一致するときだけ
+    返す。壊れた順位・一致しない順位は [] （CAL06 の対象外。例外で全体を止めない）。"""
+    seq = _labels(fs.get('ranking')) if isinstance(fs, dict) else None
+    if not seq:
+        return []
+    live = [x for x in seq if x not in gone]
+    return live if set(live) == set(summ) else []
+
+
 def races(root, research=None):
     """research=None: the formal KRS; research='HOLD15' etc.: the after-result research re-run of the same race
     (krs_research.py), only for races that have one."""
@@ -135,11 +166,15 @@ def races(root, research=None):
             key = f.name.split('.')[0]
             res = _load(dd / f'{key}.result.json')
             ku = _load(f)
-            if not res or not ku or not res.get('order') or len(res['order']) < 5:
+            if not isinstance(res, dict) or not isinstance(ku, dict):
+                continue
+            order = _labels(res.get('order'))                        # #800 追試6：着順・取消を同じ型の規則で
+            scratched = _labels(res.get('non_starters') or [])
+            if not order or len(order) < 5 or scratched is None or not set(order).isdisjoint(scratched):
                 continue
             if not intact_distribution(ku.get('summary')):          # #800 追試2（2026-12-22）：欠け・重複は 0 とみなさない
                 continue
-            gone = set(res.get('non_starters') or [])
+            gone = set(scratched)
             summ = {int(s['horse_no']): s for s in ku.get('summary') or [] if int(s['horse_no']) not in gone}
             if len(summ) < 5:
                 continue
@@ -153,13 +188,13 @@ def races(root, research=None):
                 v, rn = key.split('_')[0], int(key.split('_')[1])
                 fc, lc, site = hist.get(f"{v}_{dd.name.replace('-', '')}_R{rn:02d}", (None, None, None))
             out.append({'t3_total_ok': t3_total_ok(ku['summary']),
-                        'day': dd.name, 'key': key, 'venue': key.split('_')[0], 'order': [int(x) for x in res['order']],
+                        'day': dd.name, 'key': key, 'venue': key.split('_')[0], 'order': order,
                         'krs_w': _norm({h: s.get('SSR-W') or 0 for h, s in summ.items()}),
                         'krs_t3': {h: min(1.0, (s.get('SSR-T3') or 0)) for h, s in summ.items()},
                         'pos': {h: s.get('positions') or {} for h, s in summ.items()},
                         'paper_w': _norm({h: (rk.get(h) or {}).get('p_win') or 0 for h in summ}),
                         'mkt_w': _norm({h: 1 / (rk.get(h) or {}).get('win') if (rk.get(h) or {}).get('win') else 0 for h in summ}),
-                        'formal_rank': [int(x) for x in fs.get('ranking') or [] if int(x) in summ],
+                        'formal_rank': _cal06_rank(fs, gone, summ),
                         'first_corner': fc, 'last_corner': lc, 'first_site': site})
     return out
 
