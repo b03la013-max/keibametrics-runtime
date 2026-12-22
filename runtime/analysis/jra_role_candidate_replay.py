@@ -3499,9 +3499,16 @@ def drive40_review(dates, root=ROOT):
 DRIVE41_ARMS = ('W_WIDTH_HEAD_FLOOR1', 'W_WIDTH_HEAD_FLOOR1_STATIC_NEXT_CONTROL')
 
 
+def _d41_key(x):
+    """Comparison key of a runner: the canonical horse number ('02' and 2 -> '2') when x is one, else str(x).
+    Keeps DRIVE41/42 head and trio matching independent of number spelling (CP028 J28_DUAL / SPELL.patch, n444)."""
+    h = _d43_horse(x)
+    return h if h is not None else str(x)
+
+
 def _d41_is_head(t, rid):
     return (str(t.get('bet_type') or '').upper() in ('EXACTA', 'TRIFECTA')
-            and bool(t.get('selection')) and str(t['selection'][0]) == str(rid))
+            and bool(t.get('selection')) and _d41_key(t['selection'][0]) == _d41_key(rid))
 
 
 def drive41_plan(f):
@@ -3798,7 +3805,7 @@ DRIVE42_ARMS = ('W_WIDTH_TRIO_HOLD', 'W_WIDTH_TRIO_HOLD_STATIC_NEXT_CONTROL')
 
 
 def _d42_trio(t):
-    return (frozenset(map(str, t['selection'])) if str(t.get('bet_type') or '').upper() == 'TRIO' else None)
+    return (frozenset(map(_d41_key, t['selection'])) if str(t.get('bet_type') or '').upper() == 'TRIO' else None)
 
 
 def drive42_plan(f):
@@ -3823,7 +3830,7 @@ def drive42_plan(f):
     rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
     used = have | {_d42_trio(t) for t in old}
     ctrl = [c for c in sorted(itertools.combinations(range(len(rank)), 3), key=lambda c: (sum(c), c[2], c))
-            if frozenset(rank[i] for i in c) not in used][:k]
+            if frozenset(_d41_key(rank[i]) for i in c) not in used][:k]
     if len(ctrl) < k:
         return None
     return {'remove': sorted(free[:k]), 'restore': lost[:k], 'control': [[rank[i] for i in c] for c in ctrl]}
@@ -3964,7 +3971,10 @@ def _d43_ranking(final):
 
 def _d43_roster(final):
     """Runner set the FINAL was computed on (evidence_feature_compiler_attestation.runners), canonical, or None."""
-    runners = (final.get('evidence_feature_compiler_attestation') or {}).get('runners')
+    att = final.get('evidence_feature_compiler_attestation')
+    if not isinstance(att, dict):
+        return None  # non-dict container: runner set unknown (CP028 HOLD.patch, n443)
+    runners = att.get('runners')
     if not isinstance(runners, (dict, list)) or not runners:
         return None
     c = _d43_canon(list(runners))
@@ -4034,7 +4044,10 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     rid = str(final.get('race_id') or '')
     if not (first <= rid[-12:-4] <= last):
         return 'OUTSIDE_PERIOD'
-    raw = (final.get('static_prediction') or {}).get('ranking')
+    sp = final.get('static_prediction')
+    if not isinstance(sp, dict):
+        return 'RANKING_INVALID'  # a list / string container must not raise for the whole roster (CP028 HOLD.patch, n443)
+    raw = sp.get('ranking')
     if not isinstance(raw, list) or not raw:
         return 'RANKING_INVALID'  # missing / empty / non-list ranking: unresolved, never FIELD_OUTSIDE_6_18 (CP026 #833)
     rank = _d43_canon(raw)
@@ -4074,25 +4087,57 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     return None
 
 
-def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000):
+def _d43_load(path):
+    """Parsed JSON or the sentinel _D43_BAD for unreadable bytes / invalid JSON (one bad file must not stop the roster)."""
+    try:
+        return json.loads(Path(path).read_text())
+    except (UnicodeDecodeError, ValueError, OSError):
+        return _D43_BAD
+
+
+_D43_BAD = object()
+
+
+def _d43_today_jst():
+    return _d41dt.datetime.now(_D41_JST).strftime('%Y%m%d')
+
+
+def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000, today=None):
+    """Forward judging. A meeting date counts as closed only once it is before `today` (JST); the gate date must be
+    closed or the verdict stays HOLD (CP028 J28_CLOSED: one more race on the gate day can flip SUPPORTED ->
+    NO_DIFFERENCE, and a FINAL not yet saved is invisible to file listing). Unreadable or wrongly shaped FINAL /
+    result files stay on the roster as unresolved instead of stopping the run (CP028 HOLD.patch, n443)."""
     rows, excluded = [], []
     for p in sorted(glob.glob(str(root / 'runtime/final_artifacts/KM-JRA-*-R*.json'))):
-        final = json.loads(Path(p).read_text())
         rid = Path(p).stem
         if not (DRIVE43_FIRST_ELIGIBLE <= rid[-12:-4] <= DRIVE43_LAST_CARD):
             continue
-        if final.get('race_id') != rid:
+        final = _d43_load(p)
+        if final is _D43_BAD:
+            excluded.append({'race_id': rid, 'reason': 'FINAL_PARSE_INVALID'})
+            continue
+        if not isinstance(final, dict) or final.get('race_id') != rid:
             excluded.append({'race_id': rid, 'reason': 'FILE_ID_MISMATCH'})  # stays on the roster as unresolved
             continue
         rp = root / 'runtime/results' / f'{rid}.json'
-        result = json.loads(rp.read_text()) if rp.exists() else None
+        result = _d43_load(rp) if rp.exists() else None
+        if result is _D43_BAD:
+            excluded.append({'race_id': rid, 'reason': 'RESULT_PARSE_INVALID'})
+            continue
+        if result is not None and (not isinstance(result, dict) or any(
+                result.get(k) is not None and not isinstance(result[k], dict)
+                for k in ('frozen_prediction_ref', 'official_result', 'settlement'))):
+            excluded.append({'race_id': rid, 'reason': 'RESULT_STRUCTURE_INVALID'})
+            continue
         official = result['official_result'] if result is not None and drive41_result_bound(result, final) else None
         reason = drive43_forward_exclusion(final, official, saved_at(Path(p)))
         if reason:
             excluded.append({'race_id': rid, 'reason': reason})
             continue
         rows.append({'race_id': rid, **_d43_row(final, official)})
-    return drive43_gate_report(rows, excluded, n_boot=n_boot)
+    today = today or _d43_today_jst()
+    closed = (_d41dt.datetime.strptime(today, "%Y%m%d") - _d41dt.timedelta(days=1)).strftime('%Y%m%d')
+    return drive43_gate_report(rows, excluded, n_boot=n_boot, closed_through=closed)
 
 
 def drive43_gate_date(rows, races=3240, dates=90):
@@ -4106,8 +4151,10 @@ def drive43_gate_date(rows, races=3240, dates=90):
     return None
 
 
-def drive43_gate_report(rows, excluded, n_boot=100000):
-    """The verdict is fixed on the rows up to the first gate date (CP025 J25_829): later dates are reported
+def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None):
+    """closed_through (YYYYMMDD): last meeting date known to be complete; when given, a gate date after it keeps
+    the verdict HOLD (CP028 J28_CLOSED, n443). None = not checked (direct calls / known-result tests).
+    The verdict is fixed on the rows up to the first gate date (CP025 J25_829): later dates are reported
     separately (for rollback_if) and never re-decide the gate. Unresolved races up to that date keep it HOLD."""
     benign = ('OUTSIDE_PERIOD', 'FIELD_OUTSIDE_6_18')
     gd = drive43_gate_date(rows)
@@ -4118,7 +4165,9 @@ def drive43_gate_report(rows, excluded, n_boot=100000):
     return {'classification': 'FORWARD_OOS research path count (no stake, no payout)',
             'first_eligible': DRIVE43_FIRST_ELIGIBLE, 'race_gate': DRIVE43_RACE_GATE,
             'summary': {**summ, 'gate_date': gd, 'unresolved_on_roster': unresolved,
-                        'verdict': 'HOLD' if unresolved else drive43_verdict(summ)},
+                        'gate_day_closed': None if closed_through is None or gd is None else gd <= closed_through,
+                        'verdict': 'HOLD' if unresolved or (closed_through is not None and gd is not None
+                                                            and gd > closed_through) else drive43_verdict(summ)},
             'after_gate': drive43_day_interval(later, n_boot=n_boot) if later else None,
             'excluded': excluded, 'rows': rows}
 
