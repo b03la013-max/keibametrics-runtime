@@ -12,6 +12,7 @@ from fractions import Fraction
 
 RANKS = (('win_score', 'win_rank'), ('place_score', 'place_rank'))
 BUY_TOP = 4
+FEATURE_DAY = '2026-12-22'      # 計測器の導入日（#838 → main 8029fd30）。これより前の記録には計測そのものが無い
 
 
 def _raw_order(rows, key):
@@ -42,4 +43,49 @@ def decimal_ties(rows, w):
         bf, be = sorted(nos_f[:BUY_TOP]), sorted(nos_e[:BUY_TOP])
         out.append({'rank': name, 'market_w': wf, 'float_order': nos_f, 'exact_order': nos_e,
                     'buy_float': bf, 'buy_exact': be, 'buy_changed': bf != be})
+    return out
+
+
+# ---- 計測状態の区分（2026-12-22 Drive 精読 HQ3_BAN_CP015 CLAUDE_HANDOFF 1）------------------------------------
+# 「差なし」の無記録が、機能導入前・測定成功（差なし）・前提なし（混合しない／人気の欠け）・検査不能と見分けられない。
+# 新しい記録には decimal_tie_status を必ず書き、古い記録は record_status で読み分ける。記録のみ・本番と券面は不変。
+STATUSES = ('CHECKED_DIFF', 'CHECKED_NONE', 'NO_MARKET', 'INPUT_MISSING', 'CHECK_UNAVAILABLE')
+
+
+def check_status(rows, w, ties=None):
+    """decimal_ties が例外なく返ったときの状態。ties: その戻り値。"""
+    if ties:
+        return 'CHECKED_DIFF'
+    if not w:
+        return 'NO_MARKET'
+    if not rows or not all(r.get('pop') for r in rows):
+        return 'INPUT_MISSING'
+    return 'CHECKED_NONE'
+
+
+def record_status(summary, day=None):
+    """保存済みの候補要約 1件（challengers.run_all の値）→ 計測状態。
+    新形式は decimal_tie_status をそのまま。旧形式（キーなし）は day が導入日より前なら PRE_FEATURE、
+    decimal_tie があれば CHECKED_DIFF、それ以外は差なしと前提なしを区別できない NO_DIFF_LEGACY。
+    候補そのものが失敗した行は CANDIDATE_ERROR。"""
+    s = summary or {}
+    if s.get('decimal_tie_status'):
+        return s['decimal_tie_status']
+    if 'error' in s:
+        return 'CANDIDATE_ERROR'
+    if day and str(day)[:10] < FEATURE_DAY:
+        return 'PRE_FEATURE'
+    if s.get('decimal_tie'):
+        return 'CHECKED_DIFF'
+    return 'NO_DIFF_LEGACY'
+
+
+def status_counts(records):
+    """records: [(day, {candidate: summary})] → {candidate: {status: 件数}}（反省会の物差し用の集計）。"""
+    out = {}
+    for day, cands in records:
+        for cid, s in (cands or {}).items():
+            st = record_status(s, day)
+            out.setdefault(cid, {})
+            out[cid][st] = out[cid].get(st, 0) + 1
     return out
