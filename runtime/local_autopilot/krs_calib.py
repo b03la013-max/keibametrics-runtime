@@ -316,6 +316,15 @@ def evaluate(root):
     return rep
 
 
+def _pair_consistent(a, b):
+    """同じレースの正式 KRS（a）と研究版（b）の行が、同じ結果・同じ対象馬で比べられるか（#800 追試3）。"""
+    ids = set(a['krs_w'])
+    if set(b['krs_w']) != ids or set(a['krs_t3']) != ids or set(b['krs_t3']) != ids:
+        return False
+    o = a['order']
+    return o == b['order'] and len(o) == len(set(o)) and set(o) <= ids
+
+
 def compare_variants(root, through=None):
     """Formal KRS vs each research variant on exactly the same races (CAL-01/02 shadow comparison).
     through: 判定日（ISO）。これより後の日の行は両腕とも使わない（#800 追試2）。"""
@@ -334,6 +343,12 @@ def compare_variants(root, through=None):
         ok = {k for k, r in ((( r['day'], r['key']), r) for r in B)
               if k in vk and any(r['krs_w'].values()) and any(vk[k]['krs_w'].values())
               and set(r['krs_w']) == set(vk[k]['krs_w'])}
+        usable = len(ok)
+        # #800 追試3（2026-12-22 Drive 精読 HQ3_LOCAL_CP025 ISOLATED.patch）：結果の定義や対象が両腕で食い違う対が
+        # 件数だけ揃う例（架空100対で公開判定 ADOPT・隔離案 KEEP）→ 両腕の着順・着順の重複・着順の馬が対象内・
+        # SSR-T3 の対象馬の集合が同じ対だけを使う
+        bk = {(r['day'], r['key']): r for r in B}
+        ok = {k for k in ok if _pair_consistent(bk[k], vk[k])}
         dropped = len(both & set(vk)) - len(ok)
         B = [r for r in B if (r['day'], r['key']) in ok]
         V = [r for r in V if (r['day'], r['key']) in ok]
@@ -345,6 +360,7 @@ def compare_variants(root, through=None):
                         'front3_stays_front3': st['front3_stays_front3'], '1角_mae': st['1角']['mae_positions'],
                         '4角_mae': st['4角']['mae_positions'], 'auc_top3': _increment(R)['auc_top3_krs']}
         row['unusable_pairs_dropped'] = dropped
+        row['inconsistent_pairs_dropped'] = usable - len(ok)       # 上の dropped の内訳（#800 追試3 で外した対）
         out[name] = row
     return out
 
