@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-22（11:34時点）
+# 地方版 配送台帳 2026-12-22（11:48時点）
 
-- 管理Race 48／発走済み 2
-- PAPER：凍結 48・Push検証 48・送信 4（発走前 4）・読み戻し一致 4（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 48／発走済み 3
+- PAPER：凍結 48・Push検証 46・送信 4（発走前 4）・読み戻し一致 4（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 4・Signed FINAL 4（NO-BET 0）・発走前送信 4・読み戻し一致 4
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -14,7 +14,7 @@
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KNZ_01 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_01 | 12:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_02 | 13:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_03 | 13:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_04 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -50,7 +50,7 @@
 | SON_10 | 15:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_11 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_12 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| URW_01 | 12:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_01 | 12:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_02 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_03 | 13:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_04 | 13:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
