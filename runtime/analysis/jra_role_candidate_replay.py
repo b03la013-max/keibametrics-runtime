@@ -4168,7 +4168,7 @@ def _d43_today_jst():
     return _d41dt.datetime.now(_D41_JST).strftime('%Y%m%d')
 
 
-def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000, today=None, plan=None):
+def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000, today=None, plan=None, calendar=None):
     """Forward judging. A meeting date counts as closed only once it is before `today` (JST); the gate date must be
     closed or the verdict stays HOLD (CP028 J28_CLOSED: one more race on the gate day can flip SUPPORTED ->
     NO_DIFFERENCE, and a FINAL not yet saved is invisible to file listing). Unreadable or wrongly shaped FINAL /
@@ -4209,7 +4209,7 @@ def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=10000
         rows.append({'race_id': rid, **_d43_row(final, official)})
     today = today or _d43_today_jst()
     closed = (_d41dt.datetime.strptime(today, "%Y%m%d") - _d41dt.timedelta(days=1)).strftime('%Y%m%d')
-    schedule = drive43_schedule_check(rows, excluded, root=root, plan=plan)
+    schedule = drive43_schedule_check(rows, excluded, root=root, plan=plan, calendar=calendar)
     return drive43_gate_report(rows, excluded, n_boot=n_boot, closed_through=closed, schedule=schedule)
 
 
@@ -4252,7 +4252,32 @@ def _d43_day_plan(root, date):
     return set(ids), ex
 
 
-def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
+# ---- DRIVE43 meeting calendar registered apart from the day-plan generator (CP031 J31_CLAUDE / FINDINGS §1, n459) ----
+DRIVE43_CALENDAR = 'runtime/jra_index_research/drive43_meeting_calendar.json'
+
+
+def _d43_calendar(root):
+    """({YYYYMMDD: scheduled race count}, covered_through YYYYMMDD) or None when absent / wrongly shaped.
+    The list must come from a source independent of the day-plan generator (e.g. the JRA published meeting
+    calendar copied by hand); a plan file whose name and content agree does not prove a date is complete."""
+    p = Path(root) / DRIVE43_CALENDAR
+    d = _d43_load(p) if p.exists() else None
+    if not isinstance(d, dict) or not isinstance(d.get('dates'), dict) or not isinstance(d.get('source'), str):
+        return None
+    ct = d.get('covered_through')
+    if not (isinstance(ct, str) and _re.fullmatch(r'20[0-9]{6}', ct)):
+        return None
+    out = {}
+    for k, v in d['dates'].items():
+        if not (isinstance(k, str) and _re.fullmatch(r'20[0-9]{6}', k) and k <= ct):
+            return None
+        if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 48:
+            return None
+        out[k] = v
+    return out, ct
+
+
+def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
     """Check the roster against the day plan of every meeting date in the period (mutates `excluded`).
 
     A FINAL that was never saved (or was removed) is invisible to the file listing: with the date check alone,
@@ -4263,6 +4288,7 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
     races the plan does not list, are reported and keep the verdict HOLD up to the gate date.
     plan(date) -> (ids, scope_excluded) or None; default reads runtime/jra_race_day_plan."""
     plan = plan or (lambda d: _d43_day_plan(root, d))
+    cal = calendar() if callable(calendar) else calendar if calendar is not None else _d43_calendar(root)
     seen, conflicts = {}, set()
     for x in [*rows, *excluded]:
         rid = str(x['race_id'])
@@ -4276,13 +4302,20 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
         d = p.stem.replace('-', '')
         if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
             dates.add(d)
-    no_plan, unexpected, missing = [], [], []
+    cal_dates, cal_ct = cal if cal else ({}, None)
+    off_calendar = sorted(d for d in dates if cal_ct and d <= cal_ct and d not in cal_dates)
+    for d in cal_dates:  # a date that lost its plan, FINALs and results together still appears here (n459)
+        if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
+            dates.add(d)
+    no_plan, unexpected, missing, count_mismatch = [], [], [], []
     for d in sorted(dates):
         got = plan(d)
         if got is None or d in conflicts:
             no_plan.append(d)
             continue
         ids, scope_ex = got
+        if d in cal_dates and len(ids) != cal_dates[d]:
+            count_mismatch.append(d)
         if seen.get(d, set()) & scope_ex:
             no_plan.append(d)
             continue
@@ -4297,7 +4330,9 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
                 missing.append(rid)
             excluded.append({'race_id': rid, 'reason': reason})
     return {'checked_dates': len(dates) - len(no_plan), 'dates_without_plan': no_plan,
-            'not_in_plan': unexpected, 'scheduled_final_missing': missing}
+            'not_in_plan': unexpected, 'scheduled_final_missing': missing,
+            'calendar': {'registered': cal is not None, 'covered_through': cal_ct,
+                         'count_mismatch': count_mismatch, 'off_calendar': off_calendar}}
 
 
 def drive43_gate_date(rows, races=3240, dates=90):
@@ -4321,7 +4356,13 @@ def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None, sche
     # schedule (drive43_schedule_check, n449): None = not checked (direct calls / known-result tests)
     sched_dates = [] if schedule is None else [*schedule['dates_without_plan'],
                                                *(str(r)[-12:-4] for r in schedule['not_in_plan'])]
+    cal = (schedule or {}).get('calendar')  # absent = not checked (legacy callers)
+    if cal is not None:
+        sched_dates += [*cal.get('count_mismatch', []), *cal.get('off_calendar', [])]
     sched_open = any(gd is None or d <= gd for d in sched_dates)
+    # n459: the gate date must lie inside an independently registered meeting calendar
+    if cal is not None and gd is not None and (not cal.get('registered') or (cal.get('covered_through') or '') < gd):
+        sched_open = True
     upto = [r for r in rows if gd is None or r['date'] <= gd]
     later = [r for r in rows if gd is not None and r['date'] > gd]
     unresolved = sum(1 for x in excluded if x['reason'] not in benign and (gd is None or str(x['race_id'])[-12:-4] <= gd))
