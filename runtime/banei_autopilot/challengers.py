@@ -328,7 +328,17 @@ def same_stake_bridge(ref_a, ref_b):
     neither：どちらも同額でないレース（同額比較からは両方外れる）。各群で件数と BASE からの増減額を返す。"""
     A = {(r['day'], r['key']): r for r in (ref_a or {}).get('rows') or []}
     B = {(r['day'], r['key']): r for r in (ref_b or {}).get('rows') or []}
-    keys = sorted(set(A) & set(B))
+    # B5 n447（2026-12-22 Drive 精読 HQ3_BAN_CP016 B16_BRIDGE・CLAUDE_HANDOFF 2）：BASE の違う2つの参考値を入れると、
+    # 両方に残る162Rで差0と表示されるのに BASE の額が83R・払戻が42Rで違う（架空の誤用例）。BASE の設定指紋が
+    # 違えば比較不成立（CROSS_CONFIG_INVALID）とし、同じでもレースごとに BASE の投資・払戻が食い違う対は外して数える。
+    sha_a, sha_b = (ref_a or {}).get('base_config_sha'), (ref_b or {}).get('base_config_sha')
+    if sha_a and sha_b and sha_a != sha_b:
+        return {'status': 'CROSS_CONFIG_INVALID', 'note': 'BASE の設定が違う2つの参考値は同額群の比較に使わない',
+                'base_config_sha': [sha_a, sha_b], 'comparable': 0}
+    common = sorted(set(A) & set(B))
+    mism = [k for k in common if (A[k].get('stake_base'), A[k].get('return_base'))
+            != (B[k].get('stake_base'), B[k].get('return_base'))]
+    keys = [k for k in common if k not in set(mism)]
 
     def g(sel, side):
         R = A if side == 'a' else B
@@ -338,6 +348,8 @@ def same_stake_bridge(ref_a, ref_b):
     b_only = [k for k in keys if B[k]['same_stake'] and not A[k]['same_stake']]
     neither = [k for k in keys if not A[k]['same_stake'] and not B[k]['same_stake']]
     return {'note': '結果既知の参考値。同額群の母数の違いと方式の差を分ける（前向きの比較・昇格には数えない）',
+            'status': 'BASE_MISMATCH_EXCLUDED' if mism else 'OK',
+            'base_mismatch': {'races': len(mism), 'keys': [f'{d}/{k}' for d, k in mism]},
             'comparable': len(keys), 'only_in_one_reference': len(set(A) ^ set(B)),
             'a_same_stake': {'races': len(both) + len(a_only), 'net_change': g(both + a_only, 'a')},
             'b_same_stake': {'races': len(both) + len(b_only), 'net_change': g(both + b_only, 'b')},
