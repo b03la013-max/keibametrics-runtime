@@ -542,3 +542,19 @@ def test_runtime_call_never_waits_past_cutoff(monkeypatch):
         fr._call('x', '/final', {}, 200)                                          # never repeated
     monkeypatch.setattr(fr, '_DEADLINE', None)
     assert fr._cap(240) == 240
+
+
+def test_mac_failover_starts_on_abnormal_end_of_the_local_worker():
+    from pathlib import Path
+    import yaml
+    d = Path(__file__).resolve().parents[1] / '.github/workflows'
+    wf = yaml.safe_load((d / 'km-local-mac-failover.yml').read_text())
+    on = wf.get('on') or wf[True]
+    worker = yaml.safe_load((d / 'km-local-race-day-autopilot.yml').read_text())['name']
+    assert on['workflow_run'] == {'workflows': [worker], 'types': ['completed']}
+    job = wf['jobs']['failover']
+    assert "conclusion == 'failure'" in job['if'] and "conclusion == 'timed_out'" in job['if']
+    run = job['steps'][0]['run']
+    compile(run.split("<<'PY'\n")[1].split('\nPY')[0], 'failover', 'exec')
+    assert run.index('MAX_FAILURES_3H') < run.index("'workflow', 'run'")      # bounded before any dispatch
+    assert job['timeout-minutes'] * 60 > 300

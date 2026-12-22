@@ -18,24 +18,37 @@ on:
     # every 30 min, 08:17-21:47 JST (23 UTC previous day and 00-12 UTC)
     - cron: "17,47 23,0-12 * * *"
   workflow_dispatch: {}
+  # 12/22: the Mac dropped at 20:20, GitHub marked the run failed at 20:41 and no cron tick came for 2 hours (this
+  # schedule really fires every 5-10 h). An abnormal end of the LOCAL worker now starts the check by itself.
+  workflow_run:
+    workflows: ["KeibaMetrics LOCAL Race-Day Autopilot"]
+    types: [completed]
 
 concurrency:
   group: km-local-mac-failover
-  cancel-in-progress: true
+  cancel-in-progress: false   # a 5-min check after a failure must not be cancelled by the next event
 
 jobs:
   failover:
+    # normal ends (success / cancelled handoffs) skip the job: no runner minutes
+    if: >-
+      ${{ github.event_name != 'workflow_run' ||
+          (github.event.workflow_run.head_branch == 'main' &&
+           (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       WF: km-local-race-day-autopilot.yml
-      STALE_MIN: "25"
+      STALE_MIN: ${{ github.event_name == 'workflow_run' && '4' || '25' }}
+      MAX_FAILURES_3H: "3"   # a code fault must not restart hosted runs forever
     steps:
       - name: Check the LOCAL worker and fail over if the Mac is not picking it up
         run: |
           set -euo pipefail
+          # after a failure: give the Mac 5 minutes to pick up the waiting run before switching
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then sleep 300; fi
           gh api "repos/$REPO/actions/workflows/$WF/runs?per_page=20" > runs.json
           python3 - <<'PY'
           import json, os, subprocess
@@ -51,10 +64,15 @@ jobs:
           print(f'in_progress={len(live)} waiting={len(waiting)} minutes_since_last_activity={age:.0f}')
           if live:
               print('OK: a worker is in progress'); raise SystemExit(0)
-          if not waiting:
+          if not waiting and os.environ['GITHUB_EVENT_NAME'] != 'workflow_run':
               print('OK: nothing waiting (the autopilot schedule will queue the next run)'); raise SystemExit(0)
           if age < int(os.environ['STALE_MIN']):
               print('OK: waiting run is recent'); raise SystemExit(0)
+          failed = [r for r in runs if r['status'] == 'completed' and r['conclusion'] in ('failure', 'timed_out')
+                    and (now - ts(r['updated_at'])).total_seconds() < 3 * 3600]
+          if len(failed) >= int(os.environ['MAX_FAILURES_3H']):
+              print(f'STOP: {len(failed)} failed runs in 3 h, not a Mac outage alone; no further automatic switch')
+              raise SystemExit(1)
           repo, wf = os.environ['REPO'], os.environ['WF']
           for r in waiting:
               subprocess.run(['gh', 'api', '-X', 'POST', f"repos/{repo}/actions/runs/{r['id']}/cancel"], check=False)
