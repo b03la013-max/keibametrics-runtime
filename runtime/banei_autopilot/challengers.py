@@ -307,7 +307,10 @@ def reference(root, cfg, base_cfg=None, where=None, production=None, keep_rows=F
     if keep_rows:
         out['rows'] = [{'day': x['day'], 'key': x['key'], 'same_stake': x['same_stake'],
                         'return_base': x['base']['return'], 'return_cand': x['cand']['return'],
-                        'stake_base': x['base']['stake'], 'stake_cand': x['cand']['stake']} for x in rows]
+                        'stake_base': x['base']['stake'], 'stake_cand': x['cand']['stake'],
+                        # B5 n448（HQ3_BAN_CP017 CLAUDE_HANDOFF 2）：同額でも券種別の点数が違う行を見分けるための形
+                        # （三連複・三連単・馬単の点数・総額）。same_stake_bridge の入口照合にだけ使う。
+                        'shape_base': list(x['base']['shape']), 'shape_cand': list(x['cand']['shape'])} for x in rows]
     return out
 
 
@@ -322,12 +325,56 @@ def _stake_group(sel):
             'net_change': rc - rb}
 
 
+def _bridge_index(ref):
+    """same_stake_bridge の入口照合（B5 n448）。(行の索引 or None, 理由 or None)。"""
+    if ref is None:
+        return {}, None
+    if not isinstance(ref, dict) or not isinstance(ref.get('rows'), list):
+        return None, 'ROWS_NOT_LIST'
+    rows = ref['rows']
+    head = ref.get('all')
+    if head is not None and (not isinstance(head, dict) or type(head.get('races')) is not int
+                             or head['races'] != len(rows)):
+        return None, 'HEADER_COUNT_MISMATCH'
+    ix = {}
+    for r in rows:
+        if not isinstance(r, dict) or type(r.get('same_stake')) is not bool:
+            return None, 'SAME_STAKE_NOT_BOOL'
+        if any(type(r.get(k)) is not int or r[k] < 0
+               for k in ('stake_base', 'stake_cand', 'return_base', 'return_cand')):
+            return None, 'AMOUNT_NOT_NONNEGATIVE_INT'
+        if r['same_stake'] and r['stake_base'] != r['stake_cand']:
+            return None, 'SAME_STAKE_AMOUNT_DIFFERS'
+        sb, sc = r.get('shape_base'), r.get('shape_cand')
+        if sb is not None or sc is not None:                     # 形が残っている行（keep_rows の新しい出力）だけ照合
+            if not (isinstance(sb, (list, tuple)) and isinstance(sc, (list, tuple))):
+                return None, 'SHAPE_MISSING'
+            if r['same_stake'] != (list(sb) == list(sc)):
+                return None, 'SAME_STAKE_SHAPE_DIFFERS'
+        key = r.get('day'), r.get('key')
+        if not all(isinstance(t, str) and t.strip() for t in key):
+            return None, 'KEY_MISSING'
+        if key in ix:
+            return None, 'DUPLICATE_KEY'
+        ix[key] = r
+    return ix, None
+
+
 def same_stake_bridge(ref_a, ref_b):
     """reference(..., keep_rows=True) の2つ（同じ BASE に対する候補 A・B）→ 同額群の分解。
     both：両方とも BASE と同額のレース（A−B の差は純粋な方式の差）、a_only・b_only：片側だけ同額のレース、
     neither：どちらも同額でないレース（同額比較からは両方外れる）。各群で件数と BASE からの増減額を返す。"""
-    A = {(r['day'], r['key']): r for r in (ref_a or {}).get('rows') or []}
-    B = {(r['day'], r['key']): r for r in (ref_b or {}).get('rows') or []}
+    # B5 n448（2026-12-22 Drive 精読 HQ3_BAN_CP017 B17_INTEGRITY・B17_CANDIDATE.diff・CLAUDE_HANDOFF 2）：
+    # 比較元に同じ (開催日, レース) の重複行があると後の行が勝って「OK」になり、架空の2行で差が −500円にも 0円にも
+    # なった。金額の型・負値、same_stake なのに BASE と候補の投資額が違う行、券種別点数の違う行、ヘッダの件数と
+    # 行数の不一致も同じ。どれかがあれば比較不成立（INVALID_REFERENCE）として理由を返す。None は空（従来どおり）。
+    ia, why_a = _bridge_index(ref_a)
+    ib, why_b = _bridge_index(ref_b)
+    if ia is None or ib is None:
+        return {'status': 'INVALID_REFERENCE', 'comparable': 0,
+                'note': '同額群の比較元に重複・欠損・金額の矛盾がある（比較しない）',
+                'invalid': {'a': why_a, 'b': why_b}}
+    A, B = ia, ib
     # B5 n447（2026-12-22 Drive 精読 HQ3_BAN_CP016 B16_BRIDGE・CLAUDE_HANDOFF 2）：BASE の違う2つの参考値を入れると、
     # 両方に残る162Rで差0と表示されるのに BASE の額が83R・払戻が42Rで違う（架空の誤用例）。BASE の設定指紋が
     # 違えば比較不成立（CROSS_CONFIG_INVALID）とし、同じでもレースごとに BASE の投資・払戻が食い違う対は外して数える。
