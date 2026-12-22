@@ -1331,4 +1331,4 @@
 | 2026-12-21 | SAG_11 | `c7468da979df3c48` | 済 | 6000 | 410 | True | CAPITAL_EFFICIENCY |
 | 2026-12-21 | NGY_12 | `b95a2f57a6c74a22` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
 | 2026-12-21 | SAG_12 | `10811d336ed16b1f` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
-| 2026-12-22 | SON_01 | `ca08d8b7a4fdbb30` | 待 | – | – | – | – |
+| 2026-12-22 | SON_01 | `8b0a0d21954368ac` | 待 | – | – | – | – |
