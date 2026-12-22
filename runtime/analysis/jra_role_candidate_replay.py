@@ -3931,12 +3931,50 @@ def drive43_paths(ranking, widths=DRIVE43_WIDTHS):
 
 def drive43_capture(paths, finish_order):
     """1 if the official ordered top three is one of the paths, else 0 (None if fewer than three finishers)."""
-    top3 = tuple(str(x) for x in (finish_order or [])[:3])
+    top3 = tuple(_d43_horse(x) or str(x) for x in (finish_order or [])[:3])
     return None if len(top3) < 3 or paths is None else int(top3 in set(paths))
 
 
+def _d43_horse(x):
+    """Canonical horse number ('1'..'18') or None: bool, blank, None, non-ASCII digits and out-of-range values are
+    not horse numbers. '01' and 1 both become '1', so an alias cannot hide a duplicated runner (CP027 J27_IDENT, n439)."""
+    if isinstance(x, bool):
+        return None
+    if isinstance(x, int):
+        v = x
+    elif isinstance(x, str) and x.isascii() and x.isdigit():
+        v = int(x)
+    else:
+        return None
+    return str(v) if 1 <= v <= DRIVE43_FIELD[1] else None
+
+
+def _d43_canon(seq):
+    """Canonical list of horse numbers, or None if any element is not a horse number."""
+    out = [_d43_horse(x) for x in seq]
+    return None if any(x is None for x in out) else out
+
+
+def _d43_ranking(final):
+    raw = (final.get('static_prediction') or {}).get('ranking')
+    if not isinstance(raw, list):
+        return None
+    return _d43_canon(raw) or None
+
+
+def _d43_roster(final):
+    """Runner set the FINAL was computed on (evidence_feature_compiler_attestation.runners), canonical, or None."""
+    runners = (final.get('evidence_feature_compiler_attestation') or {}).get('runners')
+    if not isinstance(runners, (dict, list)) or not runners:
+        return None
+    c = _d43_canon(list(runners))
+    return set(c) if c is not None and len(set(c)) == len(c) else None
+
+
 def _d43_row(final, official):
-    rank = (final.get('static_prediction') or {}).get('ranking')
+    rank = _d43_ranking(final)
+    if rank is None:
+        return None
     a, c = drive43_paths(rank), drive43_paths(rank, DRIVE43_CONTROL_WIDTHS)
     if a is None:
         return None
@@ -3999,9 +4037,16 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     raw = (final.get('static_prediction') or {}).get('ranking')
     if not isinstance(raw, list) or not raw:
         return 'RANKING_INVALID'  # missing / empty / non-list ranking: unresolved, never FIELD_OUTSIDE_6_18 (CP026 #833)
-    rank = [str(r) for r in raw]
-    if len(set(rank)) != len(rank):
-        return 'RANKING_INVALID'  # duplicated runner in the frozen ranking: unresolved, not a legitimate field exclusion
+    rank = _d43_canon(raw)
+    if rank is None or len(set(rank)) != len(rank):
+        # duplicated runner (also via aliases such as '1' / '01'), blank, None, bool or a number outside 1..18:
+        # unresolved, not a legitimate field exclusion (CP027 J27_IDENT, n439)
+        return 'RANKING_INVALID'
+    roster = _d43_roster(final)
+    if roster is None:
+        return 'RANKING_ROSTER_UNKNOWN'  # the frozen runner set cannot be checked: unresolved (n439)
+    if set(rank) != roster:
+        return 'RANKING_ROSTER_MISMATCH'  # partial save / extra or missing runner vs the computed field: unresolved (n439)
     if drive43_paths(rank) is None:
         return 'FIELD_OUTSIDE_6_18'
     post = _d41_time(final.get('scheduled_post_at'))
@@ -4023,8 +4068,8 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
         return 'FINISH_ORDER_INVALID'  # e.g. "123" must not pass as a list (CP026 #833)
     if len(fo or []) < 3:
         return 'FEWER_THAN_3_FINISHERS'
-    top3 = [str(x) for x in fo[:3]]
-    if len(set(top3)) != 3 or not set(top3) <= set(rank):
+    top3 = [_d43_horse(x) for x in fo[:3]]
+    if None in top3 or len(set(top3)) != 3 or not set(top3) <= set(rank):
         return 'FINISH_ORDER_INVALID'  # duplicated or off-field finisher: unresolved (CP025 J25_829), never a double miss
     return None
 
