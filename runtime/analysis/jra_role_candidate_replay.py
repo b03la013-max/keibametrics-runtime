@@ -3755,18 +3755,39 @@ def evaluate_drive41_forward(root=ROOT, saved_at=_d41_git_saved_at, names=DRIVE4
     rows, excluded, n = [], [], dict.fromkeys(('both_arms_fired_races', 'verified_races', 'result_missing_races', 'result_unbound_races',
                                                'unsettleable_races', 'comparable_races'), 0)
     for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        arms = {a: ((pre.get('arms') or {}).get(a) or {}).get('tickets') for a in names}
+        rid = Path(p).parent.name
+        pre = _d43_load(p)
+        if not isinstance(pre, dict):
+            excluded.append({'race_id': rid, 'reason': 'PRE_PARSE_INVALID' if pre is _D43_BAD else 'PRE_STRUCTURE_INVALID'})
+            continue
+        entries = pre.get('arms') or {}
+        if not isinstance(entries, dict) or any(
+                entries.get(a) is not None and (not isinstance(entries[a], dict) or
+                                                 entries[a].get('tickets') is not None and not isinstance(entries[a]['tickets'], list))
+                for a in names):
+            # a list / string arm or ticket container: unresolved, not a crash of the whole roster (CP029 D41_42.patch, n448).
+            # An arm that did not fire (missing / None / no tickets) is a normal record and is skipped as before.
+            excluded.append({'race_id': rid, 'reason': 'PRE_ARMS_INVALID'})
+            continue
+        arms = {a: (entries.get(a) or {}).get('tickets') for a in names}
         if not all(arms.values()):
             continue
-        rid = Path(p).parent.name  # one folder per race: a copy under another folder never counts twice
         if pre.get('race_id') != rid:
             excluded.append({'race_id': rid, 'reason': 'RACE_ID_MISMATCH'})
             continue
         n['both_arms_fired_races'] += 1
         fp, rp = root / 'runtime/final_artifacts' / f'{rid}.json', root / 'runtime/results' / f'{rid}.json'
-        final = json.loads(fp.read_text()) if fp.exists() else None
-        result = json.loads(rp.read_text()) if rp.exists() else None
+        has_final, has_result = fp.exists(), rp.exists()
+        final = _d43_load(fp) if has_final else None
+        result = _d43_load(rp) if has_result else None
+        if has_final and not isinstance(final, dict):
+            excluded.append({'race_id': rid, 'reason': 'FINAL_PARSE_INVALID' if final is _D43_BAD else 'FINAL_STRUCTURE_INVALID'})
+            continue
+        if has_result and (not isinstance(result, dict) or any(
+                result.get(k) is not None and not isinstance(result[k], dict)
+                for k in ('frozen_prediction_ref', 'official_result', 'settlement'))):
+            excluded.append({'race_id': rid, 'reason': 'RESULT_PARSE_INVALID' if result is _D43_BAD else 'RESULT_STRUCTURE_INVALID'})
+            continue
         bound = result is not None and final is not None and drive41_result_bound(result, final)
         official = result['official_result'] if bound else None
         if final is not None and final.get('race_id') != rid:
@@ -4102,7 +4123,7 @@ def _d43_today_jst():
     return _d41dt.datetime.now(_D41_JST).strftime('%Y%m%d')
 
 
-def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000, today=None):
+def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=100000, today=None, plan=None):
     """Forward judging. A meeting date counts as closed only once it is before `today` (JST); the gate date must be
     closed or the verdict stays HOLD (CP028 J28_CLOSED: one more race on the gate day can flip SUPPORTED ->
     NO_DIFFERENCE, and a FINAL not yet saved is invisible to file listing). Unreadable or wrongly shaped FINAL /
@@ -4137,7 +4158,67 @@ def evaluate_drive43_forward(root=ROOT, saved_at=_d41_git_saved_at, n_boot=10000
         rows.append({'race_id': rid, **_d43_row(final, official)})
     today = today or _d43_today_jst()
     closed = (_d41dt.datetime.strptime(today, "%Y%m%d") - _d41dt.timedelta(days=1)).strftime('%Y%m%d')
-    return drive43_gate_report(rows, excluded, n_boot=n_boot, closed_through=closed)
+    schedule = drive43_schedule_check(rows, excluded, root=root, plan=plan)
+    return drive43_gate_report(rows, excluded, n_boot=n_boot, closed_through=closed, schedule=schedule)
+
+
+# ---- DRIVE43 roster vs the day plan saved before the races (CP029 J29_COMPLETE, n449) ----
+DRIVE43_SCHEDULE_BENIGN = ('SCHEDULE_SCOPE_EXCLUDED', 'SOURCE_GAP_NO_FINAL')
+
+
+def _d43_day_plan(root, date):
+    """(management race ids, scope-excluded ids) from runtime/jra_race_day_plan/<YYYY-MM-DD>.json, or None."""
+    p = Path(root) / 'runtime/jra_race_day_plan' / f'{date[:4]}-{date[4:6]}-{date[6:]}.json'
+    d = _d43_load(p) if p.exists() else None
+    if not isinstance(d, dict) or str(d.get('race_date') or '').replace('-', '') != date:
+        return None
+    ids = d.get('management_race_ids')
+    if not isinstance(ids, list) or not ids or not all(isinstance(x, str) for x in ids):
+        return None
+    ex = {x.get('race_id') for x in (d.get('scope_exclusions') or []) if isinstance(x, dict)}
+    return set(ids), ex
+
+
+def drive43_schedule_check(rows, excluded, root=ROOT, plan=None):
+    """Check the roster against the day plan of every meeting date in the period (mutates `excluded`).
+
+    A FINAL that was never saved (or was removed) is invisible to the file listing: with the date check alone,
+    dropping one race from both the counted rows and the exclusions could turn NO_DIFFERENCE into SUPPORTED
+    (CP029 J29_COMPLETE, synthetic). Each scheduled race must be accounted for: counted, excluded with a reason,
+    scope-excluded in the plan, or a recorded source gap (runtime/exact_gaps/<race_id>-*.json, no FINAL ever
+    existed). Anything else is SCHEDULED_FINAL_MISSING (unresolved). Dates without a readable plan, and counted
+    races the plan does not list, are reported and keep the verdict HOLD up to the gate date.
+    plan(date) -> (ids, scope_excluded) or None; default reads runtime/jra_race_day_plan."""
+    plan = plan or (lambda d: _d43_day_plan(root, d))
+    seen = {}
+    for x in [*rows, *excluded]:
+        rid = str(x['race_id'])
+        seen.setdefault(rid[-12:-4], set()).add(rid)
+    dates = set(seen)
+    pd = Path(root) / 'runtime/jra_race_day_plan'
+    for p in (pd.glob('????-??-??.json') if pd.is_dir() else []):
+        d = p.stem.replace('-', '')
+        if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
+            dates.add(d)
+    no_plan, unexpected, missing = [], [], []
+    for d in sorted(dates):
+        got = plan(d)
+        if got is None:
+            no_plan.append(d)
+            continue
+        ids, scope_ex = got
+        unexpected += sorted(seen.get(d, set()) - ids)
+        for rid in sorted(ids - seen.get(d, set())):
+            if rid in scope_ex:
+                reason = 'SCHEDULE_SCOPE_EXCLUDED'
+            elif list((Path(root) / 'runtime/exact_gaps').glob(f'{rid}-*.json')):
+                reason = 'SOURCE_GAP_NO_FINAL'
+            else:
+                reason = 'SCHEDULED_FINAL_MISSING'
+                missing.append(rid)
+            excluded.append({'race_id': rid, 'reason': reason})
+    return {'checked_dates': len(dates) - len(no_plan), 'dates_without_plan': no_plan,
+            'not_in_plan': unexpected, 'scheduled_final_missing': missing}
 
 
 def drive43_gate_date(rows, races=3240, dates=90):
@@ -4151,13 +4232,17 @@ def drive43_gate_date(rows, races=3240, dates=90):
     return None
 
 
-def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None):
+def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None, schedule=None):
     """closed_through (YYYYMMDD): last meeting date known to be complete; when given, a gate date after it keeps
     the verdict HOLD (CP028 J28_CLOSED, n443). None = not checked (direct calls / known-result tests).
     The verdict is fixed on the rows up to the first gate date (CP025 J25_829): later dates are reported
     separately (for rollback_if) and never re-decide the gate. Unresolved races up to that date keep it HOLD."""
-    benign = ('OUTSIDE_PERIOD', 'FIELD_OUTSIDE_6_18')
+    benign = ('OUTSIDE_PERIOD', 'FIELD_OUTSIDE_6_18', *DRIVE43_SCHEDULE_BENIGN)
     gd = drive43_gate_date(rows)
+    # schedule (drive43_schedule_check, n449): None = not checked (direct calls / known-result tests)
+    sched_dates = [] if schedule is None else [*schedule['dates_without_plan'],
+                                               *(str(r)[-12:-4] for r in schedule['not_in_plan'])]
+    sched_open = any(gd is None or d <= gd for d in sched_dates)
     upto = [r for r in rows if gd is None or r['date'] <= gd]
     later = [r for r in rows if gd is not None and r['date'] > gd]
     unresolved = sum(1 for x in excluded if x['reason'] not in benign and (gd is None or str(x['race_id'])[-12:-4] <= gd))
@@ -4166,7 +4251,8 @@ def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None):
             'first_eligible': DRIVE43_FIRST_ELIGIBLE, 'race_gate': DRIVE43_RACE_GATE,
             'summary': {**summ, 'gate_date': gd, 'unresolved_on_roster': unresolved,
                         'gate_day_closed': None if closed_through is None or gd is None else gd <= closed_through,
-                        'verdict': 'HOLD' if unresolved or (closed_through is not None and gd is not None
+                        'schedule_check': schedule,
+                        'verdict': 'HOLD' if unresolved or sched_open or (closed_through is not None and gd is not None
                                                             and gd > closed_through) else drive43_verdict(summ)},
             'after_gate': drive43_day_interval(later, n_boot=n_boot) if later else None,
             'excluded': excluded, 'rows': rows}

@@ -75,6 +75,13 @@
    "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP028』J28_CLOSED.json・HOLD.patch・SPELL.patch・J28_DUAL.md・CLAUDE_HANDOFF.md（#841・#789 の独立検収、架空例のみ。実運用での発生は未確認）",
    "change": "判定の手順だけを厳しくする（n443。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 門日（3,240件・90日に達した日）がまだ閉じていない（判定を走らせた JST の当日以降）なら HOLD。閉じた日は『実行日の前日まで』。架空例では門日の途中で 3,240件 SUPPORTED が同じ日の次の1件で 3,241件 NO_DIFFERENCE に変わった。保存されていない FINAL はファイル列挙で見えないため、日が明けるまで採点を確定しない。(2) 読めない FINAL・結果（壊れたバイト・不正 JSON）、static_prediction・evidence_feature_compiler_attestation・official_result 等が辞書でないものは、集計全体を止めず FINAL_PARSE_INVALID / RESULT_PARSE_INVALID / RESULT_STRUCTURE_INVALID / RANKING_INVALID / RANKING_ROSTER_UNKNOWN（未解決）として一覧に残す",
    "data_seen": "12/26 以前の前向きデータは0件（初回対象日の前の改定）"
+  },
+  {
+   "at": "2026-12-22T16:30:00+09:00",
+   "before_first_card": true,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP029』D41_42.patch・J29_COMPLETE.json・CLAUDE_HANDOFF.md・J29_PR843.json（#843 の独立追試、架空例のみ。実運用での発生は未確認）",
+   "change": "判定の手順だけを厳しくする（n449。幅・対照・主指標・門・採用/戻す条件・本番は不変）。対象期間の各開催日について、発走前に保存された当日計画 runtime/jra_race_day_plan/<日付>.json の management_race_ids と照合する。計画の各競走は『数えた』『理由付きで除外』『計画の scope_exclusions』『runtime/exact_gaps の記録（FINAL が一度も作られなかった取得失敗）』のいずれかでなければ SCHEDULED_FINAL_MISSING（未解決）として一覧に残す。門日までに計画が読めない日、または計画に無い競走を数えた日があれば HOLD（schedule_check に日付・競走を記録）。架空例では最後の1件を対象と除外の両方から落とすと日付だけの締めでは支持になった。計画自体の署名・完全性はこの検算では証明しない（独立出所は別途）",
+   "data_seen": "12/26 以前の前向きデータは0件（初回対象日の前の改定）。参考：11/28〜12/06 の保存済み計画7日は全競走が説明済み（既知結果）"
   }
  ]
 }
