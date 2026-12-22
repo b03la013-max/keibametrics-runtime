@@ -210,6 +210,14 @@ def _pay(tk, pay):
     return tr, ex, ea
 
 
+def ticket_identity(tk):
+    """券面の同一性の鍵（B5 n445）：(三連複＝組内も昇順の集合, 三連単＝向きを保った集合, 馬単＝向きを保った集合)。
+    列挙順は的中・払戻を左右しないので無視する。精算・順位・本番の券面には使わない（比較の数え方だけ）。"""
+    return (sorted(tuple(sorted(g)) for g in tk.get('trio') or []),
+            sorted(map(tuple, tk.get('exact') or [])),
+            sorted(map(tuple, tk.get('exacta') or [])))
+
+
 def _metrics(ev, tk, res):
     w, s, t = res['order'][:3]
     wo = [r['no'] for r in sorted(ev['rows'], key=lambda r: r['win_rank'])]
@@ -221,7 +229,10 @@ def _metrics(ev, tk, res):
             'third_in_p3': any(r['no'] == t and r.get('role_p3') for r in ev['rows']),
             'winner_in_w': any(r['no'] == w and r.get('role_w') for r in ev['rows']),
             'trio_hit': tr > 0, 'exact_hit': ex > 0, 'stake': tk['points'] * 100, 'return': tr + ex + ea,
-            'tickets': (sorted(map(tuple, tk['trio'])), [tuple(e) for e in tk['exact']]),
+            # B5 n445（2026-12-22 Drive 精読 HQ3_BAN_CP016 B16_ARCHIVES）：券面の同一性は賭式ごとの集合で見る。
+            # 三連単の記載順だけ違う同じ券面（当時の影記録 1,104対中52対）を「変更」と数えず、三連複は組内も正規化、
+            # 馬単・三連単の組の向きは保つ。馬単だけ違う券面を同じと見なさないよう馬単も含める（記録・比較のみ）。
+            'tickets': ticket_identity(tk),
             'shape': (len(tk['trio']), len(tk['exact']), len(tk.get('exacta') or []), tk['points'] * 100)}
 
 
