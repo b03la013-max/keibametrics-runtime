@@ -8105,7 +8105,6 @@
     "finished_at": "2026-12-23T18:37:17.008147+09:00"
    },
    "result_attempts": 1,
-   "corners_next_at": "2026-12-23T19:32:25.389424+09:00",
    "settlement": {
     "order": [
      1,
@@ -8174,16 +8173,8 @@
     "learning_production_change_authorized": false
    },
    "review_attempts": 0,
-   "review": {
-    "sha256": "52806d76bddb6e507ecb9f8386ff1c1a4d7c527ada4eb3a1f4f2da947246da28",
-    "formal": true,
-    "first_material_failure": "PREDICTION_ROLE_W",
-    "proposals": [
-     "P1:ROLE_W_MISS",
-     "P2:CALIBRATION_BACKLOG"
-    ],
-    "reviewed_at": "2026-12-23T19:14:48.426103+09:00"
-   }
+   "review": null,
+   "corners_attempts": 1
   },
   "NGY_01": {
    "venue_id": "NGY",
@@ -10990,6 +10981,17 @@
     "first_material_failure_runtime_full_mec": "CAPITAL_EFFICIENCY",
     "learning_state_id": "KM-LOCAL-NGY-20261223-R09-RKT-LEARNING-NEXT",
     "learning_production_change_authorized": false
+   },
+   "review_attempts": 0,
+   "review": {
+    "sha256": "0ecaaea811efcd4ac5b403b1b8e68be9d21f291b0342b2806e38639e2e87301c",
+    "formal": true,
+    "first_material_failure": "CAPITAL_EFFICIENCY",
+    "proposals": [
+     "P1:HIT_BUT_LOSS",
+     "P2:CALIBRATION_BACKLOG"
+    ],
+    "reviewed_at": "2026-12-23T19:37:08.131136+09:00"
    }
   },
   "NGY_10": {
@@ -11278,7 +11280,7 @@
    "post_initial": "2026-12-23T20:15:00+09:00",
    "post_current": "2026-12-23T20:15:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -11330,11 +11332,60 @@
       "sha256": "0ab805935a895288748c6fce5849627cb8cefb4bc1556b5853913a54041881b2"
      },
      "market_snapshot_id": "RKT:202612232433190311:WIN:20261223002044:ccd3d6939250"
+    },
+    {
+     "edition": "直前版",
+     "rev": "NGY_11.r2",
+     "stage_timing": {
+      "fetch_s": 0.444,
+      "compute_s": 1.43,
+      "shadow_s": 0.093,
+      "render_write_s": 1.285,
+      "total_s": 3.252,
+      "margin_to_cutoff_s": 2149.9,
+      "source_age_at_save_s": 2.8,
+      "slowest_stage": "compute_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "55a5bf2e81d8384a0773201fed9d38b3a7de2a0d280428d17a238249c74d81da",
+     "ticket_sha256": "e5d396da5bfbc5f917d157300f08cc7facdc95503725e7565441d681040b608c",
+     "source_fetched_at": "2026-12-23T19:36:07.303318+09:00",
+     "saved_at": "2026-12-23T19:36:10.101091+09:00",
+     "frozen_at": "2026-12-23T19:36:10.101091+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2026-12-23T19:36:10.101091+09:00",
+      "FROZEN": "2026-12-23T19:36:10.101091+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 7,
+     "quad": 3,
+     "aki_form": "1-3-7",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-23T19:36:08.730069+09:00",
+      "sha256": "d77ae68a8de0239429a0b4e5a9accc95bf556a19566aff7ad7e62b407ed8b767",
+      "coverage": 11,
+      "active": 11
+     },
+     "keibabook": {
+      "status": "NOT_PROVIDED",
+      "captured_at": "2026-12-23T00:25:57.097Z",
+      "sha256": "91d0e82a062030d4fc474b9954cbe67525634b35d90886ca96df59c7b460ac08"
+     },
+     "market_snapshot_id": "RKT:202612232433190311:WIN:20261223193607:55a5bf2e81d8"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-23T00:20:44.194062+09:00",
+   "source_fetched_at": "2026-12-23T19:36:07.303318+09:00",
    "active_runners": 11,
    "scratched": [],
    "push_verified_at": "2026-12-22T15:20:57Z"
@@ -15473,8 +15524,8 @@
    "NGY": "2026-12-23T19:25:04.642588+09:00"
   },
   "first_prediction_at": "2026-12-22T22:56:21.791271+09:00",
-  "requests": 324,
-  "wait_seconds": 10063.92395067215,
+  "requests": 326,
+  "wait_seconds": 10121.670453548431,
   "all_first_editions_at": "2026-12-23T00:21:46.051666+09:00",
   "rediscovered_at": "2026-12-23T06:00:04.370184+09:00",
   "evidence_dirty": false
