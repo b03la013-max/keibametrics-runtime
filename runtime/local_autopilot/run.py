@@ -858,6 +858,16 @@ def auto_promotion_daily(q, out):
     rv = out / 'review'
     rv.mkdir(exist_ok=True)
     text = auto_promote.md(rec)
+    try:   # DAILY_AUDIT: second settlement of the day + P0 list (Owner 2026-12-23, ChatGPT's manual audit stopped)
+        from runtime.local_autopilot import daily_audit
+        au = daily_audit.write(out)
+        text += daily_audit.md(au)
+        log('DAILY_AUDIT', au['settled'], au['total']['pfs'], 'P0', len(au['p0']))
+        issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')
+        if issue and any(x['kind'] != '通過順なし' for x in au['p0']):   # quiet on a clean day
+            _post_comment(issue, {'body': daily_audit.md(au)})
+    except Exception as exc:
+        log('DAILY_AUDIT_FAIL', f'{type(exc).__name__}:{str(exc)[:160]}')
     try:   # reflection -> new same-budget candidates, retire the failed ones (Owner 2026-11-22 21:31)
         from runtime.local_autopilot import auto_candidates
         gen = auto_candidates.daily(ROOT, out.name, rec)

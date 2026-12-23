@@ -1,0 +1,42 @@
+import json
+
+from runtime.local_autopilot import daily_audit as da
+
+
+def test_settle_orders_sets_refunds_and_dead_heats():
+    t = lambda b, *n: {'bet_type': b, 'selection': list(n)}
+    pay = {'EXACTA': {'9-4': 4910, '9-8': 360}, 'TRIO': {'4-8-9': 700}, 'TRIFECTA': {'9-8-4': 3480}}
+    assert da.settle([t('EXACTA', 9, 8), t('EXACTA', 8, 9), t('TRIO', 9, 4, 8), t('TRIFECTA', 9, 8, 4)], pay, set()) == (400, 4540)
+    assert da.settle([t('EXACTA', 9, 8), t('EXACTA', 9, 6)], pay, {6}) == (100, 360)
+
+
+def _day(tmp_path, paid, log, check10=True, sent='2026-12-22T10:30:00Z'):
+    d = tmp_path / '2026-12-22'
+    (d / 'formal').mkdir(parents=True)
+    r = {'status': 'POSTRESULT_DIAGNOSTIC', 'post_current': '2026-12-22T20:50:00+09:00', 'review': {'x': 1},
+         'formal': {'status': 'SIGNED_FINAL', 'delivery': {'USER_DELIVERY_SENT': sent, 'READBACK_VERIFIED': True}},
+         'formal_settlement': {'effective_invest': 100, 'payout': paid}}
+    if check10:
+        r['check10'] = {'started_at': '2026-12-22T20:40:05+09:00', 'decision': 'KEEP_REVISION_1'}
+    (d / 'queue.json').write_text(json.dumps({'races': {'NGY_12': r}}))
+    (d / 'NGY_12.result.json').write_text(json.dumps({'payouts': {'EXACTA': {'7-8': 500}}, 'corners': [['4', '7,8']]}))
+    (d / 'formal' / 'NGY_12.summary.json').write_text(json.dumps({'tickets': [{'bet_type': 'EXACTA', 'selection': [7, 8]}]}))
+    (d / 'autopilot_log.txt').write_text(log)
+    return d
+
+
+def test_clean_day_has_no_p0(tmp_path):
+    a = da.audit(_day(tmp_path, 500, '20:39:00 TICK\n20:55:00 TICK\n'))
+    assert a['p0'] == [] and a['total']['pfs'] == 500.0
+
+
+def test_worker_gap_missing_check_and_wrong_settlement_are_p0(tmp_path):
+    a = da.audit(_day(tmp_path, 400, '20:19:00 KRS\n22:48:02 TICK\n', check10=False))
+    kinds = {x['kind'] for x in a['p0']}
+    assert kinds == {'発走10分前の確認なし', '自動実行の空白', '精算の不一致'}
+    assert '（149分）' in da.md(a)
+
+
+def test_late_delivery_is_p0(tmp_path):
+    a = da.audit(_day(tmp_path, 500, '', sent='2026-12-22T11:51:00Z'))
+    assert [x['kind'] for x in a['p0']] == ['発走後の配信']
