@@ -149,6 +149,14 @@ jobs:
             --step-outcome metrics="${{ steps.metrics.outcome }}" \
             --step-outcome persistence="${{ steps.persist.outcome }}" \
             --output runtime_out/postresult/execution_health.json || status=$?
+          python - <<'PY' || true
+          import json
+          d=json.load(open("runtime_out/postresult/execution_health.json",encoding="utf-8"))
+          print(json.dumps({"execution_health":d.get("execution_health"),"counts":d.get("counts"),
+                            "blocked":[{k:r.get(k) for k in ("lane","race_id","status","error_code","first_failed_stage")}
+                                       for r in d.get("processed") or [] if str(r.get("status","")).startswith(("BLOCKED","FAILURE"))]},
+                           ensure_ascii=False))
+          PY
           echo "exit_code=$status" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: always()
