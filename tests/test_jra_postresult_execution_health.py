@@ -351,3 +351,14 @@ def test_acknowledged_holds_do_not_fail_but_new_blocks_do():
     assert H.health_exit_code(H.build_execution_health("NO_BET", [changed]), ack) == 2
     assert H.health_exit_code(H.build_execution_health("NO_BET", [old]), {}) == 2
     assert set(H.acknowledged_holds()) >= {"KM-JRA-TKY-20261010-R11-INTEGRATION"}
+
+
+def test_bvi_env_20261012_temporal_holds_are_acknowledged_only_as_temporal():
+    import jra_postresult_health as H
+    ack = H.acknowledged_holds()
+    race = "KM-JRA-KYO-20261012-R03"
+    assert ack[race]["status"] == "BLOCKED_TEMPORAL"
+    held = H.build_execution_health("WORKFLOW_AGGREGATE", [{"race_id": race, "status": "BLOCKED_TEMPORAL"}])
+    assert H.health_exit_code(held) == 0 and held["material_failure_count"] == 1
+    other = H.build_execution_health("WORKFLOW_AGGREGATE", [{"race_id": race, "status": "FAILURE_INTERNAL"}])
+    assert H.health_exit_code(other) == 2
