@@ -264,14 +264,38 @@ def evaluate_day(day_dir):
     except Exception:
         delivered = None
     return {'profile': PROFILE, 'race_date': Path(day_dir).name, 'delivered_variant': delivered,
+            'delivered_actual': delivered_actual(day_dir),
             'note': 'REPLAY_CAP_ONLY applies the R54 cap to a pre-R54 MEC set on known results: research, not OOS.',
             'aggregate': agg, 'races': rows}
+
+
+def delivered_actual(day_dir):
+    """What the delivered tickets really were, race by race: [method, budget series, points, races] read from the
+    delivered revision's own summary (ChatGPT 12/23 P0-4: a 30-point day was headed "R54_60")."""
+    from collections import Counter
+    day_dir, n = Path(day_dir), Counter()
+    try:
+        races = json.loads((day_dir / 'queue.json').read_text()).get('races') or {}
+    except (OSError, ValueError):
+        races = {}
+    for key, r in races.items():
+        p = day_dir / 'formal' / ('rev2' if r.get('formal_effective') == 'rev2' else '') / f'{key}.summary.json'
+        try:
+            sm = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if sm.get('status') == 'SIGNED_FINAL' and not sm.get('no_bet'):
+            n[(sm.get('auto_promotion') or {}).get('candidate') or 'R54',
+              (sm.get('budget_policy') or {}).get('series') or '', len(sm.get('tickets') or [])] += 1
+    return [[*k, c] for k, c in sorted(n.items(), key=lambda x: (-x[1], x[0]))]
 
 
 def md(o):
     a = o['aggregate']
     L = [f"# 地方版 正式評価 {o['race_date']}（KRS改善/悪化・配信券）", '', f"- 対象 {a['races']}R／KRS判定 {a['krs_verdicts']}"]
     dv = o.get('delivered_variant') or '現行方式'
+    if o.get('delivered_actual'):
+        dv = '・'.join(f"{m}{'→' + b if b else ''} {p}点×{c}R" for m, b, p, c in o['delivered_actual'])
     for mode, label in (('LIVE_R54', f'実運用（配信した券＝{dv}。上限60点の後に予算方式で絞った券。キー名 LIVE_R54/R54_60 は互換のため据え置き）'), ('REPLAY_CAP_ONLY', '上限のみ再生（既知結果・OOSではない）')):
         if mode in a:
             m = a[mode]

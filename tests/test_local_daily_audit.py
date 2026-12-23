@@ -45,3 +45,16 @@ def test_late_delivery_is_p0(tmp_path):
 def test_payout_row_without_horse_numbers_is_skipped():      # 12/23: stopped the first live audit
     t = [{'bet_type': 'EXACTA', 'selection': [1, 2]}]
     assert da.settle(t, {'TRIO': {'': 70}, 'EXACTA': {'1-2': 300}}, set()) == (100, 300)
+
+
+def test_formal_eval_names_the_delivered_points(tmp_path):      # 12/23: 30-point tickets were headed R54_60
+    from runtime.local_autopilot import formal_eval as fe
+    f = tmp_path / 'formal'
+    (f / 'rev2').mkdir(parents=True)
+    t = [{'bet_type': 'EXACTA', 'selection': [1, 2]}]
+    sm = lambda n, **kw: json.dumps({'status': 'SIGNED_FINAL', 'tickets': t * n, **kw})
+    (f / 'URW_06.summary.json').write_text(sm(30, budget_policy={'series': 'B6_ALL30'}))
+    (f / 'NGY_05.summary.json').write_text(sm(60))
+    (f / 'rev2' / 'NGY_05.summary.json').write_text(sm(30, budget_policy={'series': 'B6_ALL30'}, auto_promotion={'candidate': 'C38'}))
+    (tmp_path / 'queue.json').write_text(json.dumps({'races': {'URW_06': {}, 'NGY_05': {'formal_effective': 'rev2'}}}))
+    assert fe.delivered_actual(tmp_path) == [['C38', 'B6_ALL30', 30, 1], ['R54', 'B6_ALL30', 30, 1]]

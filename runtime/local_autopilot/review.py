@@ -357,7 +357,8 @@ def build(day_dir, key, r):
             source_at=(sm.get('stages') or {}).get('SOURCE_FREEZE') or (sm.get('stages') or {}).get('SOURCE'),
             source_receipt_sha256=(src or {}).get('receipt_sha256'), signed_final_at=(sm.get('stages') or {}).get('SIGNED_FINAL'),
             delivered_ticket_sha256=hashlib.sha256(json.dumps(ft, separators=(',', ':')).encode()).hexdigest(),
-            settled_ticket_sha256=fr.get('ticket_sha256'))
+            settled_ticket_sha256=fr.get('ticket_sha256'),   # the signed FULL MEC receipt, never equal to the
+            settled_ticket_sha256_scope='SIGNED_FULL_MEC_RECEIPT')   # delivered (capped / budget-cut) face's hash
     full29 = _load(fdir / f'{key}.full29.json') if sm else None
     idx_ev = _index_evidence(full29, order)
 
