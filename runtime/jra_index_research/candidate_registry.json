@@ -523,6 +523,119 @@
     "by": "KIEP-JRA weekly 2026-12-23",
     "evidence": "公開側 FINAL（〜12/06）＋JRA-VAN 経路の署名 FINAL（12/13・12/19・12/20、63R、非公開リポジトリ research/daily_review/kiep_private.py で公開側の freeze/evaluate_forward をそのまま実行。式・登録日・条件は不変。凍結の計算は結果後、式と入力は発走前に固定）"
    }
+  },
+  {
+   "hypothesis": "re-weight ZAI-WIN toward indices with stronger standalone discrimination, shrunk 50% toward the Champion to limit overfitting",
+   "change": {
+    "type": "DISCRIMINATION_REWEIGHT",
+    "shrink": 0.5
+   },
+   "weights": {
+    "BVI": 0.086282,
+    "BWI": 0.025553,
+    "CFI": 0.07982,
+    "CSI": 0.066573,
+    "GCI": 0.058354,
+    "HPI": 0.135721,
+    "JTI": 0.072523,
+    "KGI": 0.072207,
+    "PRI": 0.073585,
+    "RFI": 0.055979,
+    "SSI": 0.120147,
+    "TRI": 0.050078,
+    "VMI": 0.103178
+   },
+   "parent_formula": "JRA-ZAI-WIN-v1.1",
+   "parent_formula_sha256": "245a29adc2dd87984130bfd9f5a2d90be412cec5113dbc6607fbaf3137c7b88c",
+   "train_window": [
+    "20261011",
+    "20261206"
+   ],
+   "train_races": 468,
+   "expected_effect": "lower paired top3_mean_rank vs Champion",
+   "rejection": "forward OOS >= 30 races with primary CI lower > 0 -> REJECTED",
+   "pre_registered": {
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better; 95% bootstrap CI upper bound < 0",
+    "secondary": [
+     "winner_pct (0=top, 0.5=random)",
+     "winner_in_top3",
+     "top3_in_top5",
+     "ordered_pair_top2",
+     "exact_triple_top3"
+    ],
+    "promotion_eligible": "forward OOS >= 100 eligible races AND primary CI upper < 0 AND winner_in_top3 not worse by more than 2 points AND no condition (surface) with >= 30 races worse by > 0.3 rank",
+    "degradation": "forward OOS >= 30 races with primary CI lower > 0 -> REJECTED",
+    "pfs": "Challengers have no frozen tickets; counterfactual PFS is NOT computed (Production PFS only)"
+   },
+   "candidate_id": "CAND-ZAIW-dc890f7694",
+   "status": "SHADOW",
+   "registered_at": "2026-12-23T23:56:39.933660+00:00",
+   "forward_from_race_date": "20261207"
+  },
+  {
+   "hypothesis": "turf and dirt reward different abilities; surface-specific discrimination re-weighting (50% shrink) improves ranking",
+   "change": {
+    "type": "SURFACE_SPLIT_REWEIGHT",
+    "shrink": 0.5
+   },
+   "weights_by_surface": {
+    "芝": {
+     "BVI": 0.08408,
+     "BWI": 0.025941,
+     "CFI": 0.076777,
+     "CSI": 0.066294,
+     "GCI": 0.062911,
+     "HPI": 0.137469,
+     "JTI": 0.069893,
+     "KGI": 0.070585,
+     "PRI": 0.075912,
+     "RFI": 0.057284,
+     "SSI": 0.122729,
+     "TRI": 0.049768,
+     "VMI": 0.100358
+    },
+    "ダ": {
+     "BVI": 0.089068,
+     "BWI": 0.025062,
+     "CFI": 0.083669,
+     "CSI": 0.066926,
+     "GCI": 0.052588,
+     "HPI": 0.133509,
+     "JTI": 0.07585,
+     "KGI": 0.074259,
+     "PRI": 0.070642,
+     "RFI": 0.054329,
+     "SSI": 0.116882,
+     "TRI": 0.050471,
+     "VMI": 0.106746
+    }
+   },
+   "parent_formula": "JRA-ZAI-WIN-v1.1",
+   "parent_formula_sha256": "245a29adc2dd87984130bfd9f5a2d90be412cec5113dbc6607fbaf3137c7b88c",
+   "train_window": [
+    "20261011",
+    "20261206"
+   ],
+   "train_races": 468,
+   "expected_effect": "lower paired top3_mean_rank vs Champion",
+   "rejection": "forward OOS >= 30 races with primary CI lower > 0 -> REJECTED",
+   "pre_registered": {
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better; 95% bootstrap CI upper bound < 0",
+    "secondary": [
+     "winner_pct (0=top, 0.5=random)",
+     "winner_in_top3",
+     "top3_in_top5",
+     "ordered_pair_top2",
+     "exact_triple_top3"
+    ],
+    "promotion_eligible": "forward OOS >= 100 eligible races AND primary CI upper < 0 AND winner_in_top3 not worse by more than 2 points AND no condition (surface) with >= 30 races worse by > 0.3 rank",
+    "degradation": "forward OOS >= 30 races with primary CI lower > 0 -> REJECTED",
+    "pfs": "Challengers have no frozen tickets; counterfactual PFS is NOT computed (Production PFS only)"
+   },
+   "candidate_id": "CAND-ZAIW-6b4b6f7f74",
+   "status": "SHADOW",
+   "registered_at": "2026-12-23T23:56:39.933709+00:00",
+   "forward_from_race_date": "20261207"
   }
  ]
 }
