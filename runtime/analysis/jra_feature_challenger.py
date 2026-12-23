@@ -18,6 +18,15 @@ Groups (band files under runtime/jra_challenger_features/<date>/, bands only, no
   PADDOCK  kb_paddock_bands.json -> body_condition_comment (競馬ブック パドック評価 A STRONG / B・穴 POSITIVE),
            taken only from a capture strictly before the post time
   ALL      all groups
+  CLASSABBR (DRIVE44, Drive 精読 J2 n368, 2026-12-23; profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE44.json)
+           NOT a member of GROUPS / CH_ALL (CH_ALL keeps its registered definition). Production class_performance
+           reads only the history race_name (else race_class_text); 「麒麟山特別」-style names and the card's
+           abbreviations 「2勝ク」「OP」 are unread, so a runner with < 2 readable runs has no class_performance.
+           CH_CLASSABBR fills class_performance ONLY for those runners, re-reading an unread run from the
+           same run on the frozen card (joined on date+venue+distance+finish) with the abbreviations; a stakes
+           name without a printed grade stays unread (never imputed to a lower grade). Same formula as
+           Production (>= 2 runs of the last 4, 0.55 class level + 45 normalized finish, percentile_band).
+           CH_CLASSABBR_NEUTRAL_CONTROL fills the same runners with NEUTRAL (same count, no class information).
 A4 (silent-failure detection): every provider / race / arm failure is counted as an ERROR
 with a reason; any ERROR > 0 is printed as "A4 ERROR" and recorded in the freeze file.
 A result annotation such as "(2着)" inside a pre-race capture is an ERROR (leak guard).
@@ -46,6 +55,8 @@ sys.path.insert(0, str(ROOT / "runtime/analysis"))
 import jra_evidence_to_base_production as P  # noqa: E402
 import jra_index_provenance_builder as B  # noqa: E402
 import jra_oos_strata as S  # noqa: E402
+import jra_official_fact_evaluator_production as E  # noqa: E402
+from jra_evidence_feature_normalizer_production import percentile_band  # noqa: E402
 
 PROFILE = "KM-JRA-FEATURE-CHALLENGER-v1"
 PRIVATE = Path("/home/claude/keibametrics-private-evidence")
@@ -58,7 +69,8 @@ GROUPS = {
     "PADDOCK": ["body_condition_comment"],
     "EQUIP": ["equipment_effect"],
 }
-ARMS = ["PROD"] + [f"CH_{g}" for g in GROUPS] + ["CH_ALL"]
+EXTRA_ARMS = ["CH_CLASSABBR", "CH_CLASSABBR_NEUTRAL_CONTROL"]   # DRIVE44 (n368); not in CH_ALL
+ARMS = ["PROD"] + [f"CH_{g}" for g in GROUPS] + ["CH_ALL"] + EXTRA_ARMS
 PUBLIC_GROUPS = {"KB4", "EQUIP"}   # bands available in the public repo (EQUIP is read from the request)
 JRA_VENUE = {"01": "SAP", "02": "HKD", "03": "FKS", "04": "NGT", "05": "TKY", "06": "NKY",
              "07": "CHK", "08": "KYO", "09": "HSN", "10": "KKR"}
@@ -275,6 +287,79 @@ def equip_features(req):
     return out
 
 
+# ---------------- DRIVE44 CLASSABBR (n368) ----------------
+CLASS_ABBR = (("3勝ク", 78.0), ("2勝ク", 74.0), ("1勝ク", 70.0), ("OP", 82.0), ("未勝利", 54.0), ("新馬", 52.0))
+CLASS_RULE = "KM-JRA-CH-CLASS-ABBR-v1"
+
+
+def class_strength_abbr(text):
+    """Production reader first; then the card's abbreviated class token (last whitespace token).
+    NAR classes (C1, B2 ...) and stakes names without a printed grade stay None."""
+    v = E._jra_official_class_strength(text)
+    if v is not None:
+        return v
+    t = str(text or "").replace("\u3000", " ").strip()
+    if not t:
+        return None
+    tok = t.split()[-1].upper().replace("Ｏ", "O").replace("Ｐ", "P").replace("３", "3").replace("２", "2").replace("１", "1")
+    tok = re.sub(r"^(牝|牡|混|国際|特指|指定)+", "", tok)
+    if tok == "L":
+        return 84.0
+    for k, val in CLASS_ABBR:
+        if tok == k:
+            return val
+    return None
+
+
+def _card_match(row, card_runs):
+    keys = ("date", "venue", "distance_m", "finish")
+    m = [x for x in card_runs if isinstance(x, dict) and all(row.get(k) is not None and str(x.get(k)) == str(row[k]) for k in keys)]
+    return m[0] if len(m) == 1 else None
+
+
+def class_abbr_features(req):
+    """{runner_no: {'class_performance': spec}} for runners WITHOUT a Production class_performance."""
+    ss = req.get("source_snapshot") or {}
+    day = E._date(req.get("race_date") or (ss.get("source_race_context") or {}).get("race_date"))
+    if day is None:
+        return {}
+    detail = E._rows(ss.get("jra_official_race_card_detail") or {})
+    history = E._rows(ss.get("jra_official_horse_history") or {})
+    out = {}
+    for r in req.get("runners") or []:
+        no = str(r.get("runner_id"))
+        cur = (r.get("evidence_features") or {}).get("class_performance")
+        if isinstance(cur, dict) and cur.get("category"):
+            continue
+        d = detail.get(no) or {}
+        runs = [x for x in E._observed_runs(history.get(no) or {}, d, day) if not E.official_jump_history(x)]
+        recs = []
+        for x in runs[:4]:
+            name = x.get("race_name") or x.get("race_class_text")
+            cls = E._jra_official_class_strength(name)
+            src = "history"
+            if cls is None:
+                m = _card_match(x, d.get("recent_runs") or [])
+                cls = class_strength_abbr(m.get("race_class_text")) if m else None
+                src = "card"
+            if cls is None:
+                continue
+            recs.append((x, cls, (x["field_size"] - x["finish"]) / (x["field_size"] - 1), src))
+        if len(recs) < 2 or not any(s == "card" for *_, s in recs):
+            continue                                   # Production reader alone would decide; nothing new to add
+        value = sum(0.55 * c + 45.0 * f for _, c, f, _ in recs) / len(recs)
+        out[no] = {"class_performance": _spec(percentile_band(value / 100.0), f"CH:{CLASS_RULE}:{req.get('race_id')}:{no}",
+                                              f"class-adjusted finish n={len(recs)} (card abbreviations "
+                                              f"{sum(1 for *_, s in recs if s == 'card')}); score={value:.6f}", CLASS_RULE)}
+    return out
+
+
+def class_abbr_neutral_control(feats):
+    return {no: {"class_performance": _spec("NEUTRAL", f"CH:{CLASS_RULE}-NEUTRAL-CONTROL:{no}",
+                                            "same runners as CH_CLASSABBR, no class information", CLASS_RULE + "-NEUTRAL-CONTROL")}
+            for no in feats}
+
+
 def load_groups(date, a4):
     return {"KB4": kb4_features(date, a4),
             "EXPERT": band_features(date, "tsl_expert_bands.json", "expert_support", "KM-JRA-CH-TSL-RECOMMEND-BAND-v1"),
@@ -318,6 +403,9 @@ def race_arms(rid, mapping, groups, a4):
     for arm in ARMS:
         if arm == "PROD":
             add = {}
+        elif arm in EXTRA_ARMS:
+            cab = class_abbr_features(req)
+            add = cab if arm == "CH_CLASSABBR" else class_abbr_neutral_control(cab)
         elif arm == "CH_ALL":
             add = {}
             for g in GROUPS:
@@ -406,17 +494,19 @@ def cmd_evaluate(a):
         t = _top3(d["race_id"])
         if not t:
             continue
-        mr = {arm: sum(d["rankings"][arm].index(x) + 1 for x in t if x in d["rankings"][arm]) / 3 for arm in ARMS}
+        arms = [arm for arm in ARMS if arm in d["rankings"]]     # freezes before DRIVE44 have no CLASSABBR arms
+        mr = {arm: sum(d["rankings"][arm].index(x) + 1 for x in t if x in d["rankings"][arm]) / 3 for arm in arms}
         rows.append({"race_id": d["race_id"], "mean_rank": mr,
-                     "winner_rank": {arm: d["rankings"][arm].index(t[0]) + 1 for arm in ARMS if t[0] in d["rankings"][arm]},
+                     "winner_rank": {arm: d["rankings"][arm].index(t[0]) + 1 for arm in arms if t[0] in d["rankings"][arm]},
                      "filled": d["filled_features"], "a4": len(d.get("a4_errors") or []),
                      "strata": S.keys(d["race_id"], S.conditions(ROOT, d["race_id"]))})
     summ = {"kind": kind, "races": len(rows), "a4_error_races": sum(1 for r in rows if r["a4"])}
     for arm in ARMS[1:]:
-        eff = [r["mean_rank"]["PROD"] - r["mean_rank"][arm] for r in rows]   # + = challenger better
-        changed = sum(1 for r in rows if r["filled"].get(arm))
-        sp = S.split([dict(r, strata=r["strata"]) for r in rows], lambda r, arm=arm: r["mean_rank"]["PROD"] - r["mean_rank"][arm])
-        summ[arm] = {"races_with_filled_features": changed,
+        rs = [r for r in rows if arm in r["mean_rank"]]
+        eff = [r["mean_rank"]["PROD"] - r["mean_rank"][arm] for r in rs]   # + = challenger better
+        changed = sum(1 for r in rs if r["filled"].get(arm))
+        sp = S.split([dict(r, strata=r["strata"]) for r in rs], lambda r, arm=arm: r["mean_rank"]["PROD"] - r["mean_rank"][arm])
+        summ[arm] = {"races": len(rs), "races_with_filled_features": changed,
                      "mean_top3_rank_gain": round(sum(eff) / max(1, len(eff)), 4),
                      "venue_rule": S.venue_rule(sp)["verdict"], "venue_surface": sp["venue_surface"]}
     summ["PROD_top3_mean_rank"] = round(sum(r["mean_rank"]["PROD"] for r in rows) / max(1, len(rows)), 3)

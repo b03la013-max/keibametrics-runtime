@@ -1,0 +1,72 @@
+{
+ "profile": "KM-JRA-FORWARD-OOS-PREREG-20261226-DRIVE44",
+ "registered_at": "2026-12-23T03:50:00+09:00",
+ "registered_by": "Claude（地方/ばんえい Drive 精読タスク J2、Owner 2026-11-21 13:13 承認・2026-11-22 追加の中央への接続。記録のみ）",
+ "extends": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE43.json",
+ "production_effect": "NONE",
+ "record_only": true,
+ "scope": {
+  "venue_id": "ALL",
+  "note": "全場共通。CLASSABBR は凍結 request（runtime/requests/*-LIVE-R1-FORMAL.json）のある平地レース、FORM_FRESH は券面のある凍結 FINAL で発走前の公式出馬表と市場がそろうレース"
+ },
+ "first_eligible_card": "2026-12-26",
+ "eligibility_note": "main にマージされた後に発走前に凍結したレースだけを Forward OOS に数える（CLASSABBR は jra_feature_challenger.py freeze、FORM_FRESH は jra_role_candidate_replay.py freeze_forward）。マージ前のレースは参考値。公開側の凍結は runtime/requests・final_artifacts を読むので、JRA-VAN 経路の FINAL が公開側に来ない日は件数が増えない（DRIVE41 の注記と同じ）",
+ "sources": {
+  "n368": "Drive『KMI_Astra63_HK018B_0eef1d9330.zip』（香港018 の格付け照合）を受けた当方の照合：中央の _class_score は『2勝ク』『OP』の省略形と格の無い重賞名を読めない。本番 class_performance（jra_official_fact_evaluator_production）は履歴の race_name だけを読み、12月までの凍結 request 481R の近走 19,322件のうち 6,467件（33%）が読めない。そのうち 6,321件は出馬表の同じ走（日付で一意）に『2勝ク』2,087・『3勝ク』1,669・『1勝ク』695・『OP』524 などの省略表記がある",
+  "n375": "Drive『KMI_Astra63_WORLD016_bc000019ab.zip』DRC16（近走の重みが経過日数を見ない）。地方の追試（46,906R、DN の3着内 A/E 0.897）は地方の値で、中央では未計測。ドバイの +2.68pt は区間が0を含み中央の根拠にしない"
+ },
+ "duplicate_check": "CH_ALL は登録どおり KB4・EXPERT・PADDOCK・EQUIP のままで CLASSABBR を含めない。近走の経過日数を使う既存の中央候補は ROTATION 系（前走からの間隔）だけで、近走評価の重みを日数で減衰させる案は登録が無い",
+ "definitions": {
+  "class_strength_abbr": "本番の読み取り（_jra_official_class_strength）で読めない走だけ、出馬表の同じ走（日付・場・距離・着順で1件に一致）の race_class_text の最後の語を読む：3勝ク 78・2勝ク 74・1勝ク 70・OP 82・L 84・未勝利 54・新馬 52（先頭の牝・牡・混などは外す）。地方の級（C1 等）と格の印字が無い重賞名は読まない（低い格を代入しない）",
+  "CH_CLASSABBR": "本番に class_performance が無い馬だけ、直近4走（障害を除く）の読めた走が2走以上かつ出馬表の省略形で読んだ走が1走以上のとき、本番と同じ式（0.55×格 + 45×着順割合 の平均 → percentile_band）で class_performance を埋め、同じ重みで ZAI_WIN を再計算",
+  "CH_CLASSABBR_NEUTRAL_CONTROL": "同じ馬の class_performance を NEUTRAL で埋める（同数、格の情報なし）",
+  "form_age_shift": "凍結出馬表の recent_runs のうち今回より前で着順のある直近5走について、(頭数−着順)/(頭数−1) を重み 0.30/0.25/0.20/0.15/0.10 で平均した値と、重みに 2^(−経過日数/180) を掛けて平均した値の差（2走未満は無し）。地方 B3 FORMAGE と同じ定義",
+  "FORM_FRESH_P3": "差が +0.03 を超える（UP＝良い走りが新しい）P3 外の馬を Static 上位から最大2頭 P3 に残す",
+  "FORM_FRESH_MARKET_CONTROL": "同じレースで UP でない P3 外の馬を発走前の公式市場順に同数 P3 に残す"
+ },
+ "inputs_rule": "凍結 request の source_snapshot（jra_official_horse_history・jra_official_race_card_detail）、凍結 FINAL と prediction_cutoff 以前の市場だけ。オッズ・人気・結果は選択に使わない（対照の市場順を除く）",
+ "fire_rule": "CLASSABBR の2案は同じレース・同じ馬で発火。FORM_FRESH の2案は同じレースで発火（出馬表・市場がそろい、UP の P3 外馬があり、対照に同数の馬がいる）",
+ "evidence_rule": "前向きの件数だけで判断する",
+ "known_result_context": "参考値（結果既知の再計算、Forward OOS ではない）。CLASSABBR：481R のうち本番に class_performance が無い馬 987頭（うち 837頭は近走0の新馬）、埋まるのは 24頭・18R だけ。結果のある17R で3着内馬の平均順位は 本番 4.686・CH 4.706・対照 4.686（順位が変わったのは CH 8R・対照 4R）。部分的に読めない走を含む既存の class_performance は枠の規則（観測済みは上書きしない）で変えない。FORM_FRESH：凍結 FINAL 475R のうち両案発火 209R（結果なし3R）、加えた馬 各292頭の3着内は 候補 61（20.9%）・対照 79（27.1%）。判断には使わない",
+ "budget_note": "CLASSABBR は順位だけの記録で券面を作らない。FORM_FRESH は P3 を最大2頭足すので点数が増える（DRIVE14 と同じ）。対照も同じレースで同数を足す。60点上限・資金方針・三布告は変えない",
+ "arms": [
+  {
+   "id": "CH_CLASSABBR",
+   "gap": "n368",
+   "tracker": "runtime/analysis/jra_feature_challenger.py",
+   "kind": "SHADOW_FEATURE_CHALLENGER",
+   "rule": "本番に class_performance が無い馬だけ、出馬表の省略形で格を読んで本番と同じ式で埋め、同じ重みで再計算",
+   "metric": "3着内馬の平均順位と勝ち馬の順位を、同じレースの PROD・対照と比較（埋めた馬のいるレースだけ）",
+   "promote_if": "埋めたレース100R以上（2場以上）で3着内馬の平均順位が PROD と対照の両方より良い（差の95%区間が0を含まない）→ OWNER_DECISION として本番の読み取りの補正を Owner に提示",
+   "reject_if": "埋めたレース100Rで PROD または対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "CH_CLASSABBR_NEUTRAL_CONTROL",
+   "tracker": "runtime/analysis/jra_feature_challenger.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same runners",
+   "rule": "同じ馬を NEUTRAL で埋める",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  },
+  {
+   "id": "FORM_FRESH_P3",
+   "gap": "n375",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CANDIDATE",
+   "rule": "近走の古さの差が +0.03 を超える（良い走りが新しい）P3 外の馬を Static 上位から最大2頭 P3 に残す",
+   "metric": "追加馬の3着内率、TRIO/TRIFECTA 的中、純損益と最大払戻1R除外の PFS を同数対照・本番と比較",
+   "promote_if": "発火30R以上で追加馬の3着内率が対照を上回り、純損益が本番と対照の両方を上回る（最大払戻1R除外でも）→ OWNER_DECISION として Owner に提示（本番の役割・券面は Owner 承認か auto_promote の事前登録条件〔同じ予算・100R・2場以上〕を通るまで変えない）",
+   "reject_if": "発火60Rで追加馬の3着内率または純損益が対照以下 → 不採用で記録を閉じる"
+  },
+  {
+   "id": "FORM_FRESH_MARKET_CONTROL",
+   "tracker": "runtime/analysis/jra_role_candidate_replay.py",
+   "kind": "SHADOW_CONTROL",
+   "scope": "same firing races",
+   "rule": "同じレースで UP でない P3 外の馬を発走前の公式市場順に同数 P3 に残す",
+   "promote_if": "control arm",
+   "reject_if": "n/a"
+  }
+ ]
+}
