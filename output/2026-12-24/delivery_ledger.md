@@ -1,0 +1,65 @@
+# 地方版 配送台帳 2026-12-24（21:07時点）
+
+- 管理Race 47／発走済み 0
+- PAPER：凍結 3・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
+- 発走前PAPER配送なしで発走：なし
+- 発走前の正式配送なしで発走（未試行を含む）：なし
+- 取り止め（配送の失敗に数えない・成績から除外）：なし
+- 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
+- 正式の停止工程：なし
+- 10分前チェック：確認 0／重要変更 0／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 -・PAPER送信の締切前 -・正式送信の締切前 -（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 停止工程：なし／配送再試行：なし
+
+| Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
+|---|---|---|---|---|---|---|---|---|
+| NGY_01 | 14:18 | DISCOVERED |  | … | - | - | - |  |
+| NGY_02 | 14:48 | DISCOVERED |  | … | - | - | - |  |
+| NGY_03 | 15:23 | DISCOVERED |  | … | - | - | - |  |
+| NGY_04 | 15:58 | DISCOVERED |  | … | - | - | - |  |
+| NGY_05 | 16:33 | DISCOVERED |  | … | - | - | - |  |
+| NGY_06 | 17:08 | DISCOVERED |  | … | - | - | - |  |
+| NGY_07 | 17:43 | DISCOVERED |  | … | - | - | - |  |
+| NGY_08 | 18:20 | DISCOVERED |  | … | - | - | - |  |
+| NGY_09 | 18:50 | DISCOVERED |  | … | - | - | - |  |
+| NGY_10 | 19:25 | DISCOVERED |  | … | - | - | - |  |
+| NGY_11 | 20:00 | DISCOVERED |  | … | - | - | - |  |
+| NGY_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| OHI_01 | 14:55 | DISCOVERED |  | … | - | - | - |  |
+| OHI_02 | 15:30 | DISCOVERED |  | … | - | - | - |  |
+| OHI_03 | 16:05 | DISCOVERED |  | … | - | - | - |  |
+| OHI_04 | 16:40 | DISCOVERED |  | … | - | - | - |  |
+| OHI_05 | 17:15 | DISCOVERED |  | … | - | - | - |  |
+| OHI_06 | 17:50 | DISCOVERED |  | … | - | - | - |  |
+| OHI_07 | 18:25 | DISCOVERED |  | … | - | - | - |  |
+| OHI_08 | 19:00 | DISCOVERED |  | … | - | - | - |  |
+| OHI_09 | 19:35 | DISCOVERED |  | … | - | - | - |  |
+| OHI_10 | 20:10 | DISCOVERED |  | … | - | - | - |  |
+| OHI_11 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| SON_01 | 10:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_02 | 11:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_03 | 11:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_04 | 12:20 | DISCOVERED |  | … | - | - | - |  |
+| SON_05 | 12:55 | DISCOVERED |  | … | - | - | - |  |
+| SON_06 | 13:30 | DISCOVERED |  | … | - | - | - |  |
+| SON_07 | 14:00 | DISCOVERED |  | … | - | - | - |  |
+| SON_08 | 14:30 | DISCOVERED |  | … | - | - | - |  |
+| SON_09 | 15:05 | DISCOVERED |  | … | - | - | - |  |
+| SON_10 | 15:40 | DISCOVERED |  | … | - | - | - |  |
+| SON_11 | 16:15 | DISCOVERED |  | … | - | - | - |  |
+| SON_12 | 16:45 | DISCOVERED |  | … | - | - | - |  |
+| URW_01 | 12:10 | DISCOVERED |  | … | - | - | - |  |
+| URW_02 | 12:40 | DISCOVERED |  | … | - | - | - |  |
+| URW_03 | 13:10 | DISCOVERED |  | … | - | - | - |  |
+| URW_04 | 13:40 | DISCOVERED |  | … | - | - | - |  |
+| URW_05 | 14:10 | DISCOVERED |  | … | - | - | - |  |
+| URW_06 | 14:40 | DISCOVERED |  | … | - | - | - |  |
+| URW_07 | 15:15 | DISCOVERED |  | … | - | - | - |  |
+| URW_08 | 15:50 | DISCOVERED |  | … | - | - | - |  |
+| URW_09 | 16:25 | DISCOVERED |  | … | - | - | - |  |
+| URW_10 | 17:00 | DISCOVERED |  | … | - | - | - |  |
+| URW_11 | 17:35 | DISCOVERED |  | … | - | - | - |  |
+| URW_12 | 18:10 | DISCOVERED |  | … | - | - | - |  |
+
+<sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
