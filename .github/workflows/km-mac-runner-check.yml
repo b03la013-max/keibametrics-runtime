@@ -24,6 +24,12 @@ jobs:
             /research/local_bvi/
             /tests/test_local_ticket_tree.py
             /tests/test_local_triple_umatan.py
+      - name: Uptime and runner processes (read only)
+        run: |
+          echo "RUNNER=$RUNNER_NAME"; uptime; sysctl -n kern.boottime || true
+          ps -axo lstart,etime,command | grep -E "Runner.(Listener|Worker)|run(-helper|svc)?.sh" | grep -v grep || true
+          launchctl list 2>/dev/null | grep -i "actions.runner" || echo "no actions.runner launchd service"
+          pmset -g | grep -E " sleep|displaysleep" || true
       - name: Python, venv, deps, imports, TLS
         run: |
           set -uo pipefail
