@@ -37,7 +37,10 @@ def settle(tickets, payouts, out):
     table = {}
     for bet, rows in (payouts or {}).items():
         for sel, yen in rows.items():
-            n = _nums(sel)
+            try:
+                n = _nums(sel)
+            except ValueError:      # a published row without horse numbers (no winning ticket / 特払い): nobody's ticket
+                continue
             table[bet, tuple(n if bet in ORDERED else sorted(n))] = int(yen)
     stake = paid = 0
     for t in tickets or []:

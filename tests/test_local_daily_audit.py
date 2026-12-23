@@ -40,3 +40,8 @@ def test_worker_gap_missing_check_and_wrong_settlement_are_p0(tmp_path):
 def test_late_delivery_is_p0(tmp_path):
     a = da.audit(_day(tmp_path, 500, '', sent='2026-12-22T11:51:00Z'))
     assert [x['kind'] for x in a['p0']] == ['発走後の配信']
+
+
+def test_payout_row_without_horse_numbers_is_skipped():      # 12/23: stopped the first live audit
+    t = [{'bet_type': 'EXACTA', 'selection': [1, 2]}]
+    assert da.settle(t, {'TRIO': {'': 70}, 'EXACTA': {'1-2': 300}}, set()) == (100, 300)
