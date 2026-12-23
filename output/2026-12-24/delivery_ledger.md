@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-24（22:45時点）
+# 地方版 配送台帳 2026-12-24（22:48時点）
 
 - 管理Race 47／発走済み 0
-- PAPER：凍結 44・Push検証 37・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 44・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -21,22 +21,22 @@
 | NGY_05 | 16:33 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 17:08 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_07 | 17:43 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_08 | 18:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_09 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_10 | 19:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_11 | 20:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_12 | 20:40 | DISCOVERED |  | … | - | - | - |  |
+| NGY_08 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_09 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_10 | 19:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_11 | 20:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_12 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_01 | 14:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_02 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_03 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_04 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_05 | 17:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_06 | 17:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| OHI_07 | 18:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_08 | 19:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_09 | 19:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_10 | 20:10 | DISCOVERED |  | … | - | - | - |  |
-| OHI_11 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| OHI_07 | 18:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_08 | 19:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_10 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_11 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_01 | 10:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_02 | 11:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_03 | 11:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
