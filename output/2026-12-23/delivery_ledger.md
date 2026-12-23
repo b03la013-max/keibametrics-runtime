@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-23（15:53時点）
+# 地方版 配送台帳 2026-12-23（16:03時点）
 
-- 管理Race 48／発走済み 27
-- PAPER：凍結 48・Push検証 46・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 30・Signed FINAL 30（NO-BET 0）・発走前送信 30・読み戻し一致 30
+- 管理Race 48／発走済み 28
+- PAPER：凍結 48・Push検証 47・送信 32（発走前 32）・読み戻し一致 32（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 32・Signed FINAL 32（NO-BET 0）・発走前送信 32・読み戻し一致 32
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 28／重要変更 23／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.424／8.895／9.21分（28R）・PAPER送信の締切前 7.45／32.65／43.683分（30R）・正式送信の締切前 8.7／31.933／43.517分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 29／重要変更 24／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.424／8.895／9.21分（29R）・PAPER送信の締切前 7.45／32.65／43.683分（32R）・正式送信の締切前 8.7／31.933／43.517分（32R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -29,7 +29,7 @@
 | NGY_01 | 14:40 | POSTRESULT_DIAGNOSTIC | 14:14 | ○ | SIGNED_FINAL | 14:13 | ○ |  |
 | NGY_02 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:34 | ○ | SIGNED_FINAL | 14:36 | ○ |  |
 | NGY_03 | 15:50 | PRESTART_PUSH_VERIFIED | 15:19 | ○ | SIGNED_FINAL | 15:19 | ○ |  |
-| NGY_04 | 16:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_04 | 16:25 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 15:55 | ○ |  |
 | NGY_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_07 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -47,18 +47,18 @@
 | SON_07 | 14:00 | POSTRESULT_DIAGNOSTIC | 13:44 | ○ | SIGNED_FINAL | 13:44 | ○ |  |
 | SON_08 | 14:30 | POSTRESULT_DIAGNOSTIC | 14:00 | ○ | SIGNED_FINAL | 14:03 | ○ |  |
 | SON_09 | 15:00 | POSTRESULT_DIAGNOSTIC | 14:23 | ○ | SIGNED_FINAL | 14:24 | ○ |  |
-| SON_10 | 15:35 | PRESTART_PUSH_VERIFIED | 14:55 | ○ | SIGNED_FINAL | 14:55 | ○ |  |
+| SON_10 | 15:35 | POSTRESULT_DIAGNOSTIC | 14:55 | ○ | SIGNED_FINAL | 14:55 | ○ |  |
 | SON_11 | 16:10 | PRESTART_PUSH_VERIFIED | 15:29 | ○ | SIGNED_FINAL | 15:29 | ○ |  |
-| SON_12 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_12 | 16:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_01 | 12:20 | POSTRESULT_DIAGNOSTIC | 11:44 | ○ | SIGNED_FINAL | 11:46 | ○ |  |
 | URW_02 | 12:50 | POSTRESULT_DIAGNOSTIC | 12:20 | ○ | SIGNED_FINAL | 12:21 | ○ |  |
 | URW_03 | 13:20 | POSTRESULT_DIAGNOSTIC | 12:50 | ○ | SIGNED_FINAL | 12:52 | ○ |  |
 | URW_04 | 13:50 | POSTRESULT_DIAGNOSTIC | 13:09 | ○ | SIGNED_FINAL | 13:09 | ○ |  |
 | URW_05 | 14:20 | POSTRESULT_DIAGNOSTIC | 13:44 | ○ | SIGNED_FINAL | 13:45 | ○ |  |
 | URW_06 | 14:50 | POSTRESULT_DIAGNOSTIC | 14:14 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
-| URW_07 | 15:25 | PRESTART_PUSH_VERIFIED | 14:44 | ○ | SIGNED_FINAL | 14:44 | ○ |  |
+| URW_07 | 15:25 | POSTRESULT_DIAGNOSTIC | 14:44 | ○ | SIGNED_FINAL | 14:44 | ○ |  |
 | URW_08 | 16:00 | PRESTART_PUSH_VERIFIED | 15:19 | ○ | SIGNED_FINAL | 15:20 | ○ |  |
-| URW_09 | 16:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| URW_09 | 16:35 | PRESTART_PUSH_VERIFIED | 15:54 | ○ | SIGNED_FINAL | 15:56 | ○ |  |
 | URW_10 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_11 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_12 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
