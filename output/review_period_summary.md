@@ -46,8 +46,8 @@
 
 # 地方版 週次 2026-W52（自動・推薦試算・実購入なし）
 
-- 反省済みRace 104／PAPER PFS 69.0%／正式推薦 PFS 38.5%
-- 第一失敗：{'PREDICTION_ROLE_W': 47, 'NONE': 8, 'CAPITAL_EFFICIENCY': 33, 'PREDICTION_ROLE_P2': 15, 'TICKET_SELECTION': 1}
+- 反省済みRace 105／PAPER PFS 71.4%／正式推薦 PFS 38.3%
+- 第一失敗：{'PREDICTION_ROLE_W': 47, 'NONE': 8, 'CAPITAL_EFFICIENCY': 33, 'PREDICTION_ROLE_P2': 16, 'TICKET_SELECTION': 1}
 - 役割では漏れたが券は当たった（第一失敗は役割で数える）：3R
 
 | 場 | Race | PAPER PFS | 正式 PFS | 第一失敗 |
@@ -57,24 +57,24 @@
 | NGY | 24 | 31.1 | 32.2 | {'PREDICTION_ROLE_W': 13, 'CAPITAL_EFFICIENCY': 6, 'PREDICTION_ROLE_P2': 4, 'NONE': 1} |
 | SAG | 12 | 40.9 | 98.7 | {'NONE': 2, 'CAPITAL_EFFICIENCY': 4, 'PREDICTION_ROLE_P2': 3, 'PREDICTION_ROLE_W': 3} |
 | SON | 17 | 103.7 | 12.8 | {'PREDICTION_ROLE_W': 7, 'CAPITAL_EFFICIENCY': 6, 'PREDICTION_ROLE_P2': 2, 'NONE': 1, 'TICKET_SELECTION': 1} |
-| URW | 25 | 40.1 | 25.0 | {'CAPITAL_EFFICIENCY': 7, 'PREDICTION_ROLE_W': 14, 'NONE': 1, 'PREDICTION_ROLE_P2': 3} |
+| URW | 26 | 51.6 | 24.4 | {'CAPITAL_EFFICIENCY': 7, 'PREDICTION_ROLE_W': 14, 'NONE': 1, 'PREDICTION_ROLE_P2': 4} |
 
 ## 精度（回収とは別に測定）
 
 | 系統 | Race | ◎1着率 | 1着が事前3位以内 | W的中 | P2的中 | P3的中 | 1着が買い目頭 | 3連複組合せ含有 | 平均Top3捕捉 |
 |---|---|---|---|---|---|---|---|---|---|
-| PAPER | 104 | 35.6% | 64.4% | 35.6% | 20.2% | 15.4% | 13.5% | 25.0% | 1.57 |
-| 正式推薦 | 104 | 31.7% | 54.8% | 54.8% | 77.9% | 100.0% | 57.7% | 26.0% | 1.47 |
-- PAPER 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均1.0頭 的中35.6%（無作為9.5%、差+26.0）／P2 平均1.0頭 的中20.2%（無作為9.5%、差+10.7）／P3 平均1.0頭 的中15.4%（無作為9.5%、差+5.8）
-- 正式推薦 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均3.0頭 的中54.8%（無作為28.6%、差+26.2）／P2 平均6.0頭 的中77.9%（無作為57.2%、差+20.7）／P3 平均10.65頭 的中100.0%（無作為100.0%、差+0.0）
-- PAPER KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 14.62/40（選択性補正込み）・能力順位 14.08/20（104R平均）
-- 正式推薦 KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 14.95/40（選択性補正込み）・能力順位 13.82/20（104R平均）
-- PAPER 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 7,200円（8.3%）／保護層の資金比率 None（0R）／組だけ的中（三連単は外れ）22R・着順まで的中 5R／的中 41R のうち的中赤字 27R／損益分岐の倍率 平均 8.1倍／同じ点数を無作為に選んだ場合の期待PFS 49.9%（同じ104Rの実績 67.8%）／券種別 EXACTA 60点 PFS 89.0%／TRIFECTA 96点 PFS 108.1%／TRIO 535点 PFS 60.8%（返還 1,200円・3R、返還後の有効投資 52,300円で PFS 62.2%）／WIDE 160点 PFS 57.1%（返還 400円・3R、返還後の有効投資 15,600円で PFS 58.6%）／WIN 12点 PFS 90.0%／荒れ度（発走前・1番人気オッズ）MID 41R PFS 34.1% 的中赤字 8/13／OPEN 2R PFS 0.0% 的中赤字 0/0／SOLID 58R PFS 93.7% 的中赤字 17/26／UNKNOWN 3R PFS 22.4% 的中赤字 2/2／市場ミラーとの差 101R：実績 68.9% − ミラー 57.9% = Δ 11.0pt（95%区間 -40.6〜67.1、最高1R除き -7.0pt）／市場ミラー対象外 3/104R（2026-12-21:MIZ_01 NO_PREPOST_POPULARITY、2026-12-22:SON_01 NO_PREPOST_POPULARITY、2026-12-23:SON_01 NO_PREPOST_POPULARITY）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）104R：PARTIAL 100R・UNKNOWN 4R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 24R、NO_PRE_RACE_ODDS_TRIFECTA 12R、NO_PRE_RACE_ODDS_TRIO 104R、NO_PRE_RACE_ODDS_WIDE 80R）
-- 正式推薦 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 36,800円（6.1%）／保護層の資金比率 0.0（104R）／組だけ的中（三連単は外れ）24R・着順まで的中 25R／的中 44R のうち的中赤字 36R／損益分岐の倍率 平均 56.8倍／同じ点数を無作為に選んだ場合の期待PFS 45.8%（同じ104Rの実績 37.9%）／券種別 EXACTA 1585点 PFS 41.9%（返還 2,000円・3R、返還後の有効投資 156,500円で PFS 42.4%）／TRIFECTA 4247点 PFS 33.5%（返還 7,700円・3R、返還後の有効投資 417,000円で PFS 34.1%）／TRIO 168点 PFS 111.4%／荒れ度（発走前・1番人気オッズ）MID 41R PFS 15.5% 的中赤字 11/12／OPEN 2R PFS 0.0% 的中赤字 0/0／SOLID 58R PFS 58.2% 的中赤字 24/31／UNKNOWN 3R PFS 3.8% 的中赤字 1/1／市場ミラーとの差 101R：実績 38.8% − ミラー 41.9% = Δ -3.1pt（95%区間 -31.4〜26.5、最高1R除き -11.6pt）／市場ミラー対象外 3/104R（2026-12-21:MIZ_01 NO_PREPOST_POPULARITY、2026-12-22:SON_01 NO_PREPOST_POPULARITY、2026-12-23:SON_01 NO_PREPOST_POPULARITY）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）104R：PARTIAL 87R・UNKNOWN 17R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 104R、NO_PRE_RACE_ODDS_TRIFECTA 104R、NO_PRE_RACE_ODDS_TRIO 14R）
-- PAPER 実着順の組の行き先（B1・証拠のみ、104R×3券種）：購入 42／予算で削除 0／予想で除外 98／未生成・券種なし 172／役割馬の行き先 {'PURCHASED': 312}
-- 正式推薦 実着順の組の行き先（B1・証拠のみ、104R×3券種）：購入 75／予算で削除 23／予想で除外 121／未生成・券種なし 93／役割馬の行き先 {'PURCHASED': 773, 'BUDGET_COMPRESSED': 335}
-- PAPER 頭別P2（B3 n92・影の計測、勝ち馬W内 37R／W外 67R、2着が P2 役割 10R）：STATIC 10/37（平均4.03位）／STYLE_COND 7/37（平均3.86位） 救済1・喪失4／MARKET_COND 13/36（平均3.25位） 救済8・喪失5
-- 正式推薦 頭別P2（B3 n92・影の計測、勝ち馬W内 57R／W外 47R、2着が P2 役割 42R）：STATIC 46/57（平均3.68位）／STYLE_COND 46/57（平均3.75位） 救済1・喪失1／MARKET_COND 46/56（平均3.09位） 救済6・喪失5
+| PAPER | 105 | 35.2% | 64.8% | 35.2% | 20.0% | 15.2% | 13.3% | 25.7% | 1.57 |
+| 正式推薦 | 105 | 31.4% | 55.2% | 55.2% | 77.1% | 100.0% | 58.1% | 25.7% | 1.48 |
+- PAPER 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均1.0頭 的中35.2%（無作為9.5%、差+25.7）／P2 平均1.0頭 的中20.0%（無作為9.5%、差+10.5）／P3 平均1.0頭 的中15.2%（無作為9.5%、差+5.7）
+- 正式推薦 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均3.0頭 的中55.2%（無作為28.6%、差+26.7）／P2 平均6.0頭 的中77.1%（無作為57.2%、差+20.0）／P3 平均10.67頭 的中100.0%（無作為100.0%、差+0.0）
+- PAPER KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 14.59/40（選択性補正込み）・能力順位 14.11/20（105R平均）
+- 正式推薦 KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 14.96/40（選択性補正込み）・能力順位 13.84/20（105R平均）
+- PAPER 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 7,200円（8.3%）／保護層の資金比率 None（0R）／組だけ的中（三連単は外れ）23R・着順まで的中 5R／的中 42R のうち的中赤字 27R／損益分岐の倍率 平均 8.2倍／同じ点数を無作為に選んだ場合の期待PFS 49.5%（同じ105Rの実績 70.1%）／券種別 EXACTA 60点 PFS 89.0%／TRIFECTA 96点 PFS 108.1%／TRIO 542点 PFS 64.2%（返還 1,200円・3R、返還後の有効投資 53,000円で PFS 65.6%）／WIDE 162点 PFS 58.8%（返還 400円・3R、返還後の有効投資 15,800円で PFS 60.3%）／WIN 12点 PFS 90.0%／荒れ度（発走前・1番人気オッズ）MID 41R PFS 34.1% 的中赤字 8/13／OPEN 3R PFS 114.8% 的中赤字 0/1／SOLID 58R PFS 93.7% 的中赤字 17/26／UNKNOWN 3R PFS 22.4% 的中赤字 2/2／市場ミラーとの差 102R：実績 71.3% − ミラー 57.2% = Δ 14.0pt（95%区間 -35.6〜70.3、最高1R除き -3.8pt）／市場ミラー対象外 3/105R（2026-12-21:MIZ_01 NO_PREPOST_POPULARITY、2026-12-22:SON_01 NO_PREPOST_POPULARITY、2026-12-23:SON_01 NO_PREPOST_POPULARITY）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）105R：PARTIAL 101R・UNKNOWN 4R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 24R、NO_PRE_RACE_ODDS_TRIFECTA 12R、NO_PRE_RACE_ODDS_TRIO 105R、NO_PRE_RACE_ODDS_WIDE 81R）
+- 正式推薦 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 36,800円（6.1%）／保護層の資金比率 0.0（105R）／組だけ的中（三連単は外れ）24R・着順まで的中 25R／的中 44R のうち的中赤字 36R／損益分岐の倍率 平均 56.5倍／同じ点数を無作為に選んだ場合の期待PFS 45.6%（同じ105Rの実績 37.7%）／券種別 EXACTA 1597点 PFS 41.6%（返還 2,000円・3R、返還後の有効投資 157,700円で PFS 42.1%）／TRIFECTA 4265点 PFS 33.4%（返還 7,700円・3R、返還後の有効投資 418,800円で PFS 34.0%）／TRIO 168点 PFS 111.4%／荒れ度（発走前・1番人気オッズ）MID 41R PFS 15.5% 的中赤字 11/12／OPEN 3R PFS 0.0% 的中赤字 0/0／SOLID 58R PFS 58.2% 的中赤字 24/31／UNKNOWN 3R PFS 3.8% 的中赤字 1/1／市場ミラーとの差 102R：実績 38.6% − ミラー 41.8% = Δ -3.2pt（95%区間 -32.0〜26.5、最高1R除き -11.6pt）／市場ミラー対象外 3/105R（2026-12-21:MIZ_01 NO_PREPOST_POPULARITY、2026-12-22:SON_01 NO_PREPOST_POPULARITY、2026-12-23:SON_01 NO_PREPOST_POPULARITY）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）105R：PARTIAL 88R・UNKNOWN 17R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 105R、NO_PRE_RACE_ODDS_TRIFECTA 105R、NO_PRE_RACE_ODDS_TRIO 14R）
+- PAPER 実着順の組の行き先（B1・証拠のみ、105R×3券種）：購入 43／予算で削除 0／予想で除外 98／未生成・券種なし 174／役割馬の行き先 {'PURCHASED': 315}
+- 正式推薦 実着順の組の行き先（B1・証拠のみ、105R×3券種）：購入 75／予算で削除 23／予想で除外 123／未生成・券種なし 94／役割馬の行き先 {'PURCHASED': 779, 'BUDGET_COMPRESSED': 341}
+- PAPER 頭別P2（B3 n92・影の計測、勝ち馬W内 37R／W外 68R、2着が P2 役割 10R）：STATIC 10/37（平均4.03位）／STYLE_COND 7/37（平均3.86位） 救済1・喪失4／MARKET_COND 13/36（平均3.25位） 救済8・喪失5
+- 正式推薦 頭別P2（B3 n92・影の計測、勝ち馬W内 58R／W外 47R、2着が P2 役割 42R）：STATIC 47/58（平均3.72位）／STYLE_COND 47/58（平均3.79位） 救済1・喪失1／MARKET_COND 47/57（平均3.11位） 救済6・喪失5
 
 ## 改善優先順位（P0→P1→P2、件数・影響額順）
 
@@ -82,9 +82,9 @@
 |---|---|---|---|---|
 | P1:ROLE_W_MISS | P1 | 47 | 262,010 | RECURRING |
 | P1:HIT_BUT_LOSS | P1 | 36 | 142,540 | RECURRING |
-| P1:ROLE_P2_MISS | P1 | 15 | 87,000 | RECURRING |
+| P1:ROLE_P2_MISS | P1 | 16 | 90,000 | RECURRING |
 | P1:HEAD_LOCAL_P2_CONVERSION | P1 | 1 | 3,000 | SINGLE_OR_FEW (過大評価しない) |
-| P2:CALIBRATION_BACKLOG | P2 | 104 | 478,940 | RECURRING |
+| P2:CALIBRATION_BACKLOG | P2 | 105 | 481,940 | RECURRING |
 | P2:INDEX_OBSERVATION_COVERAGE | P2 | 2 | 8,790 | SINGLE_OR_FEW (過大評価しない) |
 
 <sub>PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)</sub>
@@ -141,8 +141,8 @@
 
 # 地方版 月次 2026-12（自動・推薦試算・実購入なし）
 
-- 反省済みRace 816／PAPER PFS 65.8%／正式推薦 PFS 64.1%
-- 第一失敗：{'PREDICTION_ROLE_P2': 101, 'NONE': 112, 'PREDICTION_ROLE_W': 321, 'CAPITAL_EFFICIENCY': 271, 'TICKET_SELECTION': 8, 'WINNER_NOT_DISCOVERED': 1, 'WINNER_DISCOVERED_LOW': 1, 'W_WIDTH_OR_ROLE': 1}
+- 反省済みRace 817／PAPER PFS 66.1%／正式推薦 PFS 64.1%
+- 第一失敗：{'PREDICTION_ROLE_P2': 102, 'NONE': 112, 'PREDICTION_ROLE_W': 321, 'CAPITAL_EFFICIENCY': 271, 'TICKET_SELECTION': 8, 'WINNER_NOT_DISCOVERED': 1, 'WINNER_DISCOVERED_LOW': 1, 'W_WIDTH_OR_ROLE': 1}
 - 役割では漏れたが券は当たった（第一失敗は役割で数える）：3R
 
 | 場 | Race | PAPER PFS | 正式 PFS | 第一失敗 |
@@ -157,24 +157,24 @@
 | OHI | 48 | 67.7 | 67.5 | {'PREDICTION_ROLE_W': 18, 'NONE': 6, 'CAPITAL_EFFICIENCY': 19, 'PREDICTION_ROLE_P2': 5} |
 | SAG | 84 | 40.3 | 57.5 | {'NONE': 15, 'PREDICTION_ROLE_W': 29, 'PREDICTION_ROLE_P2': 15, 'CAPITAL_EFFICIENCY': 25} |
 | SON | 125 | 68.5 | 87.9 | {'PREDICTION_ROLE_W': 56, 'PREDICTION_ROLE_P2': 14, 'CAPITAL_EFFICIENCY': 38, 'NONE': 14, 'TICKET_SELECTION': 2, 'W_WIDTH_OR_ROLE': 1} |
-| URW | 25 | 40.1 | 25.0 | {'CAPITAL_EFFICIENCY': 7, 'PREDICTION_ROLE_W': 14, 'NONE': 1, 'PREDICTION_ROLE_P2': 3} |
+| URW | 26 | 51.6 | 24.4 | {'CAPITAL_EFFICIENCY': 7, 'PREDICTION_ROLE_W': 14, 'NONE': 1, 'PREDICTION_ROLE_P2': 4} |
 
 ## 精度（回収とは別に測定）
 
 | 系統 | Race | ◎1着率 | 1着が事前3位以内 | W的中 | P2的中 | P3的中 | 1着が買い目頭 | 3連複組合せ含有 | 平均Top3捕捉 |
 |---|---|---|---|---|---|---|---|---|---|
-| PAPER | 816 | 34.6% | 62.4% | 34.6% | 18.4% | 15.2% | 11.3% | 25.4% | 1.55 |
-| 正式推薦 | 812 | 33.0% | 60.5% | 60.5% | 79.9% | 100.0% | 66.1% | 28.4% | 1.57 |
-- PAPER 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均1.0頭 的中34.6%（無作為9.9%、差+24.7）／P2 平均1.0頭 的中18.4%（無作為9.9%、差+8.5）／P3 平均1.0頭 的中15.2%（無作為9.9%、差+5.3）
-- 正式推薦 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均3.0頭 的中60.5%（無作為29.6%、差+30.8）／P2 平均5.99頭 的中79.9%（無作為59.1%、差+20.8）／P3 平均10.46頭 的中100.0%（無作為100.0%、差+0.0）
-- PAPER KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 14.26/40（選択性補正込み）・能力順位 13.95/20（816R平均）
-- 正式推薦 KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 15.1/40（選択性補正込み）・能力順位 13.8/20（812R平均）
-- PAPER 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 51,300円（7.7%）／保護層の資金比率 None（0R）／組だけ的中（三連単は外れ）184R・着順まで的中 25R／的中 330R のうち的中赤字 206R／損益分岐の倍率 平均 8.1倍／同じ点数を無作為に選んだ場合の期待PFS 46.6%（同じ816Rの実績 65.4%）／券種別 EXACTA 398点 PFS 75.2%／TRIFECTA 688点 PFS 65.1%／TRIO 4204点 PFS 65.0%（返還 2,400円・7R、返還後の有効投資 418,000円で PFS 65.4%）／WIDE 1316点 PFS 63.1%（返還 600円・4R、返還後の有効投資 131,000円で PFS 63.4%）／WIN 70点 PFS 82.1%／荒れ度（発走前・1番人気オッズ）MID 372R PFS 65.4% 的中赤字 53/108／OPEN 37R PFS 81.6% 的中赤字 2/12／SOLID 377R PFS 66.3% 的中赤字 139/195／UNKNOWN 30R PFS 46.0% 的中赤字 12/15／市場ミラーとの差 782R：実績 66.0% − ミラー 63.6% = Δ 2.4pt（95%区間 -17.4〜22.5、最高1R除き -2.4pt）／市場ミラー対象外 34/816R（2026-12-02:KSM_01 NOT_RECORDED、2026-12-02:KSM_02 NOT_RECORDED、2026-12-02:SON_01 NOT_RECORDED、2026-12-03:KSM_01 NOT_RECORDED、2026-12-03:KSM_02 NOT_RECORDED、2026-12-03:SON_01 NOT_RECORDED、2026-12-03:SON_02 NOT_RECORDED、2026-12-04:KSM_01 NOT_RECORDED、2026-12-04:SON_01 NOT_RECORDED、2026-12-07:MIZ_01 NOT_RECORDED、2026-12-08:MIZ_01 NOT_RECORDED、2026-12-09:MIZ_01 NOT_RECORDED…）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）240R：PARTIAL 232R・UNKNOWN 8R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 56R、NO_PRE_RACE_ODDS_TRIFECTA 29R、NO_PRE_RACE_ODDS_TRIO 240R、NO_PRE_RACE_ODDS_WIDE 184R）
-- 正式推薦 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 36,800円（0.9%）／保護層の資金比率 0.0（812R）／組だけ的中（三連単は外れ）126R・着順まで的中 229R／的中 424R のうち的中赤字 306R／損益分岐の倍率 平均 48.5倍／同じ点数を無作為に選んだ場合の期待PFS 48.2%（同じ812Rの実績 63.9%）／券種別 EXACTA 12192点 PFS 70.6%（返還 2,800円・5R、返還後の有効投資 1,216,400円で PFS 70.7%）／TRIFECTA 27166点 PFS 60.5%（返還 10,100円・5R、返還後の有効投資 2,706,500円で PFS 60.8%）／TRIO 168点 PFS 111.4%／荒れ度（発走前・1番人気オッズ）MID 370R PFS 50.9% 的中赤字 121/168／OPEN 37R PFS 156.0% 的中赤字 8/13／SOLID 377R PFS 72.9% 的中赤字 167/232／UNKNOWN 28R PFS 15.2% 的中赤字 10/11／市場ミラーとの差 779R：実績 65.9% − ミラー 60.0% = Δ 5.9pt（95%区間 -11.2〜23.7、最高1R除き 1.0pt）／市場ミラー対象外 33/812R（2026-12-02:KSM_01 NOT_RECORDED、2026-12-02:KSM_02 NOT_RECORDED、2026-12-02:SON_01 NOT_RECORDED、2026-12-03:KSM_01 NOT_RECORDED、2026-12-03:KSM_02 NOT_RECORDED、2026-12-03:SON_01 NOT_RECORDED、2026-12-03:SON_02 NOT_RECORDED、2026-12-04:KSM_01 NOT_RECORDED、2026-12-04:KSM_02 NOT_RECORDED、2026-12-04:SON_01 NOT_RECORDED、2026-12-07:MIZ_01 NOT_RECORDED、2026-12-08:MIZ_01 NOT_RECORDED…）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）236R：PARTIAL 216R・UNKNOWN 20R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 236R、NO_PRE_RACE_ODDS_TRIFECTA 236R、NO_PRE_RACE_ODDS_TRIO 14R）
-- PAPER 実着順の組の行き先（B1・証拠のみ、816R×3券種）：購入 285／予算で削除 0／予想で除外 773／未生成・券種なし 1390／役割馬の行き先 {'PURCHASED': 2448}
-- 正式推薦 実着順の組の行き先（B1・証拠のみ、812R×3券種）：購入 649／予算で削除 225／予想で除外 795／未生成・券種なし 767／役割馬の行き先 {'BUDGET_COMPRESSED': 2823, 'PURCHASED': 5668}
-- PAPER 頭別P2（B3 n92・影の計測、勝ち馬W内 282R／W外 534R、2着が P2 役割 75R）：STATIC 75/282（平均3.43位）／STYLE_COND 70/282（平均3.44位） 救済8・喪失13／MARKET_COND 91/272（平均2.92位） 救済57・喪失38
-- 正式推薦 頭別P2（B3 n92・影の計測、勝ち馬W内 491R／W外 321R、2着が P2 役割 390R）：STATIC 426/491（平均3.42位）／STYLE_COND 425/491（平均3.42位） 救済5・喪失6／MARKET_COND 427/474（平均2.94位） 救済43・喪失29
+| PAPER | 817 | 34.5% | 62.4% | 34.5% | 18.4% | 15.2% | 11.3% | 25.5% | 1.55 |
+| 正式推薦 | 813 | 33.0% | 60.5% | 60.5% | 79.8% | 100.0% | 66.2% | 28.4% | 1.57 |
+- PAPER 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均1.0頭 的中34.5%（無作為9.9%、差+24.6）／P2 平均1.0頭 的中18.4%（無作為9.9%、差+8.5）／P3 平均1.0頭 的中15.2%（無作為9.9%、差+5.3）
+- 正式推薦 役割の頭数と的中（無作為＝頭数÷出走頭数）：W 平均3.0頭 的中60.5%（無作為29.6%、差+30.9）／P2 平均5.99頭 的中79.8%（無作為59.1%、差+20.7）／P3 平均10.46頭 的中100.0%（無作為100.0%、差+0.0）
+- PAPER KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 14.26/40（選択性補正込み）・能力順位 13.95/20（817R平均）
+- 正式推薦 KMS v1.2 第9・10条の式（参考値、KMX・PFSとは別）：役割捕捉 15.11/40（選択性補正込み）・能力順位 13.81/20（813R平均）
+- PAPER 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 51,300円（7.7%）／保護層の資金比率 None（0R）／組だけ的中（三連単は外れ）185R・着順まで的中 25R／的中 331R のうち的中赤字 206R／損益分岐の倍率 平均 8.1倍／同じ点数を無作為に選んだ場合の期待PFS 46.6%（同じ817Rの実績 65.7%）／券種別 EXACTA 398点 PFS 75.2%／TRIFECTA 688点 PFS 65.1%／TRIO 4211点 PFS 65.4%（返還 2,400円・7R、返還後の有効投資 418,700円で PFS 65.8%）／WIDE 1318点 PFS 63.3%（返還 600円・4R、返還後の有効投資 131,200円で PFS 63.6%）／WIN 70点 PFS 82.1%／荒れ度（発走前・1番人気オッズ）MID 372R PFS 65.4% 的中赤字 53/108／OPEN 38R PFS 88.3% 的中赤字 2/13／SOLID 377R PFS 66.3% 的中赤字 139/195／UNKNOWN 30R PFS 46.0% 的中赤字 12/15／市場ミラーとの差 783R：実績 66.3% − ミラー 63.5% = Δ 2.8pt（95%区間 -17.2〜23.2、最高1R除き -2.0pt）／市場ミラー対象外 34/817R（2026-12-02:KSM_01 NOT_RECORDED、2026-12-02:KSM_02 NOT_RECORDED、2026-12-02:SON_01 NOT_RECORDED、2026-12-03:KSM_01 NOT_RECORDED、2026-12-03:KSM_02 NOT_RECORDED、2026-12-03:SON_01 NOT_RECORDED、2026-12-03:SON_02 NOT_RECORDED、2026-12-04:KSM_01 NOT_RECORDED、2026-12-04:SON_01 NOT_RECORDED、2026-12-07:MIZ_01 NOT_RECORDED、2026-12-08:MIZ_01 NOT_RECORDED、2026-12-09:MIZ_01 NOT_RECORDED…）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）241R：PARTIAL 233R・UNKNOWN 8R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 56R、NO_PRE_RACE_ODDS_TRIFECTA 29R、NO_PRE_RACE_ODDS_TRIO 241R、NO_PRE_RACE_ODDS_WIDE 185R）
+- 正式推薦 回収の頑健性（B2・証拠のみ、券面は変えない）：券種をまたぐ同じ組への追加投資 36,800円（0.9%）／保護層の資金比率 0.0（813R）／組だけ的中（三連単は外れ）126R・着順まで的中 229R／的中 424R のうち的中赤字 306R／損益分岐の倍率 平均 48.4倍／同じ点数を無作為に選んだ場合の期待PFS 48.2%（同じ813Rの実績 63.8%）／券種別 EXACTA 12204点 PFS 70.5%（返還 2,800円・5R、返還後の有効投資 1,217,600円で PFS 70.7%）／TRIFECTA 27184点 PFS 60.5%（返還 10,100円・5R、返還後の有効投資 2,708,300円で PFS 60.7%）／TRIO 168点 PFS 111.4%／荒れ度（発走前・1番人気オッズ）MID 370R PFS 50.9% 的中赤字 121/168／OPEN 38R PFS 153.3% 的中赤字 8/13／SOLID 377R PFS 72.9% 的中赤字 167/232／UNKNOWN 28R PFS 15.2% 的中赤字 10/11／市場ミラーとの差 780R：実績 65.9% − ミラー 60.0% = Δ 5.9pt（95%区間 -11.3〜23.9、最高1R除き 1.0pt）／市場ミラー対象外 33/813R（2026-12-02:KSM_01 NOT_RECORDED、2026-12-02:KSM_02 NOT_RECORDED、2026-12-02:SON_01 NOT_RECORDED、2026-12-03:KSM_01 NOT_RECORDED、2026-12-03:KSM_02 NOT_RECORDED、2026-12-03:SON_01 NOT_RECORDED、2026-12-03:SON_02 NOT_RECORDED、2026-12-04:KSM_01 NOT_RECORDED、2026-12-04:KSM_02 NOT_RECORDED、2026-12-04:SON_01 NOT_RECORDED、2026-12-07:MIZ_01 NOT_RECORDED、2026-12-08:MIZ_01 NOT_RECORDED…）／Recoverability Q（n52、上位4頭の着順24決着・発走前オッズ）237R：PARTIAL 217R・UNKNOWN 20R（UNKNOWN の理由：NO_PRE_RACE_ODDS_EXACTA 237R、NO_PRE_RACE_ODDS_TRIFECTA 237R、NO_PRE_RACE_ODDS_TRIO 14R）
+- PAPER 実着順の組の行き先（B1・証拠のみ、817R×3券種）：購入 286／予算で削除 0／予想で除外 773／未生成・券種なし 1392／役割馬の行き先 {'PURCHASED': 2451}
+- 正式推薦 実着順の組の行き先（B1・証拠のみ、813R×3券種）：購入 649／予算で削除 225／予想で除外 797／未生成・券種なし 768／役割馬の行き先 {'BUDGET_COMPRESSED': 2829, 'PURCHASED': 5674}
+- PAPER 頭別P2（B3 n92・影の計測、勝ち馬W内 282R／W外 535R、2着が P2 役割 75R）：STATIC 75/282（平均3.43位）／STYLE_COND 70/282（平均3.44位） 救済8・喪失13／MARKET_COND 91/272（平均2.92位） 救済57・喪失38
+- 正式推薦 頭別P2（B3 n92・影の計測、勝ち馬W内 492R／W外 321R、2着が P2 役割 390R）：STATIC 427/492（平均3.42位）／STYLE_COND 426/492（平均3.43位） 救済5・喪失6／MARKET_COND 428/475（平均2.94位） 救済43・喪失29
 
 ## 改善優先順位（P0→P1→P2、件数・影響額順）
 
@@ -182,9 +182,9 @@
 |---|---|---|---|---|
 | P1:ROLE_W_MISS | P1 | 324 | 1,426,230 | RECURRING |
 | P1:HIT_BUT_LOSS | P1 | 306 | 1,005,890 | RECURRING |
-| P1:ROLE_P2_MISS | P1 | 102 | 504,460 | RECURRING |
+| P1:ROLE_P2_MISS | P1 | 103 | 507,460 | RECURRING |
 | P1:HEAD_LOCAL_P2_CONVERSION | P1 | 8 | 24,000 | RECURRING |
-| P2:CALIBRATION_BACKLOG | P2 | 816 | 2,830,590 | RECURRING |
+| P2:CALIBRATION_BACKLOG | P2 | 817 | 2,833,590 | RECURRING |
 | P2:INDEX_OBSERVATION_COVERAGE | P2 | 14 | 56,600 | RECURRING |
 
 <sub>PROPOSED_ONLY (adoption requires genuine forward OOS + Owner review; no automatic Production change)</sub>
