@@ -1,6 +1,6 @@
 # 引き継ぎ 2026-12-19：署名ジョブの TSL 欠け・W 幅の実効・前向き記録の凍結漏れ
 
-状態：IN_PROGRESS（2026-12-21 平日の改善実装。1 は private PR #5〔12/19 マージ、12/20 07:41 から有効〕・#7〔12/21 main〕で済み。2 は DRIVE41〔PR #789、`profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE41.json`〕で済み。3 は凍結の側を private PR #10 で実装〔下の「12/21 の実装」〕。残り：役割候補・複系主戦の**評価**を非公開の作業場所で回すこと〔次回〕。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261221.md`）
+状態：DONE（2026-12-23 平日の改善実装。1 は private PR #5・#7、2 は DRIVE41〔PR #789、`profiles/KM_JRA_FORWARD_OOS_PREREG_20261226_DRIVE41.json`〕、3 の凍結は private PR #10、評価は役割候補が private PR #15〔自律開発 12/22〕、複系主戦が private PR #25〔今回、下の「12/23 の実装」〕。新しい事前登録なし〔登録済みのコード・判定を変えない記録のみの接続〕。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261223.md`）
 
 日次反省（2026-12-19）からの引き継ぎ。**12/19・20 の実戦検収中は main のコードを変えない凍結のため、どれも未反映。**
 
@@ -26,3 +26,9 @@
 - private `.github/workflows/forward_oos_bridge.yml`：10分ごとの起動をやめ、8:35 JST の1本が 16:55 まで3分ごとに凍結（9:35〜15:35 は1時間ごとの予備）。署名ループ本体は 12/26 の正式採用の直前なので変えない（同じ効果を別の起動で得る）。
 - 確認：12/20 の署名 FINAL 29 本を、時刻を発走前に置いて作業場所で凍結 → 25R で凍結、DRIVE41・42 は各 5R で両群発火（結果は見ていない、試験用の作業場所で捨てた）。
 - 次回：作業場所の役割候補・複系主戦の evaluate。DRIVE41/42 の `saved_at`（git の保存時刻）は作業場所のブランチ forward-oos-bridge の commit 時刻で取る。
+
+## 12/23 の実装（項目3 の残り、記録のみ）
+- 役割候補（evaluate_forward・DRIVE41/42/43）の評価は private PR #15（12/22 自律開発）で済み。
+- 複系主戦（MP-A/B/C・FLOOR10）：private PR #25。橋渡しの evaluate で、登録済みの `jra_multi_primary_shadow` の settle・summary を一時ディレクトリで呼ぶ。払戻は JRA 公式ページ（403）の代わりに JRA-VAN 0B12 の HR から全券種（単勝・複勝・馬連・ワイド・馬単・3連複・3連単）。登録済みの照合（馬単・3連複・3連単が本番形式の結果と一致）に加え、単勝・複勝・馬連・ワイドを着順と照合。git の追加時刻は登録済みと同じ規則を作業場所のブランチで読む。出力は作業場所の `runtime/jra_multi_primary_eval/summary.json`。
+- 確認：12/20 の実 36R で全券種の払戻を作り、本番形式の結果と一致（中山7R の 3 着同着を含む）。12/20 の実 FINAL を 12/26 に読み替えた試験で、発走 1 時間前の保存は前向きの行、発走後の保存は GIT_ADDED_AT_NOT_BEFORE_POST。
+- 12/19・20 は #10 のマージ（12/21）より前なので、複系主戦・役割候補の凍結は 0 件（発走後には凍結しない規則どおり）。件数は 12/26 から増える。
