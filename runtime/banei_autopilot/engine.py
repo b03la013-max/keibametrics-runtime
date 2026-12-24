@@ -46,6 +46,8 @@ NEP_RULE = None          # production None; shadow NEP_TRIM（2026-12-08 開催�
                          # 勝ち・複勝・穴の順位の最下位へ移し、空いた役割（W/P2/P3）を次の馬へ回す（同じ人数・同じ30点上限）。
                          # 情報不足・初出走・転入・少キャリア・人気薄・総合指数下位だけを理由には外さない（UNKNOWN と能力不足を分ける）。
                          # 105R の参考値：外す16頭・3着内0頭（誤除外率 0%、q＝14/14）。0/16 の上側95%は約17%（n が小さい）。
+                         # {'pop_bottom': k}（2026-12-24 開催の無い日の作業 (l)、NEP の人気版）：単勝人気の下から k 頭（全頭の人気が
+                         # そろうレースだけ）を同じように最下位へ移す。12/23 の (f) で人気の下から2頭の誤除外が保留 9.6%・q＝0.81。
 NO_HONMEI_MAJORITY_IGNORE = True    # 本番 True（2026-12-05 P0）。本命禁止（5-2 強制降格・MOP・POF・ADF）が出走の半数以上に付いたら、
                                     # 見分けに使えていないとみなし◎は勝ち順位1位（全頭禁止のときの従来の扱いと同じ）。
                                     # 12/04 11R：10頭中9頭が禁止→免れた勝ち順位10位の馬が◎になった（全頭なら1位、9頭なら10位という不連続）
@@ -336,9 +338,23 @@ def _rank(rows, race):
     _rules(rows, race)
 
 
-def nep_excluded(r, rule=None):
-    """NEP（来ない馬の識別、影のみ）の除外の判定。コメントの否定（能力・状態の理由）だけを見る。"""
+def nep_pop_bottom(rows, k):
+    """人気の下から k 頭の馬番の集合（全頭の人気がそろい、頭数が k+3 以上のときだけ）。k 頭目の境目に同じ人気の馬が
+    並ぶときは、その値の馬を含めない（馬番などで恣意的に切らない＝外す頭数が k より少なくなる）。"""
+    if not k or not rows or len(rows) < k + 3 or not all(r.get('pop') for r in rows):
+        return set()
+    pops = sorted((r['pop'] for r in rows), reverse=True)
+    cut = pops[k - 1]
+    out = {r['no'] for r in rows if r['pop'] >= cut}
+    return out if len(out) == k else {r['no'] for r in rows if r['pop'] > cut}
+
+
+def nep_excluded(r, rule=None, bottom=None):
+    """NEP（来ない馬の識別、影のみ）の除外の判定。コメントの否定（能力・状態の理由）、または人気の下から k 頭
+    （pop_bottom。bottom＝nep_pop_bottom の集合を _nep_demote が渡す）。"""
     rule = rule if rule is not None else (NEP_RULE or {})
+    if rule.get('pop_bottom') and bottom and r.get('no') in bottom:
+        return True
     if rule.get('comment_neg'):
         if (r.get('cci') or 0) < 0 or 'comment_weak' in (r.get('bwl_signals') or []):
             return True
@@ -347,8 +363,9 @@ def nep_excluded(r, rule=None):
 
 def _nep_demote(rows):
     """除外の馬を勝ち・複勝・穴の順位の最下位へ（それ以外の馬の並びは変えない）。"""
+    bottom = nep_pop_bottom(rows, (NEP_RULE or {}).get('pop_bottom'))
     for r in rows:
-        r['nep'] = nep_excluded(r)
+        r['nep'] = nep_excluded(r, bottom=bottom)
     if not any(r['nep'] for r in rows):
         return
     for name in ('win_rank', 'place_rank', 'hole_rank'):
