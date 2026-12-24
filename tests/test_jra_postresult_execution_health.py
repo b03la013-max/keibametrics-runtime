@@ -351,3 +351,16 @@ def test_acknowledged_holds_do_not_fail_but_new_blocks_do():
     assert H.health_exit_code(H.build_execution_health("NO_BET", [changed]), ack) == 2
     assert H.health_exit_code(H.build_execution_health("NO_BET", [old]), {}) == 2
     assert set(H.acknowledged_holds()) >= {"KM-JRA-TKY-20261010-R11-INTEGRATION"}
+
+
+def test_owner_abandoned_403_static_races_do_not_fail_the_loop():
+    H = h
+    ack = H.acknowledged_holds()
+    races = ["KM-JRA-KYO-20261108-R08", "KM-JRA-NGT-20261025-R11", "KM-JRA-NGT-20261025-R12"]
+    for rid in races:
+        assert ack[rid]["status"] == "BLOCKED_SOURCE"
+        assert ack[rid]["disposition"] == "ABANDONED_BY_OWNER"
+    rows = [{"race_id": rid, "status": "BLOCKED_SOURCE", "error_code": "HTTP Error 403"} for rid in races]
+    assert H.health_exit_code({"processed": rows, "material_failure_count": 3}) == 0
+    rows.append({"race_id": "KM-JRA-NAK-20261227-R11", "status": "BLOCKED_SOURCE"})
+    assert H.health_exit_code({"processed": rows, "material_failure_count": 4}) == 2
