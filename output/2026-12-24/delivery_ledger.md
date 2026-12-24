@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-24（15:50時点）
+# 地方版 配送台帳 2026-12-24（15:56時点）
 
 - 管理Race 47／発走済み 23
-- PAPER：凍結 47・Push検証 46・送信 27（発走前 27）・読み戻し一致 27（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 27・Signed FINAL 27（NO-BET 0）・発走前送信 27・読み戻し一致 27
+- PAPER：凍結 47・Push検証 46・送信 28（発走前 28）・読み戻し一致 28（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 28・Signed FINAL 28（NO-BET 0）・発走前送信 28・読み戻し一致 28
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 24／重要変更 22／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.889／8.896／9.924分（24R）・PAPER送信の締切前 20.983／36.483／39.583分（27R）・正式送信の締切前 21.617／36.15／39.283分（27R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 25／重要変更 23／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.889／8.897／9.924分（25R）・PAPER送信の締切前 20.983／36.492／39.583分（28R）・正式送信の締切前 21.617／36.166／39.283分（28R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -18,7 +18,7 @@
 | NGY_02 | 14:48 | POSTRESULT_DIAGNOSTIC | 14:12 | ○ | SIGNED_FINAL | 14:11 | ○ |  |
 | NGY_03 | 15:23 | POSTRESULT_DIAGNOSTIC | 14:43 | ○ | SIGNED_FINAL | 14:43 | ○ |  |
 | NGY_04 | 15:58 | PRESTART_PUSH_VERIFIED | 15:16 | ○ | SIGNED_FINAL | 15:16 | ○ |  |
-| NGY_05 | 16:33 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_05 | 16:33 | PRESTART_PUSH_VERIFIED | 15:51 | ○ | SIGNED_FINAL | 15:51 | ○ |  |
 | NGY_06 | 17:08 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_07 | 17:43 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_08 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -27,9 +27,9 @@
 | NGY_11 | 20:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_12 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_01 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:24 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
-| OHI_02 | 15:30 | PRESTART_PUSH_VERIFIED | 14:47 | ○ | SIGNED_FINAL | 14:47 | ○ |  |
+| OHI_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:47 | ○ | SIGNED_FINAL | 14:47 | ○ |  |
 | OHI_03 | 16:05 | PRESTART_PUSH_VERIFIED | 15:22 | ○ | SIGNED_FINAL | 15:22 | ○ |  |
-| OHI_04 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_04 | 16:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_05 | 17:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_06 | 17:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_07 | 18:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
