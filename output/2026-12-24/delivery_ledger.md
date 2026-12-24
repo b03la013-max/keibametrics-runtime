@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-24（19:52時点）
+# 地方版 配送台帳 2026-12-24（20:02時点）
 
-- 管理Race 47／発走済み 43
-- PAPER：凍結 47・Push検証 47・送信 45（発走前 45）・読み戻し一致 45（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 47／発走済み 44
+- PAPER：凍結 47・Push検証 46・送信 45（発走前 45）・読み戻し一致 45（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 45・Signed FINAL 45（NO-BET 0）・発走前送信 45・読み戻し一致 45
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 44／重要変更 39／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.889／8.898／9.924分（44R）・PAPER送信の締切前 20.983／36.483／39.8分（45R）・正式送信の締切前 21.617／36.167／39.3分（45R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 45／重要変更 40／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.889／8.898／9.924分（45R）・PAPER送信の締切前 20.983／36.483／39.8分（45R）・正式送信の締切前 21.617／36.167／39.3分（45R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -25,7 +25,7 @@
 | NGY_09 | 18:50 | POSTRESULT_DIAGNOSTIC | 18:14 | ○ | SIGNED_FINAL | 18:14 | ○ |  |
 | NGY_10 | 19:25 | POSTRESULT_DIAGNOSTIC | 18:44 | ○ | SIGNED_FINAL | 18:45 | ○ |  |
 | NGY_11 | 20:00 | PRESTART_PUSH_VERIFIED | 19:20 | ○ | SIGNED_FINAL | 19:20 | ○ |  |
-| NGY_12 | 20:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_12 | 20:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_01 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:24 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | OHI_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:47 | ○ | SIGNED_FINAL | 14:47 | ○ |  |
 | OHI_03 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:22 | ○ | SIGNED_FINAL | 15:22 | ○ |  |
@@ -34,7 +34,7 @@
 | OHI_06 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:15 | ○ | SIGNED_FINAL | 17:16 | ○ |  |
 | OHI_07 | 18:25 | POSTRESULT_DIAGNOSTIC | 17:49 | ○ | SIGNED_FINAL | 17:50 | ○ |  |
 | OHI_08 | 19:00 | POSTRESULT_DIAGNOSTIC | 18:24 | ○ | SIGNED_FINAL | 18:26 | ○ |  |
-| OHI_09 | 19:35 | PRESTART_PUSH_VERIFIED | 18:59 | ○ | SIGNED_FINAL | 19:01 | ○ |  |
+| OHI_09 | 19:35 | POSTRESULT_DIAGNOSTIC | 18:59 | ○ | SIGNED_FINAL | 19:01 | ○ |  |
 | OHI_10 | 20:10 | PRESTART_PUSH_VERIFIED | 19:36 | ○ | SIGNED_FINAL | 19:37 | ○ |  |
 | OHI_11 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_01 | 10:45 | POSTRESULT_DIAGNOSTIC | 10:02 | ○ | SIGNED_FINAL | 10:03 | ○ |  |
