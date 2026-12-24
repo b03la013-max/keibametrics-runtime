@@ -2888,6 +2888,62 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2026-12-24T10:35:05.423107+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2026-12-24T10:36:06.449751+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": []
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "8"
+      ],
+      "out": [
+       "3"
+      ]
+     }
+    },
+    "rank_up": [
+     "4",
+     "10",
+     "8"
+    ],
+    "rank_down": [
+     "2",
+     "3"
+    ],
+    "rev1_source_raw_sha256": "d3731c1bb547f732d8cbb1f5d955fb5d53355c815c2448c738831c96bb37dbe3",
+    "new_source_raw_sha256": "d4d9218f83bdcfd3b1ffec3e1bfabfb85c3b0111b0d60a6dc9a5b3e78e9e3f82",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      11.2,
+      11.7
+     ],
+     "wind_speed_ms": [
+      1.5,
+      2.4
+     ],
+     "wind_direction_code": [
+      14,
+      13
+     ]
+    },
+    "finished_at": "2026-12-24T10:37:22.151342+09:00"
    }
   },
   "SON_02": {
@@ -2899,7 +2955,7 @@
    "post_initial": "2026-12-24T11:15:00+09:00",
    "post_current": "2026-12-24T11:15:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -2960,13 +3016,73 @@
       }
      },
      "market_snapshot_id": "RKT:202612242726210302:WIN:20261223210611:8e246abf144e"
+    },
+    {
+     "edition": "直前版",
+     "rev": "SON_02.r2",
+     "stage_timing": {
+      "fetch_s": 0.253,
+      "compute_s": 0.46,
+      "shadow_s": 0.052,
+      "render_write_s": 0.4,
+      "total_s": 1.166,
+      "margin_to_cutoff_s": 2076.7,
+      "source_age_at_save_s": 0.9,
+      "slowest_stage": "compute_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "e02387522ff9fe4ba3b542aa4b159b6f8a0dbed4bd0c6b82a1f385d54b392997",
+     "ticket_sha256": "613c1c9a519923c3d98cef72ca81595e971de65d833acb77348b65c858fd07fa",
+     "source_fetched_at": "2026-12-24T10:37:22.405230+09:00",
+     "saved_at": "2026-12-24T10:37:23.302990+09:00",
+     "frozen_at": "2026-12-24T10:37:23.302990+09:00",
+     "revision": "前版の本命2番が取消→最新出馬表で再予測",
+     "delivery": {
+      "GENERATED": "2026-12-24T10:37:23.302990+09:00",
+      "FROZEN": "2026-12-24T10:37:23.302990+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 4,
+     "quad": 4,
+     "aki_form": "1-2-4",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2026-12-24T10:37:22.859025+09:00",
+      "sha256": "4b3934798d2b4d2ea33b75ed4b8df39904267af0a3dcb58efe7eb1393e475bb2",
+      "coverage": 4,
+      "active": 6
+     },
+     "keibabook": {
+      "status": "USED",
+      "captured_at": "2026-12-24T00:25:42.217Z",
+      "sha256": "c5016df4a9e1374c27251690ba64d16d987cd110902f9e5733e67beaf27a6c04",
+      "coverage": 7,
+      "signals": {
+       "cci": 7,
+       "tri": 7,
+       "tm": 7,
+       "pace": 7,
+       "rt": 0,
+       "cpu": 0
+      }
+     },
+     "market_snapshot_id": "RKT:202612242726210302:WIN:20261224103722:e02387522ff9"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2026-12-23T21:06:11.513053+09:00",
-   "active_runners": 7,
-   "scratched": [],
+   "source_fetched_at": "2026-12-24T10:37:22.405230+09:00",
+   "active_runners": 6,
+   "scratched": [
+    "コスモアンタレス"
+   ],
    "push_verified_at": "2026-12-23T12:07:25Z"
   },
   "SON_03": {
@@ -3767,13 +3883,13 @@
   "first_tick_at": "2026-12-23T21:00:02.542604+09:00",
   "calloff_probe": {
    "SON": "2026-12-24T10:21:16.748526+09:00",
-   "URW": "2026-12-24T09:26:37.819044+09:00",
+   "URW": "2026-12-24T10:35:05.155832+09:00",
    "NGY": "2026-12-24T09:35:13.768953+09:00",
    "OHI": "2026-12-24T10:12:40.316038+09:00"
   },
   "first_prediction_at": "2026-12-23T21:05:11.786642+09:00",
-  "requests": 106,
-  "wait_seconds": 3349.339232444763,
+  "requests": 109,
+  "wait_seconds": 3410.0798573493958,
   "all_first_editions_at": "2026-12-23T22:48:32.593746+09:00",
   "rediscovered_at": "2026-12-24T06:00:08.087991+09:00"
  },
