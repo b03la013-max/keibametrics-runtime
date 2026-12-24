@@ -860,7 +860,7 @@ def auto_promotion_daily(q, out):
     text = auto_promote.md(rec)
     try:   # DAILY_AUDIT: second settlement of the day + P0 list (Owner 2026-12-23, ChatGPT's manual audit stopped)
         from runtime.local_autopilot import daily_audit
-        au = daily_audit.write(out)
+        au = daily_audit.write(out, q['races'])
         text += daily_audit.md(au)
         log('DAILY_AUDIT', au['settled'], au['total']['pfs'], 'P0', len(au['p0']))
         issue = os.environ.get('KM_LOCAL_DELIVERY_ISSUE')

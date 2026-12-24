@@ -83,9 +83,10 @@ def gaps(log_text, races, day):
     return out
 
 
-def audit(out):
+def audit(out, races=None):
+    """races: the running queue (its file can be one tick old: 大井11R 12/24 was listed as not reviewed)."""
     out = Path(out)
-    races = (_load(out / 'queue.json') or {}).get('races') or {}
+    races = races if races is not None else (_load(out / 'queue.json') or {}).get('races') or {}
     p0, rows = [], []
     add = lambda kind, key, detail='': p0.append({'kind': kind, 'race': key, 'detail': detail})
     for key, r in sorted(races.items()):
@@ -175,8 +176,8 @@ def md(a):
     return '\n'.join(L) + '\n'
 
 
-def write(out):
-    a = audit(out)
+def write(out, races=None):
+    a = audit(out, races)
     rv = Path(out) / 'review'
     rv.mkdir(exist_ok=True)
     (rv / 'daily_audit.json').write_text(json.dumps(a, ensure_ascii=False, indent=1) + '\n')

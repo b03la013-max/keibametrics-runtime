@@ -58,3 +58,12 @@ def test_formal_eval_names_the_delivered_points(tmp_path):      # 12/23: 30-poin
     (f / 'rev2' / 'NGY_05.summary.json').write_text(sm(30, budget_policy={'series': 'B6_ALL30'}, auto_promotion={'candidate': 'C38'}))
     (tmp_path / 'queue.json').write_text(json.dumps({'races': {'URW_06': {}, 'NGY_05': {'formal_effective': 'rev2'}}}))
     assert fe.delivered_actual(tmp_path) == [['C38', 'B6_ALL30', 30, 1], ['R54', 'B6_ALL30', 30, 1]]
+
+
+def test_running_queue_wins_over_the_older_file(tmp_path):      # 12/24 大井11R
+    d = _day(tmp_path, 500, '')
+    q = json.loads((d / 'queue.json').read_text())
+    live = json.loads(json.dumps(q['races']))
+    q['races']['NGY_12']['review'] = None
+    (d / 'queue.json').write_text(json.dumps(q))
+    assert [x['kind'] for x in da.audit(d)['p0']] == ['反省なし'] and da.audit(d, live)['p0'] == []
