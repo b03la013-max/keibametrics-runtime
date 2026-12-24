@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-24（13:23時点）
+# 地方版 配送台帳 2026-12-24（13:33時点）
 
-- 管理Race 47／発走済み 8
-- PAPER：凍結 47・Push検証 46・送信 10（発走前 10）・読み戻し一致 10（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 10・Signed FINAL 10（NO-BET 0）・発走前送信 10・読み戻し一致 10
+- 管理Race 47／発走済み 9
+- PAPER：凍結 47・Push検証 46・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 11・Signed FINAL 11（NO-BET 0）・発走前送信 11・読み戻し一致 11
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 9／重要変更 8／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.891／8.897／8.902分（9R）・PAPER送信の締切前 26.983／32.65／39.433分（10R）・正式送信の締切前 25.65／32.367／38.117分（10R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 10／重要変更 9／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.89／8.895／8.902分（10R）・PAPER送信の締切前 26.983／32.5／39.433分（11R）・正式送信の締切前 25.65／32.2／38.117分（11R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -43,7 +43,7 @@
 | SON_04 | 12:20 | POSTRESULT_DIAGNOSTIC | 11:39 | ○ | SIGNED_FINAL | 11:39 | ○ |  |
 | SON_05 | 12:55 | POSTRESULT_DIAGNOSTIC | 12:14 | ○ | SIGNED_FINAL | 12:14 | ○ |  |
 | SON_06 | 13:30 | PRESTART_PUSH_VERIFIED | 12:49 | ○ | SIGNED_FINAL | 12:50 | ○ |  |
-| SON_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_07 | 14:00 | PRESTART_PUSH_VERIFIED | 13:24 | ○ | SIGNED_FINAL | 13:24 | ○ |  |
 | SON_08 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_09 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_10 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -51,9 +51,9 @@
 | SON_12 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_01 | 12:10 | POSTRESULT_DIAGNOSTIC | 11:39 | ○ | SIGNED_FINAL | 11:38 | ○ |  |
 | URW_02 | 12:40 | POSTRESULT_DIAGNOSTIC | 12:03 | ○ | SIGNED_FINAL | 12:04 | ○ |  |
-| URW_03 | 13:10 | PRESTART_PUSH_VERIFIED | 12:35 | ○ | SIGNED_FINAL | 12:35 | ○ |  |
+| URW_03 | 13:10 | POSTRESULT_DIAGNOSTIC | 12:35 | ○ | SIGNED_FINAL | 12:35 | ○ |  |
 | URW_04 | 13:40 | PRESTART_PUSH_VERIFIED | 13:10 | ○ | SIGNED_FINAL | 13:11 | ○ |  |
-| URW_05 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_05 | 14:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_06 | 14:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_07 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_08 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
