@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-25（11:22時点）
+# 地方版 配送台帳 2026-12-25（11:25時点）
 
 - 管理Race 47／発走済み 0
-- PAPER：凍結 47・Push検証 47・送信 1（発走前 1）・読み戻し一致 1（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 46・送信 1（発走前 1）・読み戻し一致 1（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 1・Signed FINAL 1（NO-BET 0）・発走前送信 1・読み戻し一致 1
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -49,7 +49,7 @@
 | OHI_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_10 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_11 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| URW_01 | 12:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_01 | 12:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_02 | 12:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_03 | 13:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_04 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
