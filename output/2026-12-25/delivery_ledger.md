@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-25（15:57時点）
+# 地方版 配送台帳 2026-12-25（16:08時点）
 
-- 管理Race 47／発走済み 24
-- PAPER：凍結 47・Push検証 46・送信 28（発走前 28）・読み戻し一致 28（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 28・Signed FINAL 28（NO-BET 0）・発走前送信 28・読み戻し一致 28
+- 管理Race 47／発走済み 25
+- PAPER：凍結 47・Push検証 46・送信 29（発走前 29）・読み戻し一致 29（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 29・Signed FINAL 29（NO-BET 0）・発走前送信 29・読み戻し一致 29
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 25／重要変更 21／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.893／8.905分（25R）・PAPER送信の締切前 17.917／37.517／41.167分（28R）・正式送信の締切前 18.6／36.7／39.833分（28R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 26／重要変更 21／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.893／8.905分（26R）・PAPER送信の締切前 17.917／37.517／41.167分（29R）・正式送信の締切前 18.6／36.95／39.833分（29R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -20,9 +20,9 @@
 | KNZ_04 | 13:55 | POSTRESULT_DIAGNOSTIC | 13:14 | ○ | SIGNED_FINAL | 13:14 | ○ |  |
 | KNZ_05 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:49 | ○ | SIGNED_FINAL | 13:49 | ○ |  |
 | KNZ_06 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:24 | ○ | SIGNED_FINAL | 14:24 | ○ |  |
-| KNZ_07 | 15:40 | PRESTART_PUSH_VERIFIED | 14:59 | ○ | SIGNED_FINAL | 15:00 | ○ |  |
+| KNZ_07 | 15:40 | POSTRESULT_DIAGNOSTIC | 14:59 | ○ | SIGNED_FINAL | 15:00 | ○ |  |
 | KNZ_08 | 16:15 | PRESTART_PUSH_VERIFIED | 15:34 | ○ | SIGNED_FINAL | 15:34 | ○ |  |
-| KNZ_09 | 16:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_09 | 16:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_10 | 17:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_11 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_12 | 18:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -41,7 +41,7 @@
 | OHI_01 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:24 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | OHI_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:49 | ○ | SIGNED_FINAL | 14:50 | ○ |  |
 | OHI_03 | 16:05 | PRESTART_PUSH_VERIFIED | 15:24 | ○ | SIGNED_FINAL | 15:24 | ○ |  |
-| OHI_04 | 16:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_04 | 16:40 | PRESTART_PUSH_VERIFIED | 15:58 | ○ | SIGNED_FINAL | 15:58 | ○ |  |
 | OHI_05 | 17:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_06 | 17:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_07 | 18:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
