@@ -758,8 +758,8 @@ def load_sources(root, nar_root=None, kaku=False):
     """All historical races available under the autopilot output root: NAR CSV months (hist/nar/<YYYYMM>/*.csv,
     preferred when present) and the Rakuten backfill results (backfill/results/<date>/*.json).
     kaku=True also reads the passing orders of the venues whose page says '3角' (official_corners). The evidence tables
-    and krs_calib pass True; the production EXT tables keep the default until the Owner decides
-    (OD-LOCAL-20261220-EXT-KAKU), because the previous-run position labels of those horses would change."""
+    and krs_calib pass True; the production EXT tables pass ext_connect.kaku_reading(): True only after the rule the
+    Owner fixed on 2026-12-25 for OD-LOCAL-20261220-EXT-KAKU (table_window.decide_kaku) recorded READ_KAKU."""
     from pathlib import Path
     root = Path(root)
     races = {}

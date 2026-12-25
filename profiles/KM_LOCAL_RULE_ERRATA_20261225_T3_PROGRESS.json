@@ -1,0 +1,27 @@
+{
+ "profile": "KM-LOCAL-RULE-ERRATA-20261225-T3-PROGRESS",
+ "od": "OD-LOCAL-20261221-T3-PROGRESS",
+ "issue": "https://github.com/b03la013-max/keibametrics-runtime/issues/813",
+ "decided_at": "2026-12-25T09:30:00+09:00",
+ "owner_words": "規則の文を今の実装に合わせる",
+ "decision": "ALIGN_RULE_TEXT_TO_IMPLEMENTATION",
+ "production_change": "NONE (values, weights, registry files and signed records unchanged)",
+ "registry": {
+  "path": "mapping/local_evidence_feature_rule_registry_v1.1_production_numerical_20261008.json",
+  "sha256": "5ffba3ab3270d4ce0bc2c05da17f6bd4062f23e242a2d8fa5bfebff415aa54d4",
+  "why_not_edited": "the v1.1 registry is the production numerical authority bound by registry id, transform-equivalence checks (local_fullnumerical_production._assert_registry_equivalence) and past signed records; the rule text is corrected by this erratum instead"
+ },
+ "erratum": [
+  {
+   "index": "RFIg-L",
+   "component": "third_corner_progression",
+   "transform_name_in_registry": "EARLY_TO_THIRD_CALL_PROGRESS",
+   "reads_as": "FIRST_TO_LAST_OBSERVED_CALL_PROGRESS",
+   "definition_ja": "過去走ごとに、観測された最初の通過順位と最後の通過順位をそれぞれ頭数で正規化し、clamp(50 + (最後 − 最初) / 2) とする（第3通過の番号は使わない）。position_maintenance（EARLY_TO_LATE_POSITION_RETENTION）と同じ値になる。",
+   "implementation": "runtime/local_nar_evidence_candidate.py (_build_preliminary: progress_scores uses pos[0] and pos[-1])",
+   "downstream_same_value": ["RFIg-L third_corner_progression", "EVI/CEV", "T3I-L", "KRS bridge input"]
+  }
+ ],
+ "evidence_at_decision": "2 columns identical for all 1,245 horses; removing the duplicated T3I term: 124R, top-3 capture +1, winner-top hit -1 (not an improvement); in 27 races with a first straight / back stretch, 'first measured call' vs 'first numbered corner' changes 20 races' values (sensitivity, CP018).",
+ "future": "A true third-call version needs a per-provider table of call numbers (1st-4th). If built, it enters only as a shadow candidate under the existing pre-registration and auto-promotion rules; this erratum is not a promotion."
+}

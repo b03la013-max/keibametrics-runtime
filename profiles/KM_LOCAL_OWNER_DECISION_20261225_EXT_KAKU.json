@@ -1,0 +1,10 @@
+{
+ "profile": "KM-LOCAL-OWNER-DECISION-20261225-EXT-KAKU",
+ "od": "OD-LOCAL-20261220-EXT-KAKU",
+ "decided_at": "2026-12-25T09:30:00+09:00",
+ "owner_words": "12/27 の比較で決める。決め方は今のうちに固定する",
+ "rule": "runtime/local_autopilot/table_window.decide_kaku (KM-LOCAL-OD-EXT-KAKU-DECISION-RULE-v1.0-20261225)",
+ "rule_ja": "2026-12-27 以降の最初の EXT 再推定で、現行の読み方（<日>.json）と3角も読む読み方（<日>_kaku.json）の両方が同じ hold-out で MEASURED になった回に1度だけ決める。ALL の再推定の hold-out 対数損失が3角を読む方で小数6桁で厳密に小さいときだけ READ_KAKU（以後、本番の EXT の表は3角も読む）、同じか悪ければ KEEP_CURRENT。TOO_FEW・欠け・hold-out 違いは決めずに次の回へ。決まった後は変えない。",
+ "fixed_before_seeing": "the 2026-12-27 comparison did not exist when this rule was committed (the 2026-12-24 files are TOO_FEW, 0 rows, from the GitHub-hosted fallback run)",
+ "production_change": "only through the rule; the Mac private cache keeps ext/kaku_decision.json, public copy output/ext_table_window/kaku_decision.json"
+}

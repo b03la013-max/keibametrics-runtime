@@ -139,3 +139,32 @@ def write_kaku(root, day, races, names, current, **kw):
     (d / f'{day}_kaku.md').write_text('「3角」の書き方の6場（大井・船橋・川崎・浦和・名古屋・佐賀）の通過順も読んだ場合。'
                                       f'{day}.md の ALL の行と比べる。\n\n' + render(o))
     return o
+
+
+# Owner decision 2026-12-25 on OD-LOCAL-20261220-EXT-KAKU: "12/27 の比較で決める。決め方は今のうちに固定する".
+# Fixed before the comparison is seen: the first refit on or after KAKU_DECIDE_FROM where BOTH the production
+# reading (<day>.json) and the KAKU reading (<day>_kaku.json) are MEASURED on the same hold-out decides once:
+# READ_KAKU only if the KAKU candidate hold-out log-loss of the ALL window is strictly lower (6 decimals);
+# otherwise KEEP_CURRENT. Any TOO_FEW / missing / different hold-out -> INCONCLUSIVE and the next refit decides.
+KAKU_DECIDE_FROM = '2026-12-27'
+KAKU_DECISION_PROFILE = 'KM-LOCAL-OD-EXT-KAKU-DECISION-RULE-v1.0-20261225'
+
+
+def decide_kaku(prod, kaku):
+    out = {'profile': KAKU_DECISION_PROFILE, 'od': 'OD-LOCAL-20261220-EXT-KAKU', 'day': (prod or {}).get('day'),
+           'decision': 'INCONCLUSIVE', 'final': False}
+    if not prod or not kaku or prod.get('day') != kaku.get('day') or (prod.get('day') or '') < KAKU_DECIDE_FROM:
+        out['reason'] = 'NO_PAIR_OR_BEFORE_DECIDE_FROM'
+        return out
+    a, b = (prod.get('windows') or {}).get('ALL') or {}, (kaku.get('windows') or {}).get('ALL') or {}
+    if prod.get('hold') != kaku.get('hold') or a.get('status') != 'MEASURED' or b.get('status') != 'MEASURED':
+        out['reason'] = 'NOT_MEASURED_OR_DIFFERENT_HOLDOUT'
+        return out
+    pa, pb = (a.get('holdout_logloss') or {}).get('candidate'), (b.get('holdout_logloss') or {}).get('candidate')
+    if pa is None or pb is None:
+        out['reason'] = 'NO_CANDIDATE_LOGLOSS'
+        return out
+    out.update(hold=prod.get('hold'), current_reading_logloss=pa, kaku_reading_logloss=pb,
+               hold_rows={'current': a.get('hold_rows'), 'kaku': b.get('hold_rows')}, final=True,
+               decision='READ_KAKU' if round(pb, 6) < round(pa, 6) else 'KEEP_CURRENT')
+    return out

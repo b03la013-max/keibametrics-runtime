@@ -554,7 +554,7 @@ def test_mac_failover_starts_on_abnormal_end_of_the_local_worker():
     assert on['workflow_run'] == {'workflows': [worker], 'types': ['completed']}
     job = wf['jobs']['failover']
     assert "conclusion == 'failure'" in job['if'] and "conclusion == 'timed_out'" in job['if']
-    run = job['steps'][0]['run']
+    run = next(s['run'] for s in job['steps'] if 'run' in s)   # step 0 is the sparse checkout (OD-…FAILOVER-WAIT)
     compile(run.split("<<'PY'\n")[1].split('\nPY')[0], 'failover', 'exec')
     assert run.index('MAX_FAILURES_3H') < run.index("'workflow', 'run'")      # bounded before any dispatch
     assert job['timeout-minutes'] * 60 > 300

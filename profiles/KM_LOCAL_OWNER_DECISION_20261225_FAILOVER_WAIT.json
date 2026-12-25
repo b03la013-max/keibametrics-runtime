@@ -1,0 +1,9 @@
+{
+ "profile": "KM-LOCAL-OWNER-DECISION-20261225-FAILOVER-WAIT",
+ "od": "OD-LOCAL-20261223-FAILOVER-WAIT",
+ "decided_at": "2026-12-25T09:30:00+09:00",
+ "owner_words": "次のレースの直前確認の枠が近いときだけ短くする（例：最短90秒）。普段は300秒のまま。",
+ "implementation": ".github/workflows/km-local-mac-failover.yml + runtime/local_autopilot/failover_wait.py",
+ "rule_ja": "Mac の異常終了後の待ちは300秒。T-10 の直前確認がまだの次のレースの枠の終わり（発走−4分）までの残りから、GitHub 側の起動の見込み240秒を引いた値が300秒未満なら、その値に短くする（最短90秒）。",
+ "caveat_ja": "GitHub 側の起動に1〜2分以上かかることがあり、12/22 名古屋12R と同じ条件（残り249秒）では間に合わない可能性がある。"
+}

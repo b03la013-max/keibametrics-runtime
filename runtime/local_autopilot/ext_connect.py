@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from runtime.local_autopilot import engine
@@ -68,6 +68,45 @@ def enabled(race_date):
 
 
 # ---------------------------------------------------------------- tables / weights (once per race day)
+def _kaku_decision_path():
+    return private_dir() / 'ext' / 'kaku_decision.json'
+
+
+def kaku_reading():
+    """OD-LOCAL-20261220-EXT-KAKU (Owner 2026-12-25): the production EXT tables read the '3角' passing orders only
+    after the fixed rule (table_window.decide_kaku) recorded READ_KAKU on this machine."""
+    try:
+        return json.loads(_kaku_decision_path().read_text()).get('decision') == 'READ_KAKU'
+    except (OSError, ValueError):
+        return False
+
+
+def record_kaku_decision(root, day, kaku_doc):
+    """Decide once by the fixed rule; a final decision is never re-decided. Public copy: ext_table_window/."""
+    from runtime.local_autopilot import table_window
+    p = _kaku_decision_path()
+    try:
+        prev = json.loads(p.read_text())
+        if prev.get('final'):
+            return prev
+    except (OSError, ValueError):
+        pass
+    try:
+        prod = json.loads((Path(root) / 'ext_table_window' / f'{day}.json').read_text())
+    except (OSError, ValueError):
+        prod = None
+    d = table_window.decide_kaku(prod, kaku_doc)
+    if d.get('final'):
+        d['decided_at'] = datetime.now(timezone.utc).isoformat()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
+    try:
+        (Path(root) / 'ext_table_window' / 'kaku_decision.json').write_text(json.dumps(d, ensure_ascii=False, indent=1) + '\n')
+    except OSError:
+        pass
+    return d
+
+
 def _paths(day):
     d = private_dir() / 'ext'
     return d / f'tables_v{em.TABLE_VERSION}_{day}.json', d / f'history_v{em.TABLE_VERSION}_{day}.json', d / 'weights.json'
@@ -90,7 +129,7 @@ def ensure(root, day, refit=True):
     races = None
     if not (tp.exists() and hp.exists()):
         t0 = time.time()
-        races, src = hs.load_sources(root, os.environ.get('KM_NAR_ROOT'))
+        races, src = hs.load_sources(root, os.environ.get('KM_NAR_ROOT'), kaku=kaku_reading())
         if not races:
             return None
         t, hist = em.build(races, day)
@@ -109,7 +148,7 @@ def ensure(root, day, refit=True):
         last = (wdoc.get('history') or [{}])[-1].get('day') if wdoc.get('history') else None
         if not last or (date.fromisoformat(day) - date.fromisoformat(last)).days >= REFIT_DAYS:
             if races is None:
-                races, _ = hs.load_sources(root, os.environ.get('KM_NAR_ROOT'))
+                races, _ = hs.load_sources(root, os.environ.get('KM_NAR_ROOT'), kaku=kaku_reading())
             cur0 = dict(DEFAULT_BETA, **wdoc['current'])
             r = em.fit_weights(races, day, FIT_NAMES, cur0)
             r['day'] = day
@@ -119,10 +158,12 @@ def ensure(root, day, refit=True):
                     table_window.write(root, day, races, FIT_NAMES, cur0)
                 except Exception as e:   # noqa: BLE001 - evidence must never block the refit
                     r['table_window_error'] = f'{type(e).__name__}:{str(e)[:120]}'
-                try:   # B5 n395: the same hold-out with the '3角' passing orders read (evidence only, never adopted)
+                try:   # B5 n395: the same hold-out with the '3角' passing orders read (evidence only)
                     from runtime.local_autopilot import table_window
-                    table_window.write_kaku(root, day, hs.load_sources(root, os.environ.get('KM_NAR_ROOT'), kaku=True)[0],
-                                            FIT_NAMES, cur0)
+                    ko = table_window.write_kaku(root, day,
+                                                 hs.load_sources(root, os.environ.get('KM_NAR_ROOT'), kaku=True)[0],
+                                                 FIT_NAMES, cur0)
+                    r['kaku_decision'] = record_kaku_decision(root, day, ko)['decision']
                 except Exception as e:   # noqa: BLE001
                     r['kaku_check_error'] = f'{type(e).__name__}:{str(e)[:120]}'
             wdoc['current'] = {k: round(v, 4) for k, v in r['weights'].items()}

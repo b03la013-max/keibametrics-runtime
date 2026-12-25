@@ -44,11 +44,28 @@ jobs:
       STALE_MIN: ${{ github.event_name == 'workflow_run' && '4' || '25' }}
       MAX_FAILURES_3H: "3"   # a code fault must not restart hosted runs forever
     steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'workflow_run'
+        with:
+          sparse-checkout: runtime/local_autopilot/failover_wait.py
+          sparse-checkout-cone-mode: false
       - name: Check the LOCAL worker and fail over if the Mac is not picking it up
         run: |
           set -euo pipefail
-          # after a failure: give the Mac 5 minutes to pick up the waiting run before switching
-          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then sleep 300; fi
+          # after a failure: give the Mac 5 minutes to pick up the waiting run before switching. Owner decision
+          # OD-LOCAL-20261223-FAILOVER-WAIT (2026-12-25): shorter (>= 90 s) when the next T-10 window is about to close.
+          WAIT_S=0
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then
+            D=$(TZ=Asia/Tokyo date +%F)
+            gh api "repos/$REPO/contents/output/$D/queue.json?ref=local-autopilot-data" -H 'Accept: application/vnd.github.raw' \
+              > queue.json 2>/dev/null || rm -f queue.json
+            W=$(python3 runtime/local_autopilot/failover_wait.py "$( [ -s queue.json ] && echo queue.json || echo - )" \
+                || echo '{"wait_s": 300, "reason": "HELPER_FAIL"}')
+            echo "wait: $W"
+            WAIT_S=$(python3 -c 'import json,sys; print(int(json.loads(sys.argv[1])["wait_s"]))' "$W" || echo 300)
+            sleep "$WAIT_S"
+          fi
+          export WAIT_S
           gh api "repos/$REPO/actions/workflows/$WF/runs?per_page=20" > runs.json
           python3 - <<'PY'
           import json, os, subprocess
@@ -66,7 +83,10 @@ jobs:
               print('OK: a worker is in progress'); raise SystemExit(0)
           if not waiting and os.environ['GITHUB_EVENT_NAME'] != 'workflow_run':
               print('OK: nothing waiting (the autopilot schedule will queue the next run)'); raise SystemExit(0)
-          if age < int(os.environ['STALE_MIN']):
+          stale = int(os.environ['STALE_MIN'])
+          if int(os.environ.get('WAIT_S') or 0):   # after a shortened wait, do not also require 4 idle minutes
+              stale = min(stale, int(os.environ['WAIT_S']) / 60)
+          if age < stale:
               print('OK: waiting run is recent'); raise SystemExit(0)
           failed = [r for r in runs if r['status'] == 'completed' and r['conclusion'] in ('failure', 'timed_out')
                     and (now - ts(r['updated_at'])).total_seconds() < 3 * 3600]
