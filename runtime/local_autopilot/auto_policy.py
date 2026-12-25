@@ -59,6 +59,17 @@ def active(st, kind, race_date):
     return a if a and str(race_date) >= a['effective_from'] else None
 
 
+def active_on(st, kind, race_date):
+    """What was in effect on race_date, read from the history (12/25: B6_ALL30 was reverted the same evening with
+    effective_from the next day; active() then said 'none' for that day and the ledger flagged 38R as P0)."""
+    hist = [(h.get('effective_from'), i, h) for i, h in enumerate((st or {}).get('history') or [])
+            if h.get('kind') == str(kind).upper() and h.get('effective_from') and h['effective_from'] <= str(race_date)]
+    if not hist:
+        return active(st, kind, race_date)
+    last = max(hist, key=lambda t: (t[0], t[1]))[2]
+    return last if last.get('action') == 'ADOPT' else None
+
+
 def _agg(rows, nm):
     v = [r[nm] for r in rows]
     inv, pay = sum(x[0] for x in v), sum(x[1] for x in v)

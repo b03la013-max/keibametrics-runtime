@@ -107,3 +107,28 @@ def test_budget_cut_is_not_a_replay_mismatch(tmp_path, monkeypatch):
     assert led['replay_mismatches'] == []
     rows[0]['B6x' + champ] = (3000, 0, False, 30)          # a real difference under the budget is still flagged
     assert vi.race_ledger(tmp_path, day)['replay_mismatches'] == ['KOC_01']
+
+
+def test_budget_reverted_same_evening_still_counts_for_that_day(tmp_path, monkeypatch):
+    """12/25: B6_ALL30 (in effect 12/23-12/25) was reverted at 21:41 with effective_from 12/26; the ledger at 21:42
+    read the current state (none) and flagged 38R as P0. The day's budget comes from the history."""
+    from runtime.local_autopilot import formal_mix, race_diag, auto_policy
+    day = '2026-12-25'
+    d = tmp_path / day
+    (d / 'review').mkdir(parents=True)
+    (d / 'review' / 'KNZ_01.review.json').write_text(json.dumps({'race_no': 1}))
+    (d / 'review' / 'formal_eval.json').write_text(json.dumps({'races': [
+        {'race': 'KNZ_01', 'revision': 1, 'check10_vs_rev1': {'rev1': {'invest': 3000, 'payout': 0, 'pfs': 0.0}}}]}))
+    champ = auto_promote.CHAMPION
+    rows = [{'day': day, 'key': 'KNZ_01', champ: (6000, 0, False, 60), 'B6x' + champ: (3000, 0, False, 30)}]
+    monkeypatch.setattr(formal_mix, 'races', lambda root, since=None: rows)
+    monkeypatch.setattr(race_diag, 'day', lambda root, day: {'races': {}})
+    st = {'budget': None, 'history': [
+        {'kind': 'BUDGET', 'day': '2026-12-17', 'action': 'REVERT', 'series': 'B6_ALL30', 'effective_from': '2026-12-18'},
+        {'kind': 'BUDGET', 'day': '2026-12-22', 'action': 'ADOPT', 'series': 'B6_ALL30', 'effective_from': '2026-12-23'},
+        {'kind': 'BUDGET', 'day': '2026-12-25', 'action': 'REVERT', 'series': 'B6_ALL30', 'effective_from': '2026-12-26'}]}
+    (tmp_path / 'auto_policy.json').write_text(json.dumps(st))
+    assert vi.race_ledger(tmp_path, day)['replay_mismatches'] == []
+    assert auto_policy.active_on(st, 'budget', '2026-12-26') is None
+    assert auto_policy.active_on(st, 'budget', '2026-12-20') is None
+    assert auto_policy.active_on(st, 'budget', '2026-12-24')['series'] == 'B6_ALL30'

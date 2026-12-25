@@ -93,7 +93,7 @@ def race_ledger(root, day):
     try:   # a budget series in effect cuts the delivered 60 points; the replay of the 60 points alone is not the
         # delivered ticket (12/10: 30R flagged P0 only because B6_ALL30 started that day)
         from runtime.local_autopilot import auto_policy
-        bp = auto_policy.active(auto_policy.load(root), 'budget', day)
+        bp = auto_policy.active_on(auto_policy.load(root), 'budget', day)
         budget_on = bool(bp) and bp.get('series') == 'B6_ALL30'
     except Exception:
         budget_on = False
