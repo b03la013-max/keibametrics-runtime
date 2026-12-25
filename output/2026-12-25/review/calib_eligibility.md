@@ -1,7 +1,7 @@
 # 2026-12-25 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 47R：PAPER で使える 45R（458頭・勝ちイベント 45・3着内イベント 135）、KRS で使える 45R。
-- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 1／（KRS）：KRS_NO_OUTPUT 1、NO_RESULT 2
+- 凍結 47R：PAPER で使える 46R（472頭・勝ちイベント 46・3着内イベント 138）、KRS で使える 46R。
+- 使えない理由（PAPER）：NO_RESULT 1／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/10（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -10,8 +10,8 @@
 | NGY/L | 1 | 1 | 9 | 1 | 1 | — | — | UNCALIBRATED |
 | NGY/M | 10 | 10 | 94 | 10 | 10 | — | — | UNCALIBRATED |
 | NGY/S | 1 | 1 | 10 | 1 | 1 | — | — | UNCALIBRATED |
-| OHI/L | 3 | 2 | 16 | 2 | 2 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
-| OHI/M | 3 | 2 | 23 | 2 | 2 | NO_RESULT 1、MARKET_MISSING 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
+| OHI/L | 3 | 3 | 30 | 3 | 3 | — | — | UNCALIBRATED |
+| OHI/M | 3 | 2 | 23 | 2 | 2 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
 | OHI/S | 5 | 5 | 52 | 5 | 5 | — | — | UNCALIBRATED |
 | URW/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
 | URW/M | 9 | 9 | 98 | 9 | 9 | — | — | UNCALIBRATED |
@@ -21,8 +21,8 @@
 
 # 〜2026-12-25 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1576R：PAPER で使える 1494R（15797頭・勝ちイベント 1494・3着内イベント 4482）、KRS で使える 1431R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 75／（KRS）：KRS_NO_OUTPUT 135、NO_RESULT 19
+- 凍結 1576R：PAPER で使える 1495R（15811頭・勝ちイベント 1495・3着内イベント 4485）、KRS で使える 1432R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 74／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：14/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, SON/S, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -47,8 +47,8 @@
 | NGY/L | 18 | 18 | 183 | 18 | 18 | — | — | UNCALIBRATED |
 | NGY/M | 141 | 141 | 1561 | 141 | 139 | — | KRS_NO_OUTPUT 2 | ELIGIBLE |
 | NGY/S | 11 | 11 | 116 | 11 | 11 | — | — | UNCALIBRATED |
-| OHI/L | 18 | 17 | 194 | 17 | 15 | NO_RESULT 1 | KRS_NO_OUTPUT 2、NO_RESULT 1 | UNCALIBRATED |
-| OHI/M | 68 | 67 | 771 | 67 | 63 | NO_RESULT 1、MARKET_MISSING 1 | KRS_NO_OUTPUT 5、NO_RESULT 1 | ELIGIBLE |
+| OHI/L | 18 | 18 | 208 | 18 | 16 | — | KRS_NO_OUTPUT 2 | UNCALIBRATED |
+| OHI/M | 68 | 67 | 771 | 67 | 63 | NO_RESULT 1 | KRS_NO_OUTPUT 4、NO_RESULT 1 | ELIGIBLE |
 | OHI/S | 56 | 56 | 676 | 56 | 51 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 15 | 15 | 157 | 15 | 14 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | SAG/M | 143 | 134 | 1408 | 134 | 113 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
