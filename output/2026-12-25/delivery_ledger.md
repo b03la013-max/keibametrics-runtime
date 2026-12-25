@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-25（12:18時点）
+# 地方版 配送台帳 2026-12-25（12:33時点）
 
-- 管理Race 47／発走済み 2
-- PAPER：凍結 47・Push検証 47・送信 5（発走前 5）・読み戻し一致 5（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 5・Signed FINAL 5（NO-BET 0）・発走前送信 5・読み戻し一致 5
+- 管理Race 47／発走済み 3
+- PAPER：凍結 47・Push検証 45・送信 5（発走前 5）・読み戻し一致 5（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 6・Signed FINAL 6（NO-BET 0）・発走前送信 6・読み戻し一致 6
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 3／重要変更 3／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.889／8.896分（3R）・PAPER送信の締切前 38.783／39.483／41.167分（5R）・正式送信の締切前 37.483／38.25／39.833分（5R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 4／重要変更 4／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.89／8.896分（4R）・PAPER送信の締切前 38.783／39.483／41.167分（5R）・正式送信の締切前 18.6／38.216／39.833分（6R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -27,7 +27,7 @@
 | KNZ_11 | 18:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_12 | 18:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_01 | 12:25 | PRESTART_PUSH_VERIFIED | 11:42 | ○ | SIGNED_FINAL | 11:43 | ○ |  |
-| NGY_02 | 12:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_02 | 12:55 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 12:33 | ○ |  |
 | NGY_03 | 13:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_04 | 14:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_05 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -51,7 +51,7 @@
 | OHI_11 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_01 | 12:10 | PRESTART_PUSH_VERIFIED | 11:27 | ○ | SIGNED_FINAL | 11:28 | ○ |  |
 | URW_02 | 12:40 | PRESTART_PUSH_VERIFIED | 11:57 | ○ | SIGNED_FINAL | 11:58 | ○ |  |
-| URW_03 | 13:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_03 | 13:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_04 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_05 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_06 | 14:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
