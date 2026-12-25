@@ -22,7 +22,7 @@ import numpy as np
 import challengers
 import engine
 
-DEFINED_AT = '2026-12-25T19:40:00+09:00'
+DEFINED_AT = '2026-12-25T19:20:00+09:00'   # B5 追補：初版の 19:40 は書き誤り（定義・初回の集計は 19:20 台）
 COMP_KEYS = ('bta', 'mpa', 'brs', 'wda', 'front', 'jbr', 'adf', 'bwl', 'cci', 'cpu')   # engine.COMP_W と同じ並び
 FEATURES = ('bsi_part',) + COMP_KEYS                                                   # TPI＝bsi_part＋Σ項
 EXTRA = ('lis', 'isv')                                                                 # 相関・VIF だけ（複勝の点の項）
