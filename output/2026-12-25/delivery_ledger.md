@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-25（13:23時点）
+# 地方版 配送台帳 2026-12-25（13:33時点）
 
-- 管理Race 47／発走済み 8
-- PAPER：凍結 47・Push検証 46・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 11・Signed FINAL 11（NO-BET 0）・発走前送信 11・読み戻し一致 11
+- 管理Race 47／発走済み 9
+- PAPER：凍結 47・Push検証 46・送信 12（発走前 12）・読み戻し一致 12（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 12・Signed FINAL 12（NO-BET 0）・発走前送信 12・読み戻し一致 12
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 9／重要変更 8／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.891／8.896分（9R）・PAPER送信の締切前 17.917／38.0／41.167分（11R）・正式送信の締切前 18.6／37.483／39.833分（11R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 10／重要変更 9／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.89／8.896分（10R）・PAPER送信の締切前 17.917／37.725／41.167分（12R）・正式送信の締切前 18.6／36.841／39.833分（12R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -29,7 +29,7 @@
 | NGY_01 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:42 | ○ | SIGNED_FINAL | 11:43 | ○ |  |
 | NGY_02 | 12:55 | POSTRESULT_DIAGNOSTIC | 12:34 | ○ | SIGNED_FINAL | 12:33 | ○ |  |
 | NGY_03 | 13:30 | PRESTART_PUSH_VERIFIED | 12:49 | ○ | SIGNED_FINAL | 12:50 | ○ |  |
-| NGY_04 | 14:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_04 | 14:05 | PRESTART_PUSH_VERIFIED | 13:25 | ○ | SIGNED_FINAL | 13:26 | ○ |  |
 | NGY_05 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 15:22 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_07 | 15:57 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -51,9 +51,9 @@
 | OHI_11 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_01 | 12:10 | POSTRESULT_DIAGNOSTIC | 11:27 | ○ | SIGNED_FINAL | 11:28 | ○ |  |
 | URW_02 | 12:40 | POSTRESULT_DIAGNOSTIC | 11:57 | ○ | SIGNED_FINAL | 11:58 | ○ |  |
-| URW_03 | 13:10 | PRESTART_PUSH_VERIFIED | 12:34 | ○ | SIGNED_FINAL | 12:34 | ○ |  |
+| URW_03 | 13:10 | POSTRESULT_DIAGNOSTIC | 12:34 | ○ | SIGNED_FINAL | 12:34 | ○ |  |
 | URW_04 | 13:40 | PRESTART_PUSH_VERIFIED | 13:04 | ○ | SIGNED_FINAL | 13:04 | ○ |  |
-| URW_05 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| URW_05 | 14:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | URW_06 | 14:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_07 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_08 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
