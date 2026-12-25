@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-25（16:24時点）
+# 地方版 配送台帳 2026-12-25（16:32時点）
 
-- 管理Race 47／発走済み 26
-- PAPER：凍結 47・Push検証 46・送信 31（発走前 31）・読み戻し一致 31（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 31・Signed FINAL 31（NO-BET 0）・発走前送信 31・読み戻し一致 31
+- 管理Race 47／発走済み 28
+- PAPER：凍結 47・Push検証 46・送信 32（発走前 32）・読み戻し一致 32（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 32・Signed FINAL 32（NO-BET 0）・発走前送信 32・読み戻し一致 32
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 28／重要変更 22／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.893／8.905分（28R）・PAPER送信の締切前 17.917／37.517／41.167分（31R）・正式送信の締切前 18.6／36.95／39.833分（31R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 29／重要変更 23／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.887／8.893／9.914分（29R）・PAPER送信の締切前 17.917／37.517／41.167分（32R）・正式送信の締切前 18.6／37.05／39.833分（32R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -34,15 +34,15 @@
 | NGY_06 | 15:22 | POSTRESULT_DIAGNOSTIC | 14:49 | ○ | SIGNED_FINAL | 14:49 | ○ |  |
 | NGY_07 | 15:57 | POSTRESULT_DIAGNOSTIC | 15:15 | ○ | SIGNED_FINAL | 15:15 | ○ |  |
 | NGY_08 | 16:32 | PRESTART_PUSH_VERIFIED | 15:50 | ○ | SIGNED_FINAL | 15:52 | ○ |  |
-| NGY_09 | 17:07 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_09 | 17:07 | PRESTART_PUSH_VERIFIED | 16:25 | ○ | SIGNED_FINAL | 16:26 | ○ |  |
 | NGY_10 | 17:42 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_11 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_01 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:24 | ○ | SIGNED_FINAL | 14:23 | ○ |  |
 | OHI_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:49 | ○ | SIGNED_FINAL | 14:50 | ○ |  |
-| OHI_03 | 16:05 | PRESTART_PUSH_VERIFIED | 15:24 | ○ | SIGNED_FINAL | 15:24 | ○ |  |
+| OHI_03 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:24 | ○ | SIGNED_FINAL | 15:24 | ○ |  |
 | OHI_04 | 16:40 | PRESTART_PUSH_VERIFIED | 15:58 | ○ | SIGNED_FINAL | 15:58 | ○ |  |
-| OHI_05 | 17:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_05 | 17:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_06 | 17:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_07 | 18:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_08 | 19:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
