@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-25（18:42時点）
+# 地方版 配送台帳 2026-12-25（18:53時点）
 
-- 管理Race 47／発走済み 42
-- PAPER：凍結 47・Push検証 47・送信 44（発走前 44）・読み戻し一致 44（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 47／発走済み 43
+- PAPER：凍結 47・Push検証 46・送信 44（発走前 44）・読み戻し一致 44（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 44・Signed FINAL 44（NO-BET 0）・発走前送信 44・読み戻し一致 44
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 43／重要変更 34／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.542／8.894／9.914分（43R）・PAPER送信の締切前 17.917／37.517／41.167分（44R）・正式送信の締切前 18.6／36.8／39.833分（44R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 44／重要変更 35／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.542／8.895／9.914分（44R）・PAPER送信の締切前 17.917／37.517／41.167分（44R）・正式送信の締切前 18.6／36.8／39.833分（44R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -44,9 +44,9 @@
 | OHI_04 | 16:40 | POSTRESULT_DIAGNOSTIC | 15:58 | ○ | SIGNED_FINAL | 15:58 | ○ |  |
 | OHI_05 | 17:15 | POSTRESULT_DIAGNOSTIC | 16:33 | ○ | SIGNED_FINAL | 16:34 | ○ |  |
 | OHI_06 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:08 | ○ | SIGNED_FINAL | 17:09 | ○ |  |
-| OHI_07 | 18:25 | PRESTART_PUSH_VERIFIED | 17:43 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
+| OHI_07 | 18:25 | POSTRESULT_DIAGNOSTIC | 17:43 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
 | OHI_08 | 19:00 | PRESTART_PUSH_VERIFIED | 18:20 | ○ | SIGNED_FINAL | 18:20 | ○ |  |
-| OHI_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 19:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_10 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_11 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | URW_01 | 12:10 | POSTRESULT_DIAGNOSTIC | 11:27 | ○ | SIGNED_FINAL | 11:28 | ○ |  |
