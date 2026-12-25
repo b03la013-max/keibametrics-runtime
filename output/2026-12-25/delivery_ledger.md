@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-25（18:18時点）
+# 地方版 配送台帳 2026-12-25（18:19時点）
 
 - 管理Race 47／発走済み 39
-- PAPER：凍結 47・Push検証 47・送信 43（発走前 43）・読み戻し一致 43（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 46・送信 43（発走前 43）・読み戻し一致 43（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 43・Signed FINAL 43（NO-BET 0）・発走前送信 43・読み戻し一致 43
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -45,7 +45,7 @@
 | OHI_05 | 17:15 | POSTRESULT_DIAGNOSTIC | 16:33 | ○ | SIGNED_FINAL | 16:34 | ○ |  |
 | OHI_06 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:08 | ○ | SIGNED_FINAL | 17:09 | ○ |  |
 | OHI_07 | 18:25 | PRESTART_PUSH_VERIFIED | 17:43 | ○ | SIGNED_FINAL | 17:45 | ○ |  |
-| OHI_08 | 19:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_08 | 19:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_09 | 19:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_10 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_11 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
