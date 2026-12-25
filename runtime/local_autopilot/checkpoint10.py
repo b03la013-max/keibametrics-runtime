@@ -81,6 +81,11 @@ def compare(r, fdir, key, new_html, fetched_at, rev1_ranking):
     }
     observed = {'body_weight_new': sorted(n for n in bn if bn[n] and not bo.get(n)),
                 'body_weight_changed': sorted(n for n in bn if bn[n] and bo.get(n) and bn[n] != bo[n])}
+    lo = {x['horse_no']: x.get('current_load') for x in a_old}
+    ln = {x['horse_no']: x.get('current_load') for x in a_new}
+    # a corrected carried weight is recorded here; its effect on the roles is already in the re-ranking below
+    observed['load_changed'] = {str(n): [lo[n], ln[n]] for n in sorted(set(lo) & set(ln))
+                                if lo[n] and ln[n] and lo[n] != ln[n]}
     new_rank, new_hash = _consumer_ranking(r, new_head, a_new, new_html, fetched_at)
     ro, rn = _roles_from_ranking(rev1_ranking), _roles_from_ranking(new_rank)
     role_diff = {k: {'in': sorted(rn[k] - ro[k], key=int), 'out': sorted(ro[k] - rn[k], key=int)}

@@ -87,7 +87,7 @@ def audit(out, races=None):
     """races: the running queue (its file can be one tick old: 大井11R 12/24 was listed as not reviewed)."""
     out = Path(out)
     races = races if races is not None else (_load(out / 'queue.json') or {}).get('races') or {}
-    p0, rows = [], []
+    p0, rows, labels = [], [], {}
     add = lambda kind, key, detail='': p0.append({'kind': kind, 'race': key, 'detail': detail})
     for key, r in sorted(races.items()):
         if r.get('status') in CLOSED:
@@ -115,6 +115,9 @@ def audit(out, races=None):
             add('反省なし', key)
         if not res.get('corners'):
             add('通過順なし', key)
+        else:
+            last = str(res['corners'][-1][0])
+            labels[last] = labels.get(last, 0) + 1
         rev2 = r.get('formal_effective') == 'rev2'
         s = _load(out / 'formal' / ('rev2' if rev2 else '') / f'{key}.summary.json')
         if not s:
@@ -155,7 +158,7 @@ def audit(out, races=None):
             method[v] = {'races': len(ad), 'base_paid': sum(x['base'][1] for x in ad),
                          'adopted_paid': sum(x['adopted'][1] for x in ad)}
     return {'day': out.name, 'races': len(races), 'settled': len(rows), 'p0': p0, 'total': total(rows),
-            'venues': venues, 'adopted_method': method, 'evidence_only': True}
+            'venues': venues, 'adopted_method': method, 'last_corner_labels': labels, 'evidence_only': True}
 
 
 def md(a):
@@ -163,6 +166,9 @@ def md(a):
     L = [f"## 日次監査 {a['day']}（同じ仕組みの中の別計算。第三者の監査ではない・証拠のみ）", '',
          f"精算 {a['settled']}/{a['races']}R：投資 {t['stake']:,}円・払戻 {t['paid']:,}円・PFS {t['pfs']}%"
          f"（最大払戻1Rの払戻を除くと {t['pfs_without_top1_payout']}%）・黒字 {t['profitable']}R・的中赤字 {t['hit_but_loss']}R", '']
+    lab = a.get('last_corner_labels') or {}      # 園田・金沢 publish 「4コーナー」, not 「4角」: not a missing record
+    L += [f"通過順 {sum(lab.values())}/{a['settled']}R 取得済み（最終コーナーの表記：" +
+          '・'.join(f'{k} {v}R' for k, v in sorted(lab.items())) + '）', '']
     if a['p0']:
         L += [f"**P0 {len(a['p0'])}件**", '', '| 種類 | レース | 内容 |', '|---|---|---|']
         L += [f"| {x['kind']} | {x['race']} | {x['detail']} |" for x in a['p0']]

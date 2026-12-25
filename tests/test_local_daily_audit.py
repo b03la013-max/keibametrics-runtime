@@ -67,3 +67,22 @@ def test_running_queue_wins_over_the_older_file(tmp_path):      # 12/24 大井11
     q['races']['NGY_12']['review'] = None
     (d / 'queue.json').write_text(json.dumps(q))
     assert [x['kind'] for x in da.audit(d)['p0']] == ['反省なし'] and da.audit(d, live)['p0'] == []
+
+
+def test_corner_labels_are_counted_as_present(tmp_path):      # 12/24-25: 「4コーナー」 was reported as missing
+    d = _day(tmp_path, 500, '')
+    p = d / 'NGY_12.result.json'
+    p.write_text(json.dumps({**json.loads(p.read_text()), 'corners': [['4コーナー', '7,8']]}))
+    a = da.audit(d)
+    assert a['last_corner_labels'] == {'4コーナー': 1} and '通過順 1/1R 取得済み（最終コーナーの表記：4コーナー 1R）' in da.md(a)
+
+
+def test_check10_records_a_corrected_carried_weight(monkeypatch):
+    from runtime.local_autopilot import checkpoint10 as c, rakuten as rk
+    card = lambda kg: [{'horse_no': n, 'current_jockey': 'J', 'current_body_weight': 400, 'current_load': kg if n == 1 else 54.0} for n in (1, 2, 3)]
+    monkeypatch.setattr(c, '_rev1_card', lambda f, k: ('old', 'sha', {}))
+    monkeypatch.setattr(rk, 'parse_header', lambda h: {})
+    monkeypatch.setattr(rk, 'parse_card', lambda h: (card(54.0 if h == 'old' else 52.0), []))
+    monkeypatch.setattr(c, '_consumer_ranking', lambda *a: (['1', '2', '3'], 'h'))
+    out = c.compare({}, None, 'URW_09', 'new', None, ['1', '2', '3'])
+    assert out['observed']['load_changed'] == {'1': [54.0, 52.0]} and out['material'] is False
