@@ -71,5 +71,17 @@
   "結果ファイルは正式側の読取検査と同じ照合（race_id、result_lane=PRODUCTION、FINAL と Receipt の sha256 参照、OFFICIAL、SETTLED）を満たすものだけを使い、未着（result_missing）と対応不明（result_unbound）を分けて数える。JRA-VAN など他形式の結果は、利用条件を別に事前登録するまで数えない",
   "除外は理由つきで残し、過去の凍結は書き換えない"
  ],
- "supplementary_report": "返還後の実効投資が本番・候補・対照で同額のレースだけの集計（equal_effective_investment）を別に出す。採用条件は全比較レースのまま。検証済みレースを凍結したコードの sha256 ごとの件数も出し、判定時に main へのマージ後の版かを確かめる"
+ "supplementary_report": "返還後の実効投資が本番・候補・対照で同額のレースだけの集計（equal_effective_investment）を別に出す。採用条件は全比較レースのまま。検証済みレースを凍結したコードの sha256 ごとの件数も出し、判定時に main へのマージ後の版かを確かめる",
+ "base_rule_status": {
+  "recorded_at": "2026-12-26T19:10:00+09:00",
+  "recorded_by": "claude-jra-reading（中央版 Drive 精読タスク）",
+  "source": "Drive 引継ぎ_JRA開催日の反省_20261226・private jra/review/2026-12-26.md ⑧・runtime PR #865（2741bf41）",
+  "base_profile": "profiles/KM_JRA_W_WIDTH_ADOPTION_20261207.json",
+  "base_status": "ROLLED_BACK",
+  "base_effective_until": "2026-12-27T00:00:00+09:00",
+  "effect": "scope は凍結 FINAL の w_width_adoption が APPLIED のレースだけ。母体の W幅 v1.0 が 2026-12-27 から旧方式へ戻ったため、12/27 以降の凍結 FINAL では候補・対照とも発火しない。対象になり得るのは 2026-12-26 の1開催日だけで、件数条件（100R・2場以上・5日以上）には届かない",
+  "status": "DORMANT_BASE_ROLLED_BACK",
+  "close_rule": "W幅の規則が新しい版名で再採用されない限り、判定は NOT_EVALUABLE（採用でも不採用でもない）として記録を閉じる。再採用された場合もこの登録は再開せず、新しい事前登録で扱う",
+  "unchanged": "幅・対照・件数条件・採用/戻す条件・本番は不変。過去の凍結は書き換えない。記録のみ"
+ }
 }
