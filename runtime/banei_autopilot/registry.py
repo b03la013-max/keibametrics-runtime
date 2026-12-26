@@ -427,6 +427,42 @@ def _pairs(revs, cid, since, cand=None, base_cfg=None, with_rev=False):
     return out
 
 
+def pair_clock_audit(revs, cid, since):
+    """BAN021 2026-12-27 P0（Drive 精読 n471、記録のみ）：_pairs は counts_forward の「凍結 < 発走」を文字列で比べるので、
+    同じ時点でも表記（+09:00 と UTC）が違うと行が比較前に消え、後段の clock_audit からは見えない（n=0 なら compare が
+    早期終了する）。両側の順位がある行を出発点に、文字列比較と同じ時点としての比較で凍結・発走の判定がずれる行と、
+    時刻が読めない行を数える。判定（_pairs・counts_forward）は変えない。"""
+    elig = unknown = diff = 0
+    posts = []
+    for x in revs:
+        sh = x.get('shadow') or {}
+        b, c = sh.get('BASE'), sh.get(cid)
+        if not b or not c or 'error' in b or 'error' in c:
+            continue
+        if since and (x.get('day') or '') < since:
+            continue
+        if b.get('winner_win_rank') is None or c.get('winner_win_rank') is None:
+            continue
+        elig += 1
+        post = x.get('post')
+        unk = dif = False
+        for row in (b, c):
+            fz = row.get('frozen_at')
+            if not (post and fz):
+                continue
+            tp, tf = _ts_strict(post), _ts_strict(fz)
+            if tp is None or tf is None:
+                unk = True
+                continue
+            if (str(fz) >= str(post)) != (tf >= tp):
+                dif = True
+        unknown += unk
+        diff += dif
+        if dif:
+            posts.append(post)
+    return {'eligible': elig, 'clock_unknown': unknown, 'string_vs_instant_diff': diff, 'diff_posts': posts[:10]}
+
+
 def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     """BASE（今の本番）と候補 cid の対比較。昇格条件を満たしたかと、その数字を返す。"""
     P3 = _pairs(revs, cid, since, cand, base_cfg, with_rev=True)
@@ -437,6 +473,10 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     P = [(b, c) for b, c, _ in P3]
     n = len(P)
     res = {'n': n}
+    try:                                                        # n471（記録のみ）：比較前に消えた対を数える
+        res['pair_clock_audit'] = dict(pair_clock_audit(revs, cid, since), passed=len(P_all))
+    except Exception as e:
+        res['pair_clock_audit'] = {'error': type(e).__name__}
     if cand is not None:
         res.update(strict_forward_summary(P_all, cand, base_cfg), n_counts_forward=len(P_all),
                    decision_basis='STRICT' if strict else 'COUNTS_FORWARD')
