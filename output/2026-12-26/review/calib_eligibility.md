@@ -1,12 +1,12 @@
 # 2026-12-26 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 36R：PAPER で使える 34R（352頭・勝ちイベント 34・3着内イベント 102）、KRS で使える 35R。
-- 使えない理由（PAPER）：NO_RESULT 1、MARKET_MISSING 1／（KRS）：NO_RESULT 1
+- 凍結 36R：PAPER で使える 35R（364頭・勝ちイベント 35・3着内イベント 105）、KRS で使える 36R。
+- 使えない理由（PAPER）：MARKET_MISSING 1／（KRS）：—
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/5（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
 |---|---|---|---|---|---|---|---|---|
-| KOC/M | 12 | 11 | 110 | 11 | 11 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| KOC/M | 12 | 12 | 122 | 12 | 12 | — | — | UNCALIBRATED |
 | MIZ/M | 9 | 9 | 99 | 9 | 9 | — | — | UNCALIBRATED |
 | MIZ/S | 3 | 2 | 19 | 2 | 3 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | SAG/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
@@ -16,8 +16,8 @@
 
 # 〜2026-12-26 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1612R：PAPER で使える 1530R（16179頭・勝ちイベント 1530・3着内イベント 4590）、KRS で使える 1468R。
-- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 75／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 18
+- 凍結 1612R：PAPER で使える 1531R（16191頭・勝ちイベント 1531・3着内イベント 4593）、KRS で使える 1469R。
+- 使えない理由（PAPER）：NO_RESULT 17、MARKET_MISSING 75／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 17
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：14/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, SON/S, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -32,7 +32,7 @@
 | KNZ/M | 171 | 170 | 1585 | 170 | 147 | MARKET_MISSING 1 | KRS_NO_OUTPUT 24 | ELIGIBLE |
 | KNZ/S | 4 | 4 | 36 | 4 | 3 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
 | KOC/L | 3 | 3 | 35 | 3 | 3 | — | — | UNCALIBRATED |
-| KOC/M | 150 | 136 | 1374 | 136 | 113 | NO_RESULT 10、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 10 | ELIGIBLE |
+| KOC/M | 150 | 137 | 1386 | 137 | 114 | NO_RESULT 9、MARKET_MISSING 10 | KRS_NO_OUTPUT 31、NO_RESULT 9 | ELIGIBLE |
 | KSM/L | 2 | 2 | 22 | 2 | 2 | — | — | UNCALIBRATED |
 | KSM/M | 111 | 96 | 906 | 96 | 110 | MARKET_MISSING 15 | KRS_NO_OUTPUT 1 | ELIGIBLE |
 | KSM/S | 3 | 1 | 7 | 1 | 3 | MARKET_MISSING 2 | — | UNCALIBRATED |
