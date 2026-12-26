@@ -4340,24 +4340,42 @@ def _d43_day_plan(root, date):
 DRIVE43_CALENDAR = 'runtime/jra_index_research/drive43_meeting_calendar.json'
 
 
-def _d43_calendar(root):
+def _d43_calendar(root, with_slots=False):
     """({YYYYMMDD: scheduled race count}, covered_through YYYYMMDD) or None when absent / wrongly shaped.
     The list must come from a source independent of the day-plan generator (e.g. the JRA published meeting
-    calendar copied by hand); a plan file whose name and content agree does not prove a date is complete."""
+    calendar copied by hand); a plan file whose name and content agree does not prove a date is complete.
+    Optional race_ids {YYYYMMDD: [race_id, ...]} binds venue and race number as well as the count: a same-count
+    substitution (阪神 -> 京都) passes the count check (Astra HQ3_JRA_CP033 J33slots, synthetic). A malformed
+    race_ids list makes the whole calendar unreadable (never silently dropped). with_slots=True returns
+    (dates, covered_through, race_ids or None)."""
     p = Path(root) / DRIVE43_CALENDAR
     d = _d43_load(p) if p.exists() else None
     if not isinstance(d, dict) or not isinstance(d.get('dates'), dict) or not isinstance(d.get('source'), str):
         return None
+    if not d['source'].strip():
+        return None
     ct = d.get('covered_through')
     if not (isinstance(ct, str) and _re.fullmatch(r'20[0-9]{6}', ct)):
         return None
-    out = {}
+    slots = d.get('race_ids')
+    if 'race_ids' in d and (not isinstance(slots, dict) or set(slots) != set(d['dates'])):
+        return None
+    out, slot_out = {}, {}
     for k, v in d['dates'].items():
         if not (isinstance(k, str) and _re.fullmatch(r'20[0-9]{6}', k) and k <= ct):
             return None
         if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 48:
             return None
         out[k] = v
+        if slots is not None:
+            items = slots[k]
+            pat = r'KM-JRA-[A-Z]{3}-' + k + r'-R(?:0[1-9]|1[0-2])'
+            if (not isinstance(items, list) or len(items) != v or len(set(items)) != v
+                    or not all(isinstance(x, str) and _re.fullmatch(pat, x) for x in items)):
+                return None
+            slot_out[k] = sorted(items)
+    if with_slots:
+        return out, ct, (slot_out if slots is not None else None)
     return out, ct
 
 
@@ -4372,7 +4390,7 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
     races the plan does not list, are reported and keep the verdict HOLD up to the gate date.
     plan(date) -> (ids, scope_excluded) or None; default reads runtime/jra_race_day_plan."""
     plan = plan or (lambda d: _d43_day_plan(root, d))
-    cal = calendar() if callable(calendar) else calendar if calendar is not None else _d43_calendar(root)
+    cal = calendar() if callable(calendar) else calendar if calendar is not None else _d43_calendar(root, with_slots=True)
     seen, conflicts = {}, set()
     for x in [*rows, *excluded]:
         rid = str(x['race_id'])
@@ -4386,7 +4404,9 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
         d = p.stem.replace('-', '')
         if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
             dates.add(d)
-    cal_dates, cal_ct = cal if cal else ({}, None)
+    cal_dates, cal_ct = cal[:2] if cal else ({}, None)
+    slot_map = cal[2] if cal and len(cal) > 2 else None  # CP033 J33slots: venue + race number, not count only
+    slot_mismatch = []
     off_calendar = sorted(d for d in dates if cal_ct and d <= cal_ct and d not in cal_dates)
     for d in cal_dates:  # a date that lost its plan, FINALs and results together still appears here (n459)
         if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
@@ -4400,6 +4420,8 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
         ids, scope_ex = got
         if d in cal_dates and len(ids) != cal_dates[d]:
             count_mismatch.append(d)
+        if slot_map is not None and d in cal_dates and set(ids) != set(slot_map.get(d, ())):
+            slot_mismatch.append(d)
         if seen.get(d, set()) & scope_ex:
             no_plan.append(d)
             continue
@@ -4416,7 +4438,8 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
     return {'checked_dates': len(dates) - len(no_plan), 'dates_without_plan': no_plan,
             'not_in_plan': unexpected, 'scheduled_final_missing': missing,
             'calendar': {'registered': cal is not None, 'covered_through': cal_ct,
-                         'count_mismatch': count_mismatch, 'off_calendar': off_calendar}}
+                         'count_mismatch': count_mismatch, 'off_calendar': off_calendar,
+                         'ids_checked': slot_map is not None, 'slot_mismatch': slot_mismatch}}
 
 
 def drive43_gate_date(rows, races=3240, dates=90):
@@ -4442,7 +4465,7 @@ def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None, sche
                                                *(str(r)[-12:-4] for r in schedule['not_in_plan'])]
     cal = (schedule or {}).get('calendar')  # absent = not checked (legacy callers)
     if cal is not None:
-        sched_dates += [*cal.get('count_mismatch', []), *cal.get('off_calendar', [])]
+        sched_dates += [*cal.get('count_mismatch', []), *cal.get('off_calendar', []), *cal.get('slot_mismatch', [])]
     sched_open = any(gd is None or d <= gd for d in sched_dates)
     # n459: the gate date must lie inside an independently registered meeting calendar
     if cal is not None and gd is not None and (not cal.get('registered') or (cal.get('covered_through') or '') < gd):
