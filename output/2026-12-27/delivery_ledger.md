@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-27（22:30時点）
+# 地方版 配送台帳 2026-12-27（22:31時点）
 
 - 管理Race 33／発走済み 0
-- PAPER：凍結 32・Push検証 25・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 33・Push検証 32・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -22,8 +22,8 @@
 | KNZ_06 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_07 | 16:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_08 | 17:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_09 | 18:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_10 | 18:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_09 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_10 | 18:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 11:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 11:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -41,11 +41,11 @@
 | SAG_03 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_04 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_05 | 17:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SAG_06 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_07 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_08 | 19:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_09 | 19:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_10 | 20:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_11 | 20:50 | DISCOVERED |  | … | - | - | - |  |
+| SAG_06 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_07 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_08 | 19:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_09 | 19:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_10 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_11 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
