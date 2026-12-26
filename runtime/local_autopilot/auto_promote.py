@@ -269,6 +269,11 @@ def _rows(root, since):
     return formal_mix.races(root, since=since)
 
 
+def rows_after_day(rows, today):
+    """Record only (HQ3_LOCAL_CP032 P0): how many rows in a decision window ran after the decision day (str(day) > today)."""
+    return sum(1 for r in rows if str((r or {}).get('day', '')) > str(today))
+
+
 def decide(root, today, rows_fn=None):
     """Run after the day's settlement. Returns the decision record (also appended to the state)."""
     rows_fn = rows_fn or _rows
@@ -281,7 +286,8 @@ def decide(root, today, rows_fn=None):
         since = datetime.fromisoformat(a['effective_from'] + 'T00:00:00+09:00')
         rows = [r for r in rows_fn(root, since) if a['variant'] in r]
         cmpd = compare(rows, a['variant'], CHAMPION, budget=budget_series_on(root, today))
-        rec.update(action='PROBATION', candidate=a['candidate'], races=len(rows), detail=cmpd)
+        rec.update(action='PROBATION', candidate=a['candidate'], races=len(rows), detail=cmpd,
+                   rows_after_day=rows_after_day(rows, today))   # record only (HQ3_LOCAL_CP032 P0)
 
         def _worse(c_, h_):
             ex = c_['pfs_ex_top1'] < h_['pfs_ex_top1']
@@ -322,6 +328,9 @@ def decide(root, today, rows_fn=None):
                                                     'candidate': cmpd['candidate'], 'champion': cmpd['champion'],
                                                     'venues': cmpd['venues'], 'against': champ_variant,
                                                     'delivered_budget': cmpd.get('delivered_budget')}
+            # record only (Drive HQ3_LOCAL_CP032 2026-12-26 P0: a replay after the next day settles let next-day races into
+            # the decision): races in the window that ran after the decision day; the rule above still counts them
+            rec['evaluated'][cid]['rows_after_day'] = rows_after_day(rows, today)
             try:   # B5 n254/n255: evidence; the rules below read only ci90 and day_block.lower_fixed_looks
                 from runtime.local_autopilot import multiplicity
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)

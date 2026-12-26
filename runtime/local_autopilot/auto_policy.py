@@ -102,7 +102,8 @@ def decide_budget(root, today, rows=None):
     if a:
         rs = [r for r in rows if r['day'] >= a['effective_from'] and a['series'] in r]
         cmpd = budget_compare(rs, a['series'])
-        rec.update(action='PROBATION', series=a['series'], races=len(rs), detail=cmpd)
+        rec.update(action='PROBATION', series=a['series'], races=len(rs), detail=cmpd,
+                   rows_after_day=sum(1 for r in rs if str(r.get('day', '')) > today))   # record only (HQ3_LOCAL_CP032 P0)
         if len(rs) >= MIN_RACES and cmpd['series']['pfs_ex_top1'] < cmpd['base']['pfs_ex_top1']:
             st['budget'] = None
             st.setdefault('blocked', {})['BUDGET:' + a['series']] = nxt
@@ -114,7 +115,9 @@ def decide_budget(root, today, rows=None):
             rs = [r for r in rows if r['day'] >= start and nm in r]
             cmpd = budget_compare(rs, nm)
             rec.setdefault('evaluated', {})[nm] = {'races': len(rs), 'checks': cmpd['checks'], 'pfs': cmpd['series']['pfs'],
-                                                   'base_pfs': cmpd['base']['pfs']}
+                                                   'base_pfs': cmpd['base']['pfs'],
+                                                   # record only (HQ3_LOCAL_CP032 P0): rows after the decision day
+                                                   'rows_after_day': sum(1 for r in rs if str(r.get('day', '')) > today)}
             if today >= SIGNIF_FROM:   # Owner 2026-12-14 (OD-LOCAL-20261210-PROMOTE-SIGNIF), same rule as auto_promote
                 from runtime.local_autopilot import auto_promote
                 sig = auto_promote.significance_check(rs, nm, 'B0_DELIVERED', today)
