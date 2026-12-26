@@ -1,13 +1,13 @@
 {
   "profile": "KM-JRA-ROLE-FORMATION-W-WIDTH-v1.0-20261207",
   "arm": "W_PLUS_STATIC2_SAME_BUDGET",
-  "status": "PRODUCTION_ADOPTED",
+  "status": "ROLLED_BACK",
   "version_name": "W幅 v1.0（W_PLUS_STATIC2_SAME_BUDGET）",
   "previous_version": "W幅 v0（AKI 登録選定の W のみ。採用後は影＝記録のみ）",
   "owner_decision": "Owner 上濵さん 2026-12-07 決定1「W の幅を Static 2位まで広げる（W_WIDTH を本番に採用）」",
   "decided_at": "2026-12-07",
   "effective_from": "2026-12-08T00:00:00+09:00",
-  "effective_until": null,
+  "effective_until": "2026-12-27T00:00:00+09:00",
   "prereg": "profiles/KM_JRA_FORWARD_OOS_PREREG_20261124_W_WIDTH.json",
   "prereg_decision_date": "2026-12-07",
   "rule": {
@@ -19,11 +19,20 @@
   },
   "evidence_at_adoption": {
     "forward_races": 110,
-    "hit_rate_pct": {"adopted_arm": 71.3, "production": 53.5},
+    "hit_rate_pct": {
+      "adopted_arm": 71.3,
+      "production": 53.5
+    },
     "net_diff_yen_per_race": 375,
-    "net_diff_ci95_yen_per_race": [28, 940],
+    "net_diff_ci95_yen_per_race": [
+      28,
+      940
+    ],
     "net_diff_excluding_largest_payout_yen_per_race": 126,
-    "net_diff_excluding_largest_payout_ci95_yen_per_race": [0, 288],
+    "net_diff_excluding_largest_payout_ci95_yen_per_race": [
+      0,
+      288
+    ],
     "source": "Owner 2026-12-07 decision brief (forward OOS W_WIDTH, 110R)"
   },
   "shadow": {
@@ -35,5 +44,41 @@
     "action": "set status ROLLED_BACK and effective_until to the rollback time in a reviewed PR (races already predicted keep their records); a rolled-back shape is never re-adopted as is",
     "convention": "profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json rules.rollback (Owner 2026-11-28)"
   },
-  "unchanged": ["three proclamations", "60-point limit", "capital policy", "MEC rules", "KRS", "AKI registered selection rules and thresholds", "Static ranking and indices"]
+  "unchanged": [
+    "three proclamations",
+    "60-point limit",
+    "capital policy",
+    "MEC rules",
+    "KRS",
+    "AKI registered selection rules and thresholds",
+    "Static ranking and indices"
+  ],
+  "rollback_record": {
+    "decided_at": "2026-12-26T18:40:00+09:00",
+    "decided_by": "開催日の反省（定期実行、Owner 2026-11-28 23:3x の常設方針「本番への採用も自動」・自動の戻し）",
+    "restored_version": "W幅 v0（AKI 登録選定の W のみ）",
+    "effective_from_race_date": "20261227",
+    "condition_met": "adopted max-payout-excluded PFS >= 10 points below the old-method shadow on >= 30 applied races",
+    "evidence": {
+      "applied_forward_races": 31,
+      "dates": [
+        "2026-12-13",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-26"
+      ],
+      "adopted_pfs_excl_max_payout": 10.39,
+      "shadow_pfs_excl_max_payout": 52.93,
+      "adopted_net_yen": -13640,
+      "shadow_net_yen": 440,
+      "paired_net_diff_mean_yen": -454.2,
+      "paired_net_diff_ci95_yen": [
+        -1223.2,
+        0.0
+      ],
+      "monitor": "private-evidence research/daily_review/monitor_private.py（公開側 jra_auto_adoption_monitor の判定式をそのまま呼ぶ。JRA-VAN 経路の署名 FINAL を入力）",
+      "exact_check_agrees": true
+    },
+    "note": "予想済みのレースの記録はそのまま（effective_until より前の prediction_cutoff は従来どおり検証できる）。この形のまま再採用しない"
+  }
 }

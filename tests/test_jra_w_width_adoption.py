@@ -37,13 +37,16 @@ def single_head():
 def test_adoption_record_and_ledger_entry_are_consistent():
     record = json.loads((ROOT / W.RECORD_PATH).read_text())
     assert record['profile'] == W.PROFILE and record['arm'] == W.ARM
-    assert record['status'] == 'PRODUCTION_ADOPTED' and record['effective_until'] is None
+    # 2026-12-26 の開催日の反省で、登録済みの戻しの条件（適用 31R で最高配当除外の回収率が影より 10 ポイント以上低い）により戻した
+    assert record['status'] == 'ROLLED_BACK' and record['effective_until'] == '2026-12-27T00:00:00+09:00'
+    assert record['rollback_record']['evidence']['applied_forward_races'] >= 30
     assert record['evidence_at_adoption']['net_diff_ci95_yen_per_race'] == [28, 940]
     prereg = json.loads((ROOT / record['prereg']).read_text())
     assert 'W_PLUS_STATIC2_SAME_BUDGET' in prereg['arms']
     ledger = json.loads((ROOT / 'profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json').read_text())
     entry = [e for e in ledger['entries'] if e['adoption_id'] == 'ADOPT-20261207-WWIDTH-01'][0]
-    assert entry['kind'] == 'ROLE_FORMATION_W_WIDTH' and entry['status'] == 'ACTIVE'
+    assert entry['kind'] == 'ROLE_FORMATION_W_WIDTH' and entry['status'] == 'ROLLED_BACK'
+    assert entry['rolled_back']['effective_from_race_date'] == '20261227'
     assert entry['adoption_record'] == W.RECORD_PATH and entry['rule']['monitor_races'] == 30
 
 
@@ -202,3 +205,15 @@ def test_live_mec_with_krs_utility_shadow_is_accepted(adopted_from_october):
     bad['tickets'] = bad['tickets'][:-1]
     with pytest.raises(W.WWidthAdoptionError, match='W_WIDTH_WIDENED_MEC_MISMATCH'):
         W.same_budget_plan(out, bad)
+
+
+def test_rollback_window_keeps_past_races_and_stops_from_20261227():
+    """戻した後も、12/27 より前の締切のレースは採用版のまま検証でき、12/27 以降は旧方式（W幅 v0）になる。"""
+    record = json.loads((ROOT / W.RECORD_PATH).read_text())
+    selected, *_ = single_head()
+    from unittest import mock
+    with mock.patch.object(W, 'load_record', lambda root: deepcopy(record)):
+        before = {**deepcopy(selected), 'prediction_cutoff': '2026-12-26T15:55:00+09:00'}
+        after = {**deepcopy(selected), 'prediction_cutoff': '2026-12-27T15:35:00+09:00'}
+        assert W.in_force(before, ROOT) is True
+        assert W.in_force(after, ROOT) is False
