@@ -31,6 +31,9 @@ MARKET_FREE = False      # production False; shadow NOMKT: 第1段階（競走�
 MARKET_W = 0.0                                                # production 0 (market not blended); shadow challengers only
 MARKET_W_PLACE = 0.0     # production 0; shadow MKT_PLACE50: 人気を複勝順位（2・3着の列）だけに混ぜる。勝ちの順位（◎・1着候補）は変えない（2026-12-02 開催の無い日の作業、ROLE_P2_MISS）
 MARKET_W_CLOSE = 0.0     # production 0; shadow MKT50_CLOSE: レースの型（intel.race_structure、人気を混ぜる前の win_score）が MARKET_CLOSE_STRUCTS のときだけ人気を混ぜる
+BENTER_CL = None         # production None; shadow BENTER_CL（2026-12-26 開催の無い日の作業 (h)、benter_study.py）: {'own': a, 'mkt': b}。
+                         # 勝ちの順位（win_rank）だけを a·(レース内で標準化した win_score)＋b·log(単勝オッズの正規化勝率) の順に付け直す。
+                         # 全馬にオッズが無いレースは本番どおり。複勝順位・役割の人数・券面規則は不変。順位にだけ使い、確率・EV は出さない
 MARKET_CLOSE_STRUCTS = ('MIXED', 'THREE')   # 混戦・三強（上位の差が小さく、本番の順位が決めきれていない型）
 SECOND_EVAL = None       # production None; shadow SECOND_SPLIT（2026-12-07 開催の無い日の作業 (k)、PRED-SECOND・Head-local P2・Pair-local P3）:
                          # 2着の列（P2・三連複2列目・三連単2着）と3着の列（P3・3列目）を、複勝順位とは別の順位で並べる。
@@ -280,6 +283,17 @@ def evaluate(race):
             **_race_level(rows, race), 'probability_status': 'NOT-PROBABILITY / NOT-EV'}
 
 
+def _benter_rank(rows):
+    import math
+    ws = [r['win_score'] for r in rows]
+    m = mean(ws)
+    sd = math.sqrt(sum((x - m) ** 2 for x in ws) / len(ws)) or 1.0
+    tot = sum(1.0 / r['odds'] for r in rows)
+    u = {id(r): BENTER_CL['own'] * (r['win_score'] - m) / sd + BENTER_CL['mkt'] * math.log((1.0 / r['odds']) / tot) for r in rows}
+    for i, r in enumerate(sorted(rows, key=lambda x: (-u[id(x)], x['win_rank']))):
+        r['win_rank'] = i + 1
+
+
 def _neutral(rows, key):
     vals = [r[key] for r in rows if r[key] is not None]
     return mean(vals) if vals else 0.0
@@ -315,6 +329,8 @@ def _rank(rows, race):
                 blend = sorted(rows, key=lambda x: (1 - MARKET_W_CLOSE) * x[name] + MARKET_W_CLOSE * x['pop'])
                 for i, r in enumerate(blend):
                     r[name] = i + 1
+    if BENTER_CL and rows and all(r.get('odds') for r in rows):   # shadow only (production None): 条件付きロジットの効用で勝ち順位
+        _benter_rank(rows)
     if MARKET_W_PLACE and all(r['pop'] for r in rows):        # shadow only (production 0): 複勝順位だけに人気を混ぜる
         blend = sorted(rows, key=lambda x: (1 - MARKET_W_PLACE) * x['place_rank'] + MARKET_W_PLACE * x['pop'])
         for i, r in enumerate(blend):
