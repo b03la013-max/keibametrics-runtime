@@ -4403,25 +4403,45 @@ def _d43_gap_record_ok(path, rid):
     stage = g.get('first_blocked_stage')
     if not isinstance(stage, str) or not stage.strip():
         return False
+    # CP036 J36guard (n478): contradictions inside the record. Still not a signature or provenance proof.
+    eid = path.stem
+
+    def same_exec(doc):
+        return all(doc.get(k) is None or doc.get(k) == eid or (isinstance(doc.get(k), str) and eid.startswith(doc[k] + '-'))
+                   for k in ('execution_id', 'source_execution_id'))
+
+    def no_claim(doc):
+        return all(not doc.get(k) for k in ('acceptance_only', 'production_prediction_change',
+                                             'production_full_pipeline_ready'))
+
+    if not same_exec(g) or not no_claim(g):
+        return False
     if 'formal_execution_failures' in g or 'formal_execution_failure' in g:
         runs = g.get('formal_execution_failures')
         if not isinstance(runs, dict) or not runs:
             return False
         for k, r in runs.items():
-            if (not isinstance(r, dict) or str(r.get('run_id')) != k or r.get('race_id') != rid
-                    or r.get('signed_final') is not False
+            if (not isinstance(r, dict) or not _re.fullmatch(r'[1-9][0-9]*', k) or str(r.get('run_id')) != k
+                    or r.get('race_id') != rid or r.get('family_id', 'JRA') != 'JRA'
+                    or r.get('signed_final') is not False or not same_exec(r) or not no_claim(r)
+                    or r.get('conclusion') not in (None, 'failure', 'timed_out', 'cancelled')
                     or not isinstance(r.get('first_failed_stage'), str) or not r['first_failed_stage'].strip()):
                 return False
+        # record_formal_failure keeps the numerically largest run as the latest one (not the last lexical key).
+        if g.get('formal_execution_failure') != runs[max(runs, key=int)]:
+            return False
     m = g.get('source_checkpoint_manifest')
-    if m is not None and (not isinstance(m, dict) or m.get('race_id', rid) != rid):
+    if m is not None and (not isinstance(m, dict) or m.get('race_id', rid) != rid or not same_exec(m)):
         return False
     return True
 
 
 def _d43_recorded_gap(root, rid):
-    """Every gap record for the race passes the shape check, and no FINAL for it is on disk."""
+    """Every gap record for the race passes the shape check, and no FINAL or settled result for it is on disk."""
     base = Path(root) / 'runtime'
-    if (base / 'final_artifacts' / f'{rid}.json').exists():
+    # A settled result (runtime/results/<race_id>.json) implies a frozen prediction existed (CP036 has_result, n478).
+    if any((base / store / f'{rid}.json').exists() or (base / store / f'{rid}.json').is_symlink()
+           for store in ('final_artifacts', 'results')):
         return False
     paths = sorted((base / 'exact_gaps').glob(f'{rid}-*.json'))
     return bool(paths) and all(_d43_gap_record_ok(q, rid) for q in paths)

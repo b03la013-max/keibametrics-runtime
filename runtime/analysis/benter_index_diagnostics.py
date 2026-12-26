@@ -421,6 +421,69 @@ def odds_sensitivity(races, final_races, rows, primary):
                 "new_acquisition_implemented": False}}
 
 
+def _versioned_weights_from_ast(tree):
+    """Recover ZAI_WIN_WEIGHTS[version] and the effective dates from the provenance builder's syntax tree only.
+
+    Accepted shapes (anything else -> None, i.e. FORMULA_SOURCE_AMBIGUOUS): a dict literal assigned to
+    ZAI_WIN_WEIGHTS; `_table["vX"] = {k: round(w * C, 6) for k, w in _table["vY"].items()}` followed by
+    `_table["vX"].update({...literal...})` inside a loop over (ZAI_WIN_WEIGHTS, ...); and
+    `ZAI_WIN_WEIGHTS["vX"] = {k: {...literal...}[k] for k in ZAI_WIN_WEIGHTS["vY"]}`. Effective dates come from
+    ZAI_V1x_EFFECTIVE_DATE string constants."""
+    def key(node, name):
+        if (isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and node.value.id == name
+                and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str)):
+            return node.slice.value
+        return None
+
+    try:
+        table, dates = {}, {}
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1:
+                t, v = node.targets[0], node.value
+                if isinstance(t, ast.Name) and t.id == "ZAI_WIN_WEIGHTS":
+                    table = {k: {i: float(w) for i, w in d.items()} for k, d in ast.literal_eval(v).items()}
+                elif (isinstance(t, ast.Name) and len(t.id) == 22 and t.id.startswith("ZAI_V1")
+                      and t.id[6].isdigit() and t.id.endswith("_EFFECTIVE_DATE")):
+                    dates["v1." + t.id[6]] = ast.literal_eval(v)
+                elif key(t, "ZAI_WIN_WEIGHTS") and isinstance(v, ast.DictComp):
+                    lit = v.key if isinstance(v.key, ast.Constant) else v.value
+                    if not (isinstance(lit, ast.Subscript) and isinstance(lit.value, ast.Dict)):
+                        return None
+                    base = key(v.generators[0].iter, "ZAI_WIN_WEIGHTS")
+                    vals = ast.literal_eval(lit.value)
+                    if base not in table or set(vals) < set(table[base]):
+                        return None
+                    table[key(t, "ZAI_WIN_WEIGHTS")] = {i: float(vals[i]) for i in table[base]}
+            elif (isinstance(node, ast.For) and isinstance(node.iter, ast.Tuple)
+                  and any(isinstance(e, ast.Name) and e.id == "ZAI_WIN_WEIGHTS" for e in node.iter.elts)):
+                var = node.target.id
+                for st in node.body:
+                    if isinstance(st, ast.Assign) and key(st.targets[0], var) and isinstance(st.value, ast.DictComp):
+                        mult = st.value.value  # round(w * C, 6)
+                        inner = mult.args[0] if isinstance(mult, ast.Call) and mult.args else mult
+                        if not (isinstance(inner, ast.BinOp) and isinstance(inner.op, ast.Mult)
+                                and isinstance(inner.right, ast.Constant)):
+                            return None
+                        digits = ast.literal_eval(mult.args[1]) if isinstance(mult, ast.Call) and len(mult.args) > 1 else None
+                        base = key(st.value.generators[0].iter.func.value, var)
+                        if base not in table:
+                            return None
+                        table[key(st.targets[0], var)] = {
+                            i: (round(w * inner.right.value, digits) if digits is not None else w * inner.right.value)
+                            for i, w in table[base].items()}
+                    elif (isinstance(st, ast.Expr) and isinstance(st.value, ast.Call)
+                          and isinstance(st.value.func, ast.Attribute) and st.value.func.attr == "update"
+                          and key(st.value.func.value, var) in table):
+                        table[key(st.value.func.value, var)].update(
+                            {i: float(w) for i, w in ast.literal_eval(st.value.args[0]).items()})
+        if not table:
+            return None
+        return {"weights_by_version": {v: {k: w for k, w in d.items() if k in INDICES} for v, d in sorted(table.items())},
+                "effective_dates": dict(sorted(dates.items()))}
+    except (ValueError, TypeError, AttributeError, IndexError, KeyError, SyntaxError):
+        return None
+
+
 def weights_from_source(root, inputs):
     root = Path(root).resolve()
     path = Path(root) / "runtime/jra_index_provenance_builder.py"
@@ -437,6 +500,15 @@ def weights_from_source(root, inputs):
                     if isinstance(a, ast.Subscript) and isinstance(a.value, ast.Name) and a.value.id == "vals" and isinstance(a.slice, ast.Constant) and isinstance(c, ast.Constant):
                         terms[a.slice.value] = float(c.value)
             found.append(terms)
+    if not any(found):
+        versioned = _versioned_weights_from_ast(tree)
+        if versioned is not None:
+            return {"status": "READ_ONLY_AST_VERSIONED", "path": path.relative_to(inputs.root).as_posix(),
+                    "sha256": hashlib.sha256(raw).hexdigest(), "weights": None, **versioned,
+                    "note": ("Per-version ZAI_WIN tables read from literals in the syntax tree (source not executed). "
+                             "No single coefficient is reported for a period that mixes versions; an index absent "
+                             "from a version is reported as absent, not as 0 or as the latest coefficient "
+                             "(Drive HQ3_JRA_CP038 J38Weights, n479).")}
     if len(found) != 1 or not found[0]:
         return {"status": "FORMULA_SOURCE_AMBIGUOUS", "weights": None}
     weights = {k: found[0].get(k, 0.) for k in INDICES}

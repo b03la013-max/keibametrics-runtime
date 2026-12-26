@@ -110,6 +110,13 @@
    "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP035_20261227_0232_JST』RESEARCH.zip（CHECKPOINT §3・history/J35gapGuard.patch・ISSUE_REGISTER J35-G、架空反例4件）",
    "change": "判定の手順だけを厳しくする（n472。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 計画の競走を SOURCE_GAP_NO_FINAL（正当な欠落）と数えるのは、runtime/exact_gaps/<競走ID>-*.json がすべて形の検査（通常ファイル・重複キー無しの JSON・race_id 一致・family JRA・signed_final でない・FINAL の sha 無し・first_blocked_stage が空でない・formal_execution_failures の各回が同じ競走で未署名）を通り、かつ runtime/final_artifacts/<競走ID>.json が無い時だけ。空・途中で切れた・他競走・署名済みと矛盾する記録はファイル名があっても SCHEDULED_FINAL_MISSING（未解決、門日まで HOLD）。(2) 暦の race_ids に配列・辞書が混じると例外で止まっていたのを、暦ごと読めない扱いにする。形の検査は原本・署名・削除歴の証明ではない",
    "data_seen": "12/26 の前向き行は判定に使っていない（差分・結果は見ていない）。保存済み当日計画 11/28 以降の実際の欠落記録はすべて新しい検査を通ることを確認（判定に影響なし）。12/27 は開催中"
+  },
+  {
+   "at": "2026-12-27T07:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP036_20261227_0439_JST』RESEARCH.zip（CHECKPOINT P0・history/J36guard.patch・GUARD.csv、架空反例5件）",
+   "change": "判定の手順だけを厳しくする（n478。幅・対照・主指標・門・採用/戻す条件・本番は不変）。n472 の形の検査に、記録の中の矛盾を加える：(1) formal_execution_failure（最新）が formal_execution_failures の数値最大の回と一致しない、(2) 記録・各回・source_checkpoint_manifest の execution_id／source_execution_id がファイル名の実行と違う（同じ実行の派生名は可）、(3) 回の番号が数字でない（010 等）・family が JRA でない・conclusion が failure／timed_out／cancelled 以外、(4) acceptance_only・production_prediction_change・production_full_pipeline_ready が真、(5) runtime/results/<競走ID>.json（精算済みの結果）がある、のどれかなら SOURCE_GAP_NO_FINAL と数えず SCHEDULED_FINAL_MISSING（門日まで HOLD）。sha256 の再計算による照合（J36guard の後半）は実記録の作り方の確認が要るため入れない",
+   "data_seen": "12/26・12/27 の前向き行は判定に使っていない。保存済みの欠落記録 98件で、変更前に通っていた記録はすべて変更後も通る（11/28 以降は全件通過、判定に影響なし）"
   }
  ]
 }
