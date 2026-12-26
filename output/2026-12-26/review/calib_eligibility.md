@@ -1,7 +1,7 @@
 # 2026-12-26 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 36R：PAPER で使える 33R（338頭・勝ちイベント 33・3着内イベント 99）、KRS で使える 34R。
-- 使えない理由（PAPER）：NO_RESULT 2、MARKET_MISSING 1／（KRS）：NO_RESULT 2
+- 凍結 36R：PAPER で使える 34R（352頭・勝ちイベント 34・3着内イベント 102）、KRS で使える 35R。
+- 使えない理由（PAPER）：NO_RESULT 1、MARKET_MISSING 1／（KRS）：NO_RESULT 1
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/5（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -10,14 +10,14 @@
 | MIZ/M | 9 | 9 | 99 | 9 | 9 | — | — | UNCALIBRATED |
 | MIZ/S | 3 | 2 | 19 | 2 | 3 | MARKET_MISSING 1 | — | UNCALIBRATED |
 | SAG/L | 1 | 1 | 12 | 1 | 1 | — | — | UNCALIBRATED |
-| SAG/M | 11 | 10 | 98 | 10 | 10 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| SAG/M | 11 | 11 | 112 | 11 | 11 | — | — | UNCALIBRATED |
 
 - 距離帯 S≤1200・M≤1600・L>1600。欠損は数えるだけで埋めない。本番の指数・KRS・券面・MEC・60点上限・精算・昇格判定は変えない。
 
 # 〜2026-12-26 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1612R：PAPER で使える 1529R（16165頭・勝ちイベント 1529・3着内イベント 4587）、KRS で使える 1467R。
-- 使えない理由（PAPER）：NO_RESULT 19、MARKET_MISSING 75／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 19
+- 凍結 1612R：PAPER で使える 1530R（16179頭・勝ちイベント 1530・3着内イベント 4590）、KRS で使える 1468R。
+- 使えない理由（PAPER）：NO_RESULT 18、MARKET_MISSING 75／（KRS）：KRS_NO_OUTPUT 134、NO_RESULT 18
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：14/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/M, OHI/S, SAG/M, SON/M, SON/S, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -46,7 +46,7 @@
 | OHI/M | 68 | 68 | 787 | 68 | 64 | — | KRS_NO_OUTPUT 4 | ELIGIBLE |
 | OHI/S | 56 | 56 | 676 | 56 | 51 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 16 | 16 | 169 | 16 | 15 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
-| SAG/M | 154 | 144 | 1506 | 144 | 123 | NO_RESULT 8、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 8 | ELIGIBLE |
+| SAG/M | 154 | 145 | 1520 | 145 | 124 | NO_RESULT 7、MARKET_MISSING 7 | KRS_NO_OUTPUT 27、NO_RESULT 7 | ELIGIBLE |
 | SAG/S | 12 | 11 | 122 | 11 | 10 | NO_RESULT 1 | KRS_NO_OUTPUT 1、NO_RESULT 1 | UNCALIBRATED |
 | SON/L | 14 | 14 | 134 | 14 | 14 | — | — | UNCALIBRATED |
 | SON/M | 179 | 154 | 1580 | 154 | 177 | MARKET_MISSING 25 | KRS_NO_OUTPUT 2 | ELIGIBLE |
