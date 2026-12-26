@@ -103,6 +103,13 @@
    "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP033_20261226_2207_JST』RESEARCH.zip（FINDINGS P0-4・history/J33slots.patch・calendar/20261226.json・20261227.json、架空反例）。JRA 公表 www.jra.go.jp/kouza/yoko/2026/1226.pdf・1227.pdf",
    "change": "判定の手順だけを厳しくする（n464。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 開催日程の照合を件数だけでなく競走ID（場・R番号）でも行う：暦に race_ids がある日は、日計画の競走ID集合が一致しないと slot_mismatch として門の日まで HOLD（同数で阪神→京都の取り違えが件数照合を通る反例）。race_ids の形が壊れていれば暦ごと読めない扱い（黙って捨てない）。(2) 暦に 12/26・12/27（中山・阪神 各12R）を JRA 公表 PDF から手で写して登録（covered_through 20261225→20261227）",
    "data_seen": "12/26 の前向き行は判定に使っていない（暦の登録と照合手順の変更のみ、差分・結果は見ていない）。12/27 は開催前"
+  },
+  {
+   "at": "2026-12-27T04:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP035_20261227_0232_JST』RESEARCH.zip（CHECKPOINT §3・history/J35gapGuard.patch・ISSUE_REGISTER J35-G、架空反例4件）",
+   "change": "判定の手順だけを厳しくする（n472。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 計画の競走を SOURCE_GAP_NO_FINAL（正当な欠落）と数えるのは、runtime/exact_gaps/<競走ID>-*.json がすべて形の検査（通常ファイル・重複キー無しの JSON・race_id 一致・family JRA・signed_final でない・FINAL の sha 無し・first_blocked_stage が空でない・formal_execution_failures の各回が同じ競走で未署名）を通り、かつ runtime/final_artifacts/<競走ID>.json が無い時だけ。空・途中で切れた・他競走・署名済みと矛盾する記録はファイル名があっても SCHEDULED_FINAL_MISSING（未解決、門日まで HOLD）。(2) 暦の race_ids に配列・辞書が混じると例外で止まっていたのを、暦ごと読めない扱いにする。形の検査は原本・署名・削除歴の証明ではない",
+   "data_seen": "12/26 の前向き行は判定に使っていない（差分・結果は見ていない）。保存済み当日計画 11/28 以降の実際の欠落記録はすべて新しい検査を通ることを確認（判定に影響なし）。12/27 は開催中"
   }
  ]
 }
