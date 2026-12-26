@@ -400,7 +400,11 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
             err = None
         except Exception as e:
             vt, err = fixed['R54_60'], type(e).__name__
-        gen_audit = generator_audit(summ, promo['variant'], vt, fixed['R54_60'], err)
+        try:   # GUARD03 (Drive 12/27): an audit failure must not drop the tickets already generated
+            gen_audit = generator_audit(summ, promo['variant'], vt, fixed['R54_60'], err)
+        except Exception as e:
+            gen_audit = {'variant': promo['variant'], 'error': err, 'audit_error': type(e).__name__,
+                         'fallback': 'exception' if err else 'unaudited', 'executed': None}
     else:
         vt = formal_mix.variant_of(summ, promo['variant'])
     if summ.get('_krsf_choice'):   # C47: which arm was used and why (structure or fallback), kept with the cap

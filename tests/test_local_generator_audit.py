@@ -63,3 +63,17 @@ def test_fixed_variant_has_no_generator_audit(monkeypatch):
     monkeypatch.setattr(fm, 'variant_of', lambda s, v: [('EXACTA', [1, 2])])
     new = ap.apply_to_cap(**_payload(variant='R54_60'))
     assert 'promotion_generator_audit' not in new
+
+
+def test_audit_failure_keeps_generated_tickets(monkeypatch):
+    """GUARD03 (Drive 12/27): the audit raising must not drop the tickets the generator already produced."""
+    p = _payload('GEN:STATRANK:v=1')
+    ref = ap.apply_to_cap(**_payload('GEN:STATRANK:v=1'))['tickets']
+
+    def boom(*a, **k):
+        raise KeyError('audit')
+    monkeypatch.setattr(ap, 'generator_audit', boom)
+    new = ap.apply_to_cap(**p)
+    assert new['tickets'] == ref
+    au = new['promotion_generator_audit']
+    assert au['audit_error'] == 'KeyError' and au['fallback'] == 'unaudited' and au['executed'] is None
