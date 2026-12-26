@@ -1,15 +1,15 @@
-# 地方版 配送台帳 2026-12-26（16:18時点）
+# 地方版 配送台帳 2026-12-26（16:28時点）
 
-- 管理Race 36／発走済み 16
-- PAPER：凍結 36・Push検証 35・送信 19（発走前 19）・読み戻し一致 19（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 19・Signed FINAL 19（NO-BET 0）・発走前送信 19・読み戻し一致 19
+- 管理Race 36／発走済み 17
+- PAPER：凍結 36・Push検証 35・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 20・Signed FINAL 20（NO-BET 0）・発走前送信 20・読み戻し一致 20
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 17／重要変更 17／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.553／8.9／9.913分（17R）・PAPER送信の締切前 27.95／35.433／39.183分（19R）・正式送信の締切前 28.617／34.1／37.867分（19R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 18／重要変更 17／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.553／8.9／9.913分（18R）・PAPER送信の締切前 27.95／36.358／39.183分（20R）・正式送信の締切前 28.617／35.091／37.867分（20R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -35,14 +35,14 @@
 | MIZ_07 | 14:15 | POSTRESULT_DIAGNOSTIC | 13:41 | ○ | SIGNED_FINAL | 13:42 | ○ |  |
 | MIZ_08 | 14:50 | POSTRESULT_DIAGNOSTIC | 14:09 | ○ | SIGNED_FINAL | 14:10 | ○ |  |
 | MIZ_09 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:59 | ○ | SIGNED_FINAL | 14:58 | ○ |  |
-| MIZ_10 | 16:05 | PRESTART_PUSH_VERIFIED | 15:24 | ○ | SIGNED_FINAL | 15:24 | ○ |  |
+| MIZ_10 | 16:05 | POSTRESULT_DIAGNOSTIC | 15:24 | ○ | SIGNED_FINAL | 15:24 | ○ |  |
 | MIZ_11 | 16:35 | PRESTART_PUSH_VERIFIED | 15:59 | ○ | SIGNED_FINAL | 15:59 | ○ |  |
-| MIZ_12 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_12 | 17:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_01 | 14:45 | POSTRESULT_DIAGNOSTIC | 14:09 | ○ | SIGNED_FINAL | 14:09 | ○ |  |
 | SAG_02 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:39 | ○ | SIGNED_FINAL | 14:39 | ○ |  |
 | SAG_03 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:14 | ○ | SIGNED_FINAL | 15:14 | ○ |  |
 | SAG_04 | 16:25 | PRESTART_PUSH_VERIFIED | 15:49 | ○ | SIGNED_FINAL | 15:49 | ○ |  |
-| SAG_05 | 17:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_05 | 17:00 | PRESTART_PUSH_VERIFIED | 16:19 | ○ | SIGNED_FINAL | 16:19 | ○ |  |
 | SAG_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_07 | 18:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SAG_08 | 18:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
