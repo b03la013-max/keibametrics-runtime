@@ -432,7 +432,7 @@ def pair_clock_audit(revs, cid, since):
     同じ時点でも表記（+09:00 と UTC）が違うと行が比較前に消え、後段の clock_audit からは見えない（n=0 なら compare が
     早期終了する）。両側の順位がある行を出発点に、文字列比較と同じ時点としての比較で凍結・発走の判定がずれる行と、
     時刻が読めない行を数える。判定（_pairs・counts_forward）は変えない。"""
-    elig = unknown = diff = 0
+    elig = unknown = diff = missing = 0
     posts = []
     for x in revs:
         sh = x.get('shadow') or {}
@@ -445,10 +445,11 @@ def pair_clock_audit(revs, cid, since):
             continue
         elig += 1
         post = x.get('post')
-        unk = dif = False
+        unk = dif = mis = False
         for row in (b, c):
             fz = row.get('frozen_at')
             if not (post and fz):
+                mis = True          # GUARD03（2026-12-27）：空の時刻は判定が飛ばされる＝既知の時刻ではないので別に数える
                 continue
             tp, tf = _ts_strict(post), _ts_strict(fz)
             if tp is None or tf is None:
@@ -458,9 +459,11 @@ def pair_clock_audit(revs, cid, since):
                 dif = True
         unknown += unk
         diff += dif
+        missing += mis
         if dif:
             posts.append(post)
-    return {'eligible': elig, 'clock_unknown': unknown, 'string_vs_instant_diff': diff, 'diff_posts': posts[:10]}
+    return {'eligible': elig, 'clock_unknown': unknown, 'string_vs_instant_diff': diff, 'diff_posts': posts[:10],
+            'clock_missing': missing}
 
 
 def compare(revs, cid, since, n_active, cand=None, base_cfg=None):

@@ -19,7 +19,7 @@ UTC_POST = '2026-12-21T05:55:00+00:00'   # 同じ時点（14:55 JST）
 
 def test_jst_records_have_no_diff():
     a = registry.pair_clock_audit([_rev(JST_POST, JST_FZ, JST_FZ)] * 3, 'C1', None)
-    assert a == {'eligible': 3, 'clock_unknown': 0, 'string_vs_instant_diff': 0, 'diff_posts': []}
+    assert a == {'eligible': 3, 'clock_unknown': 0, 'string_vs_instant_diff': 0, 'diff_posts': [], 'clock_missing': 0}
 
 
 def test_post_only_utc_is_counted_as_dropped_pair():
