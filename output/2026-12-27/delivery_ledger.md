@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-27（21:41時点）
+# 地方版 配送台帳 2026-12-27（22:22時点）
 
 - 管理Race 33／発走済み 0
-- PAPER：凍結 18・Push検証 11・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 25・Push検証 18・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
@@ -18,10 +18,10 @@
 | KNZ_02 | 13:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_03 | 13:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KNZ_04 | 14:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KNZ_05 | 15:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_06 | 16:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KNZ_07 | 16:55 | DISCOVERED |  | … | - | - | - |  |
-| KNZ_08 | 17:30 | DISCOVERED |  | … | - | - | - |  |
+| KNZ_05 | 15:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_06 | 16:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KNZ_07 | 16:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KNZ_08 | 17:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KNZ_09 | 18:05 | DISCOVERED |  | … | - | - | - |  |
 | KNZ_10 | 18:45 | DISCOVERED |  | … | - | - | - |  |
 | MIZ_01 | 10:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -31,16 +31,16 @@
 | MIZ_05 | 13:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_06 | 13:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_07 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_08 | 14:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_09 | 15:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_10 | 15:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_11 | 16:30 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_12 | 17:05 | DISCOVERED |  | … | - | - | - |  |
-| SAG_01 | 15:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_02 | 16:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SAG_03 | 16:40 | DISCOVERED |  | … | - | - | - |  |
-| SAG_04 | 17:10 | DISCOVERED |  | … | - | - | - |  |
-| SAG_05 | 17:40 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_08 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_09 | 15:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_10 | 15:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_11 | 16:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_12 | 17:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_01 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_02 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SAG_03 | 16:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_04 | 17:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SAG_05 | 17:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SAG_06 | 18:15 | DISCOVERED |  | … | - | - | - |  |
 | SAG_07 | 18:50 | DISCOVERED |  | … | - | - | - |  |
 | SAG_08 | 19:20 | DISCOVERED |  | … | - | - | - |  |
