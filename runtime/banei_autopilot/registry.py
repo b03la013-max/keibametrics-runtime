@@ -240,6 +240,33 @@ def add(reg, cid, what, config, why):
     return True
 
 
+def _later(a, b):
+    """a が b より後か（BAN020 2026-12-26 P0-1：ISO 時刻を表記でなく同じ時点として比べる。記録のみ）。
+    両方がオフセット付きで読めるときは時点で比べ、そうでなければ従来どおり文字列で比べる。
+    判定（counts_forward・逐次補正・資金の安全弁の「登録後」）は従来の文字列比較のまま（Owner 2026-12-18
+    「counts_forward は不変」）。clock_audit で両者のずれを数えて記録するだけ。"""
+    ta, tb = _ts_strict(a), _ts_strict(b)
+    if ta is not None and tb is not None:
+        return ta > tb
+    return str(a) > str(b)
+
+
+def clock_audit(Q, ref):
+    """BAN020 P0-1（記録のみ）：登録時刻 ref より後に発走したレースの数を、文字列比較（判定に使う従来の方式）と
+    同じ時点としての比較で数え、ずれたレースの発走時刻を返す。+09:00 で揃った記録では mismatch は 0。"""
+    s_after = i_after = 0
+    diff = []
+    for item in Q:
+        x = item[-1] if isinstance(item, tuple) else item
+        post = (x or {}).get('post', '') or ''
+        a, b = post > ref, _later(post, ref)
+        s_after += a
+        i_after += b
+        if a != b:
+            diff.append(post)
+    return {'ref': ref, 'string_after': s_after, 'instant_after': i_after, 'mismatch': len(diff), 'mismatch_posts': diff[:10]}
+
+
 def counts_forward(x, row, cand_sha, registered, queued_at=None):
     """厳格な前向き比較に数えてよいレースか（ChatGPT 2026-11-29 帯広反省：「候補の登録が当日 20:27 なので、
     その日のレースを事前登録済みの前向き比較と認めるには追加の監査が要る」への対応）。
@@ -576,7 +603,7 @@ def _sequential_info(Q):
     """逐次補正（SEQUENTIAL）を当てるか：登録時刻より後に発走したレースを含む判定に当てる。"""
     after = sum(1 for _, _, x in Q if (x or {}).get('post', '') > SEQUENTIAL['registered_at'])
     return {'applied': after > 0, 'races_after': after, 'looks_div': SEQUENTIAL['looks_div'],
-            'registered_at': SEQUENTIAL['registered_at']}
+            'registered_at': SEQUENTIAL['registered_at'], 'clock_audit': clock_audit(Q, SEQUENTIAL['registered_at'])}
 
 
 def _day_lower(Q, value, alpha, seed):
@@ -685,7 +712,8 @@ def money_guard(P3):
               'equal_stake': sq.get('equal_stake', True) if sq['applied'] else True}
     return dict(cur, ok=all(checks.values()), checks=checks, races_after_registration=len(after),
                 pfs_ex_top1_base=None if pb is None else round(pb, 1), pfs_ex_top1_cand=None if pc is None else round(pc, 1),
-                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only', sequential=sq)
+                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only', sequential=sq,
+                clock_audit=clock_audit(P3, ROLLBACK_MONEY['registered_at']))
 
 
 # KCP-BAN（Owner 2026-11-26 21:25「KCP は永続的に実施」）: 指数の成分の識別力（review.component_auc）を毎晩集計し、
