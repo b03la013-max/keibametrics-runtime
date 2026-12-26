@@ -4370,13 +4370,61 @@ def _d43_calendar(root, with_slots=False):
         if slots is not None:
             items = slots[k]
             pat = r'KM-JRA-[A-Z]{3}-' + k + r'-R(?:0[1-9]|1[0-2])'
-            if (not isinstance(items, list) or len(items) != v or len(set(items)) != v
-                    or not all(isinstance(x, str) and _re.fullmatch(pat, x) for x in items)):
+            # strings first: set() of a nested list/dict raised TypeError instead of refusing the calendar (CP035)
+            if (not isinstance(items, list) or len(items) != v
+                    or not all(isinstance(x, str) and _re.fullmatch(pat, x) for x in items) or len(set(items)) != v):
                 return None
             slot_out[k] = sorted(items)
     if with_slots:
         return out, ct, (slot_out if slots is not None else None)
     return out, ct
+
+
+def _d43_gap_record_ok(path, rid):
+    """One runtime/exact_gaps record that can stand for "no FINAL ever existed" (CP035 J35gapGuard, n470).
+    A file name alone is not evidence: empty, truncated, other-race, duplicate-key or signed-looking records
+    (and symlinks) were counted as SOURCE_GAP_NO_FINAL. Shape check only, not a signature or provenance proof."""
+    def unique(items):
+        doc = dict(items)
+        if len(doc) != len(items):
+            raise ValueError('duplicate key')
+        return doc
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        g = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique)
+    except (ValueError, OSError, RecursionError, UnicodeDecodeError):
+        return False
+    if (not isinstance(g, dict) or g.get('race_id') != rid or g.get('family_id', 'JRA') != 'JRA'
+            or not _re.fullmatch(_re.escape(rid) + r'-[A-Za-z0-9._-]+', path.stem)
+            or g.get('signed_final', False) is not False
+            or g.get('final_sha256') or g.get('immutable_final_sha256')):
+        return False
+    stage = g.get('first_blocked_stage')
+    if not isinstance(stage, str) or not stage.strip():
+        return False
+    if 'formal_execution_failures' in g or 'formal_execution_failure' in g:
+        runs = g.get('formal_execution_failures')
+        if not isinstance(runs, dict) or not runs:
+            return False
+        for k, r in runs.items():
+            if (not isinstance(r, dict) or str(r.get('run_id')) != k or r.get('race_id') != rid
+                    or r.get('signed_final') is not False
+                    or not isinstance(r.get('first_failed_stage'), str) or not r['first_failed_stage'].strip()):
+                return False
+    m = g.get('source_checkpoint_manifest')
+    if m is not None and (not isinstance(m, dict) or m.get('race_id', rid) != rid):
+        return False
+    return True
+
+
+def _d43_recorded_gap(root, rid):
+    """Every gap record for the race passes the shape check, and no FINAL for it is on disk."""
+    base = Path(root) / 'runtime'
+    if (base / 'final_artifacts' / f'{rid}.json').exists():
+        return False
+    paths = sorted((base / 'exact_gaps').glob(f'{rid}-*.json'))
+    return bool(paths) and all(_d43_gap_record_ok(q, rid) for q in paths)
 
 
 def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
@@ -4385,8 +4433,8 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
     A FINAL that was never saved (or was removed) is invisible to the file listing: with the date check alone,
     dropping one race from both the counted rows and the exclusions could turn NO_DIFFERENCE into SUPPORTED
     (CP029 J29_COMPLETE, synthetic). Each scheduled race must be accounted for: counted, excluded with a reason,
-    scope-excluded in the plan, or a recorded source gap (runtime/exact_gaps/<race_id>-*.json, no FINAL ever
-    existed). Anything else is SCHEDULED_FINAL_MISSING (unresolved). Dates without a readable plan, and counted
+    scope-excluded in the plan, or a recorded source gap (runtime/exact_gaps/<race_id>-*.json that passes
+    _d43_gap_record_ok, no FINAL on disk; CP035 n470). Anything else is SCHEDULED_FINAL_MISSING (unresolved). Dates without a readable plan, and counted
     races the plan does not list, are reported and keep the verdict HOLD up to the gate date.
     plan(date) -> (ids, scope_excluded) or None; default reads runtime/jra_race_day_plan."""
     plan = plan or (lambda d: _d43_day_plan(root, d))
@@ -4429,7 +4477,7 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
         for rid in sorted(ids - seen.get(d, set())):
             if rid in scope_ex:
                 reason = 'SCHEDULE_SCOPE_EXCLUDED'
-            elif list((Path(root) / 'runtime/exact_gaps').glob(f'{rid}-*.json')):
+            elif _d43_recorded_gap(root, rid):
                 reason = 'SOURCE_GAP_NO_FINAL'
             else:
                 reason = 'SCHEDULED_FINAL_MISSING'
