@@ -1,21 +1,21 @@
-# 地方版 配送台帳 2026-12-26（14:42時点）
+# 地方版 配送台帳 2026-12-26（14:58時点）
 
-- 管理Race 36／発走済み 7
-- PAPER：凍結 36・Push検証 36・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 11・Signed FINAL 11（NO-BET 0）・発走前送信 11・読み戻し一致 11
+- 管理Race 36／発走済み 9
+- PAPER：凍結 36・Push検証 34・送信 11（発走前 11）・読み戻し一致 11（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 12・Signed FINAL 12（NO-BET 0）・発走前送信 12・読み戻し一致 12
 - 発走前PAPER配送なしで発走：なし
 - 発走前の正式配送なしで発走（未試行を含む）：なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 9／重要変更 9／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.553／8.9／9.913分（9R）・PAPER送信の締切前 30.767／37.283／39.183分（11R）・正式送信の締切前 29.417／36.083／37.867分（11R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 10／重要変更 10／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.553／8.9／9.913分（10R）・PAPER送信の締切前 30.767／37.283／39.183分（11R）・正式送信の締切前 28.617／35.091／37.867分（12R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
 | KOC_01 | 15:05 | PRESTART_PUSH_VERIFIED | 14:23 | ○ | SIGNED_FINAL | 14:25 | ○ |  |
-| KOC_02 | 15:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_02 | 15:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_03 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_04 | 16:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_05 | 17:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -34,7 +34,7 @@
 | MIZ_06 | 13:40 | POSTRESULT_DIAGNOSTIC | 13:01 | ○ | SIGNED_FINAL | 13:03 | ○ |  |
 | MIZ_07 | 14:15 | POSTRESULT_DIAGNOSTIC | 13:41 | ○ | SIGNED_FINAL | 13:42 | ○ |  |
 | MIZ_08 | 14:50 | PRESTART_PUSH_VERIFIED | 14:09 | ○ | SIGNED_FINAL | 14:10 | ○ |  |
-| MIZ_09 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_09 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 14:58 | ○ |  |
 | MIZ_10 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_11 | 16:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_12 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
