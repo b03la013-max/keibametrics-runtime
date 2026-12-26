@@ -16,6 +16,7 @@
 本番の予想・券面・昇格判定には使わない。確率・期待値は表示しない（内部の順位の比較だけ）。
 """
 import json
+import unicodedata
 import math
 import sys
 from collections import defaultdict, deque
@@ -334,13 +335,21 @@ def production_compare(over, B, output_ban):
     for day, k, rec, res in challengers.reference_races(output_ban):
         recs[(day.replace('-', ''), int(k))] = rec
     out = defaultdict(list)
+    audit = defaultdict(int)
     for rc in over:
         rec = recs.get(rc['key'])
         if not rec:
+            audit['no_production_record'] += 1
             continue
         ev = {r['no']: r for r in rec['evaluation']['rows']}
+        reasons = pair_audit_reasons(rc, rec)
+        for why in reasons:
+            audit[why] += 1
         if any(r['no'] not in ev for r in rc['rows']):
             continue
+        audit['compared'] += 1
+        if reasons:
+            audit['compared_with_flags'] += 1
         prod_w = np.array([-ev[r['no']]['win_rank'] for r in rc['rows']], dtype=float)
         prod_p = np.array([-ev[r['no']]['place_rank'] for r in rc['rows']], dtype=float)
         for name, u in (('PROD_WIN', prod_w), ('PROD_PLACE', prod_p), ('POP', scores(rc, 'POP', None)),
@@ -354,7 +363,41 @@ def production_compare(over, B, output_ban):
                      'winner_top1': sum(m['winner_top1'] for m in ms), 'top3_in_top5': round(sum(m['top3_in_top5'] for m in ms) / n, 3),
                      'second_given_winner_top4': sum(m['second_given_winner_top4'] for m in ms),
                      'ex2_false_rate': round(sum(m['ex2_bad'] for m in ms) / (2 * n), 4), 'ex2_q': round(sum(m['ex2_clean'] for m in ms) / n, 4)}
+    # 記録のみ（BAN023 P0、2026-12-27）：比較は従来どおり片方向の包含で行い、両方向の不一致を理由別に数える。
+    tab['_pair_audit'] = dict(sorted(audit.items()))
     return tab
+
+
+def pair_audit_reasons(rc, rec):
+    """NAR 側の rows と保存予想（rec['evaluation']['rows']）の対応の不一致理由（記録のみ。比較・推論・昇格には使わない）。
+    BAN023 P0：従来の比較は NAR 側の馬番が予想側に含まれるかだけを見るため、予想側だけの馬・重複・別馬が通り得る。"""
+    erows = (rec.get('evaluation') or {}).get('rows') or []
+    why = []
+    nn = [r['no'] for r in rc['rows']]
+    en = [r.get('no') for r in erows]
+    if len(set(nn)) != len(nn):
+        why.append('dup_no_nar')
+    if len(set(en)) != len(en):
+        why.append('dup_no_prediction')
+    ev = {r.get('no'): r for r in erows}
+    if any(n not in ev for n in nn):
+        why.append('missing_in_prediction')
+    if set(en) - set(nn):
+        why.append('extra_in_prediction')
+    for r in rc['rows']:
+        e = ev.get(r['no'])
+        if not e:
+            continue
+        a, b = (r.get('name') or '').strip(), (e.get('name') or '').strip()
+        if a and b and unicodedata.normalize('NFC', a) != unicodedata.normalize('NFC', b):
+            why.append('name_mismatch')
+            break
+    for r in rc['rows']:
+        e = ev.get(r['no'])
+        if e and r.get('load') and e.get('load') and int(r['load']) != int(float(e['load'])):
+            why.append('load_mismatch')
+            break
+    return why
 
 
 if __name__ == '__main__':
