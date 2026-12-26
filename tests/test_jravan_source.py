@@ -596,3 +596,47 @@ def test_revision_single_parser_for_adapter_and_match_guard():
     for bad in ("R05", "r6"):
         with pytest.raises(J.JravanSourceError):
             J.build_artifact(bundle(), "2099-01-01T15:00:00+09:00", bad)
+
+
+# ---- R7：SE のブリンカー区分から馬具申告（既定は R6 のまま。R7 を指定したときだけ作る） ----
+def se_b(no, hid, blinker, **kw):
+    b = bytearray(se(no, hid, **kw))
+    b[294:295] = blinker.encode()
+    return bytes(b)
+
+
+def test_default_revision_does_not_emit_equipment_declarations():
+    b = bundle(SE=ent([se_b(1, "2095100001", "1"), se_b(2, "2095100002", "0"), se_b(3, "2095100003", "0")]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00")
+    assert J.ADAPTER_REVISION == "R6"
+    assert "jra_official_equipment_declarations" not in art
+    assert J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R6") == art
+
+
+def test_r7_emits_blinker_declarations_from_se_and_regenerates():
+    b = bundle(SE=ent([se_b(1, "2095100001", "1"), se_b(2, "2095100002", "0"), se_b(3, "2095100003", "0")]))
+    art = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R7")
+    eq = art["jra_official_equipment_declarations"]
+    assert eq["complete"] is True and eq["declared_count"] == 1 and eq["fact_only"] is True
+    assert eq["effect_score_authority"] is False and eq["provider"] == J.PROVIDER
+    assert eq["runners"]["1"] == {"horse_no": 1, "blinker_declared": True, "state": "DECLARED"}
+    assert eq["runners"]["2"]["blinker_declared"] is False and eq["runners"]["2"]["state"] == "NOT_DECLARED_ON_OFFICIAL_CARD"
+    assert art["jra_official_equipment_declarations_sha256"] == eq["sha256"]
+    ok, errs = J.verify_artifact_raw(art)
+    assert ok, errs
+    tampered = dict(art, jra_official_equipment_declarations=dict(eq, declared_count=2))
+    assert not J.verify_artifact_raw(tampered)[0]
+
+
+def test_r7_unrecognized_blinker_value_is_unknown_and_incomplete():
+    b = bundle(SE=ent([se_b(1, "2095100001", "1"), se_b(2, "2095100002", " "), se_b(3, "2095100003", "9")]))
+    eq = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R7")["jra_official_equipment_declarations"]
+    assert eq["complete"] is False
+    assert eq["runners"]["2"]["state"] == "UNKNOWN" and eq["runners"]["2"]["blinker_declared"] is None
+    assert eq["runners"]["3"]["state"] == "UNKNOWN"
+
+
+def test_r7_scratched_runner_is_not_in_equipment_declarations():
+    b = bundle(SE=ent([se_b(1, "2095100001", "1", abnormal="1"), se_b(2, "2095100002", "0"), se_b(3, "2095100003", "1")]))
+    eq = J.build_artifact(b, "2099-01-01T15:00:00+09:00", "R7")["jra_official_equipment_declarations"]
+    assert set(eq["runners"]) == {"2", "3"} and eq["declared_count"] == 1 and eq["complete"] is True

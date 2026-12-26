@@ -100,6 +100,14 @@ def surface_of(track: str):
 # R6（2026-12-17 Astra #751 の追加指摘、#754 で実装・R6 以降のみ有効）：候補 B の照合で、トレセン欠損・終い 1F 欠損・調教日より前に
 #   取得された識別を照合しない（MATCH_GUARD_MIN_REVISION）。2026-12-21 に既定へ引き上げ。12/19・12/20 の実戦束 72 競走では
 #   1 競走 1 頭（終い 1F が双方欠損で一致扱いになっていた）だけが照合なしに変わり、他の値は同一。R5 以前の記録は記録どおり再生成する。
+# R7（2026-12-24 準備・既定は R6 のまま＝本番の SOURCE は変わらない）：SE のブリンカー区分（295 桁目、0=未使用・1=使用）から
+#   jra_official_equipment_declarations（JRA 公式経路の parse_equipment_declarations と同じ形：runners[馬番].blinker_declared・state・
+#   complete・declared_count）を出す。出走する馬（ACTIVE）だけを対象にし、0・1 以外の値は UNKNOWN（complete=False）。
+#   事前確認（PE research/jravan_blinker_vs_official_probe.py・jravan_blinker_prerace_probe.py）：12/5・12/6 の確定 SE と JRA 公式出馬表の
+#   ブリンカー印が 887 頭全部一致、12/13・19・20 の発走前の SE（データ区分 2、締切前の取得）と確定 SE が 1,422 頭全部一致。
+#   本番の 20 指数・券面はこの項目を読まない（研究側の CH_EQUIP・ブリンカー初装着だけが読む）。既定を R7 に上げるのは
+#   固定版の移動・72 競走の回帰・C1 再照合とそろえて行う（別の変更）。R6 以前の記録は記録どおり再生成する（この項目を作らない）。
+EQUIPMENT_MIN_REVISION = 7
 ADAPTER_REVISION = "R6"
 
 
@@ -550,6 +558,21 @@ def _warning_family(w: str) -> str:
     return w.split(":", 1)[0]
 
 
+def equipment_declarations_from_se(today: List[Dict[str, Any]], active_numbers: List[int], comp) -> Dict[str, Any]:
+    """SE のブリンカー区分 → 馬具申告（ブリンカー）。事実の抽出だけ（効果の点数ではない）。0・1 以外の値の馬は UNKNOWN。"""
+    by_no = {x["horse_no"]: x["blinker"] for x in today}
+    runners = {}
+    for no in sorted(int(n) for n in active_numbers):
+        v = by_no.get(no)
+        state = "DECLARED" if v == "1" else ("NOT_DECLARED_ON_OFFICIAL_CARD" if v == "0" else "UNKNOWN")
+        runners[str(no)] = {"horse_no": no, "blinker_declared": True if state == "DECLARED" else (False if v == "0" else None),
+                            "state": state}
+    complete = bool(runners) and all(r["state"] != "UNKNOWN" for r in runners.values())
+    return comp(PROFILE + "-EQUIPMENT", fact_only=True, effect_score_authority=False, complete=complete,
+                declared_count=sum(1 for r in runners.values() if r["state"] == "DECLARED"), runners=runners,
+                source_field="SE.blinker(295)")
+
+
 def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
     """revision：未指定は最新（ADAPTER_REVISION）。再生成（verify_artifact_raw）は記録された版で作り直す。"""
     rev = revision or ADAPTER_REVISION
@@ -778,6 +801,9 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         art["jravan_provenance"]["adapter_revision"] = rev
     if rev_num(rev) >= 5:
         art["jravan_provenance"]["person_master_same_made_conflicts"] = person_conflicts
+    if rev_num(rev) >= EQUIPMENT_MIN_REVISION:
+        art["jra_official_equipment_declarations"] = equipment_declarations_from_se(today, [u["horse_no"] for u in active], comp)
+        art["jra_official_equipment_declarations_sha256"] = art["jra_official_equipment_declarations"]["sha256"]
     if series:
         # Current Authority R56：AKI コンパイラは観測の権限が SOURCE の提供元と一致するものだけを受け付ける
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。
