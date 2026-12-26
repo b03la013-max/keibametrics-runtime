@@ -1,0 +1,26 @@
+{
+ "id": "HQ22-F01",
+ "directive": "KM-LOCAL-HQ22-20261226-P0P1P2-R1",
+ "classification": "PRIVATE RESEARCH / RECORD ONLY",
+ "registered_at": "2026-12-26T22:16:48+09:00",
+ "hypothesis": "At the same width as the formal roles, the pre-race frozen stat model A covers more winners (W) and more seconds given the winner (P2|W).",
+ "forward_from": "2026-12-27",
+ "arms": {
+  "base": "formal roles W / P2 of the delivered Revision 1",
+  "cand": "top-|W| by win_prob.A ; top-|P2 minus winner| by A^lambda without the winner"
+ },
+ "model": "stat_model A as frozen per race in formal/<key>.statmodel.json (weekly walk-forward refit is part of the arm; the file records model_sha256)",
+ "harville_lambda": {
+  "P2": 0.9,
+  "fitted_on": "2026-12-04..2026-12-16"
+ },
+ "population": "every formal race with a statmodel record written before post; races missing a source are listed, not dropped silently",
+ "decision": {
+  "min_races": 100,
+  "min_days": 10,
+  "rule": "one look, at the first day both minimums are met; REPRODUCED only if the day-block 90% lower bound of the paired difference is > 0 for BOTH W and P2|W",
+  "looks": 1
+ },
+ "not_claimed": "No ticket, budget, role or method change follows from REPRODUCED. C37 / C42 already show that covering more winners can lower PFS.",
+ "replay_already_seen": "2026-12-17..26, 255 races (not forward)"
+}
