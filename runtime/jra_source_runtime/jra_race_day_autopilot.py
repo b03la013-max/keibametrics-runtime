@@ -1853,6 +1853,7 @@ def main(argv=None):
         cache,cache_at=_refresh_worker_cache(cache,cache_at,now)
         no_meetings=False
         calendar_denied=False
+        plan_calendar_denied=False
         try:
             now=_dt.datetime.now(JST)  # Rebase time precedes official discovery, not its observation.
             ready=ensure_day_plan(root,a.date,now,default_all=a.all_races_default,cache=cache,
@@ -1860,6 +1861,11 @@ def main(argv=None):
             now=_dt.datetime.now(JST)  # Bootstrap discovery can consume the remaining dispatch window.
             res = tick(root, a.date, now, default_all=a.all_races_default and ready, cache=cache,
                        publish=lambda:_commit(root,a.date),meetings=resolve_meetings,resolve=resolve_day)
+            # With no plan, failed bootstrap makes tick return []. Preserve the
+            # current calendar denial only for reporting an otherwise idle exit.
+            failure=cache.get('meetings')
+            plan_calendar_denied=(not ready and not res and isinstance(failure,Exception)
+                and isinstance(getattr(failure,'code',None),int) and failure.code==403)
             print(json.dumps({"profile": PROFILE, "date": a.date, "at": now.isoformat(), "races": res}, ensure_ascii=False), flush=True)
             no_meetings=[r.get('status') for r in res]==['NO_OFFICIAL_MEETINGS']
             calendar_denied=any(r.get('race_id')==a.date+':ALL' and
@@ -1918,7 +1924,8 @@ def main(argv=None):
                     _end_of_day_research_dispatch(root,a.date)
                 except Exception as exc:  # noqa: BLE001
                     print(json.dumps({"stage":"END_OF_DAY_RESEARCH_DISPATCH","error":str(exc)[:300]}),flush=True)
-            stop_reason='NO_PENDING_WORK_NO_CHAIN'
+            stop_reason=('CALENDAR_ACCESS_DENIED_NO_CHAIN' if plan_calendar_denied
+                         else 'NO_PENDING_WORK_NO_CHAIN')
             break
         if not a.loop_until:
             break
