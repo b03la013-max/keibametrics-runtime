@@ -1246,6 +1246,53 @@ def check10(reader, r, key, out):
     log('CHECK10', key, rec['decision'], rec.get('reasons'))
 
 
+def combo_odds_due(r, now):
+    """B10 n461: the T-10 check has finished, the race is still before its post and no combination odds were taken."""
+    if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or r.get('combo_odds') or not r.get('rid'):
+        return False
+    if not (r.get('check10') or {}).get('finished_at'):
+        return False
+    try:
+        from runtime.local_autopilot import combo_odds
+        if not combo_odds.enabled():
+            return False
+        secs = (datetime.fromisoformat(r['post_current']) - now).total_seconds()
+    except Exception:
+        return False
+    return 30 < secs <= CHECK10_MIN * 60
+
+
+def combo_odds_job(reader, q, r, key, out, started, budget_seconds):
+    """B10 n461 (Drive 12/25 47R 反省 P0, evidence only): Rakuten's popularity lists (三連単・三連複・馬単) after the
+    T-10 check, saved to odds/<key>.combo.json. Never changes the tickets, the cutoff, the signature or the delivery;
+    each kind costs one 61 s-paced request, so it stops before another race's T-10 window, the post or the tick budget.
+    Never raises."""
+    try:
+        from runtime.local_autopilot import combo_odds
+        post = datetime.fromisoformat(r['post_current'])
+        r['combo_odds'] = {'started_at': now_jst().isoformat()}
+
+        def stop():
+            n = now_jst()
+            if (post - n).total_seconds() <= 30:
+                return 'AFTER_POST'
+            if deadline_soon(q, n, minutes=2):
+                return 'CHECK10_SOON'
+            if time.monotonic() - started > budget_seconds - 90:
+                return 'TICK_BUDGET'
+            return None
+        client = getattr(reader, 'client', None)
+        res = combo_odds.fetch(client, r['rid'], stop=stop, now=lambda: now_jst().isoformat())
+        dump(out / 'odds' / f'{key}.combo.json', {'race': key, 'rid': r['rid'], 'post': r['post_current'],
+                                                  'check10_finished_at': (r.get('check10') or {}).get('finished_at'),
+                                                  **res})
+        r['combo_odds'].update(finished_at=now_jst().isoformat(), kinds=res['kinds'], stopped=res['stopped'])
+        log('COMBO_ODDS', key, res['kinds'], res['stopped'] or '')
+    except Exception as exc:  # noqa: BLE001
+        r['combo_odds'] = dict(r.get('combo_odds') or {}, error=f'{type(exc).__name__}:{str(exc)[:120]}')
+        log('COMBO_ODDS_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+
+
 def formal_dir(out, r, key):
     return out / 'formal' / 'rev2' if r.get('formal_effective') == 'rev2' else out / 'formal'
 
@@ -1651,6 +1698,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 continue   # called off / never published: no prediction, delivery, result or review work
             mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
             have = [e['edition'] for e in r['editions']]
+            if combo_odds_due(r, now):
+                jobs.append((6, mins, key, 'ODDS'))   # B10 n461: lowest priority, evidence only
             if mins <= CUTOFF_MIN:
                 if not r['editions'] and r['status'] != 'MISSED_DEADLINE':
                     r['status'] = 'MISSED_DEADLINE'
@@ -1762,6 +1811,13 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         ledger_now(q, out)            # n415: and the ledger rows derived from that queue
                         publish_now(f"{'・'.join(rev2_waiting)} rev2")
                         rev2_waiting = []
+                    if combo_odds_due(r, now_jst()) and (key, 'ODDS') not in {(k_, e_) for _, _, k_, e_ in jobs}:
+                        jobs.append((6, 0, key, 'ODDS'))   # B10 n461: after the T-10 check and its delivery
+                    continue
+                if edition == 'ODDS':
+                    if combo_odds_due(r, now_jst()):
+                        combo_odds_job(reader, q, r, key, out, started, budget_seconds)
+                        changed = True
                     continue
                 if edition == 'KRS':
                     rev = r['editions'][-1]['rev']
