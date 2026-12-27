@@ -76,12 +76,12 @@ def test_paid_source_missing_in_pack_is_red1_p0(tmp_path):
     assert not [x for x in G.challenges(tmp_path, old)["challenges"] if x["code"] == "PAID_SOURCE_MISSING_IN_PACK"]
 
 
-def test_rerun_keeps_session_blue_purple(tmp_path):
+def test_rerun_keeps_session_blue_purple(tmp_path, monkeypatch):
     roles = {"1": ["W", "P2", "P3"], "2": ["P3"], "3": ["P3"]}
     rid = "KM-JRA-TKY-20261123-R05"
     _race(tmp_path, rid, roles, ["1", "2", "3"], [{"bet_type": "EXACTA", "selection": [1, 3], "stake": 100}],
           ["1", "2", "3"], 100, 0)
-    G.OUT = tmp_path / "runtime/jra_governance"
+    monkeypatch.setattr(G, "OUT", tmp_path / "runtime/jra_governance")
     out = G.day(tmp_path, "2026-11-23")
     c = out["races"][0]["challenges"][0]
     c["blue_response"] = {"response": "ACCEPT", "basis": ["x"], "by": "session test"}

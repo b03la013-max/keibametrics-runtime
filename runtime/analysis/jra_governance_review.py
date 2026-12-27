@@ -206,7 +206,11 @@ def day(root, date):
                "shadow_proposals": sorted({c["code"] for r in races for c in r["challenges"]
                                            if c["purple"]["disposition"] == "SHADOW"})}
     # keep the daily review session's evidence-based Blue/Purple when the machine pass re-runs
-    prev = _j(OUT / f"{date}.json") if root == ROOT else _j(root / f"runtime/jra_governance/{date}.json")
+    # Read and write the same history. A caller's scratch root must never
+    # send its synthetic daily review to the checkout containing this module.
+    directory = OUT if root == ROOT else root / "runtime/jra_governance"
+    path = directory / f"{date}.json"
+    prev = _j(path)
     kept = {}
     for r in (prev or {}).get("races") or []:
         for c in r.get("challenges") or []:
@@ -274,8 +278,8 @@ def day(root, date):
         out["review_reconciliation"] = reconciliation
     if (prev or {}).get("session_review"):
         out["session_review"] = prev["session_review"]
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{date}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+    directory.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     return out
 
 
