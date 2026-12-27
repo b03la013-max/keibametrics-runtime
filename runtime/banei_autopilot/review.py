@@ -386,6 +386,29 @@ def half_below(points, known, below):
     return False if (below + max(points - known, 0)) * 2 < points else None
 
 
+def odds_after_post(od):
+    """n505（Drive HQ3_LOCAL_CP057 l71、地方 combo_odds の読み替え）：保存した組合せオッズが発走以降に届いていないか。
+    True＝どれかの券種の受信（新形式 audit[kind].received_at、旧形式は保存時刻 fetched_at）が発走以降、
+    None＝時刻が読めない・時差なし・受信が要求より前、False＝すべて発走前。証拠のみ（本番の点数・券面に影響しない）。"""
+    from datetime import datetime
+    if not od:
+        return False
+    try:
+        post = datetime.fromisoformat(od['post'])
+        times = [datetime.fromisoformat(od['fetched_at'])]
+        for a in (od.get('audit') or {}).values():
+            if isinstance(a, dict) and a.get('received_at'):
+                b = datetime.fromisoformat(a['received_at'])
+                if a.get('requested_at') and b < datetime.fromisoformat(a['requested_at']):
+                    return None
+                times.append(b)
+        if post.utcoffset() is None or any(t.utcoffset() is None for t in times):
+            return None
+        return any(t >= post for t in times)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def odds_completeness(od, field):
     """組合せオッズの取得完全性（B5 n264）。三連複 C(n,3)・三連単 P(n,3) と保存件数を照合する。
     status: COMPLETE（全組あり）／NO_VOTE（一覧の行数は揃い、欠けは票数なし・発売前の行）／
@@ -825,7 +848,10 @@ def _race_review_core(out, key, r):
     od = _j(out / f'R{key}.odds.json')
     low = None
     oc = odds_completeness(od, len(ev['rows']))
-    if od and oc and oc['status'] == 'INCOMPLETE':       # B5 n264: 取得が欠けたオッズは投資割れ分析に使わない
+    oap = odds_after_post(od)
+    if od and oap is not False:                         # n505: 発走以降に届いた（または時刻を確かめられない）値は発走前オッズに使わない
+        low = {'excluded': 'ODDS_AFTER_POST' if oap else 'ODDS_TIME_UNVERIFIED', 'odds_at': od.get('fetched_at')}
+    elif od and oc and oc['status'] == 'INCOMPLETE':     # B5 n264: 取得が欠けたオッズは投資割れ分析に使わない
         low = {'excluded': 'ODDS_INCOMPLETE', 'odds_at': od.get('fetched_at')}
     elif od:
         stake_all = tk['points'] * 100
