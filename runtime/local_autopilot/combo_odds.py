@@ -61,7 +61,7 @@ def classify(audit, parsed):
     return 'OK'
 
 
-def fetch(client, rid, stop=None, now=None):
+def fetch(client, rid, stop=None, now=None, admitted=None, receipt=None):
     """券種ごとに取得。stop() が理由の文字列を返したら次の券種を取りに行かない。
     例外は外に出さない（SourceStop を含む。保留時間の設定は既存の Client の規則どおり）。戻り値：保存用の dict。"""
     now = now or (lambda: None)
@@ -77,16 +77,28 @@ def fetch(client, rid, stop=None, now=None):
                 res['kinds'][kind] = 'MISSING'
                 res['stopped'] = 'ROBOTS_DISALLOWED'
                 break
+            # Recheck after the reader has applied the site's current crawl delay.
+            why = admitted() if admitted else None
+            if why:
+                res['stopped'] = why
+                break
             at = now()
             html = client.get(path)
+            received = now()
         except Exception as exc:  # noqa: BLE001 — SourceStop included: evidence fetch never stops the tick here
             res['kinds'][kind] = 'MISSING'
             res['stopped'] = f'{type(exc).__name__}:{str(exc)[:120]}'
             break
-        got = parse_odds_rank(html, ordered, size)
+        # get() can wait for a previous request and can complete after the post.
         aud = odds_rank_audit(html)
-        aud['fetched_at'] = at
+        aud.update(requested_at=at, received_at=received, fetched_at=received)
         res['audit'][kind] = aud
+        why = receipt(at, received) if receipt else None
+        if why:
+            aud['rejected'] = why
+            res['stopped'] = why
+            break
+        got = parse_odds_rank(html, ordered, size)
         res['odds'][kind] = {'-'.join(map(str, c)): o for c, o in got.items()}
         res['kinds'][kind] = classify(aud, len(got))
     for kind, _, _ in KINDS:

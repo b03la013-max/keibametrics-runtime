@@ -1248,13 +1248,16 @@ def check10(reader, r, key, out):
 
 def combo_odds_due(r, now):
     """B10 n461: the T-10 check has finished, the race is still before its post and no combination odds were taken."""
-    if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE') or r.get('combo_odds') or not r.get('rid'):
+    if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE', 'CANCELLED') or r.get('combo_odds') or not r.get('rid'):
         return False
     if not (r.get('check10') or {}).get('finished_at'):
         return False
     try:
         from runtime.local_autopilot import combo_odds
         if not combo_odds.enabled():
+            return False
+        completed = datetime.fromisoformat(r['check10']['finished_at'])
+        if completed.utcoffset() is None or now.utcoffset() is None or completed > now:
             return False
         secs = (datetime.fromisoformat(r['post_current']) - now).total_seconds()
     except Exception:
@@ -1271,18 +1274,53 @@ def combo_odds_job(reader, q, r, key, out, started, budget_seconds):
         from runtime.local_autopilot import combo_odds
         post = datetime.fromisoformat(r['post_current'])
         r['combo_odds'] = {'started_at': now_jst().isoformat()}
+        client = getattr(reader, 'client', None)
 
         def stop():
+            import math
             n = now_jst()
-            if (post - n).total_seconds() <= 30:
-                return 'AFTER_POST'
-            if deadline_soon(q, n, minutes=2):
+            # Evidence is optional. Allow for one full pacing interval plus the
+            # nominal socket timeout and scheduling overhead, then check receipt.
+            delay = float(getattr(client, 'delay', rk.DELAY))
+            if not math.isfinite(delay) or delay < 0:
+                return 'PACING_UNKNOWN'
+            reserve = max(90, delay + 29)
+            # Estimate the actual remaining wait when the shared state is available.
+            lead = reserve
+            if isinstance(client, rk.Client):
+                last = client.state.get('last_request_epoch', 0)
+                if type(last) not in (int, float) or not math.isfinite(last) or last > n.timestamp():
+                    return 'PACING_UNKNOWN'
+                lead = max(30, max(0, last + delay - n.timestamp()) + 29)
+            if (post - n).total_seconds() <= lead:
+                return 'POST_WINDOW'
+            minutes = max(2, (reserve + 30) / 60)
+            if deadline_soon(q, n, minutes=minutes):
                 return 'CHECK10_SOON'
-            if time.monotonic() - started > budget_seconds - 90:
+            if ban_deadline_soon(post.astimezone(JST).date().isoformat(), n, minutes=minutes, include_first=True):
+                return 'BAN_CHECK10_SOON'
+            if time.monotonic() - started >= budget_seconds - reserve:
                 return 'TICK_BUDGET'
+            # Do not initiate a separate robots refresh from an optional task.
+            # _allowed and get still enforce access policy and the client's hold.
+            if isinstance(client, rk.Client):
+                rb = client.state.get('robots') or {}
+                at = rb.get('at')
+                if (type(at) not in (int, float) or not math.isfinite(at)
+                        or not 0 <= n.timestamp() - at < 6 * 3600 - reserve):
+                    return 'ROBOTS_REFRESH_DUE'
             return None
-        client = getattr(reader, 'client', None)
-        res = combo_odds.fetch(client, r['rid'], stop=stop, now=lambda: now_jst().isoformat())
+
+        def receipt(requested, received):
+            a, b = datetime.fromisoformat(requested), datetime.fromisoformat(received)
+            if a.utcoffset() is None or b.utcoffset() is None or b < a:
+                return 'TIME_UNVERIFIED'
+            if b >= post:
+                return 'RECEIVED_AT_OR_AFTER_POST'
+            return None
+
+        res = combo_odds.fetch(client, r['rid'], stop=stop, now=lambda: now_jst().isoformat(),
+                               admitted=stop, receipt=receipt)
         dump(out / 'odds' / f'{key}.combo.json', {'race': key, 'rid': r['rid'], 'post': r['post_current'],
                                                   'check10_finished_at': (r.get('check10') or {}).get('finished_at'),
                                                   **res})
@@ -2148,18 +2186,22 @@ def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
     return False
 
 
-def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None):
+def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None, *, include_first=False):
     """The ばんえい pass shares this worker, so the evidence refresh also waits for its 直前見直し window (T-10..T-6).
     ばんえい5R 12/20: LOCAL stopped at 15:58:31, the refresh ran to 16:04:20, the window 16:00-16:04 was missed.
     No ばんえい queue (no meeting, or a day other than the race day) -> False; an unreadable one -> True (wait)."""
     qp = (root or ROOT.parent / 'output_ban') / str(day) / 'queue.json'
     if not qp.exists():
-        return False
+        # An absent sibling queue is unknown in the shared workflow, not a
+        # confirmed empty day. Only optional combination evidence waits here.
+        return bool(include_first and os.environ.get('KM_LOCAL_AUTOPILOT_OUT'))
     try:
         for r in json.loads(qp.read_text())['races'].values():         # no 'races' = unreadable, not 'no meeting' (#805)
             if r.get('state') not in ('DISCOVERED', 'PREDICTION_COMPLETE') or r.get('check10'):
                 continue
             mins = (datetime.fromisoformat(r['post']) - now).total_seconds() / 60
+            if include_first and r['state'] == 'DISCOVERED' and BAN_CUTOFF_MIN + 1 < mins <= 35 + minutes:
+                return True
             if BAN_CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
                 return True
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
