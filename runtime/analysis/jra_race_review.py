@@ -298,10 +298,12 @@ def pack_sources(rid, final=None):
     """Sources of the pack the FINAL consumed (by its recorded pack_sha256; the file on disk when it matches,
     else the git version with that sha). Without a FINAL, the file on disk."""
     if final:
-        p = T.pack_for_final(ROOT, rid, final) or {}
+        p = T.pack_for_final(ROOT, rid, final)
+        if p is None:
+            return {"BLOODB-": None, "KEIBABOOK-": None, "TSL-": None, "_binding": "UNVERIFIED"}, {}
     else:
         p = jload(RT / 'jra_supplemental_packs' / f'{rid}.json', {}) or {}
-    ids = [s.get('source_id', '') for s in p.get('sources') or []]
+    ids = [s['source_id'] for s in p['sources']] if T._valid_pack(p, rid) else []
     have = {k: any(i.startswith(k) for i in ids) for k in ('BLOODB-', 'KEIBABOOK-', 'TSL-')}
     return have, p.get('runner_features') or {}
 
@@ -399,8 +401,10 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
     rec['multi_primary'] = {k: {'investment': (mpr.get(k) or {}).get('investment'), 'payout': (mpr.get(k) or {}).get('payout'),
                                 'pfs': (mpr.get(k) or {}).get('pfs')} for k in ('MP-A', 'MP-B') if mpr.get(k)}
     have, feats = pack_sources(rid, final)
+    if final:
+        rec['pack_binding'] = have.get('_binding', 'MATCHED')
     rec['sources'] = {'BB': have['BLOODB-'], 'KB': have['KEIBABOOK-'], 'TSL': have['TSL-']}
-    rec['info_gaps'] = [k for k, v in rec['sources'].items() if not v] if final else []
+    rec['info_gaps'] = [k for k, v in rec['sources'].items() if v is False] if final else []
     # TSL publishes ~09:00-09:25; an intent built before the day's first TSL pack reached main could not carry
     # it (structural, P1). TSL present for the day but not in this pack stays P0 (weekday review 2026-12-02).
     rec['tsl_timing'] = T.tsl_timing(rid, final, ROOT) if final and rec['info_gaps'] == ['TSL'] else None
@@ -408,7 +412,8 @@ def build(rid, date, meta, hist, going, mp, status_row=None):
     rec['history_available'] = bool(h)
     rec['weakness_types'] = weakness_types(rec)
     rec['p0'], rec['p1'], rec['p2'] = judge(rec)
-    rec['_private_bands'] = private_bands(feats, top3, roles.get('W', []))
+    rec['_private_bands'] = ({} if rec.get('pack_binding') == 'UNVERIFIED'
+                             else private_bands(feats, top3, roles.get('W', [])))
     return rec
 
 
@@ -434,7 +439,9 @@ def judge(rec):
         rec.setdefault('holds', []).append('障害戦は専用エンジンの範囲外（SCOPE_HOLD）で予測なし。運用上の想定どおりで、失ったのは予測機会のみ')
     elif sc == 'NO_FINAL':
         p0.append('FINAL が無い（予測を出せなかった）。status / Actions の原因を確認')
-    if rec.get('info_gaps'):
+    if rec.get('pack_binding') == 'UNVERIFIED':
+        p0.append('FINALの入力束を照合できず、情報源の有無は未確認')
+    elif rec.get('info_gaps'):
         if rec.get('tsl_timing') == T.TSL_UNPUBLISHED:
             p1.append('情報の欠け（構造）：予測の入力を作った時刻に、その日の TSL はまだ取り込まれていなかった（TSL の公開は 09:00〜09:25 頃）')
         elif rec.get('tsl_timing') == T.TSL_SKIPPED:
@@ -492,7 +499,8 @@ def ledger_row(rec, backfill=False):
             'pfs': rec['pfs'],
             'mp_pfs': {k: v.get('pfs') for k, v in (rec.get('multi_primary') or {}).items()},
             'going_source': rec.get('going_source'),
-            'hypothesis': rec.get('hypothesis'), 'backfill': backfill}
+            'hypothesis': rec.get('hypothesis'), 'backfill': backfill,
+            **({'pack_binding': rec['pack_binding']} if 'pack_binding' in rec else {})}
 
 
 def load_ledger():
@@ -568,6 +576,11 @@ def going_note(rec):
 
 
 def md(rec, hist):
+    def status(key):
+        flag = rec['sources'][key]
+        if flag is None:
+            return '未確認'
+        return '有' if flag else '無'
     w, s, t = rec['winner'], rec['second'], rec['third']
     L = [f"# {rec['race_id']} {rec['venue']}{rec['race_id'][-2:]}R {rec.get('title') or ''}", '',
          f"- 条件キー：{rec['condition_key']}（帯：{rec['band_key']}）／頭数 {rec.get('field_size')}／状態 {rec.get('state')}",
@@ -586,8 +599,8 @@ def md(rec, hist):
           f"- 複系主戦の並走：" + ('、'.join(f"{k} {v.get('payout')}/{v.get('investment')}円（{v.get('pfs')}%）"
                                      for k, v in (rec.get('multi_primary') or {}).items()) or 'なし'),
           f"- 最初の失敗（機械）：{rec.get('first_failure')}／独立の役割失敗：{rec.get('independent_role_failures')}",
-          f"- 情報：BB={'有' if rec['sources']['BB'] else '無'} KB={'有' if rec['sources']['KB'] else '無'} "
-          f"TSL={'有' if rec['sources']['TSL'] else '無'}", '', '## 有料・外部情報の帯域（private のみ）']
+          f"- 情報：BB={status('BB')} KB={status('KB')} "
+          f"TSL={status('TSL')}", '', '## 有料・外部情報の帯域（private のみ）']
     for h, b in (rec.get('_private_bands') or {}).items():
         L.append(f"- {h}番：" + ('、'.join(f'{k}={v}' for k, v in b.items()) or 'パックなし'))
     L += ['', '## P0', *(f'- {x}' for x in rec['p0'] or ['なし']), *(['', '## 方針による保留（P0 ではない）', *(f'- {x}' for x in rec['holds'])] if rec.get('holds') else []), '', '## P1', *(f'- {x}' for x in rec['p1'] or ['なし']),

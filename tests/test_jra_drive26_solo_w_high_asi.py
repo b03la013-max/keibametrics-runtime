@@ -39,7 +39,7 @@ def test_solo_w_asi():
 
 
 def test_arm_fires_only_on_high_asi_with_same_count_control(monkeypatch):
-    monkeypatch.setattr(rc, "market_ranking", lambda f, root=rc.ROOT: ["1", "2", "7", "3"])
+    monkeypatch.setattr(rc, "_drive26_market", lambda f, root=rc.ROOT: ["1", "2", "7", "3"])
     g = _with_asi(75)
     assert rc.CANDIDATES["SOLO_W_HIGH_ASI_STATIC2"](g)
     assert _w(g) == [1, 2]                           # Static 2nd
@@ -49,13 +49,13 @@ def test_arm_fires_only_on_high_asi_with_same_count_control(monkeypatch):
     for asi in (74.9, None):
         assert not rc.CANDIDATES["SOLO_W_HIGH_ASI_STATIC2"](_with_asi(asi))
         assert not rc.CANDIDATES["SOLO_W_HIGH_ASI_MARKET_CONTROL"](_with_asi(asi))
-    monkeypatch.setattr(rc, "market_ranking", lambda f, root=rc.ROOT: None)
+    monkeypatch.setattr(rc, "_drive26_market", lambda f, root=rc.ROOT: None)
     assert not rc.CANDIDATES["SOLO_W_HIGH_ASI_STATIC2"](_with_asi(90))   # same firing races only
     assert not rc.CANDIDATES["SOLO_W_HIGH_ASI_MARKET_CONTROL"](_with_asi(90))
 
 
 def test_production_final_untouched(monkeypatch):
-    monkeypatch.setattr(rc, "market_ranking", lambda f, root=rc.ROOT: ["1", "2", "7"])
+    monkeypatch.setattr(rc, "_drive26_market", lambda f, root=rc.ROOT: ["1", "2", "7"])
     g = _with_asi(90)
     before = copy.deepcopy(g)
     rc.CANDIDATES["SOLO_W_HIGH_ASI_STATIC2"](copy.deepcopy(g))

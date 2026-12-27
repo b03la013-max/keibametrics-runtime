@@ -2454,13 +2454,50 @@ DRIVE26_ASI_MIN = 75.0
 
 
 def solo_w_asi(f):
-    """ASI of the frozen AKI v2.1 axes when the formal W set has one head, else None."""
+    """DRIVE26 only: a finite, in-range ASI from the frozen single-head case."""
+    from math import isfinite
     if len(_live(f, 'W')) != 1:
         return None
-    v = (((f.get('static_prediction') or {}).get('aki_jra_v21') or {}).get('axes') or {}).get('ASI')
     try:
-        return float(v)
-    except (TypeError, ValueError):
+        raw = f['static_prediction']['aki_jra_v21']['axes']['ASI']
+        if isinstance(raw, bool):
+            return None
+        asi = float(raw)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return asi if isfinite(asi) and 0 <= asi <= 100 else None
+
+
+def _drive26_market(f, root=ROOT):
+    """Only DRIVE26. The observation and its containing snapshot must both qualify."""
+    try:
+        ss = _request_snapshot(f, root)
+        if not isinstance(ss, dict):
+            return None
+        m = ss['jra_official_market_observation']
+        if m.get('status') != 'PASS':
+            return None
+        capture = _dt(m['captured_at'])
+        frozen = _dt(ss['source_freeze_at'])
+        cutoff = _dt(f['prediction_cutoff'])
+        if any(d.utcoffset() is None for d in (capture, frozen, cutoff)) or not capture <= frozen <= cutoff:
+            return None
+        active = [str(h) for h in f['static_prediction']['ranking']]
+        records = m['runners']
+        if not isinstance(records, list) or len(records) != len(active):
+            return None
+        positions = {}
+        for row in records:
+            idx = row['popularity_rank']
+            rid = row['runner_id']
+            if (type(idx) is not int or type(rid) not in (int, str) or not 1 <= idx <= len(active)
+                    or idx in positions):
+                return None
+            positions[idx] = str(rid)
+        if len(set(active)) != len(active) or set(positions.values()) != set(active):
+            return None
+        return [positions[i] for i in range(1, len(active) + 1)]
+    except (KeyError, TypeError, ValueError, OverflowError, OSError, AttributeError):
         return None
 
 
@@ -2469,10 +2506,19 @@ def _drive26_picks(f, control):
     if asi is None or asi < DRIVE26_ASI_MIN:
         return None
     W = _live(f, 'W')
-    rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
-    hit = next((r for r in rank if r not in W), None)
-    mk = market_ranking(f)
-    if hit is None or mk is None:
+    order = f['static_prediction'].get('ranking')
+    if not isinstance(order, list) or any(type(x) not in (int, str) or not str(x).strip() for x in order):
+        return None
+    rank = [str(r) for r in order]
+    roster = [str(x['runner_id']) for x in f['role_registry'] if x['column'] == 'W']
+    # At >=75 the top W must be the aligned ZAI_WIN leader on this R56 path.
+    # Quarantine contradictions instead of silently testing a different pair.
+    if (len(rank) < 3 or len(set(rank)) != len(rank) or rank[0] != W[0]
+            or sorted(roster) != sorted(rank)):
+        return None
+    hit = rank[1]
+    mk = _drive26_market(f)
+    if not mk or len(set(mk)) != len(mk) or not set(mk).issubset(rank):
         return None
     ctl = next((r for r in mk if r not in W and r != hit), None)
     if ctl is None:

@@ -118,12 +118,17 @@ def challenges(root, rid):
         if low >= max(2, len(n) // 4):
             add("LOW_BAND_COVERAGE", {"runners_below_half_of_max_bands": low, "runners": len(n)})
     m = re.search(r"-(\d{8})-R\d{2}", rid)
+    binding = None
     if m and m.group(1) >= PAID_SOURCES_FROM:
         # the pack the FINAL consumed (recorded sha), not whatever is on disk now
         pack = PT.pack_for_final(root, rid, final)
+        binding = "MATCHED"
+        if pack is None:
+            pack = PT.legacy_disk_only(root, rid, final)
+            binding = "LEGACY_DISK_ONLY" if pack is not None else "UNVERIFIED"
         ids = [str(x.get("source_id") if isinstance(x, dict) else x) for x in ((pack or {}).get("sources") or [])]
         missing = [k for k in PAID_SOURCES if not any(i.startswith(k + "-") for i in ids)]
-        timing = PT.tsl_timing(rid, final, root) if missing == ["TSL"] else None
+        timing = PT.tsl_timing(rid, final, root) if binding == "MATCHED" and missing == ["TSL"] else None
         if timing == PT.TSL_UNPUBLISHED:
             # structural: the intent was built before the day's first TSL pack reached main (TSL publishes
             # ~09:00-09:25, R01 opens at post - 55). Not a collection defect; kept visible as RED-1 P2.
@@ -131,6 +136,11 @@ def challenges(root, rid):
                                                    "day_first_tsl": PT.day_first_tsl(root, m.group(1)).isoformat()})
         elif missing:
             ev = {"missing": missing, "pack_present": pack is not None, "freeze": final.get("final_freeze_timestamp")}
+            if binding != "MATCHED":
+                ev["pack_binding"] = binding
+                ev["unverified"] = list(PAID_SOURCES)
+                if binding == "UNVERIFIED":
+                    ev["missing"] = []  # No evidence that any particular source was absent.
             if timing == PT.TSL_SKIPPED:
                 ev["tsl_timing"] = timing
             add("PAID_SOURCE_MISSING_IN_PACK", ev)
@@ -161,7 +171,8 @@ def challenges(root, rid):
         if 0 < pay < inv:
             add("HIT_BUT_LOSS", {"investment": inv, "payout": pay,
                                  "winning_tickets": [t.get("orientation") or t.get("selection") for t in tickets if _won(t, top3)]})
-    return {"race_id": rid, "final_sha256": final.get("sha256"), "top3": top3, "challenges": out}
+    return {"race_id": rid, "final_sha256": final.get("sha256"), "top3": top3, "challenges": out,
+            **({"pack_binding": binding} if binding else {})}
 
 
 def _existing_stages(root):
