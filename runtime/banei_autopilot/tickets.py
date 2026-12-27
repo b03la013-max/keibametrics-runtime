@@ -40,8 +40,34 @@ def shape(asi, aki):
 def exact_cond_scores(rows, combos):
     """EXACT_COND（影のみ）：組 (x, y, z) → 段ごとの対数の選ばれやすさの和。全馬に単勝オッズと win_score が無ければ None。"""
     import math
-    if not EXACT_COND or not rows or any(not r.get('odds') or r.get('win_score') is None for r in rows):
+    if not isinstance(EXACT_COND, dict) or not EXACT_COND or not rows:
         return None
+    try:
+        def number(x):
+            return type(x) in (int, float) and math.isfinite(x)
+        def bib(n):
+            return type(n) is int and n > 0
+        if not all(isinstance(r, dict) and bib(r.get('no')) and number(r.get('odds'))
+                   and r['odds'] > 0 and number(r.get('win_score')) for r in rows):
+            return None
+        if len({r['no'] for r in rows}) != len(rows):
+            return None
+        for stage in ('s1', 's2', 's3'):
+            w = EXACT_COND.get(stage)
+            if not isinstance(w, (tuple, list)) or len(w) != 2 or not all(map(number, w)):
+                return None
+        pool = list(combos)
+        if not all(isinstance(c, tuple) and len(c) == 3 and all(map(bib, c))
+                   and len(set(c)) == 3 for c in pool):
+            return None
+        out = _exact_cond_finite(rows, pool)
+        return out if out and all(map(math.isfinite, out.values())) else None
+    except (ArithmeticError, ValueError, TypeError):
+        return None
+
+
+def _exact_cond_finite(rows, combos):
+    import math
     ws = [float(r['win_score']) for r in rows]
     m = sum(ws) / len(ws)
     sd = math.sqrt(sum((v - m) ** 2 for v in ws) / len(ws)) or 1.0
@@ -187,6 +213,8 @@ def compile_race(ev):
     while total() > CAP_TOTAL and exact:
         e = exact.pop()
         removed.append(('三連単', e, 'CAP-STOP-EXACT'))
+    before_cond = set(exact) if EXACT_COND else None
+    sc = None
     if EXACT_COND and exact:                                      # shadow only (production None): 圧縮の後、同じ点数・同じ三連複のまま
         # 三連単の組を「買う三連複の中の役割の組（W×P2×P3）」と元の三連単から、条件付き着順の強い順に選び直す
         # （三連複・点数・閉包 G-CONNECT は変わらない＝同じ30点の比較。選ばれなかった組は NOT_SELECTED_POINT_BUDGET）
@@ -221,7 +249,24 @@ def compile_race(ev):
         'G-HOLE': 'PASS' if all(hole_link.values()) else 'GUARDED',
     }
     compression = compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio_l, exact)
-    prov = {'formation_trio': formation_trio, 'closure_trio': formed_trio - formation_trio - protected,
+    if EXACT_COND:
+        # Keep the compression record intact. A later swap is not a cap removal.
+        entry = compression['exact']
+        if not before_cond:
+            entry['conditional_status'] = 'NO_EXACT'
+        elif not sc:
+            entry['conditional_status'] = 'HELD_INPUT'
+        else:
+            new = set(exact)
+            dropped = before_cond - new
+            added = new - before_cond
+            entry['conditional_status'] = 'RESELECTED'
+            entry['universe_reselected_out'] = len(dropped & ue)
+            entry['reselection'] = {
+                'method': 'EXACT_COND', 'added': sorted(added), 'dropped': sorted(dropped),
+                'restored': sorted(added & {tuple(e) for name, e, _ in removed if name == '三連単'}),
+            }
+    prov = {'reselected': bool(sc), 'formation_trio': formation_trio, 'closure_trio': formed_trio - formation_trio - protected,
             'protected': protected, 'fill': set(trio) - pre_fill, 'axis': axis, 'honmei': honmei, 'eshape': eshape,
             'heads': list(heads), 'single': False}
     if SINGLE_MODE:                                                    # shadow only
@@ -321,7 +366,7 @@ def removed_ext(rows, trio, exact, removed, prov):
         why = ('NOT_SELECTED_SINGLE_BUDGET' if single else
                ('NOT_SELECTED_CAP30' if r == 'CAP-STOP-EXACT' else 'NOT_SELECTED_COMPRESSION') if r
                else 'NOT_SELECTED_NO_EXACT_SHAPE' if not prov['eshape']
-               else 'NOT_SELECTED_POINT_BUDGET' if EXACT_PICK == 'UNIVERSE' or EXACT_COND
+               else 'NOT_SELECTED_POINT_BUDGET' if EXACT_PICK == 'UNIVERSE' or prov.get('reselected')
                else 'NOT_SELECTED_HEAD_LIMIT' if e[0] not in prov['heads'] else 'NOT_SELECTED_COLUMN_LIMIT')
         not_sel.append(('三連単', list(e), why))
     counts = {}

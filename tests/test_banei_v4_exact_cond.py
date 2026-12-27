@@ -114,3 +114,60 @@ def test_study_runs_time_ordered(tmp_path):
     s = exact_cond_study.study(str(tmp_path), PROD)
     assert '前向きの比較・昇格には数えない' in s['note']
     assert s['defined_at'].startswith('2026-12-27')
+
+
+def test_exact_cond_provenance(monkeypatch):
+    import review
+    ev = _ev_with_odds()
+    base = tickets.compile_race(ev)
+    assert 'conditional_status' not in base['compression']['exact']
+    assert base['exact']
+    monkeypatch.setattr(tickets, 'EXACT_COND', CFG)
+    cand = tickets.compile_race(ev)
+    c = cand['compression']['exact']
+    assert c['conditional_status'] == 'RESELECTED'
+    assert c['universe'] == sum(c[k] for k in ('universe_kept', 'universe_removed',
+                                                'universe_not_formed', 'universe_reselected_out'))
+    before, after = (set(map(tuple, s['exact'])) for s in (base, cand))
+    assert before != after
+    assert set(c['reselection']['dropped']) == before - after
+    assert set(c['reselection']['added']) == after - before
+    assert before | set(c['reselection']['added']) == after | set(c['reselection']['dropped'])
+    assert base['removed'] == cand['removed']
+    assert '再選定' in '\n'.join(review.compression_md(cand))
+    path = 'RESELECTED_OUT:EXACT_COND'
+    fin = {str(i): {'in_role': True} for i in range(1, 4)}
+    for t in before - after:
+        trace = review.drop_path(fin, t, json.loads(json.dumps(cand)))
+        assert trace['path_exact'] == path
+        assert review.compression_loss_stage(trace['path_trio'], path) == 'RESELECTION'
+        assert '再選定' in review.compression_loss_what(trace['path_trio'], path)
+    for t in after:
+        assert review.drop_path(fin, t, cand)['path_exact'] == 'SELECTED'
+
+
+def test_exact_cond_invalid_numbers_and_ids(monkeypatch):
+    monkeypatch.setattr(tickets, 'EXACT_COND', CFG)
+    rows = [dict(no=n, odds=2.0 + n, win_score=1.0 + n) for n in range(1, 4)]
+    wanted = [(1, 2, 3)]
+    for field, v in [('odds', -1), ('odds', '0'), ('odds', float('inf')), ('odds', True),
+                     ('odds', 5e-324), ('win_score', float('nan')), ('win_score', 1e307),
+                     ('win_score', None), ('no', 2), ('no', True)]:
+        bad = [dict(rows[0], **{field: v})] + rows[1:]
+        assert tickets.exact_cond_scores(bad, wanted) is None
+    for c in [(1, 2, 2), (1, 2, 4), (True, 2, 3), (1, 2)]:
+        assert tickets.exact_cond_scores(rows, [c]) is None
+    for coef in ([1, float('nan')], [1], [True, 0], None):
+        monkeypatch.setattr(tickets, 'EXACT_COND', dict(CFG, s2=coef))
+        assert tickets.exact_cond_scores(rows, wanted) is None
+
+
+def test_held_input_cannot_claim_reselection(monkeypatch):
+    ev = _ev_with_odds()
+    ev['rows'][0]['odds'] = None
+    base = tickets.compile_race(ev)
+    monkeypatch.setattr(tickets, 'EXACT_COND', CFG)
+    cand = tickets.compile_race(ev)
+    assert cand['exact'] == base['exact']
+    assert cand['removed_ext'] == base['removed_ext']
+    assert cand['compression']['exact']['conditional_status'] == 'HELD_INPUT'
