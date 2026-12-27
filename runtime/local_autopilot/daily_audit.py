@@ -157,8 +157,15 @@ def audit(out, races=None):
         if ad:
             method[v] = {'races': len(ad), 'base_paid': sum(x['base'][1] for x in ad),
                          'adopted_paid': sum(x['adopted'][1] for x in ad)}
+    try:   # 記録のみ（Drive 精読 LOCAL036 P0）：改訂版の結果票を学習の読取が拾っているか
+        from runtime.local_autopilot.formal_rakuten import learning_reader_audit
+        lra = learning_reader_audit(out, until=out.name)
+        lra['races'] = lra['races'][-30:]
+    except Exception as e:   # never stop the daily audit
+        lra = {'error': type(e).__name__}
     return {'day': out.name, 'races': len(races), 'settled': len(rows), 'p0': p0, 'total': total(rows),
-            'venues': venues, 'adopted_method': method, 'last_corner_labels': labels, 'evidence_only': True}
+            'venues': venues, 'adopted_method': method, 'last_corner_labels': labels, 'evidence_only': True,
+            'learning_reader_audit': lra}
 
 
 def md(a):
