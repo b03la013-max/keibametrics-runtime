@@ -273,6 +273,57 @@ def calloff_probe(reader, q, now):
     return True
 
 
+CALLOFF_AFTER_MIN = 30          # no result this long after the start: the venue list is read as well
+
+
+def calloff_after_start(reader, q, key, now):
+    """P0 2026-12-27 (金沢5R・10R, 降雪): a race called off after its last pre-start probe. The result page carried no
+    notice, so the race waited for a result until its 8 attempts ran out, which also held back the nightly block. The
+    venue race list («レース中止», the evidence used before the start) is read for every unsettled race of the venue
+    whose start has passed. A finished race is never touched. A failed read changes nothing. Returns the keys marked."""
+    r = q['races'][key]
+    if (now - datetime.fromisoformat(r['post_current'])).total_seconds() < CALLOFF_AFTER_MIN * 60:
+        return []
+    try:
+        hits = rk.parse_calloff(reader.card_page(r['rid'][:-2] + '00'), r['rid'][:-2], q['race_date'], r['venue_name'])
+    except rk.SourceStop:
+        raise
+    except Exception as exc:
+        log('CALLOFF_AFTER_START_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return []
+    marked = []
+    for k, x in sorted(q['races'].items()):
+        ev = hits.get(x['race_no']) if x['venue_id'] == r['venue_id'] else None
+        mins = (datetime.fromisoformat(x['post_current']) - now).total_seconds() / 60
+        if not ev or mins > 0 or x.get('settlement') or x.get('status') in ('ABANDONED', 'POSTRESULT_DIAGNOSTIC'):
+            continue
+        x['status'] = 'ABANDONED'
+        x['abandoned'] = {'detected_at': now.isoformat(), 'evidence': ev, 'refund': 'ALL',
+                          'source': 'RAKUTEN_RACE_LIST_POSTSTART', 'minutes_before_post': round(mins, 1)}
+        log('RACE_CALLED_OFF_POSTSTART', k, ev, round(mins, 1))
+        marked.append(k)
+    return marked
+
+
+def calloff_notice(q):
+    """One comment for each called-off race whose prediction had already been sent (P0 2026-12-27). Never blocks."""
+    issue, sent = os.environ.get('KM_LOCAL_DELIVERY_ISSUE'), []
+    if not issue:
+        return sent
+    for k, x in sorted(q['races'].items()):
+        if x.get('status') != 'ABANDONED' or x.get('calloff_notice') or not (x.get('delivered_rev') or (x.get('formal') or {}).get('delivery')):
+            continue
+        x['calloff_notice'] = {'at': now_jst().isoformat()}      # set first: a lost reply never repeats the comment
+        try:
+            _post_comment(issue, {'body': f"**{x['venue_name']}{x['race_no']}R 取り止め**：配信済みの予想は無効です。仮想の券は全額返還とし、"
+                                          f"成績（PFS）には入れません。（確認：{x['abandoned']['detected_at'][11:16]}）"})
+            sent.append(k)
+        except Exception as exc:
+            x['calloff_notice']['error'] = f'{type(exc).__name__}:{str(exc)[:80]}'
+            log('CALLOFF_NOTICE_POST_FAIL', k, x['calloff_notice']['error'])
+    return sent
+
+
 class CalloffReader:
     """Reader wrapper: every race card fetched for a prediction / T-10 check is also read for a dated
     call-off notice, at no extra request."""
@@ -1746,6 +1797,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
             return 0
         try:   # organizer call-off before any send / recompute / retry (Owner 2026-12-07 decision 1)
             changed |= calloff_probe(reader, q, now)
+            changed |= bool(calloff_notice(q))
         except Exception as exc:
             log('CALLOFF_PROBE_FAIL', day, f'{type(exc).__name__}:{str(exc)[:160]}')
         reader = CalloffReader(reader, q)
@@ -1962,6 +2014,10 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                                     r2['status'] = 'ABANDONED'
                                     r2['abandoned'] = dict(r['abandoned'], inferred_from=key)
                                     log('RACE_ABANDONED', k2, 'inferred_from', key)
+                        changed = True
+                        continue
+                    if not st and key in calloff_after_start(reader, q, key, now_jst()):
+                        calloff_notice(q)
                         changed = True
                         continue
                     if not st and r['result_attempts'] >= RESULT_MAX_ATTEMPTS:
