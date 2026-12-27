@@ -157,24 +157,43 @@ def prior_learning_states(out_dir, race_id, source_freeze, pub=None):
 
 
 def learning_reader_audit(out_dir, until=None):
-    """記録のみ（Drive 精読 HQ3_LOCAL_CP036 P0、2026-12-27）：prior_learning_states は各日の formal 直下の
-    結果票だけを読み、run.formal_dir が選ぶ改訂版（formal/rev2）の結果票を読まない。改訂版の結果票ごとに
-    「直下に同名の旧版がある（旧版の学習状態を読む）」「直下に無い（どちらも読まない）」を数える。
-    rev2_shadow は対象外。学習の結合・署名・券面・判定は変えない（読取の切替は Owner 判断）。"""
-    rows = {'rev2_receipts': 0, 'root_read_instead': 0, 'not_read': 0, 'races': []}
+    """記録のみ（Drive 精読 HQ3_LOCAL_CP036 P0 → CP038 L43、2026-12-27）：改訂結果票と同名の旧版の所在を調べる。
+    内容、実効版、実読取と学習採用は判定しない（basis=PATH_ONLY、eligible_count=None）。
+
+    既存の root_read_instead は直下に同名の通常ファイルがある件数。
+    not_read は改訂結果票のみ存在する件数。署名・時刻の照合は別工程。
+    """
+    import re
+    from datetime import date
+
+    rows = {'rev2_receipts': 0, 'root_read_instead': 0, 'not_read': 0, 'races': [],
+            'invalid_paths': 0, 'basis': 'PATH_ONLY', 'eligible_count': None, 'until': until}
     if out_dir is None:
         return rows
     suffix = '.result_receipt.json'
-    for f in sorted(Path(out_dir).parent.glob('*/formal/rev2/*' + suffix)):
-        key = f.name[:-len(suffix)]
-        day = f.parent.parent.parent.name
+    for parent in sorted(Path(out_dir).parent.glob('*')):
+        day = parent.name
         if until is not None and day > until:
             continue
-        root = f.parent.parent / f.name
-        kind = 'root_read_instead' if root.exists() else 'not_read'
-        rows['rev2_receipts'] += 1
-        rows[kind] += 1
-        rows['races'].append({'day': day, 'race': key, 'reader': kind})
+        folder = parent / 'formal' / 'rev2'
+        if parent.is_symlink() or folder.parent.is_symlink() or folder.is_symlink():
+            continue
+        try:
+            valid_day = date.fromisoformat(day).isoformat() == day
+        except ValueError:
+            valid_day = False
+        for f in sorted(folder.glob('*' + suffix)):
+            key = f.name[:-len(suffix)]
+            root = folder.parent / f.name
+            if (not valid_day or not re.fullmatch(r'[A-Z]{3}_(?!00)[0-9]{2}', key)
+                    or f.is_symlink() or not f.is_file() or root.is_symlink()
+                    or (root.exists() and not root.is_file())):
+                rows['invalid_paths'] += 1
+                continue
+            kind = 'root_read_instead' if root.is_file() else 'not_read'
+            rows['rev2_receipts'] += 1
+            rows[kind] += 1
+            rows['races'].append({'day': day, 'race': key, 'reader': kind, 'learning_observed': None})
     return rows
 
 

@@ -160,6 +160,7 @@ def audit(out, races=None):
     try:   # 記録のみ（Drive 精読 LOCAL036 P0）：改訂版の結果票を学習の読取が拾っているか
         from runtime.local_autopilot.formal_rakuten import learning_reader_audit
         lra = learning_reader_audit(out, until=out.name)
+        lra['omitted_rows'] = max(0, len(lra['races']) - 30)
         lra['races'] = lra['races'][-30:]
     except Exception as e:   # never stop the daily audit
         lra = {'error': type(e).__name__}
@@ -173,6 +174,13 @@ def md(a):
     L = [f"## 日次監査 {a['day']}（同じ仕組みの中の別計算。第三者の監査ではない・証拠のみ）", '',
          f"精算 {a['settled']}/{a['races']}R：投資 {t['stake']:,}円・払戻 {t['paid']:,}円・PFS {t['pfs']}%"
          f"（最大払戻1Rの払戻を除くと {t['pfs_without_top1_payout']}%）・黒字 {t['profitable']}R・的中赤字 {t['hit_but_loss']}R", '']
+    lra = a.get('learning_reader_audit') or {}
+    if lra.get('basis') == 'PATH_ONLY':
+        L += [f"改訂結果票の所在（{lra['until']}までの累計） {lra['rev2_receipts']}件、"
+              f"同名旧版あり {lra['root_read_instead']}件、改訂版のみ {lra['not_read']}件。"
+              f"無効パス {lra['invalid_paths']}件、明細省略 {lra['omitted_rows']}件。学習への採用件数は未確認。", '']
+    elif lra.get('error'):
+        L += ['改訂結果票の所在を確認できませんでした。', '']
     lab = a.get('last_corner_labels') or {}      # 園田・金沢 publish 「4コーナー」, not 「4角」: not a missing record
     L += [f"通過順 {sum(lab.values())}/{a['settled']}R 取得済み（最終コーナーの表記：" +
           '・'.join(f'{k} {v}R' for k, v in sorted(lab.items())) + '）', '']
