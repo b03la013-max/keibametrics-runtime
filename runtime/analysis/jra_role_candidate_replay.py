@@ -4086,10 +4086,35 @@ def drive43_paths(ranking, widths=DRIVE43_WIDTHS):
     return [(h, s, t) for (h, s), w in zip(pairs, widths) for t in [x for x in rank if x not in (h, s)][:w]]
 
 
-def drive43_capture(paths, finish_order):
-    """1 if the official ordered top three is one of the paths, else 0 (None if fewer than three finishers)."""
+def drive43_capture(paths, finish_order, legal_orders=None):
+    """1 if the official ordered top three is one of the paths, else 0 (None if fewer than three finishers).
+
+    At a dead heat the official result lists one order, but every permitted order is correct: a path that keeps
+    any one of `legal_orders` (official top3_orders, canonical) counts once per race (CP044 P0 J44Grade, n489)."""
     top3 = tuple(_d43_horse(x) or str(x) for x in (finish_order or [])[:3])
-    return None if len(top3) < 3 or paths is None else int(top3 in set(paths))
+    if len(top3) < 3 or paths is None:
+        return None
+    ok = {top3} | {tuple(o) for o in (legal_orders or [])}
+    return int(bool(ok & set(paths)))
+
+
+def _d43_legal_orders(official):
+    """Canonical permitted top-three orders from official top3_orders, [] when absent or malformed.
+
+    Malformed or disagreeing lists are caught by drive43_forward_exclusion (FINISH_ORDER_INVALID); here they never
+    widen the capture (n489)."""
+    legal = (official or {}).get('top3_orders')
+    if not isinstance(legal, list):
+        return []
+    out = []
+    for row in legal:
+        if not isinstance(row, list) or len(row) != 3:
+            return []
+        order = _d43_canon(row)
+        if not order or len(set(order)) != 3:
+            return []
+        out.append(order)
+    return out
 
 
 def _d43_horse(x):
@@ -4138,7 +4163,9 @@ def _d43_row(final, official):
     a, c = drive43_paths(rank), drive43_paths(rank, DRIVE43_CONTROL_WIDTHS)
     if a is None:
         return None
-    ka, kc = drive43_capture(a, official.get('finish_order')), drive43_capture(c, official.get('finish_order'))
+    legal = _d43_legal_orders(official)
+    ka = drive43_capture(a, official.get('finish_order'), legal)
+    kc = drive43_capture(c, official.get('finish_order'), legal)
     if ka is None:
         return None
     return {'date': str(final.get('race_id') or '')[-12:-4], DRIVE43_ARMS[0]: ka, DRIVE43_ARMS[1]: kc, 'diff': ka - kc}
@@ -4234,6 +4261,8 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     top3 = [_d43_horse(x) for x in fo[:3]]
     if None in top3 or len(set(top3)) != 3 or not set(top3) <= set(rank):
         return 'FINISH_ORDER_INVALID'  # duplicated or off-field finisher: unresolved (CP025 J25_829), never a double miss
+    if official.get('top3_orders') is not None and _d41_finish_disagrees(official, final):
+        return 'FINISH_ORDER_INVALID'  # malformed permitted orders, or the listed order is not one of them (n489)
     return None
 
 
