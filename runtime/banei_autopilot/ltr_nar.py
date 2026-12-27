@@ -368,13 +368,35 @@ def production_compare(over, B, output_ban):
     return tab
 
 
+def _audit_load(value):
+    """Compare integer kg including the exact decimal form. No rounding or truncation."""
+    import re
+    if type(value) is int:
+        return value if value > 0 else None
+    if type(value) is float:
+        return int(value) if value.is_integer() and value > 0 else None
+    if type(value) is str:
+        # A malformed or arbitrarily long string must not stop a record-only report.
+        m = re.fullmatch(r'([0-9]{1,12})(?:\.0+)?', value.strip())
+        if m and int(m[1]) > 0:
+            return int(m[1])
+    return None
+
+
+def _audit_name(row):
+    s = row.get('name')
+    return unicodedata.normalize('NFC', s.strip()) if type(s) is str else ''
+
+
 def pair_audit_reasons(rc, rec):
     """NAR 側の rows と保存予想（rec['evaluation']['rows']）の対応の不一致理由（記録のみ。比較・推論・昇格には使わない）。
     BAN023 P0：従来の比較は NAR 側の馬番が予想側に含まれるかだけを見るため、予想側だけの馬・重複・別馬が通り得る。"""
     erows = (rec.get('evaluation') or {}).get('rows') or []
     why = []
-    nn = [r['no'] for r in rc['rows']]
+    nn = [r.get('no') for r in rc['rows']]
     en = [r.get('no') for r in erows]
+    if any(type(n) is not int or not 1 <= n <= POP_MAX for n in nn + en):
+        return ['invalid_no']
     if len(set(nn)) != len(nn):
         why.append('dup_no_nar')
     if len(set(en)) != len(en):
@@ -384,19 +406,27 @@ def pair_audit_reasons(rc, rec):
         why.append('missing_in_prediction')
     if set(en) - set(nn):
         why.append('extra_in_prediction')
+    for rows in (rc['rows'], erows):
+        names = {}
+        for r in rows:
+            key = _audit_name(r)
+            if not key:
+                if 'missing_name' not in why:
+                    why.append('missing_name')
+            elif names.setdefault(key, r['no']) != r['no'] and 'ambiguous_name' not in why:
+                why.append('ambiguous_name')
+            if _audit_load(r.get('load')) is None and 'invalid_load' not in why:
+                why.append('invalid_load')
     for r in rc['rows']:
         e = ev.get(r['no'])
-        if not e:
+        if e is None:
             continue
-        a, b = (r.get('name') or '').strip(), (e.get('name') or '').strip()
-        if a and b and unicodedata.normalize('NFC', a) != unicodedata.normalize('NFC', b):
+        a, b = _audit_name(r), _audit_name(e)
+        if a and b and a != b and 'name_mismatch' not in why:
             why.append('name_mismatch')
-            break
-    for r in rc['rows']:
-        e = ev.get(r['no'])
-        if e and r.get('load') and e.get('load') and int(r['load']) != int(float(e['load'])):
+        a, b = _audit_load(r.get('load')), _audit_load(e.get('load'))
+        if a is not None and b is not None and a != b and 'load_mismatch' not in why:
             why.append('load_mismatch')
-            break
     return why
 
 
