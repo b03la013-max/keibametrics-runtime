@@ -124,3 +124,42 @@ def test_existing_governance_files_classify(tmp_path):
                 assert c["layer"] == G.LAYER[c["code"]]
                 n += 1
     assert n > 0
+
+
+def test_governance_scratch_stays_in_requested_root(tmp_path, monkeypatch):
+    # Bind BOTH locations under pytest tmp_path, even on the broken version.
+    module_root = tmp_path / "module"
+    configured = module_root / "runtime/jra_governance"
+    configured.mkdir(parents=True)
+    monkeypatch.setattr(G, "ROOT", module_root)
+    monkeypatch.setattr(G, "OUT", configured)
+    date = "2026-11-28"
+    target = configured / f"{date}.json"
+    sentinel = b'{"races": [], "session_review": {"by": "saved"}}\n'
+    target.write_bytes(sentinel)
+    alternate = tmp_path / "run"
+    rid = "KM-JRA-TKY-20261128-R04"
+    _write_final(alternate, rid, "2026-11-28T01:10:00+00:00")
+    before = G.day(alternate, date)
+    assert target.read_bytes() == sentinel
+    assert before["summary"]["races"] == 1
+    alt_file = alternate / "runtime/jra_governance" / f"{date}.json"
+    assert json.loads(alt_file.read_text()) == before
+    _write_final(alternate, rid, "2026-11-28T00:00:00+00:00")
+    for _ in range(2):
+        after = G.day(alternate, date)
+        assert after["summary"]["p0"] == before["summary"]["p0"] - 1
+        assert {"race_id": rid, "code": "FREEZE_AFTER_POST"} in (
+            after["review_reconciliation"]["previous_p0_unresolved"])
+        assert json.loads(alt_file.read_text()) == after
+        assert target.read_bytes() == sentinel
+    assert G.day(module_root, date)["session_review"] == {"by": "saved"}
+
+
+def test_governance_missing_external_tree_does_not_create_output(tmp_path, monkeypatch):
+    canonical = tmp_path / "default" / "runtime/jra_governance"
+    monkeypatch.setattr(G, "OUT", canonical)
+    out = G.day(tmp_path / "input", "2026-11-28")
+    assert out["summary"]["races"] == 0
+    assert not canonical.exists()
+    assert (tmp_path / "input/runtime/jra_governance/2026-11-28.json").is_file()

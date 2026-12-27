@@ -67,6 +67,105 @@ def _assisted(date: str) -> dict:
     return {r["race_id"]: r for r in json.loads(p.read_text()).get("sent", [])}
 
 
+def _preserve_ledger(path, proposed):
+    """Check monotone coverage before either output is opened for writing.
+    This is not a delivery verification. Corrections need separate reconciliation.
+    """
+    if not path.exists():
+        if path.with_suffix(".md").exists():
+            raise ValueError("delivery ledger: previous Markdown has no JSON")
+        return
+    older = json.loads(path.read_text())
+    if (
+        not isinstance(older, dict)
+        or not isinstance(older.get("races"), list)
+        or any(older.get(k) != proposed[k] for k in ("profile", "race_date", "issue"))
+        or not isinstance(older.get("summary"), dict)
+        or older["summary"].get("races") != len(older["races"])
+        or older["summary"].get("device_receipt_verified") != 0
+        or older.get("record_only") is not True
+        or older.get("production_effect") != "NONE"
+    ):
+        raise ValueError("delivery ledger: previous output needs reconciliation")
+    date = proposed["race_date"]
+    rows = {r["race_id"]: r for r in proposed["races"]}
+    seen = set()
+    for before in older["races"]:
+        rid = before.get("race_id") if isinstance(before, dict) else None
+        if not isinstance(rid, str) or rid in seen:
+            raise ValueError("delivery ledger: previous id missing or repeated")
+        seen.add(rid)
+        if before.get("device_receipt", "UNVERIFIED") != "UNVERIFIED":
+            raise ValueError("delivery ledger: previous receipt must be retained")
+        if (
+            rid == date + ":ALL"
+            and before.get("state") == "OFFICIAL_DAY_PLAN_UNAVAILABLE"
+            and before.get("issue_post_count", 0) == 0
+            and all(before.get(k) is None for k in ("venue", "race_no", "post"))
+            and all(
+                k not in before or before[k] == {"status": "NO"}
+                for k in ("final_saved", "issue_posted", "assisted_sent")
+            )
+        ):
+            continue  # old non-race diagnostic, not a lost delivery
+        if rid not in rows:
+            raise ValueError("delivery ledger: race coverage regression")
+        after = rows[rid]
+        if any(
+            before.get(x) is not None and before.get(x) != after.get(x)
+            for x in ("venue", "race_no")
+        ):
+            raise ValueError("delivery ledger: previous venue or number changed")
+        old_post = _ts(before.get("post"))
+        if old_post is not None and old_post != _ts(after.get("post")):
+            raise ValueError("delivery ledger: previous event time changed")
+        amount = before.get("issue_post_count", 0)
+        if type(amount) is not int or amount < 0 or amount > after["issue_post_count"]:
+            raise ValueError("delivery ledger: post count regression")
+        for channel in ("final_saved", "issue_posted", "assisted_sent"):
+            prior = before.get(channel)
+            observed = after[channel]
+            if not isinstance(prior, dict) or prior.get("status") not in (
+                "NO",
+                "PRE_POST",
+                "AFTER_POST",
+                "YES_TIME_UNRECORDED",
+                "YES_ORDER_UNVERIFIED",
+            ):
+                raise ValueError("delivery ledger: previous evidence malformed")
+            state = prior["status"]
+            if state == "NO":
+                if prior.get("at") is not None:
+                    raise ValueError(
+                        "delivery ledger: previous status conflicts with time"
+                    )
+                continue
+            if observed["status"] == "NO":
+                raise ValueError("delivery ledger: evidence regression")
+            prior_at = _ts(prior.get("at"))
+            now_at = _ts(observed.get("at"))
+            if state == "YES_TIME_UNRECORDED" and prior_at is None:
+                continue
+            if prior_at is None or now_at is None:
+                raise ValueError("delivery ledger: timestamp regression")
+            if state == "PRE_POST" and observed["status"] != "PRE_POST":
+                raise ValueError("delivery ledger: pre-post regression")
+            if state == "AFTER_POST" and observed["status"] not in (
+                "PRE_POST",
+                "AFTER_POST",
+            ):
+                raise ValueError("delivery ledger: order regression")
+            if prior_at.utcoffset() is not None:
+                if (
+                    now_at.utcoffset() is None
+                    or now_at > prior_at
+                    or (channel != "issue_posted" and now_at != prior_at)
+                ):
+                    raise ValueError("delivery ledger: timestamp regression")
+            elif now_at.replace(tzinfo=None) != prior_at:
+                raise ValueError("delivery ledger: previous local time changed")
+
+
 def build(date: str, fetch=None) -> dict:
     status = json.loads((ROOT / f"runtime/jra_race_day_status/{date}.json").read_text())
     races = status["races"] if isinstance(status["races"], list) else list(status["races"].values())
@@ -146,6 +245,7 @@ def build(date: str, fetch=None) -> dict:
     if diagnostics or not rows:
         out["coverage"] = "DAY_INCOMPLETE" if rows else "NO_RACE_ROWS"
         out["day_diagnostics"] = diagnostics
+    _preserve_ledger(OUT / f"{date}.json", out)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"{date}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     lines = [f"# JRA 配信台帳 {date}", "",
