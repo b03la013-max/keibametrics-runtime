@@ -140,10 +140,13 @@ def _nll_grad(w, races, arm):
     return nll + 0.5 * L2 * w @ w, g + L2 * w
 
 
-def fit(races, arm):
+def fit(races, arm, info=None):
+    """`info`（dict）を渡すと反復数・停止理由・最終勾配の最大絶対値を書き込む（記録のみ、Drive 精読 LOCAL037 P0：
+    損失の差だけの停止は収束を保証せず、同じ式でも停止の仕方で順位と払戻が変わった）。係数は変えない。"""
     d = design(races[0][3], races[0][4], arm).shape[1]
     w = np.zeros(d)
     lr, prev = 0.5 / max(1, len(races)), None
+    stop, it = 'MAX_ITER', -1
     for it in range(400):   # plain gradient descent with backtracking: small, dependency-free, deterministic
         f, g = _nll_grad(w, races, arm)
         step = lr
@@ -155,9 +158,44 @@ def fit(races, arm):
             step /= 2
         w, lr = w2, step * 1.5
         if prev is not None and abs(prev - f2) < 1e-6 * max(1.0, abs(f2)):
+            stop = 'LOSS_DELTA'
             break
         prev = f2
+    if info is not None:
+        f, g = _nll_grad(w, races, arm)
+        info.update(iterations=it + 1, stop=stop, objective=round(float(f), 6),
+                    max_abs_gradient=round(float(np.abs(g).max()), 6), converged_1e_4=bool(np.abs(g).max() < 1e-4))
     return w
+
+
+def training_audit(root, before=None, since=None):
+    """記録のみ（Drive 精読 LOCAL037 P0）：学習の選択肢に残る取消・推定取消の頭数と、race_src が読む版と
+    queue の formal_effective の食い違いを数える。dataset・fit・順位は変えない（直すかは Owner 判断）。"""
+    a = {'races': 0, 'races_with_non_starters_in_choice_set': 0, 'non_starters_in_choice_set': 0,
+         'rev2_read_not_effective': 0, 'effective_rev2_not_read': 0}
+    for dd in sorted(Path(root).glob('20??-??-??')):
+        if (before and dd.name >= before) or (since and dd.name < since):
+            continue
+        q = (_load(dd / 'queue.json') or {}).get('races') or {}
+        for sp in sorted((dd / 'formal').glob('*.summary.json')):
+            key = sp.name.split('.')[0]
+            res = _load(dd / f'{key}.result.json') or {}
+            if not res.get('order'):
+                continue
+            f, odds = race_src(dd, key)
+            if not f:
+                continue
+            hs = features(f, odds)[0]
+            r2 = (dd / 'formal' / 'rev2' / f'{key}.full29.json').exists() and _load(dd / 'formal' / 'rev2' / f'{key}.full29.json') == f
+            eff = (q.get(key) or {}).get('formal_effective') == 'rev2'
+            a['rev2_read_not_effective'] += int(r2 and not eff)
+            a['effective_rev2_not_read'] += int(eff and not r2)
+            gone = {int(h) for h in (res.get('non_starters') or []) + (res.get('non_starters_inferred') or [])
+                    if str(h).isdigit()} & set(hs)
+            a['races'] += 1
+            a['races_with_non_starters_in_choice_set'] += int(bool(gone))
+            a['non_starters_in_choice_set'] += len(gone)
+    return a
 
 
 def train(root, day):
@@ -168,9 +206,16 @@ def train(root, day):
     if len(races) < MIN_TRAIN_RACES:
         out['status'] = 'TOO_FEW_RACES'
     else:
+        diag = {}
         for arm in ARMS:
-            out[arm] = [round(float(x), 6) for x in fit(races, arm)]
+            diag[arm] = {}
+            out[arm] = [round(float(x), 6) for x in fit(races, arm, diag[arm])]
         out['status'] = 'OK'
+        out['fit_diagnostics'] = diag            # 記録のみ（LOCAL037 P0）：順位・昇格には使わない
+        try:
+            out['training_audit'] = training_audit(root, before=day)
+        except Exception as e:                   # never stop nightly training for a record
+            out['training_audit'] = {'error': type(e).__name__}
     p = Path(root) / 'stat_rank' / 'models' / f'{day}.json'
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')
