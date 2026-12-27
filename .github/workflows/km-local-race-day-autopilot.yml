@@ -236,6 +236,17 @@ jobs:
                 PENDING=1
               fi
             fi
+            # 前日の積み残し（日付が変わった後の結果の再試行・反省・場別の改善）。12/27 金沢10R は 00:46 の再試行が
+            # 新しい日付だけを回すループで置き去りになり、全レースの反省台帳と場別の改善が出なかった（見張り 12/28）。
+            # 今日の仕事が12分以内に無く、ばんえいの次の締切が15分以上先のときだけ、前日を最大180秒回す
+            bg carryover
+            if [ "$PENDING" = 0 ] && [ -z "$RACE_DATE" ] && [ "${BG_DUE:-0}" -ge 900 ]; then
+              if Y=$(python -m runtime.local_autopilot.run --carryover 2>/dev/null); then
+                echo "CARRYOVER $Y"
+                python -m runtime.local_autopilot.run --date "$Y" --budget 180 || echo "carryover exit $?"
+                publish
+              fi
+            fi
             # Historical result backfill (Owner approval 2026-11-19; learning data, not Forward OOS): only when no
             # race work is due within 12 min and at night; same Rakuten client / 61 s spacing as the race worker.
             BF=0

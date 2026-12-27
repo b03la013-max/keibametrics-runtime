@@ -2253,6 +2253,35 @@ def pending_soon(day=None, minutes=12):
     return False
 
 
+def carryover_day(now=None):
+    """Yesterday's date if its day is not finished, else None (2026-12-28 watch: 12/27 金沢10R's result retry was
+    due 00:46, but after midnight the loop ticks only the new day, so the retry, the day's race ledger
+    (race_improvements) and venue_promotion never ran). Unfinished = a race with an edition still waiting for its
+    result (retries left), a settled race still waiting for its review, or the day's daily decision not yet taken
+    while today's has not been taken either (never re-run an older day over a newer decision)."""
+    now = now or now_jst()
+    y = (now.date() - timedelta(days=1)).isoformat()
+    q = load_queue(ROOT / y)
+    races = (q or {}).get('races') or {}
+    if not races:
+        return None
+    term = ('ABANDONED', 'RESULT_UNAVAILABLE')
+    for r in races.values():
+        if r.get('status') in term:
+            continue
+        if r.get('editions') and not r.get('settlement') and r.get('result_attempts', 0) < RESULT_MAX_ATTEMPTS:
+            return y
+        if r.get('settlement') and not r.get('review') and r.get('review_attempts', 0) < 2:
+            return y
+    if not any(str(x.get('status', '')).startswith('POSTRESULT') for x in races.values()):
+        return None
+    if not all(str(x.get('status', '')).startswith('POSTRESULT') or x.get('status') in term for x in races.values()):
+        return None   # e.g. results exhausted on a race with no edition: nothing a tick can change
+    from runtime.local_autopilot import auto_promote
+    last = str((auto_promote.load_state(ROOT).get('last_decision') or {}).get('day') or '')
+    return y if last < y else None
+
+
 def resettle(day):
     """Recompute settlements from stored official order/payouts (no network)
     against the frozen pre-cutoff prediction. Writes <key>.result.json and keeps
@@ -2295,6 +2324,8 @@ def main():
     ap.add_argument('--budget', type=int, default=480)
     ap.add_argument('--pending', action='store_true', help='exit 0 if work is due within 12 min, else 1')
     ap.add_argument('--resettle', action='store_true', help='recompute settlements offline from stored results')
+    ap.add_argument('--carryover', action='store_true',
+                    help="print yesterday's date if its results / reviews / daily step are unfinished (exit 0), else exit 1")
     ap.add_argument('--check10-wait', type=int, metavar='MIN',
                     help='print seconds until a T-10 window opens within MIN minutes (0 = open now); nothing otherwise')
     a = ap.parse_args()
@@ -2309,6 +2340,11 @@ def main():
         sys.exit(resettle(a.date))
     if a.pending:
         sys.exit(0 if pending_soon(a.date) else 1)
+    if a.carryover:
+        y = carryover_day()
+        if y:
+            print(y)
+        sys.exit(0 if y else 1)
     only = {int(x) for x in a.races.split(',')} if a.races else None
     sys.exit(tick(a.date, budget_seconds=a.budget, only=only))
 
