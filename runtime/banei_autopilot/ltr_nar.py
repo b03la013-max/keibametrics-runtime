@@ -328,23 +328,35 @@ def run(root):
     return res, over, B
 
 
-def production_compare(over, B, output_ban):
+def production_compare(over, B, output_ban, *, read_audit=None):
     """2026-11-21〜30 の本番の記録（公開の R*.json の win_rank・place_rank）と同じレースで並べる。"""
     import challengers
     recs = {}
-    for day, k, rec, res in challengers.reference_races(output_ban):
+    options = {} if read_audit is None else {'read_audit': read_audit}
+    for day, k, rec, res in challengers.reference_races(output_ban, **options):
         recs[(day.replace('-', ''), int(k))] = rec
     out = defaultdict(list)
     audit = defaultdict(int)
     for rc in over:
-        rec = recs.get(rc['key'])
-        if not rec:
+        if rc['key'] not in recs:
             audit['no_production_record'] += 1
             continue
-        ev = {r['no']: r for r in rec['evaluation']['rows']}
+        rec = recs[rc['key']]
+        # Inspect before indexing. Do not turn a failed audit into an empty comparison.
         reasons = pair_audit_reasons(rc, rec)
         for why in reasons:
             audit[why] += 1
+        if any(why in ('malformed_nar', 'malformed_prediction', 'invalid_no') for why in reasons):
+            audit['held_malformed'] += 1
+            continue
+        erows = rec['evaluation']['rows']
+        bad = _bad_rank_fields(erows)
+        if bad:
+            for field in bad:
+                audit['invalid_' + field] += 1
+            audit['held_malformed'] += 1
+            continue
+        ev = {r['no']: r for r in erows}
         if any(r['no'] not in ev for r in rc['rows']):
             continue
         audit['compared'] += 1
@@ -388,12 +400,37 @@ def _audit_name(row):
     return unicodedata.normalize('NFC', s.strip()) if type(s) is str else ''
 
 
+def _field_rows(source):
+    rows = source.get('rows') if isinstance(source, dict) else None
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, dict) for r in rows):
+        return None
+    return rows
+
+
+def _bad_rank_fields(rows):
+    # engine assigns one distinct positive integer per place, including observations outside the NAR side.
+    invalid = []
+    for field in ('win_rank', 'place_rank'):
+        ranks = [r.get(field) for r in rows]
+        if (any(type(rank) is not int or not 1 <= rank <= len(rows) for rank in ranks)
+                or len(set(ranks)) != len(rows)):
+            invalid.append(field)
+    return invalid
+
+
 def pair_audit_reasons(rc, rec):
     """NAR 側の rows と保存予想（rec['evaluation']['rows']）の対応の不一致理由（記録のみ。比較・推論・昇格には使わない）。
     BAN023 P0：従来の比較は NAR 側の馬番が予想側に含まれるかだけを見るため、予想側だけの馬・重複・別馬が通り得る。"""
-    erows = (rec.get('evaluation') or {}).get('rows') or []
+    nrows = _field_rows(rc)
+    erows = _field_rows(rec.get('evaluation') if isinstance(rec, dict) else None)
     why = []
-    nn = [r.get('no') for r in rc['rows']]
+    if nrows is None:
+        why.append('malformed_nar')
+    if erows is None:
+        why.append('malformed_prediction')
+    if why:
+        return why
+    nn = [r.get('no') for r in nrows]
     en = [r.get('no') for r in erows]
     if any(type(n) is not int or not 1 <= n <= POP_MAX for n in nn + en):
         return ['invalid_no']

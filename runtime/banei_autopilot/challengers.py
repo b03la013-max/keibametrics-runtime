@@ -237,24 +237,62 @@ def _metrics(ev, tk, res):
             'shape': (len(tk['trio']), len(tk['exact']), len(tk.get('exacta') or []), tk['points'] * 100)}
 
 
-def reference_races(root):
+def reference_races(root, *, read_audit=None):
     """過去の全開催日の精算済みレース: [(day, key, rec, result)]（直前見直しが効いたレースは Rev2 の券面）。"""
+    # The opt-in LTR replay counts exclusions before the in-memory pair audit.
+    # No changes to the default sample, registry, or revision selection.
+    strict = read_audit is not None
+
+    def count(key):
+        if strict:
+            read_audit[key] = read_audit.get(key, 0) + 1
+
     out = []
     for d in sorted(p for p in Path(root).iterdir() if p.is_dir() and p.name[:2] == '20'):
         try:
             q = json.loads((d / 'queue.json').read_text())
         except (OSError, ValueError):
+            count('queue_error')
+            continue
+        if strict and not (isinstance(q, dict) and isinstance(q.get('races'), dict)):
+            count('bad_queue')
             continue
         for k, r in sorted((q.get('races') or {}).items()):
+            count('enumerated')
+            if strict and not (len(k) == 2 and k.isascii() and k.isdigit() and 1 <= int(k) <= 12
+                               and isinstance(r, dict) and r.get('effective', 'rev1') in ('rev1', 'rev2')):
+                count('bad_entry')
+                continue
             eff = '.rev2' if r.get('effective') == 'rev2' else ''
             p, rp = d / f'R{k}{eff}.json', d / f'R{k}.result.json'
             if not p.exists() or not rp.exists():
+                count('file_missing')
                 continue
             try:
                 rec, res = json.loads(p.read_text()), json.loads(rp.read_text())
-            except ValueError:
+            except (OSError, ValueError) as error:
+                if not strict and isinstance(error, OSError):
+                    raise
+                count('read_error')
                 continue
+            if strict:
+                order = res.get('order') if isinstance(res, dict) else None
+                if (not isinstance(order, list) or len(order) < 3
+                        or any(type(n) is not int or not 1 <= n <= 10 for n in order[:3])
+                        or len(set(order[:3])) != 3):
+                    count('bad_result')
+                    continue
+                ev = rec.get('evaluation') if isinstance(rec, dict) else None
+                if not (isinstance(ev, dict) and isinstance(ev.get('rows'), list) and ev['rows']):
+                    count('bad_evaluation')
+                    continue
+                rev = 2 if eff else 1
+                if any(type(v) is not int or v != rev
+                       for v in (rec.get('revision', rev), res.get('effective_revision', rev))):
+                    count('revision_conflict')
+                    continue
             if len(res.get('order') or []) >= 3 and (rec.get('evaluation') or {}).get('rows'):
+                count('read')
                 out.append((d.name, k, rec, res))
     return out
 
