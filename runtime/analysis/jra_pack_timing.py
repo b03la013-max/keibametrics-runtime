@@ -91,15 +91,42 @@ def day_first_tsl(root, date8):
     return None
 
 
+def _valid_pack(value, rid):
+    if not isinstance(value, dict) or value.get("race_id", rid) != rid:
+        return False
+    rows = value.get("sources")
+    return isinstance(rows, list) and all(
+        isinstance(s, dict) and isinstance(s.get("source_id"), str)
+        and bool(s["source_id"].strip()) for s in rows
+    )
+
+
+def legacy_disk_only(root, rid, final):
+    """Historical inventory only. Never use this as an attestation of consumption."""
+    if not isinstance(final, dict) or not final or final.get("race_id", rid) != rid:
+        return None
+    inner = final.get("final_prediction_package", {})
+    if not isinstance(inner, dict) or inner.get("race_id", rid) != rid:
+        return None
+    if any("execution_stage_manifest" in x for x in (final, inner)):
+        return None
+    cur = _j(Path(root) / PACK_REL / (rid + ".json"))
+    if _valid_pack(cur, rid) and "pack_sha256" not in cur:
+        return cur
+    return None
+
+
 def pack_for_final(root, rid, final):
-    """The pack the FINAL consumed: the file on disk when its sha matches, otherwise the version in git
-    history with that sha, otherwise None (unknown)."""
+    """Use a specific pack only if the FINAL identifies it. This is a reference check."""
     want = final_pack_sha(final)
+    if not want:
+        return None
+    inner = final.get("final_prediction_package", {})
+    if any(x.get("race_id", rid) != rid for x in (final, inner)):
+        return None
     rel = f"{PACK_REL}/{rid}.json"
     cur = _j(Path(root) / rel)
-    if not want:
-        return cur
-    if cur and cur.get("pack_sha256") == want:
+    if _valid_pack(cur, rid) and cur.get("pack_sha256") == want:
         return cur
     log = _git(root, "log", "--format=%H", "--", rel) or ""
     for c in log.split():
@@ -107,7 +134,7 @@ def pack_for_final(root, rid, final):
             old = json.loads(_git(root, "show", f"{c}:{rel}") or "")
         except ValueError:
             continue
-        if old.get("pack_sha256") == want:
+        if _valid_pack(old, rid) and old.get("pack_sha256") == want:
             return old
     return None
 
@@ -125,18 +152,38 @@ def day_min_available_tsl(pack_dir, date8):
 
 
 def final_pack_sha(final):
-    m = ((final or {}).get("execution_stage_manifest") or {}).get("SUPPLEMENTAL_EVIDENCE_PACK_VERIFIED") or {}
-    if not m:
-        m = (((final or {}).get("final_prediction_package") or {}).get("execution_stage_manifest") or {}) \
-            .get("SUPPLEMENTAL_EVIDENCE_PACK_VERIFIED") or {}
-    return m.get("pack_sha256")
+    """Accept a single declared reference or consistent copies. No precedence on conflict."""
+    if not isinstance(final, dict):
+        return None
+    found = set()
+    for obj in (final, final.get("final_prediction_package", {})):
+        if not isinstance(obj, dict):
+            return None
+        stages = obj.get("execution_stage_manifest", {})
+        if not isinstance(stages, dict):
+            return None
+        name = "SUPPLEMENTAL_EVIDENCE_PACK_VERIFIED"
+        if name not in stages:
+            continue
+        step = stages[name]
+        sha = step.get("pack_sha256") if isinstance(step, dict) else None
+        if not isinstance(sha, str) or not sha or sha != sha.strip():
+            return None
+        found.add(sha)
+    return next(iter(found)) if len(found) == 1 else None
 
 
 def pack_matches_final(pack, final):
     """True / False when both shas are known, None when either side carries none."""
-    a, b = (pack or {}).get("pack_sha256"), final_pack_sha(final)
+    if not isinstance(pack, dict):
+        return None
+    a, b = pack.get("pack_sha256"), final_pack_sha(final)
     if not a or not b:
         return None
+    inner = final.get("final_prediction_package", {})
+    names = [v["race_id"] for v in (pack, final, inner) if "race_id" in v]
+    if names and any(r != names[0] for r in names):
+        return False
     return a == b
 
 
