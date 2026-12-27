@@ -197,8 +197,12 @@ def _measurement_scope(pairs):
         n_shadow += int(bool(r.get("check10_vs_rev1")) and r.get("revision") == 1)
         k = r["krs"]
         # Preserve original and dead-heat verdicts; don't pick one official order.
-        if k.get("tie_aware") or any(k.get(x) is None for x in
+        if k.get("tie_aware") or any(type(k.get(x)) is not int for x in
                 ("winner_rank_static", "winner_rank_krs_ssr_w", "top3_capture_static", "top3_capture_krs_ssr_t3")):
+            n_skipped += 1
+            continue
+        if min(k["winner_rank_static"], k["winner_rank_krs_ssr_w"]) < 1 or not (
+                0 <= k["top3_capture_static"] <= 3 and 0 <= k["top3_capture_krs_ssr_t3"] <= 3):
             n_skipped += 1
             continue
         dw = k["winner_rank_static"] - k["winner_rank_krs_ssr_w"]
@@ -213,7 +217,7 @@ def _measurement_scope(pairs):
 def _measurement_scope_safe(rows, labels):
     # Record-only (Drive HQ3 LOCAL CP046 n498): a malformed row must never stop the formal evaluation.
     try:
-        return _measurement_scope(zip(rows, labels))
+        return _measurement_scope(zip(rows, labels, strict=True))
     except Exception as e:  # noqa: BLE001
         return {"error": type(e).__name__}
 

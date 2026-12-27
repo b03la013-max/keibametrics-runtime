@@ -168,7 +168,7 @@ def _observed_clock(x):
     if (
         type(x) is not str
         or not re.fullmatch(
-            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-5][0-9])",
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-5][0-9])",
             x,
         )
         or x.endswith("-00:00")
@@ -225,7 +225,11 @@ def _observe_outcomes(q, asof):
         if skipped:
             out["called_off"].append(key)
             f = r.get("formal") or {}
-            if (f.get("delivery") or {}).get("USER_DELIVERY_SENT"):
+            sent = (f.get("delivery") or {}).get("USER_DELIVERY_SENT")
+            if sent is not None and (f.get("status") != "SIGNED_FINAL" or
+                    not _observed_clock(sent) or _observed_clock(sent) > observed):
+                out["check_time"].append(key)
+            elif sent is not None:
                 out["submitted_on_calloff"].append(key)
             continue
         if stopped and observed < post:
@@ -239,6 +243,9 @@ def _observe_outcomes(q, asof):
                 type(done) is not dict
                 or not isinstance(done.get("order"), list)
                 or not done["order"]
+                or any(type(i) not in (int, str) or not str(i).isascii() or not str(i).isdigit()
+                       or len(str(i)) > 2 or int(i) <= 0 for i in done["order"])
+                or len(set(map(int, done["order"]))) != len(done["order"])
                 or state
                 not in (
                     "POSTRESULT_DIAGNOSTIC",
