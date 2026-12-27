@@ -516,9 +516,12 @@ def fetch_odds(reader, q, key, out):
         if _has_exacta(out, key, r):                              # 馬単を買う券面のときだけ（本番の三連複・三連単だけなら取得しない）
             kinds += (('umatan', True, 2),)
         for kind, ordered, size in kinds:
+            at = now_jst().isoformat()
             html = reader.client.get(f"/odds/{kind}/RACEID/{r['rid']}")
             res[kind] = {'-'.join(map(str, c)): o for c, o in source.parse_odds_rank(html, ordered, size).items()}
             audit[kind] = source.odds_rank_audit(html)       # B5 n264: 件数照合・途中切れ検出の材料（証拠のみ）
+            # n505（Drive HQ3_LOCAL_CP057）: get() は 61 秒間隔の待ちを含むので、要求開始と受信完了を券種ごとに残す
+            audit[kind].update(requested_at=at, received_at=now_jst().isoformat())
         dump(out / f'R{key}.odds.json', {'fetched_at': now_jst().isoformat(), 'post': r['post'], **res, 'audit': audit})
         r['odds_at'] = now_jst().isoformat()
         log(out, 'ODDS', key, len(res['sanrenfuku']), len(res['sanrentan']))
