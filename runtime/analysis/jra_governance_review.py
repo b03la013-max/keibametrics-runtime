@@ -226,13 +226,52 @@ def day(root, date):
             for c in r.get("challenges") or []:
                 counts[c["code"]] = counts.get(c["code"], 0) + 1
     races.sort(key=lambda r: r["race_id"])
-    summary.update(races=len(races), challenges=sum(counts.values()), by_code=counts,
-                   p0=sum(v for k, v in counts.items() if SEVERITY.get(k) == "P0"))
-    for k, v in counts.items():
-        summary["by_layer"][LAYER[k]] = summary["by_layer"].get(LAYER[k], 0) + v
+    # Count the issues that will actually be written. An adjudicated severity
+    # can differ from the default, including when an entire row is carried over.
+    identifiers = [r["race_id"] for r in races]
+    if len(set(identifiers)) != len(identifiers):
+        raise ValueError("duplicate race_id in governance review")
+    entries = [(r["race_id"], c) for r in races for c in r.get("challenges") or []]
+    levels, layers, proposals, overrides = [], {}, set(), []
+    for rid, c in entries:
+        key = c["code"]
+        level = c.get("severity")
+        layer = c.get("layer")
+        if (key not in SEVERITY or level not in ("P0", "P1", "P2")
+                or layer != LAYER[key]):
+            raise ValueError("unresolved governance classification")
+        levels.append(level)
+        layers[layer] = layers.get(layer, 0) + 1
+        if level != SEVERITY[key]:
+            overrides.append({"race_id": rid, "code": key, "recorded": level,
+                              "default": SEVERITY[key]})
+        if (c.get("purple") or {}).get("disposition") == "SHADOW":
+            proposals.add(key)
+    summary.update(races=len(races), challenges=len(entries), by_code=counts,
+                   by_layer=layers, p0=levels.count("P0"),
+                   shadow_proposals=sorted(proposals))
+    # Differences from prior P0 findings require review even if the machine
+    # rebuilt the row or no longer emitted the code. Never reinstate a removed bet.
+    def critical(rows):
+        return {(r["race_id"], c["code"]) for r in rows
+                for c in r.get("challenges") or [] if c.get("severity") == "P0"}
+
+    prior_rows = (prev or {}).get("races") or []
+    missing_p0 = critical(prior_rows) - critical(races)
+    if overrides or missing_p0 or (prev or {}).get("review_reconciliation"):
+        prior_open = ((prev or {}).get("review_reconciliation") or {}).get("previous_p0_unresolved", [])
+        missing_p0.update((r["race_id"], r["code"]) for r in prior_open)
+        missing_p0.difference_update(critical(races))
+        reconciliation = {"recorded_differences": overrides,
+                          "previous_p0_unresolved": [{"race_id": rid, "code": code}
+                                                     for rid, code in sorted(missing_p0)]}
+    else:
+        reconciliation = None
     out = {"profile": PROFILE, "race_date": date, "production_effect": "NONE", "independence": "LEVEL-1",
            "inherits": "Adversarial Governance BLUE / RED / PURPLE v1.0-CANDIDATE (2026-09, Candidate)",
            "summary": summary, "races": races}
+    if reconciliation is not None:
+        out["review_reconciliation"] = reconciliation
     if (prev or {}).get("session_review"):
         out["session_review"] = prev["session_review"]
     OUT.mkdir(parents=True, exist_ok=True)

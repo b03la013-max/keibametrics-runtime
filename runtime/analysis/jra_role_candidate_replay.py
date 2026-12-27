@@ -4156,12 +4156,80 @@ def _d43_roster(final):
     return set(c) if c is not None and len(set(c)) == len(c) else None
 
 
+def _d43_orders_disagree(official, final):
+    """Validate the entire tie, including orders other than the listed finish (J47).
+    A compact legacy row can prove consistency, never the authenticity of a result."""
+    if not isinstance(official, dict):
+        return True
+    legal = official.get('top3_orders')
+    if isinstance(legal, list) and len(legal) > 18 * 17 * 16:
+        return True
+    if _d41_finish_disagrees(official, final):
+        return True
+    groups = official.get('finish_groups')
+    if official.get('top3_orders') is None:
+        return (groups is not None or official.get('dead_heat') is True or
+                official.get('top3_is_legacy_representative') is True)
+    orders = _d43_legal_orders(official)  # distinct, on-field and including the primary, checked above
+    flag = official.get('dead_heat')
+    if flag is not None and flag is not (len(orders) > 1):
+        return True
+    legacy = official.get('top3')
+    if official.get('top3_is_legacy_representative') is True and legacy is None:
+        return True
+    if legacy is not None and (not isinstance(legacy, list) or
+                               _d43_canon(legacy) != min(orders, key=lambda o: tuple(map(int, o)))):
+        return True
+    # A tie occupies consecutive columns with the same participants, disjoint from other blocks.
+    # All except the final block must fit exactly. The last may straddle third place.
+    cols = [set(c) for c in zip(*orders)]
+    expected = 1
+    for i, c in enumerate(cols):
+        if any(c & prev and (prev != c or cols[i - 1] != c) for prev in cols[:i]):
+            return True
+        remaining = len(c) - cols[:i].count(c)
+        if i < 2 and cols[i + 1] != c and remaining != 1:
+            return True
+        expected *= remaining
+    if len(orders) != expected:
+        return True
+    if groups is None:
+        return flag is True  # a modern declared tie must include the source groups
+    if not isinstance(groups, list) or not groups:
+        return True
+    by_rank, used = {}, set()
+    field = set(_d43_ranking(final))
+    for g in groups:
+        if not isinstance(g, dict) or not isinstance(g.get('horse_numbers'), list):
+            return True
+        r, ids = g.get('finish'), _d43_canon(g['horse_numbers'])
+        if (type(r) is not int or r < 1 or r in by_rank or not ids or len(set(ids)) != len(ids)
+                or set(ids) & used or not set(ids) <= field):
+            return True
+        used.update(ids)
+        by_rank[r] = set(ids)
+    fo = _d43_canon(official['finish_order'])
+    if not fo or len(fo) != len(set(fo)):
+        return True
+    pos = 0
+    for r in sorted(by_rank):
+        if pos < 3 and (r != pos + 1 or by_rank[r] != cols[pos]):
+            return True
+        end = pos + len(by_rank[r])
+        if not set(fo[pos:end]) <= by_rank[r]:
+            return True
+        pos = end
+    return pos < len(fo)
+
+
 def _d43_row(final, official):
     rank = _d43_ranking(final)
     if rank is None:
         return None
     a, c = drive43_paths(rank), drive43_paths(rank, DRIVE43_CONTROL_WIDTHS)
     if a is None:
+        return None
+    if _d43_orders_disagree(official, final):
         return None
     legal = _d43_legal_orders(official)
     ka = drive43_capture(a, official.get('finish_order'), legal)
@@ -4257,11 +4325,14 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     if fo is not None and not isinstance(fo, list):
         return 'FINISH_ORDER_INVALID'  # e.g. "123" must not pass as a list (CP026 #833)
     if len(fo or []) < 3:
+        if (official.get('top3_orders') is not None or official.get('finish_groups') is not None
+                or official.get('dead_heat') is True or official.get('top3_is_legacy_representative') is True):
+            return 'FINISH_ORDER_INVALID'
         return 'FEWER_THAN_3_FINISHERS'
     top3 = [_d43_horse(x) for x in fo[:3]]
     if None in top3 or len(set(top3)) != 3 or not set(top3) <= set(rank):
         return 'FINISH_ORDER_INVALID'  # duplicated or off-field finisher: unresolved (CP025 J25_829), never a double miss
-    if official.get('top3_orders') is not None and _d41_finish_disagrees(official, final):
+    if _d43_orders_disagree(official, final):
         return 'FINISH_ORDER_INVALID'  # malformed permitted orders, or the listed order is not one of them (n489)
     return None
 
