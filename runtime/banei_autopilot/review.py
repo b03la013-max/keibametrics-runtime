@@ -160,7 +160,9 @@ def compression_loss_what(path_trio, path_exact):
     paths = [str(p or '') for p in (path_trio, path_exact)]
     removed = any(p.startswith('REMOVED') for p in paths)
     not_formed = any(p == 'NOT_FORMED' for p in paths)
-    if removed and not_formed:
+    if 'RESELECTED_OUT:EXACT_COND' in paths:
+        stage = '三連単は圧縮後の再選定で外れた'
+    elif removed and not_formed:
         stage = '30点への圧縮で消えた券と、1〜3列目の組み立てで作られなかった券がある'
     elif removed:
         stage = '30点への圧縮で券面から外れた'
@@ -179,6 +181,8 @@ def compression_loss_stage(path_trio, path_exact):
     paths = [str(p or '') for p in (path_trio, path_exact)]
     removed = any(p.startswith('REMOVED') for p in paths)
     not_formed = any(p == 'NOT_FORMED' for p in paths)
+    if 'RESELECTED_OUT:EXACT_COND' in paths:
+        return 'RESELECTION'
     return 'MIXED' if removed and not_formed else 'REMOVED' if removed else 'NOT_FORMED' if not_formed else 'OTHER'
 
 
@@ -210,6 +214,10 @@ def drop_path(fin, order3, tk, roles=None):
     def _path(kind, bought, key):
         if bought:
             return 'SELECTED'
+        if kind == '三連単':
+            trace = ((tk.get('compression') or {}).get('exact') or {}).get('reselection') or {}
+            if trace.get('method') == 'EXACT_COND' and any(key(x) for x in trace.get('dropped', [])):
+                return 'RESELECTED_OUT:EXACT_COND'
         for r in removed:
             if len(r) >= 3 and r[0] == kind and key(r[1]):
                 return f'REMOVED:{r[2]}'
@@ -541,6 +549,12 @@ def compression_md(rv):
         L.append(f"- {name}: 役割の全組合せ {x.get('universe')}／組み立て {x.get('formed')}／圧縮で外した {x.get('removed')}（{rules}）"
                  f"／買った {x.get('kept')}（全組合せのうち 買った {x.get('universe_kept')}・圧縮で外した {x.get('universe_removed')}"
                  f"・作られなかった {x.get('universe_not_formed')}）")
+        if x.get('conditional_status') == 'RESELECTED':
+            swap = x['reselection']
+            L.append(f"- 圧縮後の再選定で役割内から外した {x['universe_reselected_out']} 組"
+                     f"／役割外を含む入替は {len(swap['added'])} 組、うち圧縮から復帰 {len(swap['restored'])} 組")
+        elif x.get('conditional_status') == 'HELD_INPUT':
+            L.append('- 再選定は入力不成立で保留')
     if fu.get('path_trio'):
         L.append(f"- 着順の組の経路: 三連複 {fu.get('path_trio')}・三連単 {fu.get('path_exact')}")
     return L

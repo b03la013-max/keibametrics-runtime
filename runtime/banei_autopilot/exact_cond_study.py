@@ -149,7 +149,10 @@ def pick(sc, universe, k):
 
 def evaluate(races, cfg, pays):
     acc = {'races': 0, 'exact_hit_base': 0, 'exact_hit_cand': 0, 'exact_pay_base': 0, 'exact_pay_cand': 0,
-           'exacta_hit_grid': 0, 'exacta_hit_cond': 0, 'true_in_universe': 0, 'true_in_pool': 0}
+           'exacta_hit_grid': 0, 'exacta_hit_cond': 0, 'true_in_universe': 0, 'true_in_pool': 0,
+           'exacta_races': 0, 'exact_zero_point_races': 0}
+    # 分母は票種ごと（HQ3 BAN035）：馬単は三連単0点の競走も数える（exacta_races）、三連単は races。
+    # 同着は先頭の表示順1通りだけで数える（全順の集計は研究側。ここは記録のみ）。
     for x in races:
         k = len(x['exact'])
         t = tuple(x['order'][:3])
@@ -159,7 +162,9 @@ def evaluate(races, cfg, pays):
         top_pair = sorted(ps, key=lambda c: (-ps[c], c))[:EXACTA_POINTS]
         acc['exacta_hit_grid'] += t[:2] in x['grid_pair']
         acc['exacta_hit_cond'] += t[:2] in top_pair
+        acc['exacta_races'] += 1
         if not k:
+            acc['exact_zero_point_races'] += 1
             continue
         acc['races'] += 1
         cand = pick(sc, x['pool'], k)
