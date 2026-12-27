@@ -117,6 +117,13 @@
    "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP036_20261227_0439_JST』RESEARCH.zip（CHECKPOINT P0・history/J36guard.patch・GUARD.csv、架空反例5件）",
    "change": "判定の手順だけを厳しくする（n478。幅・対照・主指標・門・採用/戻す条件・本番は不変）。n472 の形の検査に、記録の中の矛盾を加える：(1) formal_execution_failure（最新）が formal_execution_failures の数値最大の回と一致しない、(2) 記録・各回・source_checkpoint_manifest の execution_id／source_execution_id がファイル名の実行と違う（同じ実行の派生名は可）、(3) 回の番号が数字でない（010 等）・family が JRA でない・conclusion が failure／timed_out／cancelled 以外、(4) acceptance_only・production_prediction_change・production_full_pipeline_ready が真、(5) runtime/results/<競走ID>.json（精算済みの結果）がある、のどれかなら SOURCE_GAP_NO_FINAL と数えず SCHEDULED_FINAL_MISSING（門日まで HOLD）。sha256 の再計算による照合（J36guard の後半）は実記録の作り方の確認が要るため入れない",
    "data_seen": "12/26・12/27 の前向き行は判定に使っていない。保存済みの欠落記録 98件で、変更前に通っていた記録はすべて変更後も通る（11/28 以降は全件通過、判定に影響なし）"
+  },
+  {
+   "at": "2026-12-27T10:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP040_20261227_0735_JST』RESEARCH.zip（CHECKPOINT §1・history/J40Gap.patch・SYNTHETIC.csv、人工91日3,264枠の架空反例10種）",
+   "change": "判定の手順だけを厳しくする（n483。幅・対照・主指標・門・採用/戻す条件・本番は不変）。n478 の記録内矛盾の検査に追加：(1) 実行ID が競走ID＋接尾辞の形でない・途中で切れている、(2) 各回の execution_id がファイル名の実行と違う・production_prediction_change が false でない、(3) 最新回の比較を型まで厳密に（真偽値と整数1を同一視しない、10進の回番号順）、(4) signed_final 真・final_sha256／immutable_final_sha256／final_receipt_sha256 の記載（FINAL 参照の混入）、(5) source_checkpoint_manifest の sha256 刻印・凍結時刻と締切の順序・締切日と競走日の一致・status／independent_blockers の段階の不一致、(6) NaN 等の非有限値、のどれかなら SOURCE_GAP_NO_FINAL と数えず SCHEDULED_FINAL_MISSING（門日まで HOLD）。短い互換記録（race_id と source_execution_id だけの manifest）は従来どおり読む",
+   "data_seen": "12/26・12/27 の前向き行は判定に使っていない。保存済みの欠落記録 98件で変更前 91件通過→変更後 66件通過。変化した 25件はすべて 10/3・10/4・10/10（DRIVE43 の対象期間 12/26〜 の外）で、11/28 以降の記録と対象期間の判定には影響なし"
   }
  ]
 }

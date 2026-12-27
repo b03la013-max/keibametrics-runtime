@@ -4380,7 +4380,68 @@ def _d43_calendar(root, with_slots=False):
     return out, ct
 
 
+def _d43_gap_encoding(obj):
+    # jra_execution_maturity_bridge._canon; this checks internal continuity only.
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+
+
+def _d43_prep_matches(g, rid, stage, runs):
+    """A full preparation must carry the report and manifest stamps. Keep compact gap markers separate."""
+    from datetime import datetime, timedelta, timezone
+    import hashlib
+
+    def stamped(doc):
+        return doc.get('sha256') == hashlib.sha256(
+            _d43_gap_encoding({k: v for k, v in doc.items() if k != 'sha256'})).hexdigest()
+
+    m = g.get('source_checkpoint_manifest')
+    if 'status' in g and g['status'] not in ('PRODUCTION_HANDOFF_BLOCKED', 'PARTIAL_EXACT_GAP_IDENTIFIED'):
+        return False
+    if 'independent_blockers' in g:
+        b = g['independent_blockers']
+        if not isinstance(b, list) or not b or not isinstance(b[0], dict) or b[0].get('stage') != stage:
+            return False
+    if 'source_checkpoint_manifest' in g and (
+            not isinstance(m, dict) or m.get('race_id') != rid or not m.get('source_execution_id')):
+        return False
+    if 'sha256' not in g and not (m and 'sha256' in m):
+        # A full preparation without stamps cannot be silently reduced to a short marker.
+        return m is None or set(m) == {'race_id', 'source_execution_id'}
+    if (not m or not stamped(m) or 'status' not in g or 'independent_blockers' not in g
+            or g.get('family_id') != 'JRA' or g.get('production_prediction_change') is not False
+            or g.get('production_full_pipeline_ready') is not False
+            or any(not isinstance(m.get(k), str) or not m[k].strip()
+                   for k in ('runtime_revision', 'source_freeze_at', 'prediction_cutoff'))
+            or any(not isinstance(m.get(k), str) or not _re.fullmatch('[0-9a-f]{64}', m[k])
+                   for k in ('source_snapshot_sha256', 'receipt_sha256'))):
+        return False
+    start, end = [datetime.fromisoformat(m[k].replace('Z', '+00:00'))
+                  for k in ('source_freeze_at', 'prediction_cutoff')]
+    if (start.utcoffset() is None or end.utcoffset() is None or start >= end
+            or end.astimezone(timezone(timedelta(hours=9))).strftime('%Y%m%d') != rid.split('-')[3]):
+        return False
+    if not runs:
+        return stamped(g)
+    # record_formal_failure adds the history and may append one explanatory hint after preparation.
+    before = {k: v for k, v in g.items() if k not in ('formal_execution_failure', 'formal_execution_failures')}
+    if stamped(before):
+        return True
+    if any(before.get('auto_handoff_error') == 'FORMAL_WORKFLOW_FAILED:' + str(v.get('error') or v.get('conclusion'))
+           for v in runs.values()):
+        before.pop('auto_handoff_error')
+        return stamped(before)
+    return False
+
+
 def _d43_gap_record_ok(path, rid):
+    """Unparseable evidence remains on HOLD. No signature, eligibility or authority is inferred."""
+    try:
+        return _d43_gap_contents_ok(path, rid)
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError, RecursionError, OSError):
+        return False
+
+
+def _d43_gap_contents_ok(path, rid):
     """One runtime/exact_gaps record that can stand for "no FINAL ever existed" (CP035 J35gapGuard, n470).
     A file name alone is not evidence: empty, truncated, other-race, duplicate-key or signed-looking records
     (and symlinks) were counted as SOURCE_GAP_NO_FINAL. Shape check only, not a signature or provenance proof."""
@@ -4406,14 +4467,26 @@ def _d43_gap_record_ok(path, rid):
     # CP036 J36guard (n478): contradictions inside the record. Still not a signature or provenance proof.
     eid = path.stem
 
+    _d43_gap_encoding(g)  # reject non-finite values ignored by Python's permissive JSON parser
     def same_exec(doc):
-        return all(doc.get(k) is None or doc.get(k) == eid or (isinstance(doc.get(k), str) and eid.startswith(doc[k] + '-'))
-                   for k in ('execution_id', 'source_execution_id'))
+        # A derived filename may append a suffix. A race ID or an arbitrary prefix is not an execution ID.
+        for k in ('execution_id', 'source_execution_id'):
+            if k not in doc:
+                continue
+            v = doc[k]
+            if (not isinstance(v, str) or not v.startswith(rid + '-') or len(v) <= len(rid) + 1
+                    or (v != eid and not eid.startswith(v + '-'))):
+                return False
+        return True
 
     def no_claim(doc):
-        return all(not doc.get(k) for k in ('acceptance_only', 'production_prediction_change',
-                                             'production_full_pipeline_ready'))
+        return (doc.get('family_id', 'JRA') == 'JRA'
+                and all(doc.get(k, False) is False for k in (
+                    'acceptance_only', 'signed_final', 'production_prediction_change', 'production_full_pipeline_ready'))
+                and all(doc.get(k) in ('', None) for k in (
+                    'final_sha256', 'immutable_final_sha256', 'final_receipt_sha256')))
 
+    runs = {}
     if not same_exec(g) or not no_claim(g):
         return False
     if 'formal_execution_failures' in g or 'formal_execution_failure' in g:
@@ -4423,17 +4496,20 @@ def _d43_gap_record_ok(path, rid):
         for k, r in runs.items():
             if (not isinstance(r, dict) or not _re.fullmatch(r'[1-9][0-9]*', k) or str(r.get('run_id')) != k
                     or r.get('race_id') != rid or r.get('family_id', 'JRA') != 'JRA'
+                    or r.get('execution_id') != eid or r.get('production_prediction_change') is not False
                     or r.get('signed_final') is not False or not same_exec(r) or not no_claim(r)
                     or r.get('conclusion') not in (None, 'failure', 'timed_out', 'cancelled')
                     or not isinstance(r.get('first_failed_stage'), str) or not r['first_failed_stage'].strip()):
                 return False
         # record_formal_failure keeps the numerically largest run as the latest one (not the last lexical key).
-        if g.get('formal_execution_failure') != runs[max(runs, key=int)]:
+        # Typed, exact comparison (True is not run id 1), preserving numeric order on decimal keys.
+        latest = max(runs, key=lambda v: (len(v), v))
+        if _d43_gap_encoding(g.get('formal_execution_failure')) != _d43_gap_encoding(runs[latest]):
             return False
     m = g.get('source_checkpoint_manifest')
-    if m is not None and (not isinstance(m, dict) or m.get('race_id', rid) != rid or not same_exec(m)):
+    if m is not None and (not isinstance(m, dict) or not same_exec(m) or not no_claim(m)):
         return False
-    return True
+    return _d43_prep_matches(g, rid, stage, runs)
 
 
 def _d43_recorded_gap(root, rid):
