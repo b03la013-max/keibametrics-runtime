@@ -38,7 +38,7 @@ def _ts(s):
         t = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
-    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+    return t if t.utcoffset() is not None else None
 
 
 def _git(root, *args):
@@ -46,6 +46,8 @@ def _git(root, *args):
         r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
+    if args and args[0] == "grep" and r.returncode == 1 and not r.stderr.strip():
+        return ""  # A completed negative search differs from an unreadable revision.
     return r.stdout if r.returncode == 0 else None
 
 
@@ -57,14 +59,35 @@ def day_first_tsl(root, date8):
     caller then keeps the P0 (packs on disk are overwritten by later captures, so their available_at would
     make the run look better than it was).
     """
-    log = _git(root, "log", "--reverse", "--format=%H %cI", "--", f"{PACK_REL}/KM-JRA-*-{date8}-R*.json")
+    if not re.fullmatch(r"[0-9]{8}", date8):
+        return None
+    if (_git(root, "rev-parse", "--is-shallow-repository") or "").strip() != "false":
+        return None
+    files = f"{PACK_REL}/KM-JRA-*-{date8}-R*.json"
+    log = _git(root, "log", "--reverse", "--format=%H %cI", "--", files)
     if not log:
         return None
+    # The dates are commit proxies, not publication or acquisition attestations.
+    # Inverted clocks do not define a reliable boundary.
+    timeline = []
     for line in log.splitlines():
-        c, _, when = line.partition(" ")
-        hit = _git(root, "grep", "-l", '"source_id": "TSL-', c, "--", f"{PACK_REL}/KM-JRA-*-{date8}-R*.json")
-        if hit and hit.strip():
-            return _ts(when)
+        c, _, stamp = line.partition(" ")
+        when = _ts(stamp)
+        if not when or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", c):
+            return None
+        if timeline and when < timeline[-1][1]:
+            return None
+        timeline.append((c, when))
+    for c, when in timeline:
+        hit = _git(root, "grep", "-l", "-E", '"source_id"[[:space:]]*:[[:space:]]*"TSL-', c, "--", files)
+        if hit is None:
+            return None
+        if hit.strip():
+            return when
+        # Do not silently skip a split field or other ambiguous layout.
+        maybe = _git(root, "grep", "-l", "-F", "TSL-", c, "--", files)
+        if maybe is None or maybe.strip():
+            return None
     return None
 
 
@@ -126,9 +149,9 @@ def pack_attach_time(final):
               ((f.get("final_ticket") or {}).get("orchestration_ref") or {}).get("created_at"),
               (f.get("temporal_audit") or {}).get("source_freeze_at"),
               f.get("final_freeze_timestamp")):
-        t = _ts(v)
-        if t:
-            return t
+        if v is not None:
+            # A malformed supplied time is not evidence for a later fallback.
+            return _ts(v)
     return None
 
 
