@@ -1253,15 +1253,51 @@ COMBO_ODDS_RETRY_STOPS = ('TICK_BUDGET', 'CHECK10_SOON', 'BAN_CHECK10_SOON')
 COMBO_ODDS_TRIES = 3
 
 
-def combo_odds_retry(co):
+def _combo_try_empty(co):
+    """One finished try that took nothing and stopped for a tick reason (kinds may be {} when it stopped
+    before the first request, or only MISSING)."""
     if not isinstance(co, dict) or co.get('error') or not co.get('finished_at'):
         return False
     if co.get('stopped') not in COMBO_ODDS_RETRY_STOPS:
         return False
-    kinds = co.get('kinds') or {}
-    if any(v != 'MISSING' for v in kinds.values()):
+    kinds = co.get('kinds')
+    if kinds is None:
+        kinds = {}
+    return isinstance(kinds, dict) and all(v == 'MISSING' for v in kinds.values())
+
+
+def combo_odds_retry(co):
+    """Drive n520 (Astra HQ3 LOCAL CP084): read the whole history, not only the last try. Retry only when
+    every earlier try is a plain record (a dict, no nested history) that also took nothing for a tick
+    reason; a broken, partial or successful history never triggers another request."""
+    if not _combo_try_empty(co):
         return False
-    return 1 + len(co.get('previous') or []) < COMBO_ODDS_TRIES
+    previous = co.get('previous')
+    if previous is None:
+        previous = []
+    if not isinstance(previous, list):
+        return False
+    if any(not _combo_try_empty(p) or 'previous' in p for p in previous):
+        return False
+    return 1 + len(previous) < COMBO_ODDS_TRIES
+
+
+def _combo_history_in_order(r, now):
+    """n520: T-10 finished <= started <= finished of each try, in order, and none after now. Old records
+    without a start time count as out of order (no retry)."""
+    co = r.get('combo_odds')
+    if not co:
+        return True
+    try:
+        t = datetime.fromisoformat(r['check10']['finished_at'])
+        for rec in [*(co.get('previous') or []), co]:
+            a, b = datetime.fromisoformat(rec['started_at']), datetime.fromisoformat(rec['finished_at'])
+            if a.utcoffset() is None or b.utcoffset() is None or not t <= a <= b <= now:
+                return False
+            t = b
+    except Exception:  # noqa: BLE001
+        return False
+    return True
 
 
 def combo_odds_due(r, now):
@@ -1270,7 +1306,7 @@ def combo_odds_due(r, now):
         return False
     if r.get('combo_odds') and not combo_odds_retry(r['combo_odds']):
         return False
-    if not (r.get('check10') or {}).get('finished_at'):
+    if not isinstance(r.get('check10'), dict) or not r['check10'].get('finished_at'):
         return False
     try:
         from runtime.local_autopilot import combo_odds
@@ -1278,6 +1314,8 @@ def combo_odds_due(r, now):
             return False
         completed = datetime.fromisoformat(r['check10']['finished_at'])
         if completed.utcoffset() is None or now.utcoffset() is None or completed > now:
+            return False
+        if not _combo_history_in_order(r, now):
             return False
         secs = (datetime.fromisoformat(r['post_current']) - now).total_seconds()
     except Exception:
