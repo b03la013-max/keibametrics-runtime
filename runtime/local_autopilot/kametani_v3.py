@@ -39,10 +39,10 @@ def evaluate(runner, race):
     t = _load()
     ctx = bk.context(runner, race)
     hits = []
-    e = t['sire'].get(bk._n(runner.get('sire')))
+    e = bk.get(t['sire'], runner.get('sire'))
     if e:
         hits.append(('SIRE', e))
-    e = t['dam'].get(bk._n(runner.get('damsire')))
+    e = bk.get(t['dam'], runner.get('damsire'))
     if e:
         hits.append(('DAMSIRE', e))
     st = bk.sire_type(runner.get('sire'))
