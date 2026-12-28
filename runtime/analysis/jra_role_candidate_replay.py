@@ -2468,10 +2468,54 @@ def solo_w_asi(f):
     return asi if isfinite(asi) and 0 <= asi <= 100 else None
 
 
+def _drive26_bound_snapshot(f, root):
+    """Offline DRIVE26 only. Match the snapshot to this FINAL before consuming a rank."""
+    from formal_request_validator import validate_source_snapshot
+    from math import isfinite
+
+    def finite(value):
+        result = float(value)
+        if not isfinite(result):
+            raise ValueError("non-finite request")
+        return result
+
+    rid = f['race_id']
+    if not isinstance(rid, str) or not _re.fullmatch(r'[A-Za-z0-9_-]+', rid):
+        return None
+    # A later request can replace the file under the same name. Read a single
+    # version and retain the observation only from the object actually validated.
+    path = root / 'runtime/requests' / (rid + '-LIVE-R1-FORMAL.json')
+    req = json.loads(path.read_text(encoding='utf-8'), parse_constant=finite, parse_float=finite)
+    ss = req['source_snapshot']
+    if req['race_id'] != rid or ss['race_id'] != rid:
+        return None
+    cutoff = _dt(f['prediction_cutoff'])
+    if (cutoff.utcoffset() is None or _dt(req['prediction_cutoff']) != cutoff
+            or _dt(ss['prediction_cutoff']) != cutoff):
+        return None
+    ref = f['source_snapshot_sha256']
+    if (not isinstance(ref, str) or not ref or req['source_snapshot_sha256'] != ref
+            or validate_source_snapshot(req)['source_snapshot_sha256'] != ref):
+        return None
+    m = ss['jra_official_market_observation']
+    if m.get('official') is not True or m.get('race_id', rid) != rid:
+        return None
+    if m.get('source_detail_sha256') != ss.get('jra_official_race_card_detail_sha256'):
+        return None
+    for k in ('runner_count', 'observed_runner_count'):
+        if k in m and (type(m[k]) is not int or m[k] != len(m['runners'])):
+            return None
+    for row in m['runners']:
+        if 'horse_no' in row and (type(row['horse_no']) not in (str, int)
+                                  or str(row['horse_no']) != str(row['runner_id'])):
+            return None
+    return ss
+
+
 def _drive26_market(f, root=ROOT):
     """Only DRIVE26. The observation and its containing snapshot must both qualify."""
     try:
-        ss = _request_snapshot(f, root)
+        ss = _drive26_bound_snapshot(f, root)
         if not isinstance(ss, dict):
             return None
         m = ss['jra_official_market_observation']
@@ -2497,7 +2541,7 @@ def _drive26_market(f, root=ROOT):
         if len(set(active)) != len(active) or set(positions.values()) != set(active):
             return None
         return [positions[i] for i in range(1, len(active) + 1)]
-    except (KeyError, TypeError, ValueError, OverflowError, OSError, AttributeError):
+    except (KeyError, TypeError, ValueError, OverflowError, OSError, AttributeError, RecursionError):
         return None
 
 
