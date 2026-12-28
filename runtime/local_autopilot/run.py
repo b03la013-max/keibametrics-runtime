@@ -1246,9 +1246,29 @@ def check10(reader, r, key, out):
     log('CHECK10', key, rec['decision'], rec.get('reasons'))
 
 
+# n516 (Drive 司令部22 12/28 指令: 22R 中 TICK_BUDGET 9・BAN_CHECK10_SOON 1 で何も取れず、次の tick で再試行しなかった).
+# A try that stopped for a reason of this tick only and got no kind at all may run again in a later tick, at most
+# COMBO_ODDS_TRIES in all. Evidence only: the same before-post / T-10 / budget stops apply to every try.
+COMBO_ODDS_RETRY_STOPS = ('TICK_BUDGET', 'CHECK10_SOON', 'BAN_CHECK10_SOON')
+COMBO_ODDS_TRIES = 3
+
+
+def combo_odds_retry(co):
+    if not isinstance(co, dict) or co.get('error') or not co.get('finished_at'):
+        return False
+    if co.get('stopped') not in COMBO_ODDS_RETRY_STOPS:
+        return False
+    kinds = co.get('kinds') or {}
+    if any(v != 'MISSING' for v in kinds.values()):
+        return False
+    return 1 + len(co.get('previous') or []) < COMBO_ODDS_TRIES
+
+
 def combo_odds_due(r, now):
     """B10 n461: the T-10 check has finished, the race is still before its post and no combination odds were taken."""
-    if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE', 'CANCELLED') or r.get('combo_odds') or not r.get('rid'):
+    if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE', 'CANCELLED') or not r.get('rid'):
+        return False
+    if r.get('combo_odds') and not combo_odds_retry(r['combo_odds']):
         return False
     if not (r.get('check10') or {}).get('finished_at'):
         return False
@@ -1273,7 +1293,11 @@ def combo_odds_job(reader, q, r, key, out, started, budget_seconds):
     try:
         from runtime.local_autopilot import combo_odds
         post = datetime.fromisoformat(r['post_current'])
+        prev = r.get('combo_odds')
         r['combo_odds'] = {'started_at': now_jst().isoformat()}
+        if isinstance(prev, dict) and prev:                       # n516: keep every earlier try
+            r['combo_odds']['previous'] = list(prev.get('previous') or []) + [
+                {k: v for k, v in prev.items() if k != 'previous'}]
         client = getattr(reader, 'client', None)
 
         def stop():
