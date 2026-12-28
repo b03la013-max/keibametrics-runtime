@@ -446,6 +446,26 @@ def generator_audit(summ, variant, vt, r54, err):
                    stat_roster_ok=ok)
         if not err and (not order or not summ.get('signed_final_tickets')):
             rec['fallback'] = 'stat_missing'
+    elif not err and fam in ('TRIOPROT', 'WPLUS'):
+        # n477（Drive 精読 HQ3_FAMILY_GUARD03 G03venue、B10、記録のみ）：場別候補の市場入力が空・一部・不正かを分ける。
+        # _market_order は欠測で [] を返し得るので、基準券と同じ券が出ても市場入力が揃っていたとは限らない。券面は不変。
+        try:
+            from runtime.local_autopilot.formal_mix import parse_gen
+            params = parse_gen(variant)[1]
+        except (ValueError, TypeError):
+            params = {}
+        if fam == 'TRIOPROT' or params.get('add', 0) > 0:
+            pops = summ.get('_market_order') or []
+            field = [str(x) for x in summ.get('ranking') or []]
+            valid = (isinstance(pops, (list, tuple)) and all(type(h) is int and h > 0 for h in pops)
+                     and len(set(pops)) == len(pops) and len(set(field)) == len(field)
+                     and {str(h) for h in pops} <= set(field))
+            if not valid or not pops or len(pops) != len(field):
+                reason = 'INVALID' if not valid else ('PARTIAL' if pops else 'EMPTY')
+                rec.update(market_gap=reason, market_n=len(pops) if isinstance(pops, (list, tuple)) else 0,
+                           field_n=len(field))
+                if fam == 'WPLUS' and reason == 'EMPTY':      # TRIOPROT は市場なしでも三連複の保護を足せる
+                    rec['fallback'] = 'market_missing'
     rec['executed'] = rec['fallback'] is None
     return rec
 
