@@ -89,28 +89,43 @@ def design(X, mk, arm):
 
 
 def race_src(day_dir, key):
-    """The frozen inputs of the delivered revision (Rev2 where it took effect)."""
+    # Preserve the two-item API and the same source decision.
+    return _selected_src(day_dir, key)[:2]
+
+
+def _selected_src(day_dir, key):
+    """Read the candidate artifacts and identify the actual path, not a claim of delivery."""
     dd = Path(day_dir)
     for fd in (dd / 'formal' / 'rev2', dd / 'formal'):
         f = _load(fd / f'{key}.full29.json')
         r = _load(fd / f'{key}.source_receipt.json')
         if f and r and (fd.name != 'rev2' or (fd / f'{key}.result.json').exists() or (fd / f'{key}.summary.json').exists()):
-            return f, _odds(r)
-    return None, {}
+            return f, _odds(r), ('rev2' if fd.name == 'rev2' else 'rev1')
+    return None, {}, None
 
 
-def dataset(root, before=None, since=None):
+def _revision_snapshot(day):
+    # An absent or unreadable declaration is unknown. Never infer delivery.
+    try:
+        races = _load(day / 'queue.json')['races']
+        return {k: r.get('formal_effective') for k, r in races.items() if isinstance(r, dict)}
+    except (TypeError, KeyError, ValueError, AttributeError, OSError, RecursionError):
+        return {}
+
+
+def dataset(root, before=None, since=None, *, trace=None):
     """-> list of (day, key, horses, X, mk, finish_order_top3)"""
     out = []
     for dd in sorted(Path(root).glob('20??-??-??')):
         if (before and dd.name >= before) or (since and dd.name < since):
             continue
+        effective = _revision_snapshot(dd) if trace is not None else {}
         for sp in sorted((dd / 'formal').glob('*.summary.json')):
             key = sp.name.split('.')[0]
             res = _load(dd / f'{key}.result.json') or {}
             if not res.get('order'):
                 continue
-            f, odds = race_src(dd, key)
+            f, odds, chosen = _selected_src(dd, key)
             if not f:
                 continue
             hs, X, mk = features(f, odds)
@@ -119,6 +134,8 @@ def dataset(root, before=None, since=None):
             if len(top) < 2 or len(hs) < 4:
                 continue
             out.append((dd.name, key, hs, X, mk, top))
+            if trace is not None:
+                trace.append((chosen, effective.get(key), hs, gone, top))
     return out
 
 
@@ -168,40 +185,33 @@ def fit(races, arm, info=None):
     return w
 
 
-def training_audit(root, before=None, since=None):
-    """記録のみ（Drive 精読 LOCAL037 P0）：学習の選択肢に残る取消・推定取消の頭数と、race_src が読む版と
-    queue の formal_effective の食い違いを数える。dataset・fit・順位は変えない（直すかは Owner 判断）。"""
-    a = {'races': 0, 'races_with_non_starters_in_choice_set': 0, 'non_starters_in_choice_set': 0,
+def training_audit(root, before=None, since=None, *, trace=None):
+    """Report only rows that entered dataset, without reading candidate files twice."""
+    if trace is None:
+        trace = []
+        dataset(root, before=before, since=since, trace=trace)
+    a = {'races': len(trace), 'races_with_non_starters_in_choice_set': 0, 'non_starters_in_choice_set': 0,
          'rev2_read_not_effective': 0, 'effective_rev2_not_read': 0}
-    for dd in sorted(Path(root).glob('20??-??-??')):
-        if (before and dd.name >= before) or (since and dd.name < since):
-            continue
-        q = (_load(dd / 'queue.json') or {}).get('races') or {}
-        for sp in sorted((dd / 'formal').glob('*.summary.json')):
-            key = sp.name.split('.')[0]
-            res = _load(dd / f'{key}.result.json') or {}
-            if not res.get('order'):
-                continue
-            f, odds = race_src(dd, key)
-            if not f:
-                continue
-            hs = features(f, odds)[0]
-            r2 = (dd / 'formal' / 'rev2' / f'{key}.full29.json').exists() and _load(dd / 'formal' / 'rev2' / f'{key}.full29.json') == f
-            eff = (q.get(key) or {}).get('formal_effective') == 'rev2'
-            a['rev2_read_not_effective'] += int(r2 and not eff)
-            a['effective_rev2_not_read'] += int(eff and not r2)
-            gone = {int(h) for h in (res.get('non_starters') or []) + (res.get('non_starters_inferred') or [])
-                    if str(h).isdigit()} & set(hs)
-            a['races'] += 1
-            a['races_with_non_starters_in_choice_set'] += int(bool(gone))
-            a['non_starters_in_choice_set'] += len(gone)
+    for chosen, effective, hs, withdrawn, top in trace:
+        if effective not in ('rev1', 'rev2'):
+            a['effective_revision_unknown'] = a.get('effective_revision_unknown', 0) + 1
+        else:
+            a['rev2_read_not_effective'] += int(chosen == 'rev2' and effective == 'rev1')
+            a['effective_rev2_not_read'] += int(chosen == 'rev1' and effective == 'rev2')
+        gone = {int(h) for h in withdrawn if str(h).isdecimal()} & set(hs)
+        a['races_with_non_starters_in_choice_set'] += int(bool(gone))
+        a['non_starters_in_choice_set'] += len(gone)
+        conflict = gone & set(top)
+        if conflict:
+            a['non_starters_in_target'] = a.get('non_starters_in_target', 0) + len(conflict)
     return a
 
 
 def train(root, day):
     """Fit the three arms on every settled race before `day`; write models/<day>.json."""
     from runtime.local_autopilot.kiep import INDEX_IDS
-    races = dataset(root, before=day)
+    trace = []
+    races = dataset(root, before=day, trace=trace)
     out = {'profile': PROFILE, 'for_day': day, 'trained_races': len(races), 'l2': L2, 'index_ids': list(INDEX_IDS)}
     if len(races) < MIN_TRAIN_RACES:
         out['status'] = 'TOO_FEW_RACES'
@@ -213,7 +223,7 @@ def train(root, day):
         out['status'] = 'OK'
         out['fit_diagnostics'] = diag            # 記録のみ（LOCAL037 P0）：順位・昇格には使わない
         try:
-            out['training_audit'] = training_audit(root, before=day)
+            out['training_audit'] = training_audit(root, before=day, trace=trace)
         except Exception as e:                   # never stop nightly training for a record
             out['training_audit'] = {'error': type(e).__name__}
     p = Path(root) / 'stat_rank' / 'models' / f'{day}.json'
