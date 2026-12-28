@@ -95,3 +95,24 @@ def test_research_rerun_survives_timeout_and_catches_up(tmp_path):
         return {'http_status': 200}, {'artifact': {'raw_output': {'summary': []}}}
     assert kr.catch_up(tmp_path, '2026-12-04', runner=ok) == {'2026-12-03': 1, '2026-12-02': 2}
     assert kr.catch_up(tmp_path, '2026-12-04', runner=ok) == {}
+
+
+def test_md_skips_variant_counts_and_weekly_rebuilds_missing_md(tmp_path):
+    # 2026-12-28 KRS_CALIB_FAIL: variants の行に件数（int）が混ざり md が TypeError、json だけ残って週次 md が欠けた
+    for i in range(20):
+        ssr = {1: 0.5, 2: 0.2, 3: 0.15, 4: 0.1, 5: 0.05, 6: 0.0}
+        order = [1, 2, 3, 4, 5, 6] if i % 2 else [2, 1, 3, 4, 5, 6]
+        _race(tmp_path, f'2026-11-{16 + i % 10:02d}', f'OHI_{i:02d}', order, ssr, {h: 2 + h for h in ssr})
+    rep = kc.evaluate(tmp_path)
+    arm = {'races': 3, 'log_loss': 1.0, 'ece': 0.1, 'front3_stays_front3': {'horses': 6, 'predicted': 0.5, 'actual': 0.6},
+           '1角_mae': 1.0, '4角_mae': 1.2, 'auc_top3': 0.7}
+    rep['variants'] = {'HOLD15': {'formal': arm, 'HOLD15': dict(arm), 'unusable_pairs_dropped': 2, 'inconsistent_pairs_dropped': 0}}
+    text = kc.md(rep)
+    assert 'HOLD15' in text and 'unusable_pairs_dropped=2' in text
+    d = tmp_path / 'krs_calib'
+    d.mkdir()
+    rep['day'] = '2026-11-23'
+    (d / '2026-11-23.json').write_text(json.dumps(rep, ensure_ascii=False))
+    out = kc.weekly(tmp_path, '2026-11-25')
+    assert out and (d / '2026-11-23.md').read_text() == out
+    assert kc.weekly(tmp_path, '2026-11-26') is None
