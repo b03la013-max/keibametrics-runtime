@@ -505,39 +505,65 @@ def odds_after_post(od):
 
 
 def check10_publish_lag(r, od, cutoff_min=5):
-    """Drive HQ3_BAN_CP048 FG5（2026-12-28 帯広5R）：直前見直し（CHECK10）の後に、証拠用の組合せオッズ取得
-    （三連複・三連単で約116秒、楽天の61秒間隔）が同じ処理の中で続き、data ブランチへの公開はその後になる。
-    修正版（Rev2）のときに、オッズの最後の受信が締切（発走 cutoff_min 分前）以降なら、公開も締切を越えた。
-    status: REV2_PUBLISH_BLOCKED（オッズ受信が締切以降）／REV2_IN_TIME／REV2_NO_ODDS（オッズ未取得、待ちなし）／
-    NO_REVISION（Rev1 のまま）／CHECK10_MISSED（直前見直しの時間帯に実行が無かった：公開遅延とは別集計）／
-    None（直前見直しの記録が無い・時刻が読めない）。証拠のみ（本番の点数・券面・配信に影響しない）。"""
+    """CHECK10から証拠用オッズの取得完了時刻まで。配信・push・Forward成立の証明には使わない。
+    後者が締切以後なら、この版の直列経路は締切前に公開できない。
+    旧形式の取得完了時刻だけを使った推定は区別し、現行形式の欠落は保留する。
+    """
     from datetime import datetime, timedelta
-    c = (r or {}).get('check10') or {}
-    dec = c.get('decision') or ''
-    if not dec:
+
+    def stamp(s):
+        t = datetime.fromisoformat(s)
+        if t.utcoffset() is None:
+            raise ValueError("timezone")
+        return t
+
+    if not isinstance(r, dict) or not isinstance(r.get('check10'), dict):
+        return None
+    c = r['check10']
+    dec = c.get('decision')
+    if not isinstance(dec, str) or not dec.strip():
         return None
     if dec.startswith('MISSED_WINDOW'):
         return {'status': 'CHECK10_MISSED'}
     if not dec.startswith('REVISION_2'):
-        return {'status': 'NO_REVISION'}
+        return {'status': 'NO_REVISION'} if dec.startswith(('KEEP', 'NO_REVISION')) else None
     try:
-        post = datetime.fromisoformat(r['post'])
-        fin = datetime.fromisoformat(c['finished_at'])
-        if post.utcoffset() is None or fin.utcoffset() is None:
+        post = stamp(r['post'])
+        fin = stamp(c['finished_at'])
+        if 'started_at' in c and stamp(c['started_at']) > fin:
             return None
         cut = post - timedelta(minutes=cutoff_min)
         base = {'margin_after_check10_s': round((cut - fin).total_seconds(), 3)}
-        if not od:
+        if od is None or od == {}:
             return {'status': 'REV2_NO_ODDS', **base}
-        times = [datetime.fromisoformat(a['received_at']) for a in (od.get('audit') or {}).values()
-                 if isinstance(a, dict) and a.get('received_at')] or [datetime.fromisoformat(od['fetched_at'])]
-        if any(t.utcoffset() is None for t in times):
+        if not isinstance(od, dict) or ('post' in od and stamp(od['post']) != post):
             return None
-        last = max(times)
-        return {'status': 'REV2_PUBLISH_BLOCKED' if last >= cut else 'REV2_IN_TIME', **base,
+        done = stamp(od['fetched_at'])
+        if done < fin:
+            return None
+        if 'audit' not in od:
+            last, basis = done, 'legacy_fetched_at'
+        else:
+            audit = od['audit']
+            keys = ('sanrenfuku', 'sanrentan')
+            if not isinstance(audit, dict) or set(audit) != set(keys):
+                return None
+            last = fin
+            for kind in keys:
+                item = audit[kind]
+                if not isinstance(item, dict):
+                    return None
+                start, end = stamp(item['requested_at']), stamp(item['received_at'])
+                if not last <= start <= end <= done:
+                    return None
+                last = end
+            basis = 'both_receipts'
+        return {'status': 'REV2_PUBLISH_BLOCKED' if done >= cut else 'REV2_IN_TIME', **base,
                 'odds_wait_s': round((last - fin).total_seconds(), 3),
-                'left_after_odds_s': round((cut - last).total_seconds(), 3)}
-    except (KeyError, TypeError, ValueError):
+                'left_after_odds_s': round((cut - last).total_seconds(), 3),
+                'left_after_fetch_s': round((cut - done).total_seconds(), 3),
+                'basis': basis, 'publish_verified': False}
+    except (KeyError, TypeError, ValueError, OverflowError):
         return None
 
 

@@ -26,8 +26,11 @@ def test_cp048_race5_blocked_past_cutoff():
 
 
 def test_in_time_race1_shape():
-    x = review.check10_publish_lag(race(fin='2026-12-28T15:46:25.329+09:00'),
-                                   odds('2026-12-28T15:47:20+09:00', '2026-12-28T15:48:22.207+09:00'))
+    r = race(fin='2026-12-28T15:46:25.329+09:00')
+    r['check10']['started_at'] = '2026-12-28T15:46:10+09:00'
+    o = odds('2026-12-28T15:47:20+09:00', '2026-12-28T15:48:22.207+09:00')
+    o['audit']['sanrenfuku']['requested_at'] = '2026-12-28T15:46:26+09:00'
+    x = review.check10_publish_lag(r, o)
     assert x['status'] == 'REV2_IN_TIME' and x['left_after_odds_s'] == 97.793
 
 
@@ -50,3 +53,16 @@ def test_summary_counts():
     revs = [{'check10_publish': {'status': 'REV2_PUBLISH_BLOCKED'}}, {'check10_publish': {'status': 'NO_REVISION'}},
             {'check10_publish': {'status': 'NO_REVISION'}}, {'check10_publish': None}, {}]
     assert review.check10_publish_lag_summary(revs) == {'REV2_PUBLISH_BLOCKED': 1, 'NO_REVISION': 2}
+
+
+def test_incomplete_and_late_receipts():
+    a = odds('2026-12-28T15:49:04+09:00', '2026-12-28T15:49:59+09:00')
+    a['fetched_at'] = '2026-12-28T15:50:00+09:00'
+    r = review.check10_publish_lag(race(), a)
+    assert r['status'] == 'REV2_PUBLISH_BLOCKED'
+    assert r['left_after_odds_s'] == 1 and r['left_after_fetch_s'] == 0
+    assert not r['publish_verified']
+    del a['audit']['sanrentan']['received_at']
+    assert review.check10_publish_lag(race(), a) is None
+    assert review.check10_publish_lag(race(), {'audit': []}) is None
+    assert review.check10_publish_lag({'check10': 'bad'}, a) is None
