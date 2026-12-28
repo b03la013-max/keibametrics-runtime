@@ -113,6 +113,35 @@ def _revision_snapshot(day):
         return {}
 
 
+def _runner_no(v):
+    """1..18 as int from an int or an ASCII decimal string; None otherwise (bool is not a number)."""
+    if type(v) is int:
+        n = v
+    elif type(v) is str and v.strip().isascii() and v.strip().isdecimal():
+        n = int(v.strip())
+    else:
+        return None
+    return n if 1 <= n <= 18 else None
+
+
+def _training_target(hs, res):
+    """(gone, top3) for training, or None to skip the race (Drive n518, Astra HQ3 FAMILY_PFS CP012 TGT).
+    Non-starters given as strings ("2") were not removed from the order (int 2 not in {"2"}), so a
+    withdrawn runner could stay in the training target. Normalise both lists to ints; skip (never guess)
+    when the order holds a duplicate or an unreadable number. Real data: 0 targets changed (CP012, 190 races)."""
+    order = [_runner_no(h) for h in res.get('order') or []]
+    if None in order or len(set(order)) != len(order):
+        return None
+    gone = set()
+    for k in ('non_starters', 'non_starters_inferred'):
+        for h in res.get(k) or []:
+            n = _runner_no(h)
+            if n is not None:
+                gone.add(n)
+    top = [h for h in order if h not in gone and h in hs][:3]
+    return gone, top
+
+
 def dataset(root, before=None, since=None, *, trace=None):
     """-> list of (day, key, horses, X, mk, finish_order_top3)"""
     out = []
@@ -129,8 +158,10 @@ def dataset(root, before=None, since=None, *, trace=None):
             if not f:
                 continue
             hs, X, mk = features(f, odds)
-            gone = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
-            top = [int(h) for h in res['order'] if int(h) not in gone and int(h) in hs][:3]
+            target = _training_target(hs, res)
+            if target is None:
+                continue
+            gone, top = target
             if len(top) < 2 or len(hs) < 4:
                 continue
             out.append((dd.name, key, hs, X, mk, top))
