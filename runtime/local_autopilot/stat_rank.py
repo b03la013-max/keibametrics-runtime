@@ -129,7 +129,13 @@ def _training_target(hs, res):
     Non-starters given as strings ("2") were not removed from the order (int 2 not in {"2"}), so a
     withdrawn runner could stay in the training target. Normalise both lists to ints; skip (never guess)
     when the order holds a duplicate or an unreadable number. Real data: 0 targets changed (CP012, 190 races)."""
-    order = [_runner_no(h) for h in res.get('order') or []]
+    # Drive n519 (Astra HQ3 LOCAL CP084): a scalar "12" is not the runners 1 and 2. Only lists are read;
+    # a non-list order or non-starter field skips the race (real data: every field is a list, 0 races change).
+    if not isinstance(res, dict) or not isinstance(res.get('order'), list):
+        return None
+    if any(res.get(k) is not None and not isinstance(res[k], list) for k in ('non_starters', 'non_starters_inferred')):
+        return None
+    order = [_runner_no(h) for h in res['order']]
     if None in order or len(set(order)) != len(order):
         return None
     gone = set()
@@ -152,7 +158,7 @@ def dataset(root, before=None, since=None, *, trace=None):
         for sp in sorted((dd / 'formal').glob('*.summary.json')):
             key = sp.name.split('.')[0]
             res = _load(dd / f'{key}.result.json') or {}
-            if not res.get('order'):
+            if not isinstance(res, dict) or not res.get('order'):
                 continue
             f, odds, chosen = _selected_src(dd, key)
             if not f:

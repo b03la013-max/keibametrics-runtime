@@ -1304,15 +1304,51 @@ COMBO_ODDS_RETRY_STOPS = ('TICK_BUDGET', 'CHECK10_SOON', 'BAN_CHECK10_SOON')
 COMBO_ODDS_TRIES = 3
 
 
-def combo_odds_retry(co):
+def _combo_try_empty(co):
+    """One finished try that took nothing and stopped for a tick reason (kinds may be {} when it stopped
+    before the first request, or only MISSING)."""
     if not isinstance(co, dict) or co.get('error') or not co.get('finished_at'):
         return False
     if co.get('stopped') not in COMBO_ODDS_RETRY_STOPS:
         return False
-    kinds = co.get('kinds') or {}
-    if any(v != 'MISSING' for v in kinds.values()):
+    kinds = co.get('kinds')
+    if kinds is None:
+        kinds = {}
+    return isinstance(kinds, dict) and all(v == 'MISSING' for v in kinds.values())
+
+
+def combo_odds_retry(co):
+    """Drive n520 (Astra HQ3 LOCAL CP084): read the whole history, not only the last try. Retry only when
+    every earlier try is a plain record (a dict, no nested history) that also took nothing for a tick
+    reason; a broken, partial or successful history never triggers another request."""
+    if not _combo_try_empty(co):
         return False
-    return 1 + len(co.get('previous') or []) < COMBO_ODDS_TRIES
+    previous = co.get('previous')
+    if previous is None:
+        previous = []
+    if not isinstance(previous, list):
+        return False
+    if any(not _combo_try_empty(p) or 'previous' in p for p in previous):
+        return False
+    return 1 + len(previous) < COMBO_ODDS_TRIES
+
+
+def _combo_history_in_order(r, now):
+    """n520: T-10 finished <= started <= finished of each try, in order, and none after now. Old records
+    without a start time count as out of order (no retry)."""
+    co = r.get('combo_odds')
+    if not co:
+        return True
+    try:
+        t = datetime.fromisoformat(r['check10']['finished_at'])
+        for rec in [*(co.get('previous') or []), co]:
+            a, b = datetime.fromisoformat(rec['started_at']), datetime.fromisoformat(rec['finished_at'])
+            if a.utcoffset() is None or b.utcoffset() is None or not t <= a <= b <= now:
+                return False
+            t = b
+    except Exception:  # noqa: BLE001
+        return False
+    return True
 
 
 def combo_odds_due(r, now):
@@ -1321,7 +1357,7 @@ def combo_odds_due(r, now):
         return False
     if r.get('combo_odds') and not combo_odds_retry(r['combo_odds']):
         return False
-    if not (r.get('check10') or {}).get('finished_at'):
+    if not isinstance(r.get('check10'), dict) or not r['check10'].get('finished_at'):
         return False
     try:
         from runtime.local_autopilot import combo_odds
@@ -1330,10 +1366,32 @@ def combo_odds_due(r, now):
         completed = datetime.fromisoformat(r['check10']['finished_at'])
         if completed.utcoffset() is None or now.utcoffset() is None or completed > now:
             return False
+        if not _combo_history_in_order(r, now):
+            return False
         secs = (datetime.fromisoformat(r['post_current']) - now).total_seconds()
     except Exception:
         return False
     return 30 < secs <= CHECK10_MIN * 60
+
+
+def combo_odds_not_started(r, key, why, now=None):
+    """n516: record an ODDS job the tick dropped before it started (kinds {}, not_started). Same history chain as
+    combo_odds_job; only when the race is still due (never over a try that took something). Never raises."""
+    try:
+        now = now or now_jst()
+        if not combo_odds_due(r, now):
+            return False
+        prev = r.get('combo_odds')
+        rec = {'started_at': now.isoformat(), 'finished_at': now.isoformat(), 'kinds': {}, 'stopped': why,
+               'not_started': True}
+        if isinstance(prev, dict) and prev:
+            rec['previous'] = list(prev.get('previous') or []) + [{k: v for k, v in prev.items() if k != 'previous'}]
+        r['combo_odds'] = rec
+        log('COMBO_ODDS_NOT_STARTED', key, why)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        log('COMBO_ODDS_NOT_STARTED_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return False
 
 
 def combo_odds_job(reader, q, r, key, out, started, budget_seconds):
@@ -1878,6 +1936,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 # a due T-10 check still runs: the window is short and the budget is a pacing limit
                 rest = [j for j in jobs if j[3] == 'CHECK10']
                 log('BUDGET_STOP remaining', len(jobs) + 1, 'check10_kept', len(rest))
+                # n516 (12/28 大井3・4・5・7・8R): an ODDS job queued after a late T-10 check was dropped here
+                # without any record. Write the stop so the review sees why and the next tick can retry (evidence only).
+                for k_ in dict.fromkeys(k for _, _, k, e in [(0, 0, key, edition), *jobs] if e == 'ODDS'):
+                    if combo_odds_not_started(q['races'][k_], k_, 'TICK_BUDGET'):
+                        changed = True
                 if not rest:
                     break
                 jobs = rest
@@ -2161,6 +2224,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         stage_timing.write_daily(out)
                     except Exception as e:
                         log('STAGE_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B10 n461: combination-odds evidence timing vs T-10 / cutoff / post (evidence only)
+                        from runtime.local_autopilot import combo_timing
+                        combo_timing.write_daily(out)
+                    except Exception as e:
+                        log('COMBO_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n47: KRS low-discrimination ledger (SSR-W top gap, neutral input share; evidence only)
                         from runtime.local_autopilot import krs_discrimination
                         krs_discrimination.write_daily(out)
