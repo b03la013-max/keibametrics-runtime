@@ -412,7 +412,9 @@ def build(day_dir, key, r):
     # B10 n461（証拠のみ）：発走前に保存した組合せオッズ（三連単・三連複・馬単）があれば Recoverability Q の組合せ版に使う
     combo_odds_status = None
     try:
-        c_odds, combo_odds_status = robustness.combo_recover_odds(_load(day_dir / 'odds' / f'{key}.combo.json'))
+        c_odds, combo_odds_status = robustness.combo_recover_odds(
+            _load(day_dir / 'odds' / f'{key}.combo.json'),
+            expected=(key, r.get('rid'), r.get('post_current')))
     except Exception:  # noqa: BLE001 — evidence only; a broken file never stops the review
         c_odds, combo_odds_status = None, {'error': 'UNREADABLE'}
     if c_odds:
