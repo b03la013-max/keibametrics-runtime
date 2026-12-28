@@ -78,4 +78,9 @@ def test_freeze_forward_stores_nobet_virtual_and_forward_eval(tmp_path):
     res["official_result"]["captured_at"] = (post + dt.timedelta(hours=1)).isoformat()
     (tmp_path / f"runtime/results/{rid}.json").write_text(json.dumps(res))
     ev = rc.evaluate_nobet_forward(root=tmp_path)
-    assert ev["summary"]["races"] == 1 and ev["rows"][0]["race_id"] == rid
+    # HQ3 JRA CP061 (n508): a freeze that is not saved in git before the post, or a card before the
+    # DRIVE33/35 registration (20261219), is held with a reason instead of being counted as Forward.
+    assert ev["summary"]["races"] == 0 and ev["rows"] == []
+    assert [e["race_id"] for e in ev["excluded"]] == [rid] and ev["excluded"][0]["reason"]
+    assert ev["classification"] == "PRESTART_RESEARCH_REPLAY / NOT_CERTIFIED"
+    assert ev["evidence"]["certified_forward"] == 0

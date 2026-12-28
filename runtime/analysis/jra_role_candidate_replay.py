@@ -5162,27 +5162,137 @@ def nobet_review(dates, root=ROOT):
             'rows': nob, 'control_rows': ctl}
 
 
+# Independent audit of the three legacy research readers only. DRIVE41-43 use
+# their own registered gates. No signing, inference, settlement or freeze writer changes.
+class _RoleHold(ValueError):
+    pass
+
+
+def _role_unique(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise _RoleHold('DUPLICATE_JSON_KEY')
+    return data
+
+
+def _role_packet(path):
+    from math import isfinite
+
+    def finite(s):
+        n = float(s)
+        if not isfinite(n):
+            raise _RoleHold('NONFINITE')
+        return n
+
+    value = json.loads(path.read_bytes(), object_pairs_hook=_role_unique,
+                       parse_float=finite, parse_constant=finite)
+    if not isinstance(value, dict):
+        raise _RoleHold('INVALID_OBJECT')
+    return value
+
+
+def _role_time(s):
+    value = _d41_time(s) if isinstance(s, str) else None
+    if value is None:
+        raise _RoleHold('TIME_UNKNOWN')
+    return value.astimezone(_d41dt.timezone.utc)
+
+
+def _role_evidence(root, p, rid, pre, final, result):
+    import jra_production_postresult as pp
+
+    if (pre.get('profile') != 'KM-JRA-ROLE-CANDIDATE-FORWARD-v1' or pre.get('production_effect') != 'NONE'
+            or pre.get('sha256') != _sha({k: v for k, v in pre.items() if k != 'sha256'})):
+        raise _RoleHold('FREEZE_NOT_IDENTICAL')
+    if final.get('race_id') != rid or not pre.get('final_sha256') or pre['final_sha256'] != final.get('sha256'):
+        raise _RoleHold('FINAL_NOT_IDENTICAL')
+    if not drive41_result_bound(result, final):
+        raise _RoleHold('RESULT_NOT_BOUND')
+    official = result['official_result']
+    post = _role_time(final['scheduled_post_at'])
+    freeze = _role_time(pre['frozen_at'])
+    if (_role_time(pre['scheduled_post_at']) != post
+            or post.astimezone(_D41_JST).strftime('%Y%m%d') != rid[-12:-4]):
+        raise _RoleHold('POST_MISMATCH')
+    saved = _d41_git_saved_at(p)
+    if saved is None or saved.tzinfo is None or _role_packet(p) != pre:
+        raise _RoleHold('SAVE_UNPROVEN')
+    # Commit records only carry integer seconds. Use the registered floor on freeze,
+    # and never accept a commit at the post.
+    if not (freeze < post and freeze.replace(microsecond=0) <= saved < post <= _role_time(official['captured_at'])):
+        raise _RoleHold('EVENT_ORDER')
+    receipt = final['final_receipt']['receipt']
+    if (receipt.get('race_id') != rid or _role_time(receipt['timestamp']) > freeze
+            or pp._sha(receipt) != final.get('final_receipt_sha256')):
+        raise _RoleHold('RECEIPT_NOT_BOUND')
+    try:
+        pp.verify_final(final)
+        pp.verify_archived_final_signature(final, root=root, race_id=rid)
+    except (pp.ProductionPostResultError, ImportError) as exc:
+        raise _RoleHold('ARCHIVED_FINAL_UNVERIFIED') from exc
+    finish = official.get('finish_order')
+    if (not isinstance(finish, list) or len(finish) < 3
+            or any(type(i) is not int or not 1 <= i <= 18 for i in finish)
+            or len(set(finish)) != len(finish) or set(finish).intersection(official.get('refund_runner_ids') or [])
+            or finish[:3] not in official.get('top3_orders', [official.get('top3')])):
+        raise _RoleHold('FINISH_ORDER_UNRESOLVED')
+    actual = settle_final(final, official)
+    for field in ('total_investment', 'refund', 'effective_investment', 'total_payout'):
+        if type(result['settlement'].get(field)) is not int or result['settlement'][field] != actual[field]:
+            raise _RoleHold('SETTLEMENT_MISMATCH')
+    return official
+
+
+def _role_study(root, lane, build):
+    """Hold an uncertain source without dropping other races or awarding Forward certification."""
+    import jra_production_postresult as pp
+    rows, excluded, skipped, ties = [], [], [], []
+    for p in sorted((root / FWD).glob('*/pre_result.json')):
+        rid = p.parent.name
+        try:
+            if not _re.fullmatch(r'KM-JRA-[A-Z0-9]+-[0-9]{8}-R[0-9]{2}', rid):
+                raise _RoleHold('RACE_PATH_INVALID')
+            pre = _role_packet(p)
+            if pre.get('race_id') != rid:
+                raise _RoleHold('RACE_ID_MISMATCH')
+            rp = root / 'runtime/results' / (rid + '.json')
+            if not rp.is_file():
+                raise _RoleHold('AWAITING_RESULT')
+            final = _role_packet(root / 'runtime/final_artifacts' / (rid + '.json'))
+            official = _role_evidence(root, p, rid, pre, final, _role_packet(rp))
+            arms = pre.get('arms')
+            if not isinstance(arms, dict) or set(arms).intersection(('race_id', 'baseline', 'strata')):
+                raise _RoleHold('INVALID_ARMS')
+            paid = bool(final['final_ticket']['tickets'])
+            if ((paid and ('nobet_virtual' in pre or 'drive35_nobet' in pre))
+                    or (not paid and any(v is not None for v in arms.values()))):
+                raise _RoleHold('TICKET_LAYER_MISMATCH')
+            if ((lane == 'paid') != paid or (lane == 'd35' and 'drive35_nobet' not in pre)):
+                skipped.append(rid)
+                continue
+            if not paid and rid[-12:-4] < '20261219':  # DRIVE33 / DRIVE35 registration
+                raise _RoleHold('BEFORE_FIRST_ELIGIBLE_CARD')
+            row = build(rid, pre, final, official)
+            if len(official.get('top3_orders') or []) > 1:
+                ties.append(rid)  # payout includes all winning orders. Role class is diagnostic only.
+            rows.append(row)
+        except _RoleHold as exc:
+            excluded.append({'race_id': rid, 'reason': str(exc)})
+        except (AttributeError, TypeError, ValueError, OverflowError, IndexError, KeyError, OSError,
+                RecursionError, pp.ProductionPostResultError) as exc:
+            excluded.append({'race_id': rid, 'reason': 'INPUT_OR_SETTLEMENT_' + type(exc).__name__})
+    return rows, {'classification': 'PRESTART_RESEARCH_REPLAY / NOT_CERTIFIED',
+                  'note': 'Evidence of preregistration, delivery and independent pre-cutoff readback is separate.',
+                  'evidence': {'certified_forward': 0, 'not_applicable': skipped, 'tied_diagnostic': ties},
+                  'excluded': excluded}
+
+
 def evaluate_nobet_forward(root=ROOT):
-    """Forward version: only virtual tickets frozen before the post (pre_result.json nobet_virtual) count."""
     from collections import Counter
-    rows = []
-    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        virt = pre.get('nobet_virtual')
-        if not virt:
-            continue
-        rid = pre['race_id']
-        rp = root / 'runtime/results' / f'{rid}.json'
-        if not rp.exists():
-            continue
-        official = json.loads(rp.read_text())['official_result']
-        if (not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']
-                or not official.get('finish_order')):
-            continue
-        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
-        rows.append(classify_nobet(final, official, virt))
-    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
-            'classes': dict(Counter(r['class'] for r in rows)), 'summary': _agg_virtual(rows), 'rows': rows}
+    def settle(rid, pre, final, official):
+        return classify_nobet(final, official, pre['nobet_virtual'])
+    rows, report = _role_study(root, 'review', settle)
+    return {**report, 'classes': dict(Counter(r['class'] for r in rows)), 'summary': _agg_virtual(rows), 'rows': rows}
 
 
 # ---- DRIVE35: W=P2 duplication on every FINAL (n198), record only ----
@@ -5237,42 +5347,15 @@ def drive35_review(dates, root=ROOT):
 
 
 def evaluate_drive35_forward(root=ROOT):
-    """Forward version for the no-bet layer: only drive35_nobet frozen before the post counts
-    (the purchased layer is in evaluate_forward through the two CANDIDATES arms)."""
-    rows = []
-    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        d35 = pre.get('drive35_nobet')
-        if not d35:
-            continue
-        rid = pre['race_id']
-        rp = root / 'runtime/results' / f'{rid}.json'
-        if not rp.exists():
-            continue
-        official = json.loads(rp.read_text())['official_result']
-        if (not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']
-                or not official.get('finish_order')):
-            continue
-        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
-        rows.append(_d35_row(rid, final, official, d35['WP2_DUP_P3_SECONDS'], d35['MARKET_TOP3_SAME_SHAPE_CONTROL']))
-    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
-            'summary': _d35_agg(rows), 'rows': rows}
+    def settle(rid, pre, final, official):
+        pair = pre['drive35_nobet']
+        return _d35_row(rid, final, official, pair['WP2_DUP_P3_SECONDS'], pair['MARKET_TOP3_SAME_SHAPE_CONTROL'])
+    rows, report = _role_study(root, 'd35', settle)
+    return {**report, 'summary': _d35_agg(rows), 'rows': rows}
 
 
 def evaluate_forward(root=ROOT):
-    rows = []
-    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        rid = pre['race_id']
-        rp = root / 'runtime/results' / f'{rid}.json'
-        if not rp.exists():
-            continue
-        official = json.loads(rp.read_text())['official_result']
-        if not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']:
-            continue  # only freezes made before the result count as forward OOS
-        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
-        if not (final.get('final_ticket') or {}).get('tickets'):
-            continue
+    def settle(rid, pre, final, official):
         base_inv, base_pay = _settle(final, official)
         row = {'race_id': rid, 'baseline': {'investment': base_inv, 'payout': base_pay}}
         for name, arm in pre['arms'].items():
@@ -5286,7 +5369,8 @@ def evaluate_forward(root=ROOT):
             f['final_ticket'] = {**f['final_ticket'], 'tickets': arm['tickets'], 'total_investment': arm['investment']}
             inv, pay = _settle(f, official)
             row[name] = {'investment': inv, 'payout': pay}
-        rows.append(row)
+        return row
+    rows, report = _role_study(root, 'paid', settle)
     agg = {}
     for name in ['baseline', *CANDIDATES]:
         inv = sum((r.get(name) or r['baseline'])['investment'] for r in rows)
@@ -5303,7 +5387,7 @@ def evaluate_forward(root=ROOT):
             sp = split(live, lambda r, n=name: (r[n]['payout'] - r[n]['investment'])
                        - (r['baseline']['payout'] - r['baseline']['investment']))
             by_arm[name] = {'strata': sp, 'venue_rule': venue_rule(sp)}
-    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
+    return {**report,
             'summary': agg, 'by_arm': by_arm}
 
 
