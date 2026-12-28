@@ -1,7 +1,7 @@
 {
  "profile": "KM-LOCAL-DELIVERY-LEDGER-v1.0-20261117",
  "race_date": "2026-12-28",
- "generated_at": "2026-12-28T11:53:09.682948+09:00",
+ "generated_at": "2026-12-28T11:58:53.158780+09:00",
  "note": "USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.",
  "owner_receipt_policy": "OWNER_20261120_DELIVERY_REACHES_NO_PER_DELIVERY_ACK (record only, not counted as failure)",
  "summary": {
@@ -50,18 +50,18 @@
   "formal_sent_to_called_off": [],
   "paper": {
    "frozen": 22,
-   "push_verified": 21,
-   "submitted": 4,
-   "submitted_prestart": 4,
-   "accepted": 4,
+   "push_verified": 22,
+   "submitted": 5,
+   "submitted_prestart": 5,
+   "accepted": 5,
    "user_reached_owner_confirmed": 0
   },
   "formal": {
-   "attempted": 4,
-   "signed_final": 4,
+   "attempted": 5,
+   "signed_final": 5,
    "no_bet": 0,
-   "submitted_prestart": 4,
-   "accepted": 4,
+   "submitted_prestart": 5,
+   "accepted": 5,
    "user_reached_owner_confirmed": 0
   },
   "posted_races": 3,
@@ -89,15 +89,15 @@
     "submitted_minutes_before_post": "official_post − DELIVERY_SUBMITTED.at, 分"
    },
    "paper_minutes_before_cutoff": {
-    "n": 4,
+    "n": 5,
     "min": 31.2,
-    "median": 31.85,
+    "median": 31.5,
     "max": 39.333
    },
    "formal_minutes_before_cutoff": {
-    "n": 4,
-    "min": 30.917,
-    "median": 31.55,
+    "n": 5,
+    "min": 30.183,
+    "median": 31.133,
     "max": 37.017
    }
   }
@@ -543,9 +543,9 @@
    "waiting_for": null,
    "recovery": {
     "reason_code": null,
-    "retry_eligible": true,
-    "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 3.8,
+    "retry_eligible": false,
+    "next_retry": null,
+    "remaining_deadline_min": -1.9,
     "recovery_checkpoint": "KSM_04.r2"
    },
    "check10": {
@@ -573,7 +573,7 @@
    "race": "KSM_05",
    "venue": "笠松",
    "race_no": 5,
-   "status": "PREDICTION_COMPLETE",
+   "status": "PRESTART_PUSH_VERIFIED",
    "official_post": "2026-12-28T12:30:00+09:00",
    "post_changes": [],
    "cutoff": "2026-12-28T12:27:00+09:00",
@@ -594,58 +594,88 @@
       "edition": "直前版"
      },
      "STORED": {
-      "ok": false,
-      "at": null
+      "ok": true,
+      "at": "2026-12-28T11:53:21+09:00"
      },
      "PUSH_VERIFIED": {
-      "ok": false,
-      "at": null
+      "ok": true,
+      "at": "2026-12-28T11:53:21+09:00"
      },
      "DELIVERY_SUBMITTED": {
-      "ok": false,
-      "at": null,
-      "rev": null,
-      "url": null
+      "ok": true,
+      "at": "2026-12-28T02:55:30Z",
+      "rev": "KSM_05.r2",
+      "url": "https://github.com/b03la013-max/keibametrics-runtime/issues/720#issuecomment-8137269977"
      },
      "DELIVERY_ACCEPTED": {
-      "ok": false,
+      "ok": true,
       "at": null
      },
      "USER_REACHED": {
       "ok": false,
       "at": null,
-      "evidence": "NOT_CONNECTED",
+      "evidence": "UNVERIFIABLE_GITHUB_NOTIFICATION",
       "required": false
      }
     },
-    "first_failed_stage": "STORED",
-    "prestart_delivery": false,
-    "before_cutoff_delivery": false,
+    "first_failed_stage": null,
+    "prestart_delivery": true,
+    "before_cutoff_delivery": true,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
-   "formal": null,
+   "formal": {
+    "states": {
+     "SIGNED_FINAL_VERIFIED": {
+      "ok": true,
+      "at": null,
+      "status": "SIGNED_FINAL",
+      "no_bet": false,
+      "error": null,
+      "first_failed_stage": null
+     },
+     "DELIVERY_SUBMITTED": {
+      "ok": true,
+      "at": "2026-12-28T02:56:49Z",
+      "url": "https://github.com/b03la013-max/keibametrics-runtime/issues/720#issuecomment-8137295756"
+     },
+     "DELIVERY_ACCEPTED": {
+      "ok": true,
+      "at": null
+     },
+     "USER_REACHED": {
+      "ok": false,
+      "at": null,
+      "evidence": "UNVERIFIED (GitHub notification arrival/viewing not observable; set only on the Owner's explicit 受信確認 for this race)",
+      "required": false
+     }
+    },
+    "first_failed_stage": null,
+    "prestart_delivery": true,
+    "before_cutoff_delivery": true,
+    "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
+   },
    "first_stop": null,
-   "waiting_for": "STORED",
+   "waiting_for": null,
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 33.8,
+    "remaining_deadline_min": 28.1,
     "recovery_checkpoint": "KSM_05.r2"
    },
    "check10": null,
    "margins": {
     "paper": {
-     "minutes_before_cutoff": null,
-     "minutes_before_post": null
+     "minutes_before_cutoff": 31.5,
+     "minutes_before_post": 34.5
     },
     "formal": {
-     "minutes_before_cutoff": null,
-     "minutes_before_post": null
+     "minutes_before_cutoff": 30.183,
+     "minutes_before_post": 33.183
     }
    },
-   "formal_revision": null,
-   "delivery_attempts": 0,
+   "formal_revision": 1,
+   "delivery_attempts": 1,
    "abandoned": null
   },
   {
@@ -709,7 +739,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 63.8,
+    "remaining_deadline_min": 58.1,
     "recovery_checkpoint": "KSM_06.r1"
    },
    "check10": null,
@@ -788,7 +818,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 98.8,
+    "remaining_deadline_min": 93.1,
     "recovery_checkpoint": "KSM_07.r1"
    },
    "check10": null,
@@ -867,7 +897,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 128.8,
+    "remaining_deadline_min": 123.1,
     "recovery_checkpoint": "KSM_08.r1"
    },
    "check10": null,
@@ -946,7 +976,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 158.8,
+    "remaining_deadline_min": 153.1,
     "recovery_checkpoint": "KSM_09.r1"
    },
    "check10": null,
@@ -1025,7 +1055,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 188.8,
+    "remaining_deadline_min": 183.1,
     "recovery_checkpoint": "KSM_10.r1"
    },
    "check10": null,
@@ -1104,7 +1134,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 223.8,
+    "remaining_deadline_min": 218.1,
     "recovery_checkpoint": "KSM_11.r1"
    },
    "check10": null,
@@ -1183,7 +1213,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 258.8,
+    "remaining_deadline_min": 253.1,
     "recovery_checkpoint": "KSM_12.r1"
    },
    "check10": null,
@@ -1262,7 +1292,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 208.8,
+    "remaining_deadline_min": 203.1,
     "recovery_checkpoint": "OHI_01.r1"
    },
    "check10": null,
@@ -1341,7 +1371,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 243.8,
+    "remaining_deadline_min": 238.1,
     "recovery_checkpoint": "OHI_02.r1"
    },
    "check10": null,
@@ -1420,7 +1450,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 278.8,
+    "remaining_deadline_min": 273.1,
     "recovery_checkpoint": "OHI_03.r1"
    },
    "check10": null,
@@ -1499,7 +1529,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 313.8,
+    "remaining_deadline_min": 308.1,
     "recovery_checkpoint": "OHI_04.r1"
    },
    "check10": null,
@@ -1578,7 +1608,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 348.8,
+    "remaining_deadline_min": 343.1,
     "recovery_checkpoint": "OHI_05.r1"
    },
    "check10": null,
@@ -1657,7 +1687,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 383.8,
+    "remaining_deadline_min": 378.1,
     "recovery_checkpoint": "OHI_06.r1"
    },
    "check10": null,
@@ -1736,7 +1766,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 418.8,
+    "remaining_deadline_min": 413.1,
     "recovery_checkpoint": "OHI_07.r1"
    },
    "check10": null,
@@ -1815,7 +1845,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 453.8,
+    "remaining_deadline_min": 448.1,
     "recovery_checkpoint": "OHI_08.r1"
    },
    "check10": null,
@@ -1894,7 +1924,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 493.8,
+    "remaining_deadline_min": 488.1,
     "recovery_checkpoint": "OHI_09.r1"
    },
    "check10": null,
@@ -1973,7 +2003,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 533.8,
+    "remaining_deadline_min": 528.1,
     "recovery_checkpoint": "OHI_10.r1"
    },
    "check10": null,
