@@ -380,7 +380,7 @@ def failure_chain(rows, marks, tk, order):
 def exact_set_path(ex, order3):
     """三連単の買い目に正解の3頭がいたか（Drive HQ3_BAN_CP042・043 の経路分類のうち、買った券だけで読める部分）。
     HIT＝正順を買っていた／SET_WRONG_ORDER＝同じ3頭の別の並びだけを買っていた／NO_SET＝正解の3頭の並びを1点も買っていない／
-    None＝三連単なし。CP042 の60R では NO_SET 31・同じ3頭で順違い 5・正解 13（ほかは候補内の配分0等で、買い目だけでは分けられない）。
+    None＝三連単なし。最終券面のみの分類。候補段階での消失と配分ゼロは区別できない。
     証拠のみ（券面・点数・本番の判定には影響しない）。"""
     if not ex:
         return None
@@ -388,6 +388,87 @@ def exact_set_path(ex, order3):
     if o in set(ex):
         return 'HIT'
     return 'SET_WRONG_ORDER' if any(sorted(x) == sorted(o) for x in ex) else 'NO_SET'
+
+
+def exact_set_all(tk, res, rows, classify):
+    """Post-result ticket evidence. The legacy single-order chain remains unchanged.
+    Return a separate HOLD when the paid orders cannot support a classification.
+    The observation applies to the ticket set only, never to the unobserved pool.
+    """
+    import itertools
+
+    def hold(reason):
+        return {"status": "HOLD", "reason": reason}
+
+    def number(n):
+        if type(n) is int and n > 0:
+            return str(n)
+        if type(n) is str and n.isascii() and n.isdigit() and not n.startswith("0"):
+            return n
+        return None
+
+    if (
+        not isinstance(rows, (list, tuple))
+        or len(rows) < 3
+        or any(not isinstance(x, dict) for x in rows)
+    ):
+        return hold("ROSTER")
+    active = {number(x.get("no")) for x in rows}
+    if None in active or len(active) != len(rows):
+        return hold("ROSTER")
+
+    def trip(seq):
+        if not isinstance(seq, (list, tuple)) or len(seq) != 3:
+            return None
+        key = tuple(number(n) for n in seq)
+        return key if len(set(key)) == 3 and set(key) <= active else None
+
+    if not isinstance(tk, dict) or not isinstance(tk.get("exact"), (list, tuple)):
+        return hold("TICKET_EVIDENCE")
+    lines = [trip(item) for item in tk["exact"]]
+    if None in lines or len(set(lines)) != len(lines):
+        return hold("TICKET_EVIDENCE")
+    if not lines:
+        return {"status": "NO_EXACT_TICKETS", "best": None}
+    if not isinstance(res, dict) or not isinstance(res.get("payouts"), dict):
+        return hold("PAYOUTS")
+    raw = res["payouts"].get("TRIFECTA")
+    if not isinstance(raw, dict) or not raw:
+        return hold("PAYOUTS")
+    orders = set()
+    for t, value in raw.items():
+        path = trip(t.split("-")) if isinstance(t, str) else None
+        if not path or path in orders or type(value) is not int or value <= 0:
+            return hold("PAID_ORDER")
+        orders.add(path)
+    basis = res.get("order")
+    display = trip(basis[:3]) if isinstance(basis, (list, tuple)) else None
+    if display not in orders:
+        return hold("ORDER_CONFLICT")
+    # A tied group may extend beyond third. Require all observable permutations of its occupied slots.
+    choices = [{o[j] for o in orders} for j in range(3)]
+    if any(a & b and a != b for a, b in itertools.combinations(choices, 2)):
+        return hold("TIE_CONFLICT")
+    if choices[0] == choices[2] and choices[1] != choices[0]:
+        return hold("TIE_CONFLICT")
+    if any(len(h) != choices.count(h) for h in choices if h != choices[2]):
+        return hold("TIE_CONFLICT")
+    if len(orders) != sum(len(set(o)) == 3 for o in itertools.product(*choices)):
+        return hold("TIE_INCOMPLETE")
+    by = {"-".join(t): classify(lines, t) for t in sorted(orders)}
+    classes = ("HIT", "SET_WRONG_ORDER", "NO_SET")
+    counts = {s: sum(v == s for v in by.values()) for s in classes}
+    best = next(s for s in classes if counts[s])
+    return {
+        "status": "CHECKED",
+        "orders": len(by),
+        "by_order": by,
+        "counts": counts,
+        "best": best,
+        "any_hit": best == "HIT",
+        "legacy_order": "-".join(display),
+        "scope": "ISSUED_EXACT_ONLY",
+    }
 
 
 def half_below(points, known, below):
@@ -907,6 +988,7 @@ def _race_review_core(out, key, r):
                                         for o in orders}}
         P.append({'id': 'P0:DEAD_HEAT', 'level': 'P0', 'what': '3着以内に同着：成立着順ごとに断線を記録', 'evidence': dead_heat})
     return {'key': key, 'order': res['order'][:3], 'shadow': shadow, 'chain': chain, 'dead_heat': dead_heat, 'funnel': funnel, 'exposure': exposure,
+            'exact_set_all': exact_set_all(tk, res, ev['rows'], exact_set_path),
             'compression': tk.get('compression'),
             'low_payout': low, 'odds_completeness': oc,
             'refund': res.get('refund'),
