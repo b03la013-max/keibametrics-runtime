@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-28（19:22時点）
+# 地方版 配送台帳 2026-12-28（19:33時点）
 
-- 管理Race 22／発走予定時刻経過（既知中止を除く） 19
-- 結果記録 19件（正式結果の受領フラグ 19件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 22・Push検証 22・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 22／発走予定時刻経過（既知中止を除く） 20
+- 結果記録 19件（正式結果の受領フラグ 19件）。結果未確認 OHI_08。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 22・Push検証 21・送信 20（発走前 20）・読み戻し一致 20（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 20・Signed FINAL 20（NO-BET 0）・発走前送信 20・読み戻し一致 20
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -35,7 +35,7 @@
 | OHI_06 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:51 | ○ | SIGNED_FINAL | 17:52 | ○ |  |
 | OHI_07 | 18:55 | POSTRESULT_DIAGNOSTIC | 18:27 | ○ | SIGNED_FINAL | 18:28 | ○ |  |
 | OHI_08 | 19:30 | PRESTART_PUSH_VERIFIED | 19:01 | ○ | SIGNED_FINAL | 19:03 | ○ |  |
-| OHI_09 | 20:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 20:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_10 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
