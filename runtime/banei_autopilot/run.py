@@ -11,6 +11,7 @@ KM_BAN_FEED_DIR (collector outputs), KM_BAN_DELIVERY_ISSUE, GH_TOKEN.
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -744,6 +745,10 @@ def tick(day, out, reader, hist):
         except Exception as e:
             log(out, 'CALLOFF_PROBE_FAIL', day, f'{type(e).__name__}:{str(e)[:160]}')
         reader = CalloffReader(reader, q, out)
+        w = pre_window_wait(q, now_jst())
+        if w:
+            log(out, 'PRE_WINDOW_WAIT', f'{w}s')
+            time.sleep(w)
     # P0 (11/21 反省): 締切の近い予想・配信・直前見直しを先に終え、既走レースの精算はその後に回す
     for phase in ('urgent', 'settle'):
         for key, r in sorted(q['races'].items(), key=lambda kv: kv[1]['post']):
@@ -866,9 +871,21 @@ def due_in(q, now):
             at = post - timedelta(minutes=CHECK10)
         else:
             continue
-        sec = max(0, int((at - now).total_seconds()))
+        # 切り上げる（2026-12-28：切り捨てだと待ちが窓の開く1秒前に終わり、7・8・9・11・12R の予想が次の実行まで
+        # 約10分遅れて T-21〜24 で凍結した。締切超過は無し）
+        sec = max(0, math.ceil((at - now).total_seconds()))
         best = sec if best is None else min(best, sec)
     return best
+
+
+PRE_WINDOW_WAIT = 5   # 秒。ばんえいの処理が窓の開く直前（5秒以内）に始まったら、開くまで待ってから回す
+
+
+def pre_window_wait(q, now):
+    """窓（予想 T-35・直前見直し T-10）が PRE_WINDOW_WAIT 秒以内に開くなら、その秒数（それ以外は 0）。
+    2026-12-28 は処理が窓の1秒前に始まって何もせずに終わり、次の実行まで約10分空いた。"""
+    d = due_in(q, now)
+    return d if d is not None and 0 < d <= PRE_WINDOW_WAIT else 0
 
 
 # 司令部 2026-12-18 P0-1：ばんえいの処理と保存の後、共通ワークフローは地方の予定（--pending）だけを見て、

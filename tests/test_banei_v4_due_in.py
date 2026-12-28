@@ -29,3 +29,20 @@ def test_due_in_zero_inside_window_and_none_after_cutoff():
     q = _q(now, **{'01': {'m': 5, 'state': 'PREDICTION_COMPLETE', 'delivered': True}})
     assert run.due_in(q, now) is None             # 締切（T-6）を過ぎたら待たない
     assert run.due_in({'races': {}}, now) is None
+
+
+def test_due_in_rounds_up_so_the_wait_never_ends_before_the_window():
+    # 2026-12-28：切り捨て（299.6→299秒）で待ちが窓の1秒前に終わり、7・8・9・11・12R の予想が約10分遅れた
+    now = datetime(2026, 12, 28, 16, 20, 0, 400000, tzinfo=JST)
+    q = {'races': {'07': {'state': 'DISCOVERED', 'post': datetime(2026, 12, 28, 17, 0, tzinfo=JST).isoformat()}}}
+    assert run.due_in(q, now) == 300              # 299.6 秒 → 300 秒（以前は 299）
+    assert run.due_in(q, datetime(2026, 12, 28, 16, 24, 59, 500000, tzinfo=JST)) == 1
+
+
+def test_pre_window_wait_only_just_before_a_window():
+    post = datetime(2026, 12, 28, 17, 0, tzinfo=JST)
+    q = {'races': {'07': {'state': 'DISCOVERED', 'post': post.isoformat()}}}
+    assert run.pre_window_wait(q, datetime(2026, 12, 28, 16, 24, 59, tzinfo=JST)) == 1   # 1秒前 → 開くまで待つ
+    assert run.pre_window_wait(q, datetime(2026, 12, 28, 16, 25, 0, tzinfo=JST)) == 0    # 窓の中 → 待たない
+    assert run.pre_window_wait(q, datetime(2026, 12, 28, 16, 20, 0, tzinfo=JST)) == 0    # 5分前 → 待たない（上限5秒）
+    assert run.pre_window_wait({'races': {}}, datetime(2026, 12, 28, 16, 24, 59, tzinfo=JST)) == 0
