@@ -34,5 +34,5 @@ def test_robustness_in_markdown():
          'funnel': {k: 0 for k in ('winner_in_W', 'pair_in_tickets', 'trio_bought', 'exact_bought', 'profit')},
          'hit_but_loss': 0, 'extreme_hub': 0, 'hub_failed': 0, 'p0p1': {}, 'rev_audit': None}
     md = review._md('t', s)
-    assert '回収の頑健性（購入 4R）: 上位払戻を除いた PFS 1R除き 40.0%・2R除き 0.0%' in md
+    assert '回収の頑健性（購入 4R）: 上位払戻のレースを投資ごと除いた PFS 1R除き 40.0%・2R除き 0.0%' in md
     assert '最長連敗 1R' in md
