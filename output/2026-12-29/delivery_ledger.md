@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-29（22:45時点）
+# 地方版 配送台帳 2026-12-29（22:53時点）
 
 - 管理Race 59／発走予定時刻経過（既知中止を除く） 0
 - 結果記録 0件（正式結果の受領フラグ 0件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 47・Push検証 40・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 54・Push検証 47・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -17,11 +17,11 @@
 |---|---|---|---|---|---|---|---|---|
 | KOC_01 | 15:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_02 | 15:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KOC_03 | 16:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_04 | 16:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_05 | 17:00 | DISCOVERED |  | … | - | - | - |  |
-| KOC_06 | 17:35 | DISCOVERED |  | … | - | - | - |  |
-| KOC_07 | 18:10 | DISCOVERED |  | … | - | - | - |  |
+| KOC_03 | 16:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_04 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_05 | 17:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_06 | 17:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_07 | 18:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_08 | 18:40 | DISCOVERED |  | … | - | - | - |  |
 | KOC_09 | 19:15 | DISCOVERED |  | … | - | - | - |  |
 | KOC_10 | 19:45 | DISCOVERED |  | … | - | - | - |  |
@@ -37,7 +37,7 @@
 | KSM_08 | 14:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_09 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_10 | 15:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KSM_11 | 16:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KSM_11 | 16:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_01 | 10:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_02 | 11:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_03 | 11:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -47,9 +47,9 @@
 | MIZ_07 | 14:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_08 | 14:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_09 | 15:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| MIZ_10 | 16:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| MIZ_11 | 16:40 | DISCOVERED |  | … | - | - | - |  |
-| MIZ_12 | 17:10 | DISCOVERED |  | … | - | - | - |  |
+| MIZ_10 | 16:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| MIZ_11 | 16:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| MIZ_12 | 17:10 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_01 | 10:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_02 | 11:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_03 | 12:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -59,9 +59,9 @@
 | OHI_07 | 14:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_08 | 14:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_09 | 15:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| OHI_10 | 16:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| OHI_11 | 17:05 | DISCOVERED |  | … | - | - | - |  |
-| OHI_12 | 17:45 | DISCOVERED |  | … | - | - | - |  |
+| OHI_10 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_11 | 17:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| OHI_12 | 17:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_01 | 10:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_02 | 11:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_03 | 11:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -72,7 +72,7 @@
 | SON_08 | 14:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_09 | 14:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_10 | 15:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SON_11 | 15:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_12 | 16:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_11 | 15:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_12 | 16:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
