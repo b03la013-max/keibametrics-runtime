@@ -1323,6 +1323,26 @@ def combo_odds_due(r, now):
     return 30 < secs <= CHECK10_MIN * 60
 
 
+def combo_odds_not_started(r, key, why, now=None):
+    """n516: record an ODDS job the tick dropped before it started (kinds {}, not_started). Same history chain as
+    combo_odds_job; only when the race is still due (never over a try that took something). Never raises."""
+    try:
+        now = now or now_jst()
+        if not combo_odds_due(r, now):
+            return False
+        prev = r.get('combo_odds')
+        rec = {'started_at': now.isoformat(), 'finished_at': now.isoformat(), 'kinds': {}, 'stopped': why,
+               'not_started': True}
+        if isinstance(prev, dict) and prev:
+            rec['previous'] = list(prev.get('previous') or []) + [{k: v for k, v in prev.items() if k != 'previous'}]
+        r['combo_odds'] = rec
+        log('COMBO_ODDS_NOT_STARTED', key, why)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        log('COMBO_ODDS_NOT_STARTED_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return False
+
+
 def combo_odds_job(reader, q, r, key, out, started, budget_seconds):
     """B10 n461 (Drive 12/25 47R 反省 P0, evidence only): Rakuten's popularity lists (三連単・三連複・馬単) after the
     T-10 check, saved to odds/<key>.combo.json. Never changes the tickets, the cutoff, the signature or the delivery;
@@ -1864,6 +1884,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 # a due T-10 check still runs: the window is short and the budget is a pacing limit
                 rest = [j for j in jobs if j[3] == 'CHECK10']
                 log('BUDGET_STOP remaining', len(jobs) + 1, 'check10_kept', len(rest))
+                # n516 (12/28 大井3・4・5・7・8R): an ODDS job queued after a late T-10 check was dropped here
+                # without any record. Write the stop so the review sees why and the next tick can retry (evidence only).
+                for k_ in dict.fromkeys(k for _, _, k, e in [(0, 0, key, edition), *jobs] if e == 'ODDS'):
+                    if combo_odds_not_started(q['races'][k_], k_, 'TICK_BUDGET'):
+                        changed = True
                 if not rest:
                     break
                 jobs = rest
