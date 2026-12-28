@@ -10,7 +10,7 @@
 | 6 | 16:30 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 0.0 | PAIR-P3-TERMINAL |
 | 7 | 17:00 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 | 275.4 | NONE |
 | 8 | 17:35 | PREDICTION_COMPLETE | 30 | ISSUE-DECLARED-FORMAL | 済 | 修正版 |  |  |
-| 9 | 18:10 | DISCOVERED |  |  |  |  |  |  |
+| 9 | 18:10 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
 | 10 | 18:45 | DISCOVERED |  |  |  |  |  |  |
 | 11 | 19:20 | DISCOVERED |  |  |  |  |  |  |
 | 12 | 19:55 | DISCOVERED |  |  |  |  |  |  |
