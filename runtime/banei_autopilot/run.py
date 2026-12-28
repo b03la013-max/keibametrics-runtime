@@ -856,7 +856,7 @@ def _local_urgent(lead=60):
     return bool(at) and time.time() >= at - lead
 
 
-def due_in(q, now):
+def _window_seconds(q, now):
     """次のばんえいの締切のある仕事（予想の窓 T-35・直前見直しの窓 T-10）が開くまでの秒数（無ければ None）。
     地方版と同じランナーで順番に回すため、ばんえいの番が10〜24分空くと直前見直しの窓（T-10〜T-6）を逃す
     （2026-12-13 は12R中11Rで MISSED_WINDOW）。ワークフローがこの値で地方の処理の時間を区切る。"""
@@ -871,11 +871,15 @@ def due_in(q, now):
             at = post - timedelta(minutes=CHECK10)
         else:
             continue
-        # 切り上げる（2026-12-28：切り捨てだと待ちが窓の開く1秒前に終わり、7・8・9・11・12R の予想が次の実行まで
-        # 約10分遅れて T-21〜24 で凍結した。締切超過は無し）
-        sec = max(0, math.ceil((at - now).total_seconds()))
+        sec = max(0.0, (at - now).total_seconds())
         best = sec if best is None else min(best, sec)
     return best
+
+
+def due_in(q, now):
+    """待機は切り上げて窓の直前で終わらせない（#900）。"""
+    remaining = _window_seconds(q, now)
+    return None if remaining is None else math.ceil(remaining)
 
 
 PRE_WINDOW_WAIT = 5   # 秒。ばんえいの処理が窓の開く直前（5秒以内）に始まったら、開くまで待ってから回す
@@ -899,7 +903,7 @@ GUARD = {'loop_overhead': 300,     # 補完の後のループの残り（待ち 
          'refit_clear': 1800}      # 夜の再推定はばんえいの次の締切が30分以上先のときだけ
 
 
-def guard_state(qp, now):
+def guard_state(qp, now, *, precise=False):
     """('NONE'|'QUEUE_MISSING'|'READ_ERROR'|'DUE', 秒数 or None)。キュー未取得・読取失敗・期限作業なしを区別する。"""
     if not qp.exists():
         return 'QUEUE_MISSING', None
@@ -907,7 +911,7 @@ def guard_state(qp, now):
         q = json.loads(qp.read_text())
         if not isinstance(q, dict) or not isinstance(q.get('races'), dict):
             raise ValueError('races')                         # 開催なしの日も races は空の辞書で書く。無い・null は読取失敗（#805）
-        d = due_in(q, now)
+        d = _window_seconds(q, now) if precise else due_in(q, now)
     except (OSError, AttributeError, ValueError, KeyError, TypeError):
         return 'READ_ERROR', None
     return ('NONE', None) if d is None else ('DUE', d)
@@ -924,7 +928,8 @@ def guard(state, due):
         return 0, 1, 0
     if state != 'DUE':
         return g['backfill_max'], 0, 1
-    room = due - g['loop_overhead']
+    # 補完は確実に残る秒数に限定。引継ぎ・再推定の判定は丸める前の残り時間を使う。
+    room = math.floor(due) - g['loop_overhead']
     bf = min(g['backfill_max'], room) if room >= g['min_backfill'] else 0
     return bf, int(due <= g['handoff_gap']), int(due >= g['refit_clear'])
 
@@ -939,20 +944,24 @@ def main():
     ap.add_argument('--loop', action='store_true')
     ap.add_argument('--until', default='23:50')
     ap.add_argument('--due-in', action='store_true', help='次の締切のある仕事までの秒数を出すだけ（取得・書き込みなし）')
+    ap.add_argument('--budget-in', action='store_true', help='次の窓までの作業可能秒数（切り捨て）。待機は --due-in')
     ap.add_argument('--guard', action='store_true',
                     help='「状態 秒数 補完の秒数 引き継ぎを待つ 夜の再推定」を1行で出すだけ（取得・書き込みなし）')
     a = ap.parse_args()
     out = Path(os.environ.get('KM_BAN_OUT', HERE / 'output')) / a.day
-    if a.due_in:
+    if a.due_in or a.budget_in:
         qp = out / 'queue.json'
-        st, d = guard_state(qp, now_jst())
+        st, d = guard_state(qp, now_jst(), precise=a.budget_in)
+        if d is not None and a.budget_in:
+            d = math.floor(d)
         # 読めないときは「すぐではないが近いかもしれない」として地方の処理を短めに区切る（300秒 → 地方は150秒）
         print(300 if st == 'READ_ERROR' else (99999 if d is None else d))
         return
     if a.guard:
-        st, d = guard_state(out / 'queue.json', now_jst())
+        st, d = guard_state(out / 'queue.json', now_jst(), precise=True)
         bf, hold, refit = guard(st, d)
-        print(st, 99999 if d is None else d, bf, hold, refit)
+        # 表示は従来どおり待機用の整数。判定は未丸め。
+        print(st, 99999 if d is None else math.ceil(d), bf, hold, refit)
         return
     out.mkdir(parents=True, exist_ok=True)
     # share the LOCAL throttle state when both autopilots run in one worker (one >=61 s budget for 楽天)

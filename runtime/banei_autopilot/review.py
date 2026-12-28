@@ -1222,6 +1222,8 @@ def payout_robustness(revs, k=3):
         s_ = S - sum(bought[i]['stake'] for i in drop)
         b_ = B - sum(bought[i]['return'] for i in drop)
         out[f'pfs_without_top{n}'] = _pct(b_, s_) if len(bought) > n else None
+        # 払戻だけ除き投資はそのまま（HQ3 BAN CP052：33.9% が2つの定義の両方に丸めで一致し、どちらか書かれていなかった）
+        out[f'pfs_without_top{n}_payout_only'] = _pct(b_, S) if len(bought) > n else None
     run = best = 0
     for x in bought:
         run = run + 1 if x['return'] == 0 else 0
@@ -1659,7 +1661,7 @@ def summarize(revs, missed):
 def _md(title, s, revs=None):
     L = [f'# {title}', '',
          f"- 精算 {s['races']}R（締切超過 {s['missed']}R）／投資 {s['stake']:,}円・払戻 {s['return']:,}円・PFS {s['pfs']}%"
-         f"（最高配当1本を除くと {s['pfs_without_top1']}%）",
+         f"（最高配当のレースを投資ごと除くと {s['pfs_without_top1']}%）",
          f"- 三連複 的中 {s['trio_hit']}R・PFS {s['trio_pfs']}%／三連単 的中 {s['exact_hit']}R・PFS {s['exact_pfs']}%",
          f"- ◎ 1着 {s['honmei_win']}・3着内 {s['honmei_top3']}／勝ち馬∈W {s['winner_in_W']}・2着∈P2 {s['second_in_P2']}・3着∈P3 {s['third_in_P3']}",
          f"- 最初の断線: {s['ffl']}／原因コード: {s['cause']}",
@@ -1704,8 +1706,10 @@ def _md(title, s, revs=None):
                  f"内側1〜{g['split']} {g['longshot_inner_share']:.0%}（3着内の全馬 {g['all_inner_share']:.0%}）")
     if s.get('robustness'):
         r = s['robustness']
-        L.append(f"- 回収の頑健性（購入 {r['races']}R）: 上位払戻を除いた PFS 1R除き {r['pfs_without_top1']}%"
+        L.append(f"- 回収の頑健性（購入 {r['races']}R）: 上位払戻のレースを投資ごと除いた PFS 1R除き {r['pfs_without_top1']}%"
                  f"・2R除き {r['pfs_without_top2']}%・3R除き {r['pfs_without_top3']}%"
+                 f"（払戻だけ除き投資は残す: {r.get('pfs_without_top1_payout_only')}%・{r.get('pfs_without_top2_payout_only')}%"
+                 f"・{r.get('pfs_without_top3_payout_only')}%）"
                  f"／収支プラス {r['profit_races']}R／最長連敗 {r['longest_losing_streak']}R")
     if s.get('by_moisture_band'):
         L.append('- 水分帯別（R・◎1着・◎3着内・勝ち馬∈W・PFS）: ' + '／'.join(
