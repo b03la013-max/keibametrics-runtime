@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-28（16:17時点）
+# 地方版 配送台帳 2026-12-28（16:20時点）
 
 - 管理Race 22／発走予定時刻経過（既知中止を除く） 14
-- 結果記録 12件（正式結果の受領フラグ 12件）。結果未確認 KSM_12、OHI_02。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 結果記録 13件（正式結果の受領フラグ 13件）。結果未確認 KSM_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 22・Push検証 22・送信 15（発走前 15）・読み戻し一致 15（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 15・Signed FINAL 15（NO-BET 0）・発走前送信 15・読み戻し一致 15
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -28,7 +28,7 @@
 | KSM_11 | 15:40 | POSTRESULT_DIAGNOSTIC | 15:01 | ○ | SIGNED_FINAL | 15:02 | ○ |  |
 | KSM_12 | 16:15 | PRESTART_PUSH_VERIFIED | 15:40 | ○ | SIGNED_FINAL | 15:42 | ○ |  |
 | OHI_01 | 15:25 | POSTRESULT_DIAGNOSTIC | 14:45 | ○ | SIGNED_FINAL | 14:46 | ○ |  |
-| OHI_02 | 16:00 | PRESTART_PUSH_VERIFIED | 15:27 | ○ | SIGNED_FINAL | 15:28 | ○ |  |
+| OHI_02 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:27 | ○ | SIGNED_FINAL | 15:28 | ○ |  |
 | OHI_03 | 16:35 | PRESTART_PUSH_VERIFIED | 15:56 | ○ | SIGNED_FINAL | 15:57 | ○ |  |
 | OHI_04 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_05 | 17:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
