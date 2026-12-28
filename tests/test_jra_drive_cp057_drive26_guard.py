@@ -39,7 +39,7 @@ def _snapshot(g, capture, freeze, status="PASS", runners=None):
 
 
 def _run(monkeypatch, g, snap):
-    monkeypatch.setattr(rc, "_request_snapshot", lambda f, root=rc.ROOT: snap)
+    monkeypatch.setattr(rc, "_drive26_bound_snapshot", lambda f, root=rc.ROOT: snap)
     return rc._drive26_market(g)
 
 
@@ -78,3 +78,49 @@ def test_partial_or_repeated_market_holds(monkeypatch):
     assert _run(monkeypatch, g, _snapshot(g, *t, runners=rep)) is None
     assert _run(monkeypatch, g, _snapshot(g, *t, status="FAIL")) is None
     assert _run(monkeypatch, g, None) is None
+
+
+@pytest.mark.parametrize("variant", ["same", "utc", "request", "snapshot", "cutoff", "changed", "replaced",
+                                     "absent", "renumbered", "issuer", "headcount", "reference"])
+def test_drive26_binds_market_to_the_actual_final(tmp_path, variant):
+    import json
+    from formal_request_validator import canonical_json_sha256
+
+    g = _cut(_with_asi(80))
+    rid = g["race_id"] = "KM-JRA-TST-20261227-R01"
+    cutoff = g["prediction_cutoff"]
+    snap = _snapshot(g, "2026-12-27T09:59:00+09:00", "2026-12-27T09:59:30+09:00")
+    snap.update(race_id=rid, prediction_cutoff=cutoff)
+    m = snap["jra_official_market_observation"]
+    m["official"] = True
+    req = {"race_id": rid, "prediction_cutoff": cutoff, "source_snapshot": snap}
+    if variant == "utc":
+        req["prediction_cutoff"] = "2026-12-27T01:00:00Z"
+    elif variant == "request":
+        req["race_id"] = rid[:-1] + "2"
+    elif variant == "snapshot":
+        snap["race_id"] = rid[:-1] + "2"
+    elif variant == "cutoff":
+        snap["prediction_cutoff"] = "2026-12-27T10:01:00+09:00"
+    elif variant == "renumbered":
+        m["runners"][0]["horse_no"] = 2
+    elif variant == "issuer":
+        m["official"] = False
+    elif variant == "headcount":
+        m["observed_runner_count"] = 0
+    elif variant == "reference":
+        m["source_detail_sha256"] = "e" * 64
+        snap["jra_official_race_card_detail_sha256"] = "f" * 64
+    key = "source_snapshot_sha256"
+    g[key] = req[key] = canonical_json_sha256(snap)
+    if variant == "absent":
+        g.pop(key)
+    elif variant == "replaced":
+        g[key] = "b" * 64
+    elif variant == "changed":
+        m["runners"][0]["popularity_rank"], m["runners"][1]["popularity_rank"] = 2, 1
+    path = tmp_path / "runtime/requests" / (rid + "-LIVE-R1-FORMAL.json")
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(req))
+    expect = [str(h) for h in g["static_prediction"]["ranking"]] if variant in ("same", "utc") else None
+    assert rc._drive26_market(g, tmp_path) == expect
