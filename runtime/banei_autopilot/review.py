@@ -504,6 +504,49 @@ def odds_after_post(od):
         return None
 
 
+def check10_publish_lag(r, od, cutoff_min=5):
+    """Drive HQ3_BAN_CP048 FG5（2026-12-28 帯広5R）：直前見直し（CHECK10）の後に、証拠用の組合せオッズ取得
+    （三連複・三連単で約116秒、楽天の61秒間隔）が同じ処理の中で続き、data ブランチへの公開はその後になる。
+    修正版（Rev2）のときに、オッズの最後の受信が締切（発走 cutoff_min 分前）以降なら、公開も締切を越えた。
+    status: REV2_PUBLISH_BLOCKED（オッズ受信が締切以降）／REV2_IN_TIME／REV2_NO_ODDS（オッズ未取得、待ちなし）／
+    NO_REVISION（Rev1 のまま）／CHECK10_MISSED（直前見直しの時間帯に実行が無かった：公開遅延とは別集計）／
+    None（直前見直しの記録が無い・時刻が読めない）。証拠のみ（本番の点数・券面・配信に影響しない）。"""
+    from datetime import datetime, timedelta
+    c = (r or {}).get('check10') or {}
+    dec = c.get('decision') or ''
+    if not dec:
+        return None
+    if dec.startswith('MISSED_WINDOW'):
+        return {'status': 'CHECK10_MISSED'}
+    if not dec.startswith('REVISION_2'):
+        return {'status': 'NO_REVISION'}
+    try:
+        post = datetime.fromisoformat(r['post'])
+        fin = datetime.fromisoformat(c['finished_at'])
+        if post.utcoffset() is None or fin.utcoffset() is None:
+            return None
+        cut = post - timedelta(minutes=cutoff_min)
+        base = {'margin_after_check10_s': round((cut - fin).total_seconds(), 3)}
+        if not od:
+            return {'status': 'REV2_NO_ODDS', **base}
+        times = [datetime.fromisoformat(a['received_at']) for a in (od.get('audit') or {}).values()
+                 if isinstance(a, dict) and a.get('received_at')] or [datetime.fromisoformat(od['fetched_at'])]
+        if any(t.utcoffset() is None for t in times):
+            return None
+        last = max(times)
+        return {'status': 'REV2_PUBLISH_BLOCKED' if last >= cut else 'REV2_IN_TIME', **base,
+                'odds_wait_s': round((last - fin).total_seconds(), 3),
+                'left_after_odds_s': round((cut - last).total_seconds(), 3)}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def check10_publish_lag_summary(revs):
+    """日次・累計の集計：状態ごとのレース数（CHECK10_MISSED は公開遅延と別の行）。"""
+    from collections import Counter
+    return dict(Counter(((x.get('check10_publish') or {}).get('status')) for x in revs if x.get('check10_publish')))
+
+
 def odds_completeness(od, field):
     """組合せオッズの取得完全性（B5 n264）。三連複 C(n,3)・三連単 P(n,3) と保存件数を照合する。
     status: COMPLETE（全組あり）／NO_VOTE（一覧の行数は揃い、欠けは票数なし・発売前の行）／
@@ -991,6 +1034,7 @@ def _race_review_core(out, key, r):
             'exact_set_all': exact_set_all(tk, res, ev['rows'], exact_set_path),
             'compression': tk.get('compression'),
             'low_payout': low, 'odds_completeness': oc,
+            'check10_publish': check10_publish_lag(r, od),
             'refund': res.get('refund'),
             'moisture_band': ev.get('moisture_band'), 'field': len(ev['rows']), 'pfs': res['pfs'], 'stake': res['stake'], 'return': res['return'],
             'ffl': ffl, 'cause': cause, 'formality': tk['formality'], 'revision': res.get('effective_revision'),
@@ -1582,7 +1626,8 @@ def summarize(revs, missed):
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
             'axis_dependency': axis_dependency_summary(revs), 'market_drift': market_drift_summary(revs),
             'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs),
-            'role_receipt': role_receipt_summary(revs), 'role_reasons': role_reason_summary(revs), 'odds_completeness': odds_completeness_summary(revs)}
+            'role_receipt': role_receipt_summary(revs), 'role_reasons': role_reason_summary(revs), 'odds_completeness': odds_completeness_summary(revs),
+            'check10_publish': check10_publish_lag_summary(revs)}
 
 
 def _md(title, s, revs=None):
@@ -1674,6 +1719,9 @@ def _md(title, s, revs=None):
         o = s['odds_completeness']
         L.append(f"- 組合せオッズの取得完全性（C(n,3)/P(n,3) と件数照合、INCOMPLETE は投資割れ分析から除外）: {o['races']}R・{o['status']}"
                  f"／欠け 三連複 {o['missing']['sanrenfuku']}組・三連単 {o['missing']['sanrentan']}組")
+    if s.get('check10_publish'):
+        L.append('- 直前見直し後の公開（CP048 FG5：修正版でオッズ受信が締切以降＝公開も締切越え／直前見直しの未実行は別集計）: '
+                 + '／'.join(f"{k} {v}R" for k, v in sorted(s['check10_publish'].items(), key=lambda kv: str(kv[0]))))
     if s.get('axis_dependency'):
         L.append('- 軸への依存（軸の頭数：R・軸を含む券の平均割合・全軸3着内・軸依存の券が全損・その点数・二頭とも3着外）: ' + '／'.join(
             f"{k}頭軸 {d['races']}R・{d['axis_share_mean']:.0%}・{d['all_axis_top3']}・{d['wipeout']}R・{d['wipeout_points']}点・{d['co_failure']}R"
