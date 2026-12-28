@@ -700,6 +700,91 @@
    "registered": "2026-12-12T20:13+09:00",
    "guard_of": "MKT50",
    "first_shadow_frozen_at": "2026-12-13T13:11:59+09:00"
+  },
+  "HONMEI_NO_BAN": {
+   "what": "本命禁止（5-2 強制降格・MOP・POF・ADF）を◎選びに使わず、勝ち順位1位を◎にする（三連単の1着・印だけが変わる）。役割の人数・30点上限・毎レース購入・三連複/三連単は本番のまま",
+   "config": {
+    "patch": {
+     "NO_HONMEI_IGNORE_ALL": true
+    }
+   },
+   "status": "SHADOW",
+   "registered": "2026-12-28T20:12+09:00",
+   "why": "2026-12-21 司令部 P0-4（勝順位1位と◎の相違の監査）：12/21 の 6R・9R・10R で◎≠勝ち順位1位、いずれも1位の馬に本命禁止（6R・9R・10R）。6R・10R は禁止された1位が勝った。11/21〜12/21 の◎≠1位 16R で、禁止された1位の勝ち 4・代わりの◎の勝ち 3、3着内 7 対 8（理由別 MOP 7・強制降格 5・POF 4）。結果既知の参考値（177R、前向きに数えない）：券面が変わる 13R、勝ち馬順位 3.893→3.893、三連複 62→63R・三連単 18→19R、回収 446,490→448,460円（投資 502,900→502,800円）。母数が小さいので前向き100Rで判断",
+   "queued_at": "2026-12-21T23:37:01+09:00",
+   "queued_commit": "b91d1ed",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00"
+  },
+  "COMP_W_RIDGE": {
+   "what": "TPI の成分の重み（COMP_W）を、1〜3着の段の Plackett-Luce をリッジで推定した係数（BSI 部分＝1 とした比、0.05 刻み）に固定する：bta 0.15・mpa 0.3・brs 0・wda −0.2・front 0.45・jbr 0.4・adf 0・bwl 1.95・cci 1.65・cpu 2.1。勝ち点数への直接の経路（SCORE の win_brs・win_bta 各 0.5）と人気の混合（本番 MKT50）・役割の人数・30点上限・毎レース購入・三連複/三連単は本番のまま",
+   "config": {
+    "patch": {
+     "COMP_W": {
+      "bta": 0.15,
+      "mpa": 0.3,
+      "brs": 0.0,
+      "wda": -0.2,
+      "front": 0.45,
+      "jbr": 0.4,
+      "adf": 0.0,
+      "bwl": 1.95,
+      "cci": 1.65,
+      "cpu": 2.1
+     }
+    }
+   },
+   "status": "SHADOW",
+   "registered": "2026-12-28T20:12+09:00",
+   "why": "2026-12-25 開催の無い日の作業 (g) 成分の多重共線性と正則化（comp_study.py、定義 12/25 19:40 固定）。公開の凍結済み記録 177R（11/21〜12/21）を開催日の境目で時間順に3等分（学習 57R・検証 60R・保留 60R）、リッジの強さは検証の対数尤度で1回だけ選び（λ＝10）、学習＋検証で推定し直した係数を固定。VIF は全成分 2 未満（最大 mpa 1.99・bta 1.95、最大の相関 bta−mpa −0.59・wda−front 0.53）で、強い多重共線性は無い。保留 60R（12/13〜21）で人気を混ぜる前の勝ち馬の順位 本番の TPI 3.667 → リッジ 3.033、本番 MKT50 の上に重ねた参考値で勝ち馬順位 3.100→2.817・勝ち馬∈W 47→51・三連複的中 30→33R・回収 170,620→192,870円（ただし最高1本を除くと −220円）。全 177R（学習期間を含む、結果既知）で勝ち馬順位 3.379→3.249・回収 393,270→444,380円（最高1本除き +28,640円、開催日ブートストラップ 90% −16,950〜+126,170円）。結果既知の参考値なので前向きに数えない。係数は登録後に推定し直さない（推定し直すときは新しい候補）",
+   "queued_at": "2026-12-25T19:30:12+09:00",
+   "queued_commit": "853c95a",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00"
+  },
+  "BENTER_CL": {
+   "what": "勝ちの順位（win_rank）だけを、条件付きロジットの効用 0.2×(レース内で標準化した本番の win_score)＋0.69×log(単勝オッズの正規化勝率) の順に付け直す（今の固定の混ぜ方＝順位の平均 MKT50 の代わり）。全馬にオッズが無いレースは本番どおり。複勝順位（MKT50 のまま）・役割の人数・30点上限・毎レース購入・三連複/三連単は本番のまま。順位にだけ使い、確率・EV は出さない",
+   "config": {
+    "patch": {
+     "BENTER_CL": {
+      "own": 0.2,
+      "mkt": 0.69
+     }
+    }
+   },
+   "status": "SHADOW",
+   "registered": "2026-12-28T20:12+09:00",
+   "why": "2026-12-26 開催の無い日の作業 (h) 市場との統合（Benter 型、benter_study.py、定義 2026-12-26 19:20 固定）。公開の凍結済み記録 177R（11/21〜12/21、直前見直しが効いたレースは Rev2）の発走前の単勝オッズを使い、開催日の境目で時間順に3等分（学習 57R・検証 60R・保留 60R、comp_study と同じ）。勝ち馬だけの条件付きロジット（CL1）と1〜3着の段（PL3、割引 0.85・0.65）を検証の勝ち馬の対数尤度で1回だけ選び（PL3）、学習＋検証で推定し直した係数を固定。独自の点数の係数 0.204（標準誤差 0.072）＝人気に足して独自の点数に情報がある。市場の係数 0.694（<1＝オッズの差を縮める向き）。保留 60R（12/13〜21）：勝ち馬の対数尤度 −1.833（市場だけ −1.846・無情報 −2.258）、勝ち馬の平均順位 2.867（本番 MKT50 3.100・人気の順 3.050）。参考値（本番の上、同じ30点）：全 177R で勝ち馬順位 3.379→3.243・勝ち馬∈W 130→137・三連複 79→83R・回収 393,270→413,000円（最高1本除き −2,580円）、保留 60R の回収差 −1,140円。勝ち順位は良くなるが回収は変わらない。結果既知の参考値なので前向きに数えない。係数は登録後に推定し直さない（推定し直すときは新しい候補）",
+   "queued_at": "2026-12-26T19:33:38+09:00",
+   "queued_commit": "12a8b5a",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00"
+  },
+  "BENTER_CL_RIDGE": {
+   "what": "COMP_W_RIDGE（12/25 登録）の重みの win_score と log(単勝オッズの正規化勝率) の条件付きロジットで勝ちの順位を付け直す：効用 0.32×(標準化した win_score)＋0.6×log(正規化勝率)。COMP_W は COMP_W_RIDGE と同じ（bta 0.15・mpa 0.3・brs 0・wda −0.2・front 0.45・jbr 0.4・adf 0・bwl 1.95・cci 1.65・cpu 2.1）。複勝順位（MKT50 のまま）・役割の人数・30点上限・毎レース購入・三連複/三連単は本番のまま。順位にだけ使い、確率・EV は出さない",
+   "config": {
+    "patch": {
+     "COMP_W": {
+      "bta": 0.15,
+      "mpa": 0.3,
+      "brs": 0.0,
+      "wda": -0.2,
+      "front": 0.45,
+      "jbr": 0.4,
+      "adf": 0.0,
+      "bwl": 1.95,
+      "cci": 1.65,
+      "cpu": 2.1
+     },
+     "BENTER_CL": {
+      "own": 0.32,
+      "mkt": 0.6
+     }
+    }
+   },
+   "status": "SHADOW",
+   "registered": "2026-12-28T20:12+09:00",
+   "why": "2026-12-26 開催の無い日の作業 (h) 市場との統合（Benter 型、benter_study.py、定義 2026-12-26 19:20 固定）。公開の凍結済み記録 177R（11/21〜12/21、直前見直しが効いたレースは Rev2）の発走前の単勝オッズを使い、開催日の境目で時間順に3等分（学習 57R・検証 60R・保留 60R、comp_study と同じ）。勝ち馬だけの条件付きロジット（CL1）と1〜3着の段（PL3、割引 0.85・0.65）を検証の勝ち馬の対数尤度で1回だけ選び（PL3）、学習＋検証で推定し直した係数を固定。12/25 の台帳の「次にやること」で予定していた COMP_W_RIDGE の点数との組み合わせ（計算に足したのは BENTER_CL の保留の結果を見た後の 19:24。BENTER_CL と両方を登録し、保留の結果でどちらかを選ばない）。独自の点数の係数 0.319（標準誤差 0.079）・市場 0.602。保留 60R：勝ち馬の対数尤度 −1.796（市場だけ −1.846）、勝ち馬の平均順位 2.717（本番 MKT50 3.100・COMP_W_RIDGE＋MKT50 2.817）。参考値（本番の上、同じ30点）：全 177R で勝ち馬順位 3.379→3.198・2着∈P2 140→147・3着∈P3 147→151・三連複 79→89R・三連単 20→26R・回収 393,270→544,260円（最高1本除き +124,290円）、保留 60R の回収差 +74,320円（最高1本除き +50,810円）。COMP_W_RIDGE だけとの差は 34R が違う券面で +99,880円（保留 +52,070円、最高1本除き +28,560円）。勝ち点の重み（COMP_W_RIDGE）も同じ 177R から推定したので、全期間の値は楽観的。結果既知の参考値なので前向きに数えない。係数は登録後に推定し直さない",
+   "queued_at": "2026-12-26T19:33:38+09:00",
+   "queued_commit": "12a8b5a",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00"
   }
  },
  "history": [
@@ -851,25 +936,33 @@
   "boot": 2000
  },
  "last_step": {
-  "at": "2026-12-21T20:33+09:00",
+  "at": "2026-12-28T20:12+09:00",
   "table": {
    "SBO0": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.067,
-    "upper": 0.283,
-    "alpha": 0.0015,
-    "top3_diff": -0.067,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 52.5,
+    "mean_rank_diff": 0.097,
+    "upper": 0.361,
+    "alpha": 0.0014,
+    "top3_diff": -0.069,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 51.4,
     "pfs_missing": false,
-    "strength": -4.011,
+    "strength": -4.835,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -884,27 +977,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "SBO60": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.117,
-    "upper": 0.133,
-    "alpha": 0.0015,
-    "top3_diff": 0.1,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 70.7,
+    "mean_rank_diff": -0.125,
+    "upper": 0.111,
+    "alpha": 0.0014,
+    "top3_diff": 0.125,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 67.4,
     "pfs_missing": false,
-    "strength": -1.56,
+    "strength": -1.552,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -919,27 +1020,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "BSI_EQ": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.05,
-    "upper": 0.317,
-    "alpha": 0.0015,
+    "mean_rank_diff": 0.042,
+    "upper": 0.306,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 69.5,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 66.8,
     "pfs_missing": false,
-    "strength": -4.113,
+    "strength": -4.77,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -954,27 +1063,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "BSI_REC": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0,
-    "upper": 0.067,
-    "alpha": 0.0015,
+    "mean_rank_diff": 0.014,
+    "upper": 0.097,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 74.8,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 71.2,
     "pfs_missing": false,
-    "strength": -2.867,
+    "strength": -3.987,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -989,27 +1106,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "NOPOS": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.067,
-    "upper": 0.183,
-    "alpha": 0.0015,
-    "top3_diff": -0.033,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 62.1,
+    "mean_rank_diff": -0.069,
+    "upper": 0.194,
+    "alpha": 0.0014,
+    "top3_diff": -0.028,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 60.5,
     "pfs_missing": false,
-    "strength": -2.031,
+    "strength": -2.099,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1024,27 +1149,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "CUTS_ALT": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.033,
-    "upper": 0.133,
-    "alpha": 0.0015,
-    "top3_diff": 0.017,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 86.3,
+    "mean_rank_diff": -0.028,
+    "upper": 0.111,
+    "alpha": 0.0014,
+    "top3_diff": 0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 80.7,
     "pfs_missing": false,
-    "strength": -2.525,
+    "strength": -2.545,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1059,27 +1192,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "MKT30": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.283,
-    "upper": 0.733,
-    "alpha": 0.0015,
-    "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 115.9,
+    "mean_rank_diff": 0.25,
+    "upper": 0.681,
+    "alpha": 0.0014,
+    "top3_diff": 0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 100.9,
     "pfs_missing": false,
-    "strength": -4.976,
+    "strength": -5.494,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1094,27 +1235,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "PICKS": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.067,
-    "upper": 0.2,
-    "alpha": 0.0015,
-    "top3_diff": 0.067,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 70.8,
+    "mean_rank_diff": -0.097,
+    "upper": 0.125,
+    "alpha": 0.0014,
+    "top3_diff": 0.069,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 71.2,
     "pfs_missing": false,
-    "strength": -2.323,
+    "strength": -1.719,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1129,27 +1278,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "TRACKFIT": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.067,
-    "upper": 0.333,
-    "alpha": 0.0015,
-    "top3_diff": -0.017,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 59.9,
+    "mean_rank_diff": 0.111,
+    "upper": 0.389,
+    "alpha": 0.0014,
+    "top3_diff": -0.028,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 56.7,
     "pfs_missing": false,
-    "strength": -4.217,
+    "strength": -5.087,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1164,25 +1321,33 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "AXIS2": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 75.5,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 69.9,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1199,29 +1364,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -3300,
-      "equal_stake_lower": -35807,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -18720,
+      "equal_stake_lower": -47743,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -33810,
+     "lower": -45080,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 66.8,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 60.5,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1231,28 +1404,36 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -2.966,
+     "strength": -3.907,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "AUTO_SBO_SHARE_0.15": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.017,
-    "upper": 0,
-    "alpha": 0.0015,
-    "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 58.3,
+    "mean_rank_diff": 0.042,
+    "upper": 0.194,
+    "alpha": 0.0014,
+    "top3_diff": -0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 54.1,
     "pfs_missing": false,
-    "strength": 0.0,
+    "strength": -4.69,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1267,27 +1448,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "AUTO_SBO_SHARE_0.45": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.05,
-    "upper": 0.217,
-    "alpha": 0.0015,
-    "top3_diff": 0.05,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 66.9,
+    "mean_rank_diff": -0.056,
+    "upper": 0.222,
+    "alpha": 0.0014,
+    "top3_diff": 0.042,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 64.5,
     "pfs_missing": false,
-    "strength": -2.453,
+    "strength": -2.997,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1302,27 +1491,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "AUTO_MARKET_W_0.15": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.533,
-    "upper": 1.083,
-    "alpha": 0.0015,
-    "top3_diff": -0.05,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 107.5,
+    "mean_rank_diff": 0.514,
+    "upper": 1.056,
+    "alpha": 0.0014,
+    "top3_diff": -0.042,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 93.9,
     "pfs_missing": false,
-    "strength": -5.784,
+    "strength": -6.516,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1337,27 +1534,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "AUTO_PICKS_W_0.75": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.05,
-    "upper": 0.183,
-    "alpha": 0.0015,
-    "top3_diff": 0.017,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 95.7,
+    "mean_rank_diff": -0.069,
+    "upper": 0.125,
+    "alpha": 0.0014,
+    "top3_diff": 0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 88.6,
     "pfs_missing": false,
-    "strength": -2.685,
+    "strength": -2.121,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1372,27 +1577,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "AUTO_SCORE_win_brs0.0": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.033,
-    "upper": 0.2,
-    "alpha": 0.0015,
+    "mean_rank_diff": -0.042,
+    "upper": 0.167,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 84.3,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 79.0,
     "pfs_missing": false,
-    "strength": -2.683,
+    "strength": -2.593,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1407,25 +1620,33 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "EXACT_2HEAD": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 58.0,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 54.9,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1442,29 +1663,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -36120,
-      "equal_stake_lower": -75754,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -48160,
+      "equal_stake_lower": -101005,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -75480,
+     "lower": -100640,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 56.9,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 52.5,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1474,28 +1703,36 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -3.091,
+     "strength": -4.149,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "MKT30_PICKS": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.217,
-    "upper": 0.683,
-    "alpha": 0.0015,
-    "top3_diff": -0.033,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 128.5,
+    "mean_rank_diff": 0.167,
+    "upper": 0.569,
+    "alpha": 0.0014,
+    "top3_diff": -0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 113.0,
     "pfs_missing": false,
-    "strength": -4.486,
+    "strength": -4.434,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1510,27 +1747,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "POS_NOBACK": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.05,
-    "upper": 0.283,
-    "alpha": 0.0015,
-    "top3_diff": -0.05,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 95.6,
+    "mean_rank_diff": 0.042,
+    "upper": 0.278,
+    "alpha": 0.0014,
+    "top3_diff": -0.042,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 91.8,
     "pfs_missing": false,
-    "strength": -3.422,
+    "strength": -3.575,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1545,27 +1790,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "NOMKT": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.567,
-    "upper": 1.117,
-    "alpha": 0.0015,
-    "top3_diff": -0.1,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 118.4,
+    "mean_rank_diff": 0.556,
+    "upper": 1.139,
+    "alpha": 0.0014,
+    "top3_diff": -0.083,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 99.6,
     "pfs_missing": false,
-    "strength": -5.842,
+    "strength": -6.797,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1580,25 +1833,33 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "SINGLE_A": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 70.2,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 68.7,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1615,29 +1876,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -64230,
-      "equal_stake_lower": -96462,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -85640,
+      "equal_stake_lower": -128616,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -97260,
+     "lower": -129680,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 64.0,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 63.3,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1647,26 +1916,34 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -2.841,
+     "strength": -3.775,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "SINGLE_B": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 65.9,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 62.2,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1683,29 +1960,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -75570,
-      "equal_stake_lower": -123146,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -100760,
+      "equal_stake_lower": -164195,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -125850,
+     "lower": -167800,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 54.8,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 52.1,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1715,26 +2000,34 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -3.039,
+     "strength": -4.072,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "SINGLE_C": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 65.0,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 60.0,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1751,29 +2044,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -75570,
-      "equal_stake_lower": -123146,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -100760,
+      "equal_stake_lower": -164195,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -125850,
+     "lower": -167800,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 59.4,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 53.2,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1783,26 +2084,34 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -2.925,
+     "strength": -3.933,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "EXACT_UNIV_FILL": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 76.0,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 72.9,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1819,29 +2128,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -102510,
-      "equal_stake_lower": -53673,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -136680,
+      "equal_stake_lower": -71564,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -53580,
+     "lower": -71440,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 61.6,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 60.6,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1851,28 +2168,36 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -3.036,
+     "strength": -4.006,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "MKT50_CLOSE": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.017,
-    "upper": 0.15,
-    "alpha": 0.0015,
-    "top3_diff": -0.017,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 72.2,
+    "mean_rank_diff": 0.028,
+    "upper": 0.208,
+    "alpha": 0.0014,
+    "top3_diff": -0.028,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 65.7,
     "pfs_missing": false,
-    "strength": -2.736,
+    "strength": -3.99,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -1887,25 +2212,33 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "MKT_PLACE50": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
-    "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 53.7,
+    "alpha": 0.0014,
+    "top3_diff": -0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 53.6,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1922,37 +2255,38 @@
     "promote": false,
     "objective_eval": {
      "objective": "PLACE",
-     "n_class": 36,
+     "n_class": 48,
      "place_split_class": {
       "base": {
-       "second_in_p2": 0.833,
-       "third_in_p3": 0.875,
+       "second_in_p2": 0.812,
+       "third_in_p3": 0.865,
        "p2_size": 6,
-       "p3_size": 6.917,
-       "second_rank_cond": 3.208,
-       "third_rank_cond": 3.028
+       "p3_size": 7,
+       "second_rank_cond": 3.344,
+       "third_rank_cond": 3.125
       },
       "cand": {
-       "second_in_p2": 0.833,
-       "third_in_p3": 0.875,
+       "second_in_p2": 0.812,
+       "third_in_p3": 0.906,
        "p2_size": 6,
-       "p3_size": 7.194,
-       "second_rank_cond": 3.319,
-       "third_rank_cond": 3.056
+       "p3_size": 7.292,
+       "second_rank_cond": 3.406,
+       "third_rank_cond": 3.125
       }
      },
      "primary": "place_capture_excess_diff",
-     "lower": -0.192,
-     "alpha": 0.0015,
+     "lower": -0.138,
+     "alpha": 0.0014,
      "rank_diff_class": 0,
-     "top3_diff_class": -0.028,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 47.6,
+     "top3_diff_class": -0.042,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 49.0,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -1962,26 +2296,34 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -3.452,
+     "strength": -2.786,
      "promote_class": false
     },
     "objective": "PLACE"
    },
    "AXIS2_CLOSE": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 83.3,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 76.4,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -1998,29 +2340,37 @@
     "promote": false,
     "objective_eval": {
      "objective": "TICKET",
-     "n_class": 36,
+     "n_class": 48,
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -1200,
-      "equal_stake_lower": -732,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -17120,
+      "equal_stake_lower": -15313,
       "ex_top": false,
       "equal_stake": false
      },
      "primary": "net_diff_by_day",
-     "lower": -1200,
+     "lower": -17120,
      "alpha": 0.0001,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 80.6,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 70.8,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -2030,28 +2380,36 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -0.167,
+     "strength": -1.791,
      "promote_class": false
     },
     "objective": "TICKET"
    },
    "KCP_ABLATE_mpa": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": 0.05,
-    "upper": 0.317,
-    "alpha": 0.0015,
-    "top3_diff": -0.017,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 74.3,
+    "mean_rank_diff": 0.042,
+    "upper": 0.306,
+    "alpha": 0.0014,
+    "top3_diff": 0,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 67.4,
     "pfs_missing": false,
-    "strength": -3.658,
+    "strength": -3.483,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -2066,27 +2424,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "KCP_ABLATE_brs": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.117,
-    "upper": 0.133,
-    "alpha": 0.0015,
-    "top3_diff": 0.033,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 84.8,
+    "mean_rank_diff": -0.111,
+    "upper": 0.139,
+    "alpha": 0.0014,
+    "top3_diff": 0.042,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 79.4,
     "pfs_missing": false,
-    "strength": -1.63,
+    "strength": -1.912,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -2101,27 +2467,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "KCP_ABLATE_wda": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.033,
-    "upper": 0.283,
-    "alpha": 0.0015,
-    "top3_diff": 0.017,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 72.2,
+    "mean_rank_diff": -0.083,
+    "upper": 0.194,
+    "alpha": 0.0014,
+    "top3_diff": 0.014,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 72.3,
     "pfs_missing": false,
-    "strength": -2.761,
+    "strength": -2.208,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -2136,27 +2510,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "KCP_ABLATE_brs_FULL": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.1,
-    "upper": 0.15,
-    "alpha": 0.0015,
-    "top3_diff": 0.033,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 70.1,
+    "mean_rank_diff": -0.125,
+    "upper": 0.097,
+    "alpha": 0.0014,
+    "top3_diff": 0.042,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 67.2,
     "pfs_missing": false,
-    "strength": -1.628,
+    "strength": -1.259,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -2171,27 +2553,35 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "KCP_ABLATE_bta_FULL": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
-    "mean_rank_diff": -0.133,
-    "upper": 0.15,
-    "alpha": 0.0015,
-    "top3_diff": 0.033,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 67.9,
+    "mean_rank_diff": -0.042,
+    "upper": 0.306,
+    "alpha": 0.0014,
+    "top3_diff": 0.056,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 65.5,
     "pfs_missing": false,
-    "strength": -1.486,
+    "strength": -2.967,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -2206,25 +2596,33 @@
     "promote": false,
     "objective_eval": {
      "objective": "WINNER_RANK",
-     "n_class": 36
+     "n_class": 48
     },
     "objective": "WINNER_RANK"
    },
    "SECOND_SPLIT": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 84,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "STRICT",
     "mean_rank_diff": 0,
     "upper": 0,
-    "alpha": 0.0015,
+    "alpha": 0.0014,
     "top3_diff": 0,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 72.0,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 68.8,
     "pfs_missing": false,
     "strength": 0.0,
     "winner_rank_invariant": true,
@@ -2241,37 +2639,38 @@
     "promote": false,
     "objective_eval": {
      "objective": "PLACE",
-     "n_class": 36,
+     "n_class": 48,
      "place_split_class": {
       "base": {
-       "second_in_p2": 0.833,
-       "third_in_p3": 0.875,
+       "second_in_p2": 0.812,
+       "third_in_p3": 0.865,
        "p2_size": 6,
-       "p3_size": 6.917,
-       "second_rank_cond": 3.208,
-       "third_rank_cond": 3.028
+       "p3_size": 7,
+       "second_rank_cond": 3.344,
+       "third_rank_cond": 3.125
       },
       "cand": {
-       "second_in_p2": 0.833,
-       "third_in_p3": 0.903,
+       "second_in_p2": 0.812,
+       "third_in_p3": 0.906,
        "p2_size": 6,
-       "p3_size": 7.167,
-       "second_rank_cond": 3.264,
-       "third_rank_cond": 2.972
+       "p3_size": 7.271,
+       "second_rank_cond": 3.365,
+       "third_rank_cond": 2.979
       }
      },
      "primary": "place_capture_excess_diff",
-     "lower": -0.18,
-     "alpha": 0.0015,
+     "lower": -0.129,
+     "alpha": 0.0014,
      "rank_diff_class": 0,
      "top3_diff_class": 0,
-     "pfs_ex_top1_base_class": 72.6,
-     "pfs_ex_top1_cand_class": 56.2,
+     "pfs_ex_top1_base_class": 67.7,
+     "pfs_ex_top1_cand_class": 55.4,
      "meetings_class": [
       "0419"
      ],
      "moisture_bands_class": [
-      "MID"
+      "MID",
+      "WET"
      ],
      "checks": {
       "primary": false,
@@ -2281,28 +2680,36 @@
       "spread": false
      },
      "pfs_missing": false,
-     "strength": -2.944,
+     "strength": -2.589,
      "promote_class": false
     },
     "objective": "PLACE"
    },
    "PREV": {
-    "n": 60,
-    "strict_forward_n": 60,
+    "n": 72,
+    "pair_clock_audit": {
+     "eligible": 72,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 72
+    },
+    "strict_forward_n": 72,
     "legacy_forward_n": 0,
     "legacy_reasons": {},
-    "pair_receipt_n": 60,
+    "pair_receipt_n": 72,
     "pair_receipt_reasons": {},
-    "n_counts_forward": 60,
+    "n_counts_forward": 72,
     "decision_basis": "COUNTS_FORWARD",
-    "mean_rank_diff": 0.567,
-    "upper": 1.117,
-    "alpha": 0.0015,
-    "top3_diff": -0.1,
-    "pfs_ex_top1_base": 82.3,
-    "pfs_ex_top1_cand": 105.2,
+    "mean_rank_diff": 0.556,
+    "upper": 1.139,
+    "alpha": 0.0014,
+    "top3_diff": -0.083,
+    "pfs_ex_top1_base": 77.4,
+    "pfs_ex_top1_cand": 92.1,
     "pfs_missing": false,
-    "strength": -5.842,
+    "strength": -6.797,
     "winner_rank_invariant": false,
     "meetings": [
      "0418",
@@ -2316,13 +2723,13 @@
     "promote_without_spread": false,
     "promote": false,
     "money_guard": {
-     "days": 3,
-     "races": 36,
-     "sum_net_diff": 9000,
-     "sum_equal_stake_diff": 9590,
-     "net_diff_ex_top_race": -24450,
-     "lower": -55800,
-     "equal_stake_lower": -57971,
+     "days": 4,
+     "races": 48,
+     "sum_net_diff": 160,
+     "sum_equal_stake_diff": 342,
+     "net_diff_ex_top_race": -33290,
+     "lower": -74400,
+     "equal_stake_lower": -77295,
      "ok": false,
      "checks": {
       "races": false,
@@ -2332,37 +2739,215 @@
       "ex_top": false,
       "equal_stake": false
      },
-     "races_after_registration": 36,
-     "pfs_ex_top1_base": 72.6,
-     "pfs_ex_top1_cand": 57.6,
-     "strength": -1.421,
+     "races_after_registration": 48,
+     "pfs_ex_top1_base": 67.7,
+     "pfs_ex_top1_cand": 49.8,
+     "strength": -1.897,
      "all_period": {
-      "days": 5,
-      "races": 60,
-      "sum_net_diff": 48040,
-      "sum_equal_stake_diff": 51247,
-      "net_diff_ex_top_race": 14590,
-      "lower": -51540,
-      "equal_stake_lower": -52709
+      "days": 6,
+      "races": 72,
+      "sum_net_diff": 39200,
+      "sum_equal_stake_diff": 42000,
+      "net_diff_ex_top_race": 5750,
+      "lower": -54680,
+      "equal_stake_lower": -56286
      },
      "decision_basis": "after_registration_only",
      "sequential": {
       "applied": true,
-      "races_after": 36,
+      "races_after": 48,
       "looks_div": 17,
       "registered_at": "2026-12-16T21:30:00+09:00",
-      "ex_top_lower": -55800,
-      "equal_stake_lower": -57971,
+      "clock_audit": {
+       "ref": "2026-12-16T21:30:00+09:00",
+       "string_after": 48,
+       "instant_after": 48,
+       "mismatch": 0,
+       "mismatch_posts": []
+      },
+      "ex_top_lower": -74400,
+      "equal_stake_lower": -77295,
       "ex_top": false,
       "equal_stake": false
+     },
+     "clock_audit": {
+      "ref": "2026-12-14T23:50:00+09:00",
+      "string_after": 48,
+      "instant_after": 48,
+      "mismatch": 0,
+      "mismatch_posts": []
      }
     },
     "promote_reason": null
+   },
+   "HONMEI_NO_BAN": {
+    "n": 12,
+    "pair_clock_audit": {
+     "eligible": 12,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 12
+    },
+    "strict_forward_n": 12,
+    "legacy_forward_n": 0,
+    "legacy_reasons": {},
+    "pair_receipt_n": 12,
+    "pair_receipt_reasons": {},
+    "n_counts_forward": 12,
+    "decision_basis": "STRICT",
+    "mean_rank_diff": 0,
+    "upper": 0,
+    "alpha": 0.0014,
+    "top3_diff": 0,
+    "pfs_ex_top1_base": 33.9,
+    "pfs_ex_top1_cand": 33.9,
+    "pfs_missing": false,
+    "strength": 0.0,
+    "winner_rank_invariant": true,
+    "meetings": [
+     "0419"
+    ],
+    "moisture_bands": [
+     "WET"
+    ],
+    "spread_ok": false,
+    "promote_without_spread": false,
+    "promote": false,
+    "objective_eval": {
+     "objective": "WINNER_RANK",
+     "n_class": 12
+    },
+    "objective": "WINNER_RANK"
+   },
+   "COMP_W_RIDGE": {
+    "n": 12,
+    "pair_clock_audit": {
+     "eligible": 12,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 12
+    },
+    "strict_forward_n": 12,
+    "legacy_forward_n": 0,
+    "legacy_reasons": {},
+    "pair_receipt_n": 12,
+    "pair_receipt_reasons": {},
+    "n_counts_forward": 12,
+    "decision_basis": "STRICT",
+    "mean_rank_diff": -0.333,
+    "upper": 0.333,
+    "alpha": 0.0014,
+    "top3_diff": 0.333,
+    "pfs_ex_top1_base": 33.9,
+    "pfs_ex_top1_cand": 50.3,
+    "pfs_missing": false,
+    "strength": -1.363,
+    "winner_rank_invariant": false,
+    "meetings": [
+     "0419"
+    ],
+    "moisture_bands": [
+     "WET"
+    ],
+    "spread_ok": false,
+    "promote_without_spread": false,
+    "promote": false,
+    "objective_eval": {
+     "objective": "WINNER_RANK",
+     "n_class": 12
+    },
+    "objective": "WINNER_RANK"
+   },
+   "BENTER_CL": {
+    "n": 12,
+    "pair_clock_audit": {
+     "eligible": 12,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 12
+    },
+    "strict_forward_n": 12,
+    "legacy_forward_n": 0,
+    "legacy_reasons": {},
+    "pair_receipt_n": 12,
+    "pair_receipt_reasons": {},
+    "n_counts_forward": 12,
+    "decision_basis": "STRICT",
+    "mean_rank_diff": -0.333,
+    "upper": 0.667,
+    "alpha": 0.0014,
+    "top3_diff": 0,
+    "pfs_ex_top1_base": 33.9,
+    "pfs_ex_top1_cand": 36.9,
+    "pfs_missing": false,
+    "strength": -2.23,
+    "winner_rank_invariant": false,
+    "meetings": [
+     "0419"
+    ],
+    "moisture_bands": [
+     "WET"
+    ],
+    "spread_ok": false,
+    "promote_without_spread": false,
+    "promote": false,
+    "objective_eval": {
+     "objective": "WINNER_RANK",
+     "n_class": 12
+    },
+    "objective": "WINNER_RANK"
+   },
+   "BENTER_CL_RIDGE": {
+    "n": 12,
+    "pair_clock_audit": {
+     "eligible": 12,
+     "clock_unknown": 0,
+     "string_vs_instant_diff": 0,
+     "diff_posts": [],
+     "clock_missing": 0,
+     "passed": 12
+    },
+    "strict_forward_n": 12,
+    "legacy_forward_n": 0,
+    "legacy_reasons": {},
+    "pair_receipt_n": 12,
+    "pair_receipt_reasons": {},
+    "n_counts_forward": 12,
+    "decision_basis": "STRICT",
+    "mean_rank_diff": -0.333,
+    "upper": 0.667,
+    "alpha": 0.0014,
+    "top3_diff": 0.333,
+    "pfs_ex_top1_base": 33.9,
+    "pfs_ex_top1_cand": 54.1,
+    "pfs_missing": false,
+    "strength": -2.089,
+    "winner_rank_invariant": false,
+    "meetings": [
+     "0419"
+    ],
+    "moisture_bands": [
+     "WET"
+    ],
+    "spread_ok": false,
+    "promote_without_spread": false,
+    "promote": false,
+    "objective_eval": {
+     "objective": "WINNER_RANK",
+     "n_class": 12
+    },
+    "objective": "WINNER_RANK"
    }
   }
  },
  "kcp": {
-  "at": "2026-12-21T20:33+09:00",
+  "at": "2026-12-28T20:12+09:00",
   "rule": {
    "registered_at": "2026-11-26T21:40:00+09:00",
    "min_races": 100,
@@ -2383,34 +2968,34 @@
   },
   "component_auc": {
    "brs": {
-    "races": 175,
-    "auc_top3": 0.491,
-    "auc_win": 0.505
+    "races": 187,
+    "auc_top3": 0.487,
+    "auc_win": 0.506
    },
    "bsi": {
-    "races": 144,
-    "auc_top3": 0.68,
-    "auc_win": 0.68
+    "races": 156,
+    "auc_top3": 0.692,
+    "auc_win": 0.691
    },
    "bta": {
-    "races": 177,
-    "auc_top3": 0.57,
-    "auc_win": 0.567
+    "races": 189,
+    "auc_top3": 0.568,
+    "auc_win": 0.575
    },
    "bwl": {
-    "races": 10,
-    "auc_top3": 0.536,
-    "auc_win": 0.453
+    "races": 11,
+    "auc_top3": 0.548,
+    "auc_win": 0.469
    },
    "cci": {
-    "races": 175,
-    "auc_top3": 0.584,
-    "auc_win": 0.608
+    "races": 187,
+    "auc_top3": 0.59,
+    "auc_win": 0.615
    },
    "cpu": {
-    "races": 41,
-    "auc_top3": 0.52,
-    "auc_win": 0.552
+    "races": 43,
+    "auc_top3": 0.527,
+    "auc_win": 0.556
    },
    "dcr": {
     "races": 6,
@@ -2418,65 +3003,65 @@
     "auc_win": 0.354
    },
    "front_bonus": {
-    "races": 163,
-    "auc_top3": 0.524,
-    "auc_win": 0.547
+    "races": 175,
+    "auc_top3": 0.526,
+    "auc_win": 0.541
    },
    "isv": {
-    "races": 144,
-    "auc_top3": 0.604,
-    "auc_win": 0.595
+    "races": 156,
+    "auc_top3": 0.607,
+    "auc_win": 0.604
    },
    "jbr": {
-    "races": 174,
-    "auc_top3": 0.547,
-    "auc_win": 0.535
+    "races": 186,
+    "auc_top3": 0.546,
+    "auc_win": 0.544
    },
    "lis": {
-    "races": 87,
-    "auc_top3": 0.531,
-    "auc_win": 0.531
+    "races": 93,
+    "auc_top3": 0.535,
+    "auc_win": 0.542
    },
    "mpa": {
-    "races": 175,
-    "auc_top3": 0.506,
-    "auc_win": 0.516
+    "races": 187,
+    "auc_top3": 0.503,
+    "auc_win": 0.507
    },
    "place_score": {
-    "races": 177,
-    "auc_top3": 0.654,
-    "auc_win": 0.675
+    "races": 189,
+    "auc_top3": 0.656,
+    "auc_win": 0.683
    },
    "pop": {
-    "races": 176,
-    "auc_top3": 0.69,
-    "auc_win": 0.725
+    "races": 188,
+    "auc_top3": 0.693,
+    "auc_win": 0.731
    },
    "tpi": {
-    "races": 177,
-    "auc_top3": 0.647,
-    "auc_win": 0.674
+    "races": 189,
+    "auc_top3": 0.648,
+    "auc_win": 0.681
    },
    "wda": {
-    "races": 174,
+    "races": 186,
     "auc_top3": 0.506,
-    "auc_win": 0.506
+    "auc_win": 0.502
    },
    "win_score": {
-    "races": 177,
+    "races": 189,
     "auc_top3": 0.636,
-    "auc_win": 0.663
+    "auc_win": 0.67
    }
   }
  },
  "kiep": {
-  "at": "2026-12-21T20:33+09:00",
-  "races": 177,
+  "at": "2026-12-28T20:12+09:00",
+  "races": 189,
   "components": {
    "idx": {
     "missing_rate": null,
     "races": 0,
-    "unmeasured_races": 177,
+    "unmeasured_races": 189,
     "top3_rate_high": null,
     "top3_rate_mid": null,
     "top3_rate_low": null,
@@ -2484,82 +3069,82 @@
    },
    "bsi": {
     "missing_rate": 0.0,
-    "races": 144,
+    "races": 156,
     "unmeasured_races": 33,
-    "top3_rate_high": 0.47,
-    "top3_rate_mid": 0.278,
-    "top3_rate_low": 0.157,
+    "top3_rate_high": 0.481,
+    "top3_rate_mid": 0.27,
+    "top3_rate_low": 0.151,
     "monotonic": true
    },
    "isv": {
     "missing_rate": 0.0,
-    "races": 144,
+    "races": 156,
     "unmeasured_races": 33,
-    "top3_rate_high": 0.385,
-    "top3_rate_mid": 0.333,
-    "top3_rate_low": 0.206,
+    "top3_rate_high": 0.388,
+    "top3_rate_mid": 0.325,
+    "top3_rate_low": 0.209,
     "monotonic": true
    },
    "lis": {
     "missing_rate": 0.0,
-    "races": 87,
+    "races": 93,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.373,
-    "top3_rate_mid": 0.29,
+    "top3_rate_high": 0.382,
+    "top3_rate_mid": 0.287,
     "top3_rate_low": 0.455,
     "monotonic": false
    },
    "bta": {
     "missing_rate": 0.0,
-    "races": 177,
+    "races": 189,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.376,
-    "top3_rate_mid": 0.307,
-    "top3_rate_low": 0.239,
+    "top3_rate_high": 0.378,
+    "top3_rate_mid": 0.302,
+    "top3_rate_low": 0.244,
     "monotonic": true
    },
    "mpa": {
     "missing_rate": 0.0,
-    "races": 175,
+    "races": 187,
     "unmeasured_races": 2,
     "top3_rate_high": 0.305,
-    "top3_rate_mid": 0.353,
-    "top3_rate_low": 0.281,
+    "top3_rate_mid": 0.345,
+    "top3_rate_low": 0.289,
     "monotonic": false
    },
    "brs": {
     "missing_rate": 0.001,
-    "races": 175,
+    "races": 187,
     "unmeasured_races": 2,
-    "top3_rate_high": 0.311,
-    "top3_rate_mid": 0.296,
-    "top3_rate_low": 0.341,
+    "top3_rate_high": 0.309,
+    "top3_rate_mid": 0.295,
+    "top3_rate_low": 0.342,
     "monotonic": false
    },
    "wda": {
     "missing_rate": 0.0,
-    "races": 174,
+    "races": 186,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.317,
+    "top3_rate_high": 0.316,
     "top3_rate_mid": 0.318,
-    "top3_rate_low": 0.302,
+    "top3_rate_low": 0.301,
     "monotonic": false
    },
    "front_bonus": {
     "missing_rate": 0.0,
-    "races": 163,
+    "races": 175,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.348,
+    "top3_rate_high": 0.352,
     "top3_rate_mid": 0.299,
-    "top3_rate_low": 0.31,
-    "monotonic": false
+    "top3_rate_low": 0.293,
+    "monotonic": true
    },
    "jbr": {
     "missing_rate": 0.0,
-    "races": 174,
+    "races": 186,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.386,
-    "top3_rate_mid": 0.283,
+    "top3_rate_high": 0.384,
+    "top3_rate_mid": 0.284,
     "top3_rate_low": 0.323,
     "monotonic": false
    },
@@ -2574,56 +3159,56 @@
    },
    "bwl": {
     "missing_rate": 0.0,
-    "races": 10,
+    "races": 11,
     "unmeasured_races": 0,
     "top3_rate_high": null,
-    "top3_rate_mid": 0.341,
-    "top3_rate_low": 0.182,
+    "top3_rate_mid": 0.348,
+    "top3_rate_low": 0.154,
     "monotonic": null
    },
    "cci": {
     "missing_rate": 0.0,
-    "races": 175,
+    "races": 187,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.41,
-    "top3_rate_mid": 0.284,
-    "top3_rate_low": 0.219,
+    "top3_rate_high": 0.417,
+    "top3_rate_mid": 0.28,
+    "top3_rate_low": 0.213,
     "monotonic": true
    },
    "cpu": {
     "missing_rate": 0.0,
-    "races": 41,
+    "races": 43,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.311,
-    "top3_rate_mid": 0.323,
-    "top3_rate_low": 0.258,
-    "monotonic": false
+    "top3_rate_high": 0.327,
+    "top3_rate_mid": 0.324,
+    "top3_rate_low": 0.239,
+    "monotonic": true
    },
    "tpi": {
     "missing_rate": 0.0,
-    "races": 177,
+    "races": 189,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.427,
-    "top3_rate_mid": 0.311,
-    "top3_rate_low": 0.177,
+    "top3_rate_high": 0.426,
+    "top3_rate_mid": 0.312,
+    "top3_rate_low": 0.176,
     "monotonic": true
    },
    "win_score": {
     "missing_rate": 0.0,
-    "races": 177,
+    "races": 189,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.413,
-    "top3_rate_mid": 0.307,
-    "top3_rate_low": 0.198,
+    "top3_rate_high": 0.411,
+    "top3_rate_mid": 0.31,
+    "top3_rate_low": 0.196,
     "monotonic": true
    },
    "place_score": {
     "missing_rate": 0.0,
-    "races": 177,
+    "races": 189,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.437,
-    "top3_rate_mid": 0.297,
-    "top3_rate_low": 0.179,
+    "top3_rate_high": 0.434,
+    "top3_rate_mid": 0.303,
+    "top3_rate_low": 0.175,
     "monotonic": true
    },
    "dcr": {
@@ -2637,73 +3222,73 @@
    },
    "pop": {
     "missing_rate": 0.007,
-    "races": 175,
+    "races": 187,
     "unmeasured_races": 0,
-    "top3_rate_high": 0.496,
-    "top3_rate_mid": 0.241,
-    "top3_rate_low": 0.164,
+    "top3_rate_high": 0.494,
+    "top3_rate_mid": 0.246,
+    "top3_rate_low": 0.158,
     "monotonic": true
    }
   },
   "redundant_pairs": {
-   "wda~front_bonus": 0.626
+   "wda~front_bonus": 0.623
   },
   "mean_rank_corr": {
-   "bta~wda": 0.103,
-   "bta~front_bonus": 0.078,
-   "bta~cci": 0.14,
-   "wda~front_bonus": 0.626,
+   "bta~wda": 0.094,
+   "bta~front_bonus": 0.065,
+   "bta~cci": 0.137,
+   "wda~front_bonus": 0.623,
    "wda~cci": 0.0,
-   "front_bonus~cci": 0.046,
-   "bta~mpa": -0.573,
-   "bta~brs": 0.258,
-   "bta~jbr": 0.043,
-   "bta~pop": 0.213,
-   "mpa~brs": -0.52,
-   "mpa~wda": -0.075,
-   "mpa~front_bonus": 0.051,
-   "mpa~jbr": -0.005,
-   "mpa~cci": -0.045,
-   "mpa~pop": 0.016,
-   "brs~wda": -0.004,
-   "brs~front_bonus": -0.2,
-   "brs~jbr": -0.047,
-   "brs~cci": 0.009,
-   "brs~pop": -0.032,
-   "wda~jbr": 0.18,
-   "wda~pop": 0.075,
-   "front_bonus~jbr": 0.167,
-   "front_bonus~pop": 0.157,
-   "jbr~cci": 0.033,
-   "jbr~pop": 0.184,
-   "cci~pop": 0.266,
-   "bta~bwl": 0.012,
-   "mpa~bwl": -0.042,
-   "brs~bwl": -0.214,
-   "wda~bwl": 0.059,
-   "front_bonus~bwl": 0.176,
-   "jbr~bwl": 0.137,
-   "cci~bwl": 0.152,
-   "bwl~pop": 0.157,
-   "bsi~bta": 0.349,
-   "bsi~mpa": -0.037,
-   "bsi~brs": -0.031,
-   "bsi~wda": 0.029,
-   "bsi~front_bonus": 0.165,
+   "front_bonus~cci": 0.057,
+   "bta~mpa": -0.57,
+   "bta~brs": 0.27,
+   "bta~jbr": 0.035,
+   "bta~pop": 0.217,
+   "mpa~brs": -0.522,
+   "mpa~wda": -0.063,
+   "mpa~front_bonus": 0.058,
+   "mpa~jbr": 0.004,
+   "mpa~cci": -0.041,
+   "mpa~pop": 0.006,
+   "brs~wda": -0.006,
+   "brs~front_bonus": -0.203,
+   "brs~jbr": -0.056,
+   "brs~cci": 0.003,
+   "brs~pop": -0.024,
+   "wda~jbr": 0.177,
+   "wda~pop": 0.071,
+   "front_bonus~jbr": 0.16,
+   "front_bonus~pop": 0.154,
+   "jbr~cci": 0.043,
+   "jbr~pop": 0.188,
+   "cci~pop": 0.271,
+   "bta~bwl": -0.01,
+   "mpa~bwl": -0.005,
+   "brs~bwl": -0.254,
+   "wda~bwl": -0.005,
+   "front_bonus~bwl": 0.214,
+   "jbr~bwl": 0.107,
+   "cci~bwl": 0.19,
+   "bwl~pop": 0.19,
+   "bsi~bta": 0.346,
+   "bsi~mpa": -0.034,
+   "bsi~brs": -0.035,
+   "bsi~wda": 0.03,
+   "bsi~front_bonus": 0.174,
    "bsi~jbr": 0.12,
-   "bsi~cci": 0.266,
-   "bsi~pop": 0.542,
-   "bsi~bwl": 0.082
+   "bsi~cci": 0.276,
+   "bsi~pop": 0.539,
+   "bsi~bwl": 0.111
   },
   "feed_rate": {
    "keibabook": 1.0,
    "kintaro": 1.0,
-   "official": 0.068,
+   "official": 0.063,
    "sbo": 1.0
   }
  },
  "kag": {
-  "at": "2026-12-21T20:33+09:00",
+  "at": "2026-12-28T20:12+09:00",
   "summary": {
    "rules_at": "2026-12-14T23:30:00+09:00",
    "challenges": {
@@ -2712,25 +3297,25 @@
      "n": 107,
      "confirmed": 21,
      "precision": 0.196,
-     "base_rate": 0.236,
+     "base_rate": 0.237,
      "lift": 0.83,
      "retired_at": "2026-12-14T23:30:00+09:00"
     },
     "C2_HEAVY_COMPRESSION": {
      "layer": "RED-4",
-     "n": 9,
-     "confirmed": 4,
-     "precision": 0.444,
-     "base_rate": 0.236,
-     "lift": 1.88
+     "n": 11,
+     "confirmed": 5,
+     "precision": 0.455,
+     "base_rate": 0.237,
+     "lift": 1.92
     },
     "C3_HUB_ALL_TRIO": {
      "layer": "RED-4",
      "n": 103,
      "confirmed": 74,
      "precision": 0.718,
-     "base_rate": 0.66,
-     "lift": 1.09,
+     "base_rate": 0.654,
+     "lift": 1.1,
      "retired_at": "2026-12-14T23:30:00+09:00"
     },
     "P1_FAVORITE_OUT_OF_W": {
@@ -2738,119 +3323,125 @@
      "n": 17,
      "confirmed": 9,
      "precision": 0.529,
-     "base_rate": 0.326,
-     "lift": 1.62
+     "base_rate": 0.314,
+     "lift": 1.68
     },
     "P2_LOW_DISCRIMINATION": {
      "layer": "RED-2",
-     "n": 22,
-     "confirmed": 14,
-     "precision": 0.636,
-     "base_rate": 0.562,
-     "lift": 1.13
+     "n": 26,
+     "confirmed": 16,
+     "precision": 0.615,
+     "base_rate": 0.551,
+     "lift": 1.12
     },
     "R2_MARKET_TOP3_NO_ROLE": {
      "layer": "RED-3",
      "n": 38,
      "confirmed": 25,
      "precision": 0.658,
-     "base_rate": 0.66,
-     "lift": 1.0
+     "base_rate": 0.654,
+     "lift": 1.01
     }
    },
-   "races_with_challenge": 117,
-   "fail_rate_with_challenge": 0.915,
-   "races_without_challenge": 27,
-   "fail_rate_without_challenge": 0.815
+   "races_with_challenge": 123,
+   "fail_rate_with_challenge": 0.911,
+   "races_without_challenge": 33,
+   "fail_rate_without_challenge": 0.818
   },
   "meta": {
-   "active": 33,
+   "active": 37,
    "inert_after_30R": [],
    "duplicate_configs": [],
    "note": "効いていない候補・重複は Purple 裁定 REJECT-WITH-REASON の材料（自動では消さない、引退は registry の 300R 規則）"
   }
  },
  "kdp_ksp_kap": {
-  "at": "2026-12-21T20:33+09:00",
+  "at": "2026-12-28T20:12+09:00",
   "structure": {
    "MIXED": {
-    "races": 37,
-    "winner_in_W": 26,
+    "races": 40,
+    "winner_in_W": 29,
     "honmei_win": 8,
     "trio_hit": 12,
     "exact_hit": 2,
-    "stake": 105600,
+    "stake": 114200,
     "return": 81460,
-    "pfs": 77.1
+    "pfs": 71.3
    },
    "TWO": {
-    "races": 31,
-    "winner_in_W": 17,
-    "honmei_win": 6,
-    "trio_hit": 11,
-    "exact_hit": 3,
-    "stake": 88400,
-    "return": 48320,
-    "pfs": 54.7
+    "races": 34,
+    "winner_in_W": 19,
+    "honmei_win": 7,
+    "trio_hit": 13,
+    "exact_hit": 4,
+    "stake": 97000,
+    "return": 52630,
+    "pfs": 54.3
    },
    "ONE": {
-    "races": 87,
-    "winner_in_W": 64,
-    "honmei_win": 23,
-    "trio_hit": 41,
+    "races": 92,
+    "winner_in_W": 68,
+    "honmei_win": 24,
+    "trio_hit": 44,
     "exact_hit": 11,
-    "stake": 246800,
-    "return": 214440,
-    "pfs": 86.9
+    "stake": 261400,
+    "return": 220900,
+    "pfs": 84.5
    },
    "THREE": {
-    "races": 22,
-    "winner_in_W": 15,
-    "honmei_win": 6,
-    "trio_hit": 6,
-    "exact_hit": 2,
-    "stake": 62200,
-    "return": 54230,
-    "pfs": 87.2
+    "races": 23,
+    "winner_in_W": 16,
+    "honmei_win": 7,
+    "trio_hit": 7,
+    "exact_hit": 3,
+    "stake": 65000,
+    "return": 61940,
+    "pfs": 95.3
    }
   },
   "risk": {
-   "races": 177,
-   "days": 15,
-   "stake": 503000,
-   "return": 398450,
-   "net": -104550,
-   "pfs": 79.2,
-   "pfs_ex_top1": 72.0,
-   "pfs_ex_top3": 61.0,
-   "top1_share": 0.091,
+   "races": 189,
+   "days": 16,
+   "stake": 537600,
+   "return": 416930,
+   "net": -120670,
+   "pfs": 77.6,
+   "pfs_ex_top1": 70.8,
+   "pfs_ex_top3": 60.5,
+   "top1_share": 0.087,
    "max_drawdown": 151990,
-   "max_drawdown_races": 169,
+   "max_drawdown_races": 181,
    "longest_losing_streak": 8,
-   "hit_races": 70,
-   "hit_but_loss": 32,
-   "hit_but_loss_rate": 0.457,
+   "hit_races": 76,
+   "hit_but_loss": 35,
+   "hit_but_loss_rate": 0.461,
    "boot_horizon_days": 30,
    "bankroll": 100000,
-   "var": 350310,
-   "cvar": 379817,
-   "median_net": -215280,
-   "ruin_rate": 0.936,
-   "note": "過去15開催日の日次損益を復元抽出した仮想の分布（予測ではない）"
+   "var": 356550,
+   "cvar": 392898,
+   "median_net": -224700,
+   "ruin_rate": 0.956,
+   "note": "過去16開催日の日次損益を復元抽出した仮想の分布（予測ではない）"
   },
   "drift": {
    "status": "FLAGGED",
    "window": 36,
    "recent_races": 36,
-   "prior_races": 141,
-   "pfs_recent": 86.6,
-   "pfs_prior": 77.3,
+   "prior_races": 153,
+   "pfs_recent": 86.0,
+   "pfs_prior": 75.5,
    "flags": [
     {
      "kind": "CONCEPT",
+     "what": "bsi",
+     "prior": 0.666,
+     "recent": 0.78
+    },
+    {
+     "kind": "CONCEPT",
      "what": "bwl",
-     "prior": 0.559,
-     "recent": 0.333
+     "prior": 0.536,
+     "recent": 0.667
     },
     {
      "kind": "CONCEPT",
@@ -2861,14 +3452,8 @@
     {
      "kind": "CONCEPT",
      "what": "isv",
-     "prior": 0.582,
-     "recent": 0.672
-    },
-    {
-     "kind": "CONCEPT",
-     "what": "pop",
-     "prior": 0.672,
-     "recent": 0.761
+     "prior": 0.588,
+     "recent": 0.67
     }
    ]
   },
@@ -2916,6 +3501,16 @@
     "engine": "f482ddcb10929241",
     "derive": "5a1bf37dc77ecad0",
     "tickets": "b535083c38fa802d"
+   }
+  },
+  {
+   "at": "2026-12-28T20:12+09:00",
+   "formula_sha": "4909fc6f4b9413d710cbfc0665d1a04b5b779e5d50495fe8641a44b3718a07ed",
+   "production": "KM-BAN-v4.0-static-r1+MKT50@20261212",
+   "implementation_sha16": {
+    "engine": "fa7ae98f73e28b4a",
+    "derive": "5a1bf37dc77ecad0",
+    "tickets": "f6a619373e5dc6eb"
    }
   }
  ],
@@ -3288,6 +3883,42 @@
    "forward_from": "2026-12-13T13:11:59+09:00",
    "shadow_rows_without_frozen_at": 0,
    "registered_after_first_shadow": false
+  },
+  "HONMEI_NO_BAN": {
+   "queued_at": "2026-12-21T23:37:01+09:00",
+   "queued_commit": "b91d1ed",
+   "registered": "2026-12-28T20:12+09:00",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00",
+   "forward_from": "2026-12-21T23:37:01+09:00",
+   "shadow_rows_without_frozen_at": 0,
+   "registered_after_first_shadow": true
+  },
+  "COMP_W_RIDGE": {
+   "queued_at": "2026-12-25T19:30:12+09:00",
+   "queued_commit": "853c95a",
+   "registered": "2026-12-28T20:12+09:00",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00",
+   "forward_from": "2026-12-25T19:30:12+09:00",
+   "shadow_rows_without_frozen_at": 0,
+   "registered_after_first_shadow": true
+  },
+  "BENTER_CL": {
+   "queued_at": "2026-12-26T19:33:38+09:00",
+   "queued_commit": "12a8b5a",
+   "registered": "2026-12-28T20:12+09:00",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00",
+   "forward_from": "2026-12-26T19:33:38+09:00",
+   "shadow_rows_without_frozen_at": 0,
+   "registered_after_first_shadow": true
+  },
+  "BENTER_CL_RIDGE": {
+   "queued_at": "2026-12-26T19:33:38+09:00",
+   "queued_commit": "12a8b5a",
+   "registered": "2026-12-28T20:12+09:00",
+   "first_shadow_frozen_at": "2026-12-28T13:41:21+09:00",
+   "forward_from": "2026-12-26T19:33:38+09:00",
+   "shadow_rows_without_frozen_at": 0,
+   "registered_after_first_shadow": true
   }
  }
 }
