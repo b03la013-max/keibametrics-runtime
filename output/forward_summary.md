@@ -74,7 +74,7 @@
 
 ## 正式Production（署名FINAL・未知未来・推薦試算・実購入なし）
 
-- 署名FINAL 1514R／精算 1502R／署名RESULT検証 1502R
+- 署名FINAL 1515R／精算 1502R／署名RESULT検証 1502R
 - 実効投資 7,703,900円／払戻 5,297,210円／PFS 68.8%／正式◎1着 491
 - 正式29指数（Production計算器・未消費）のF3S-L順：1500R中 1着的中 449／上位3頭の3着内捕捉 2252（正式Static 2281）
 - 数値Consumer昇格ゲート：精算 1500/100R・Ownerレビュー OWNER_APPROVED (2026-11-16)・承認 True
@@ -1595,3 +1595,4 @@
 | 2026-12-27 | SAG_11 | `b289da650b3b00b3` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
 | 2026-12-28 | KSM_01 | `7ce70a5af804f133` | 済 | 6000 | 0 | True | PREDICTION_ROLE_W |
 | 2026-12-28 | KSM_02 | `b82be83c8d867abe` | 待 | – | – | – | – |
+| 2026-12-28 | KSM_03 | `9a3a6ae5a38d839a` | 待 | – | – | – | – |
