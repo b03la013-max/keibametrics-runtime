@@ -139,6 +139,7 @@ def real_client(last_epoch, delay=61.0):
         c.calls.append(path)
         return PAGES[path.split('/')[2]]
     c.get = get
+    c.get_large = lambda path, max_bytes: get(path)       # B10 combo bytes（2026-12-29）：証拠の取得は get_large を使う
     return c
 
 

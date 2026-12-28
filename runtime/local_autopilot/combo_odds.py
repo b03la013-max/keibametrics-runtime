@@ -12,6 +12,9 @@ import os
 import re
 
 KINDS = (('sanrentan', True, 3), ('sanrenfuku', False, 3), ('umatan', True, 2))
+# 読み取りの上限（バイト）。12/28 の実測で三連単 1,301行＝2.66MB（大井6R）、16頭立ての三連単 3,360行は約7MB で、
+# 共通の 3MB では途中で切れて INVALID になった（大井1R）。証拠の取得だけで使う（予想の情報源の取得は 3MB のまま）。
+MAX_BYTES = {'sanrentan': 9_000_000, 'sanrenfuku': 3_000_000, 'umatan': 3_000_000}
 
 
 def enabled():
@@ -83,7 +86,8 @@ def fetch(client, rid, stop=None, now=None, admitted=None, receipt=None):
                 res['stopped'] = why
                 break
             at = now()
-            html = client.get(path)
+            large = getattr(client, 'get_large', None)
+            html = large(path, MAX_BYTES[kind]) if callable(large) else client.get(path)
             received = now()
         except Exception as exc:  # noqa: BLE001 — SourceStop included: evidence fetch never stops the tick here
             res['kinds'][kind] = 'MISSING'
