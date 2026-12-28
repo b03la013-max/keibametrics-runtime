@@ -55,8 +55,15 @@ PERSON_DELETE_KUBUN = "0"
 #   食い違う（架空 264 条件中 112 件）。verify_artifact_raw は、保存物にその系統の警告が 1 件も無いときに限り、作り直した側の
 #   その系統を「足す前の作成版」として比べず、notes に REGENERATION_LATE_WARNING_FAMILY_ABSENT:<系統> を残す。
 #   保存物に 1 件でもあれば従来どおり完全一致で比べる（警告を無視して通すのではなく、作成版を保存物から確定する）。
+# （2026-12-28 追加：Astra 6.3 HQ3_JRA_CP066 の架空 2099 年 3 頭の反例。中央版精読タスク）
+# AV（出走取消・競走除外）は競走キーが合えば発表時刻を見ずに出走集合から外していた（O1・WH・WE・JC・TC は取得時刻と照合済み）。
+# 記録のみ：対象競走の AV のうち、発表月日時分が取得（凍結）時刻より後・発表時刻が不明/不正（00000000 を含む）・
+# 出走表（SE）に無い馬番のものは warnings に「JRAVAN_AV_UNVERIFIED:<馬番>:<AFTER_COLLECTION|ANNOUNCED_INVALID|RUNNER_UNKNOWN>」を残す。
+# 出走集合・版（R7 のまま）・指数・券面は変えない。正常な入力では warnings は増えず生成物は従来と同一。
+# 受領時に保留（fail-closed）へ切り替えるかは、実束での発生件数（日・版別）を見てから判断する（CP066 の j75_av.patch は保留案）。
+AV_UNVERIFIED = "JRAVAN_AV_UNVERIFIED"
 LATE_WARNING_FAMILIES = ("JRAVAN_SE_ABNORMAL_UNRECOGNIZED", "JRAVAN_PERSON_MASTER_DELETE_RECORD",
-                         "JRAVAN_PERSON_MASTER_DELETE_CONFLICT")
+                         "JRAVAN_PERSON_MASTER_DELETE_CONFLICT", AV_UNVERIFIED)
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -221,6 +228,19 @@ def announced_at(d8: str, mmddhhmm: str) -> dt.datetime:
         return _announced(d8, mmddhhmm)
     except ValueError:
         raise JravanSourceError("JRAVAN_ANNOUNCED_INVALID")
+
+
+def av_unverified_reasons(d8: str, mmddhhmm: str, horse_no, declared_nos, collected: dt.datetime) -> List[str]:
+    """AV（取消・除外）1 件が取得時点で確かめられない理由（記録のみ、CP066）。空なら確かめられた。"""
+    out: List[str] = []
+    try:
+        if announced_at(d8, mmddhhmm) > collected:
+            out.append("AFTER_COLLECTION")
+    except JravanSourceError:
+        out.append("ANNOUNCED_INVALID")
+    if not horse_no or horse_no not in declared_nos:
+        out.append("RUNNER_UNKNOWN")
+    return out
 
 
 def _announced(d8: str, mmddhhmm: str) -> dt.datetime:
@@ -605,10 +625,13 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         raise JravanSourceError("JRAVAN_RUNNER_NUMBERS_INVALID")
     # 取消・除外（AV）と騎手変更（JC）
     scratched = set()
+    av_warnings: List[str] = []
     for b in decode_records(recs.get("AV"), "AV"):
         if race_key(b) == ra["key"]:
-            scratched.add(I(b, 36, 2))
-    se_warnings: List[str] = []
+            av_no = I(b, 36, 2)
+            scratched.add(av_no)
+            av_warnings += [f"{AV_UNVERIFIED}:{av_no}:{why}" for why in av_unverified_reasons(d8, F(b, 28, 8), av_no, nos, collected)]
+    se_warnings: List[str] = list(av_warnings)
     for x in today:
         if x["abnormal"] not in ("", "0"):
             scratched.add(x["horse_no"])
