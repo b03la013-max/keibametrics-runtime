@@ -373,7 +373,21 @@ def failure_chain(rows, marks, tk, order):
           'ORDERED_PAIR': any(x[:2] == (w, s) for x in ex) if ex else None,
           'THIRD': (w, s, t) in set(ex) if ex else None}
     failed = [k for k in CHAIN if st[k] is False]
-    return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE'}
+    return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE',
+            'exact_set': exact_set_path(ex, (w, s, t))}
+
+
+def exact_set_path(ex, order3):
+    """三連単の買い目に正解の3頭がいたか（Drive HQ3_BAN_CP042・043 の経路分類のうち、買った券だけで読める部分）。
+    HIT＝正順を買っていた／SET_WRONG_ORDER＝同じ3頭の別の並びだけを買っていた／NO_SET＝正解の3頭の並びを1点も買っていない／
+    None＝三連単なし。CP042 の60R では NO_SET 31・同じ3頭で順違い 5・正解 13（ほかは候補内の配分0等で、買い目だけでは分けられない）。
+    証拠のみ（券面・点数・本番の判定には影響しない）。"""
+    if not ex:
+        return None
+    o = tuple(str(n) for n in order3)
+    if o in set(ex):
+        return 'HIT'
+    return 'SET_WRONG_ORDER' if any(sorted(x) == sorted(o) for x in ex) else 'NO_SET'
 
 
 def half_below(points, known, below):
