@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-29（22:59時点）
+# 地方版 配送台帳 2026-12-29（00:00時点）
 
 - 管理Race 59／発走予定時刻経過（既知中止を除く） 0
 - 結果記録 0件（正式結果の受領フラグ 0件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 59・Push検証 54・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 59・Push検証 59・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -22,11 +22,11 @@
 | KOC_05 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KOC_08 | 18:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_09 | 19:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_10 | 19:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_11 | 20:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KOC_12 | 20:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_08 | 18:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_10 | 19:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_11 | 20:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_12 | 20:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_01 | 10:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_02 | 11:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_03 | 11:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
