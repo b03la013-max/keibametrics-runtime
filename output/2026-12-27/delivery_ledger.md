@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-27（19:48時点）
+# 地方版 配送台帳 2026-12-27（23:29時点）
 
 - 管理Race 33／発走予定時刻経過（既知中止を除く） 30
-- 結果記録 28件（正式結果の受領フラグ 28件）。結果未確認 KNZ_05、KNZ_10。取得終了 KNZ_05。日付をまたぐ再照会予定 KNZ_10 2026-12-28 21:33:03 JST。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 結果記録 28件（正式結果の受領フラグ 28件）。結果未確認 KNZ_05、KNZ_10。取得終了 KNZ_05、KNZ_10。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 33・Push検証 33・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 30・Signed FINAL 30（NO-BET 0）・発走前送信 30・読み戻し一致 30
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -24,7 +24,7 @@
 | KNZ_07 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:13 | ○ | SIGNED_FINAL | 16:13 | ○ |  |
 | KNZ_08 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:49 | ○ | SIGNED_FINAL | 16:50 | ○ |  |
 | KNZ_09 | 18:05 | POSTRESULT_DIAGNOSTIC | 17:24 | ○ | SIGNED_FINAL | 17:24 | ○ |  |
-| KNZ_10 | 18:45 | PRESTART_PUSH_VERIFIED | 18:18 | ○ | SIGNED_FINAL | 18:19 | ○ |  |
+| KNZ_10 | 18:45 | RESULT_UNAVAILABLE | 18:18 | ○ | SIGNED_FINAL | 18:19 | ○ |  |
 | MIZ_01 | 10:30 | POSTRESULT_DIAGNOSTIC | 09:47 | ○ | SIGNED_FINAL | 09:49 | ○ |  |
 | MIZ_02 | 11:10 | POSTRESULT_DIAGNOSTIC | 10:27 | ○ | SIGNED_FINAL | 10:29 | ○ |  |
 | MIZ_03 | 11:45 | POSTRESULT_DIAGNOSTIC | 11:13 | ○ | SIGNED_FINAL | 11:15 | ○ |  |
