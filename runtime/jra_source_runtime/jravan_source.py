@@ -100,15 +100,15 @@ def surface_of(track: str):
 # R6（2026-12-17 Astra #751 の追加指摘、#754 で実装・R6 以降のみ有効）：候補 B の照合で、トレセン欠損・終い 1F 欠損・調教日より前に
 #   取得された識別を照合しない（MATCH_GUARD_MIN_REVISION）。2026-12-21 に既定へ引き上げ。12/19・12/20 の実戦束 72 競走では
 #   1 競走 1 頭（終い 1F が双方欠損で一致扱いになっていた）だけが照合なしに変わり、他の値は同一。R5 以前の記録は記録どおり再生成する。
-# R7（2026-12-24 準備・既定は R6 のまま＝本番の SOURCE は変わらない）：SE のブリンカー区分（295 桁目、0=未使用・1=使用）から
+# R7（2026-12-24 準備、2026-12-28 Owner 承認で既定へ引き上げ）：SE のブリンカー区分（295 桁目、0=未使用・1=使用）から
 #   jra_official_equipment_declarations（JRA 公式経路の parse_equipment_declarations と同じ形：runners[馬番].blinker_declared・state・
 #   complete・declared_count）を出す。出走する馬（ACTIVE）だけを対象にし、0・1 以外の値は UNKNOWN（complete=False）。
 #   事前確認（PE research/jravan_blinker_vs_official_probe.py・jravan_blinker_prerace_probe.py）：12/5・12/6 の確定 SE と JRA 公式出馬表の
 #   ブリンカー印が 887 頭全部一致、12/13・19・20 の発走前の SE（データ区分 2、締切前の取得）と確定 SE が 1,422 頭全部一致。
-#   本番の 20 指数・券面はこの項目を読まない（研究側の CH_EQUIP・ブリンカー初装着だけが読む）。既定を R7 に上げるのは
-#   固定版の移動・72 競走の回帰・C1 再照合とそろえて行う（別の変更）。R6 以前の記録は記録どおり再生成する（この項目を作らない）。
+#   本番の 20 指数・券面はこの項目を読まない（研究側の CH_EQUIP・ブリンカー初装着だけが読む）。実戦束での回帰
+#   （追加項目以外は R6 と同一）と C1 再照合の合格を確認して引き上げた。R6 以前の記録は記録どおり再生成する（この項目を作らない）。
 EQUIPMENT_MIN_REVISION = 7
-ADAPTER_REVISION = "R6"
+ADAPTER_REVISION = "R7"
 
 
 def rev_num(rev: str) -> int:
