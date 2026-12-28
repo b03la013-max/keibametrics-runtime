@@ -37,10 +37,13 @@ SEED = 20261228
 
 
 def yrate(r: dict) -> float | None:
+    for value in (r.get("finish"), r.get("field_size")):
+        if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+            return None
     try:
         f = int(r.get("finish"))
         n = int(r.get("field_size"))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
     if n < 2 or f < 1 or f > n:
         return None
@@ -94,10 +97,10 @@ class _Index:
     def add(self, g, date, y, hk):
         self.d[g].append((date, y, hk))
 
-    def stat(self, g, before, exclude):
+    def stat(self, g, before, exclude, *, other_name=None):
         s = n = 0
         for dt, y, hk in self.d.get(g, ()):
-            if dt < before and hk not in exclude:
+            if dt < before and hk not in exclude and (other_name is None or hk[0] != other_name):
                 s += y
                 n += 1
         return s, n
@@ -137,8 +140,8 @@ def features(t: dict, horses: dict, idx, mu_d: float, mu_all: float) -> dict:
     f_own = _shrink(sum(own), len(own), K_OWN, mu_all)
     r = t["run"]
     name = r.get("race_name") or ""
-    sd, nd = dam_d.stat(v["dam"], dt, me)
-    sa, na = dam_all.stat(v["dam"], dt, me)
+    sd, nd = dam_d.stat(v["dam"], dt, me, other_name=t["key"][0])
+    sa, na = dam_all.stat(v["dam"], dt, me, other_name=t["key"][0])
     return {
         "B": [1.0, f_sire, f_dams, f_own, min(len(own), 10) / 10.0, 1.0 if not own else 0.0,
               float(r.get("distance_m") or 0) / 1000.0, float(r.get("field_size") or 0) / 10.0,
@@ -165,6 +168,19 @@ def fit(rows, arm):
     y = np.array([r["y"] for r in rows])
     beta, *_ = np.linalg.lstsq(X, y, rcond=None)
     return beta
+
+
+def _top3_report(y, pred):
+    """Linear probability secondary only. Never substitute a clipped primary."""
+    y, pred = np.asarray(y, dtype=float), np.asarray(pred, dtype=float)
+    if (y.ndim != 1 or not y.size or y.shape != pred.shape or
+            not np.isin(y, [0., 1.]).all() or not np.isfinite(pred).all()):
+        raise ValueError("invalid top-three evaluation")
+    outside = int(np.count_nonzero((pred < 0.) | (pred > 1.)))
+    raw = float(np.mean((pred - y) ** 2))
+    return {"n": len(y), "raw_mse": raw, "outside": outside,
+            "brier": None if outside else raw,
+            "bounded_sensitivity": float(np.mean((np.clip(pred, 0., 1.) - y) ** 2))}
 
 
 def cluster_boot(err_b, err_a, clusters, reps=BOOT, seed=SEED):
@@ -241,6 +257,9 @@ def run(corpus_dir: str, eval_end: str = EVAL_END_DEFAULT) -> dict:
     out["coef"] = {arm: [round(float(x), 6) for x in b] for arm, b in betas.items()}
     preds = {arm: design(ev, arm) @ betas[arm] for arm in betas} if ev else {}
 
+    train_top3 = [dict(r, y=r["top3"]) for r in train]
+    top3 = {arm: design(ev, arm) @ fit(train_top3, arm) for arm in betas} if ev else {}
+
     def block(sel, arm):
         ids = [i for i, r in enumerate(ev) if sel(r)]
         if not ids:
@@ -255,6 +274,8 @@ def run(corpus_dir: str, eval_end: str = EVAL_END_DEFAULT) -> dict:
         mae_a = sum(abs(preds[arm][i] - ev[i]["y"]) for i in ids) / len(ids)
         delta = mse_b - mse_a
         return {"n": len(ids), "dams": len({ev[i]["dam"] for i in ids}),
+                "secondary_top3": {a: _top3_report([ev[i]["top3"] for i in ids], top3[a][ids])
+                                   for a in ("B", arm)},
                 "mse_B": round(mse_b, 6), f"mse_{arm}": round(mse_a, 6), "delta": round(delta, 6),
                 "rel": round(delta / mse_b, 5) if mse_b else None,
                 "ci95": [round(lo, 6), round(hi, 6)],
