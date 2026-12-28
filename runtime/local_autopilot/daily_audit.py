@@ -90,6 +90,12 @@ def audit(out, races=None):
     p0, rows, labels = [], [], {}
     add = lambda kind, key, detail='': p0.append({'kind': kind, 'race': key, 'detail': detail})
     for key, r in sorted(races.items()):
+        if r.get('status') == 'RESULT_UNAVAILABLE' and not r.get('abandoned'):
+            # 記録のみ（Drive HQ3_LOCAL_CP063 L80, n509）：配信済みのまま結果照会を使い切ったレースは、中止（全額返還）と
+            # 結果未取得の区別がつかないまま日次判定の入口を通る（12/27 金沢5R＝雪で取止め、精算・返還の記録なし）
+            f = r.get('formal') or {}
+            if (f.get('delivery') or {}).get('USER_DELIVERY_SENT') and not f.get('no_bet'):
+                add('配信済みで結果未取得（中止か未確認）', key, f"結果照会 {r.get('result_attempts', 0)}回・返還の記録なし")
         if r.get('status') in CLOSED:
             continue
         post = _dt(r.get('post_current'))
