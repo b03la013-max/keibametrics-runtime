@@ -409,6 +409,16 @@ def build(day_dir, key, r):
         paper_rec = {'model_order': [int(x['no']) for x in rk], 'win_odds': wo, 'field': len(rk)}
         fo2 = [int(x) for x in (sm or {}).get('ranking') or []]
         formal_rec = dict(paper_rec, model_order=fo2 or paper_rec['model_order'])
+    # B10 n461（証拠のみ）：発走前に保存した組合せオッズ（三連単・三連複・馬単）があれば Recoverability Q の組合せ版に使う
+    combo_odds_status = None
+    try:
+        c_odds, combo_odds_status = robustness.combo_recover_odds(_load(day_dir / 'odds' / f'{key}.combo.json'))
+    except Exception:  # noqa: BLE001 — evidence only; a broken file never stops the review
+        c_odds, combo_odds_status = None, {'error': 'UNREADABLE'}
+    if c_odds:
+        for rec in (paper_rec, formal_rec):
+            if rec is not None:
+                rec['odds'] = c_odds
     if paper:
         paper['robustness'] = robustness.race([{'bet_type': bt, 'selection': sel, 'stake': 100}
                                                for bt, sel in _paper_tickets(pf['prediction'])], order, off_pay, fav_odds=fav_odds,
@@ -423,6 +433,9 @@ def build(day_dir, key, r):
              for t in sm.get('tickets') or []],
             order, off_pay, effective_invest=formal['settlement']['effective_invest'], payout=formal['settlement']['payout'], fav_odds=fav_odds,
             mirror=formal_mirror, gone=gone, recover=formal_rec)
+    for part in (paper, formal):
+        if part is not None and combo_odds_status is not None:
+            part['combo_odds_status'] = combo_odds_status   # B10 n461：券種ごとの区分・使ったか・使わなかった理由（証拠のみ）
     # B1 非購入理由と経路の記録（Drive 精読 gap_tracker B1、証拠のみ・券面は変えない）
     from runtime.local_autopilot import nonbuy_trace
     try:

@@ -154,6 +154,50 @@ def recoverability(tickets, model_order, win_odds=None, odds=None, field=None, t
             'missing': dict(sorted(missing.items())), 'ledger': rows, 'stake': total, 'evidence_only': True}
 
 
+COMBO_BET = {'sanrentan': 'TRIFECTA', 'sanrenfuku': 'TRIO', 'umatan': 'EXACTA'}
+
+
+def _ts(v):
+    from datetime import datetime
+    try:
+        t = datetime.fromisoformat(str(v).replace('Z', '+00:00'))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo is not None else None
+
+
+def combo_recover_odds(combo):
+    """B10 n461（証拠のみ）：発走前に保存した組合せオッズ（odds/<key>.combo.json）を Recoverability Q の odds に変換する。
+    使うのは区分が OK／PARTIAL で、受信時刻が発走より前と確かめられた券種だけ（n505：時刻の無い・読めない・発走以降・
+    却下された券種は使わない）。戻り値：(odds {'TRIFECTA': {'4-8-14': 21.2}, ...}, 券種ごとの区分と使わなかった理由)。
+    combo が無ければ (None, None)（従来どおり単勝のみ）。"""
+    if not combo:
+        return None, None
+    post = _ts(combo.get('post'))
+    odds, status = {}, {}
+    for kind, bt in COMBO_BET.items():
+        cls = (combo.get('kinds') or {}).get(kind) or 'MISSING'
+        aud = (combo.get('audit') or {}).get(kind) or {}
+        got = (combo.get('odds') or {}).get(kind) or {}
+        why = None
+        if cls not in ('OK', 'PARTIAL'):
+            why = cls
+        elif aud.get('rejected'):
+            why = 'REJECTED:' + str(aud['rejected'])
+        else:
+            rcv = _ts(aud.get('received_at'))
+            if post is None or rcv is None:
+                why = 'TIME_UNVERIFIED'
+            elif rcv >= post:
+                why = 'RECEIVED_AT_OR_AFTER_POST'
+            elif not got:
+                why = 'EMPTY'
+        status[bt] = {'class': cls, 'used': why is None, 'reason': why, 'pairs': len(got)}
+        if why is None:
+            odds[bt] = {str(k): float(v) for k, v in got.items() if v}
+    return odds, status
+
+
 def recover_summary(items):
     items = [x for x in items if x]
     if not items:
