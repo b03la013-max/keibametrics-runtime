@@ -228,6 +228,62 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def top1_agreement_by_version(rows: list) -> dict:
+    """Drive HQ3_JRA_CP071 (2026-12-29): record-only diagnostic.
+
+    The legacy ``correlation_with_zai`` is NOT a Pearson correlation: it is the share of races
+    where an index's top-1 equals the top-1 of ZAI-WIN v1.1 applied to every era. This adds
+    counts against (a) v1.1 everywhere, (b) the version actually in production for that race,
+    (c) v1.2 replayed everywhere, and how many races change leader between (b) and v1.1.
+    Ties break by lower bib. Rows without a known version are held, never defaulted.
+    Nothing here changes a formula, a weight or a decision."""
+    counts = {idx: {"reference_v11": 0, "at_time_version": 0, "replay_v12": 0} for idx in BASE}
+    held, versions, moved = {}, {}, {}
+    for r in rows:
+        ver = (r.get("production") or {}).get("zai_version")
+        vals = r.get("frozen_base_values")
+        if not isinstance(ver, str) or ver not in B.ZAI_WIN_WEIGHTS:
+            held["unknown_version"] = held.get("unknown_version", 0) + 1
+            continue
+        if not isinstance(vals, dict) or len(vals) < 2 or not all(
+                isinstance(k, str) and k.isdecimal() and isinstance(v, dict) and all(i in v for i in BASE)
+                for k, v in vals.items()):
+            held["incomplete_field"] = held.get("incomplete_field", 0) + 1
+            continue
+        versions[ver] = versions.get(ver, 0) + 1
+
+        def top(score):
+            return max(vals, key=lambda k: (score(vals[k]), -int(k)))
+
+        leaders = {t: top(lambda x, t=t: B.zai_win_value(x, t)) for t in {ver, "v1.1", "v1.2"}}
+        moved[ver] = moved.get(ver, 0) + int(leaders[ver] != leaders["v1.1"])
+        for idx in BASE:
+            pick = top(lambda x, i=idx: x[i])
+            counts[idx]["reference_v11"] += int(pick == leaders["v1.1"])
+            counts[idx]["at_time_version"] += int(pick == leaders[ver])
+            counts[idx]["replay_v12"] += int(pick == leaders["v1.2"])
+    return {"metric": "count of races whose index top-1 equals ZAI-WIN top-1 (ties: lower bib)",
+            "legacy_key": "correlation_with_zai", "legacy_kind": "top1_share_vs_v1.1_all_eras",
+            "eligible": sum(versions.values()), "held": held, "at_time_versions": versions,
+            "leader_changed_vs_v11": moved, "counts": counts,
+            "source": "Drive HQ3_JRA_CP071", "production_effect": "NONE"}
+
+
+def review_decision(c: dict) -> dict | None:
+    """Latest dated adoption review recorded on a candidate (record-only; status is not rewritten).
+
+    Drive HQ3_JRA_CP071: a public PROMOTION_ELIGIBLE status can sit next to a dated
+    NOT_ADOPTED review against the current production version; show both side by side."""
+    keys = sorted(k for k in c if k.startswith("adoption_review_") and isinstance(c[k], dict))
+    if not keys:
+        return None
+    rv = c[keys[-1]]
+    pv = rv.get("production_version_check") or {}
+    return {"review": keys[-1], "decision": (rv.get("decision") or "").split(":", 1)[0] or None,
+            "races": rv.get("races"), "production_recheck_races": pv.get("races"),
+            "production_recheck_ci95": pv.get("ci95"), "production_recheck_ready": pv.get("ready")}
+
+
 def analyze(rows: list) -> dict:
     out = {"races": len(rows), "per_index": {}, "by_condition": {}, "failure_classes": {}, "correlation_with_zai": {}}
     for idx in ALL20:
@@ -265,6 +321,7 @@ def analyze(rows: list) -> dict:
     inv = sum(s["investment"] for s in pfs)
     out["production_pfs"] = {"races": len(pfs), "investment": inv, "payout": sum(s["payout"] for s in pfs),
                              "pfs": (sum(s["payout"] for s in pfs) / inv) if inv else None}
+    out["top1_agreement_by_version"] = top1_agreement_by_version(rows)
     return out
 
 
@@ -517,7 +574,8 @@ def run_all(root: Path, date8: str | None, weekly: bool) -> dict:
         (out / "walkforward.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1) + "\n")
         summary["walkforward"] = wf["pooled"]
     reg = register_shadow(root, rows)
-    summary["candidates"] = [{k: c.get(k) for k in ("candidate_id", "status", "change", "forward_from_race_date")}
+    summary["candidates"] = [{**{k: c.get(k) for k in ("candidate_id", "status", "change", "forward_from_race_date")},
+                              **({"review_decision": review_decision(c)} if review_decision(c) else {})}
                              for c in reg.get("candidates", [])]
     if date8:
         summary["freeze"] = freeze(root, date8)
