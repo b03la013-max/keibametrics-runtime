@@ -596,15 +596,33 @@ def evaluate_forward(root: Path) -> dict:
 
 # ---------------------------------------------------------------- run
 def run_all(root: Path, date8: str | None, weekly: bool) -> dict:
-    reflected = sum(1 for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")))
-                    if reflect_one(root, Path(fp)))
+    # Drive 精読 2026-12-29 HQ3_JRA_CP082：reflect_one は保存済みの反省もそのまま返すため、以前は再利用分まで
+    # new_reflections に数えていた（累計468・新規468）。反省フォルダの実行前後の差で新規を数え、再利用・重複・
+    # 未反省を別に記録する（記録のみ、反省・指数・候補・本番は不変）。
+    refl_dir = root / OUT / "reflection"
+    before = {p.stem for p in refl_dir.glob("*.json")} if refl_dir.exists() else set()
+    seen, reused, duplicates, skipped = set(), 0, 0, 0
+    for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json"))):
+        row = reflect_one(root, Path(fp))
+        if not row:
+            skipped += 1
+            continue
+        rid = row.get("race_id")
+        if rid in seen:
+            duplicates += 1
+            continue
+        seen.add(rid)
+        if rid in before:
+            reused += 1
+    after = {p.stem for p in refl_dir.glob("*.json")} if refl_dir.exists() else set()
     rows = load_reflections(root)
     out = root / OUT
     out.mkdir(parents=True, exist_ok=True)
     (out / "formula_manifest.json").write_text(json.dumps(manifest(root), ensure_ascii=False, indent=1) + "\n")
     an = analyze(rows)
     (out / "index_analysis.json").write_text(json.dumps(an, ensure_ascii=False, indent=1) + "\n")
-    summary = {"profile": PROFILE, "generated_at": now(), "reflected_races": len(rows), "new_reflections": reflected}
+    summary = {"profile": PROFILE, "generated_at": now(), "reflected_races": len(rows), "new_reflections": len(after - before),
+               "reused_reflections": reused, "duplicate_reflection_inputs": duplicates, "unreflected_inputs": skipped}
     if weekly or not (out / "walkforward.json").exists():
         wf = walkforward(rows)
         (out / "walkforward.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1) + "\n")
