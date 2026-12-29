@@ -165,6 +165,21 @@ def _malformed_non_starters(res):
                for h in res[k] if _runner_no(h) is None)
 
 
+def _coerced_runner_ids(full29):
+    """Runners whose number is not a clean runner number before features() casts it with int() (Drive n525,
+    Astra HQ3_LOCAL_CP098 L113_TRAINING_IDS): 1.7 and True both become 1 and pass the later checks unseen.
+    Counts the value features() reads (no, else horse_no, else runner_id) that _runner_no would not accept
+    (float incl. 3.0, bool, None, out of range, non-decimal text). Record only: rows and features are unchanged
+    (CP098: quarantining rows before the source is recovered can lose information; old tables keep no raw types).
+    The win-odds side (_odds) is not covered here."""
+    try:
+        runners = full29.get('runners') or []
+    except AttributeError:
+        return 0
+    return sum(1 for r in runners if isinstance(r, dict)
+               and _runner_no(r.get('no') or r.get('horse_no') or r.get('runner_id')) is None)
+
+
 def dataset(root, before=None, since=None, *, trace=None):
     """-> list of (day, key, horses, X, mk, finish_order_top3)"""
     out = []
@@ -189,7 +204,8 @@ def dataset(root, before=None, since=None, *, trace=None):
                 continue
             out.append((dd.name, key, hs, X, mk, top))
             if trace is not None:
-                trace.append((chosen, effective.get(key), hs, gone, top, _malformed_non_starters(res)))
+                trace.append((chosen, effective.get(key), hs, gone, top, _malformed_non_starters(res),
+                              _coerced_runner_ids(f)))
     return out
 
 
@@ -252,6 +268,10 @@ def training_audit(root, before=None, since=None, *, trace=None):
         if bad:   # n524: record only, the key appears only when a malformed element was seen (real data: 0)
             a['races_with_malformed_non_starters'] = a.get('races_with_malformed_non_starters', 0) + 1
             a['malformed_non_starter_elements'] = a.get('malformed_non_starter_elements', 0) + bad
+        coerced = row[6] if len(row) > 6 else 0
+        if coerced:   # n525: record only, the key appears only when a runner number was not clean (real data: 0)
+            a['races_with_coerced_runner_ids'] = a.get('races_with_coerced_runner_ids', 0) + 1
+            a['coerced_runner_ids'] = a.get('coerced_runner_ids', 0) + coerced
         if effective not in ('rev1', 'rev2'):
             a['effective_revision_unknown'] = a.get('effective_revision_unknown', 0) + 1
         else:
