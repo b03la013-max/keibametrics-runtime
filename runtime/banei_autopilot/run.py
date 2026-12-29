@@ -565,18 +565,33 @@ def deliver(q, key, out, rev=1, reasons=None):
     body = (f"### 🐴 帯広{r['no']}R {r['post'][11:16]}発走｜{render.formality_label(r['formality'])}{'｜修正版' if rev == 2 else ''}\n\n{img}{head}```\n{text}```\n"
             f"<sub>ケイバメトリクスばんえい v4.0-BAN 自動予想。凍結 {(r.get('frozen_at_rev2') if rev == 2 else r['frozen_at'])[11:19]}／券面SHA `{r['ticket_sha256'][:12]}`"
             f"／未較正（確率・EVではありません）</sub>")
+    def _delivery_clock():
+        # Supplemental local evidence only. Do not synthesize the remote time.
+        try:
+            return now_jst().isoformat(timespec='microseconds')
+        except Exception:
+            return None
+
     try:                                                         # n424 (#823): 送信直前に時刻を取り直して記録のみ（送信は止めない）
         if now_jst() >= datetime.fromisoformat(r["post"]) - timedelta(minutes=CUTOFF):
             r['send_after_cutoff' if rev == 1 else 'send_after_cutoff_rev2'] = now_jst().isoformat()
             log(out, 'SEND_AFTER_CUTOFF', key, f'rev{rev}')
     except (KeyError, TypeError, ValueError):
         pass
+    _delivery_begin = _delivery_clock()
     try:
         c = post_issue_comment(issue, {'body': body})
+        _delivery_end = _delivery_clock()
         if rev == 1:
             r.update(delivered=c['created_at'], delivery_url=c['html_url'])
         else:
             r.update(delivered_rev2=c['created_at'], delivery_url_rev2=c['html_url'])
+        r['delivery_clock' if rev == 1 else 'delivery_clock_rev2'] = {
+            'started_at': _delivery_begin, 'returned_at': _delivery_end,
+            'remote_created_at': c['created_at'], 'rev': rev,
+            'frozen_at': r.get('frozen_at' if rev == 1 else 'frozen_at_rev2'),
+            'ticket_sha256': r.get('ticket_sha256'),
+        }
         log(out, 'DELIVERED' if rev == 1 else 'DELIVERED_REV2', key, c['html_url'])
     except Exception as e:                                       # recorded, retried next tick until cutoff
         r['delivery_error'] = f'{type(e).__name__}:{str(e)[:100]}'
