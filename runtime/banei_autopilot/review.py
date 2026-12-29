@@ -1059,6 +1059,7 @@ def _race_review_core(out, key, r):
     return {'key': key, 'order': res['order'][:3], 'shadow': shadow, 'chain': chain, 'dead_heat': dead_heat, 'funnel': funnel, 'exposure': exposure,
             'exact_set_all': exact_set_all(tk, res, ev['rows'], exact_set_path),
             'compression': tk.get('compression'),
+            'random_same_points': random_same_points(tk, res['payouts'], len(ev['rows']) - len({str(h) for h in (res.get('non_starters') or [])} & set(rows))),
             'low_payout': low, 'odds_completeness': oc,
             'check10_publish': check10_publish_lag(r, od),
             'refund': res.get('refund'),
@@ -1205,6 +1206,57 @@ def _shadow_md(rows, registered=None):
 
 def _pct(a, b):
     return round(100 * a / b, 1) if b else None
+
+
+RSP_KEYS = (('trio', 'TRIO'), ('exact', 'TRIFECTA'), ('exacta', 'EXACTA'))
+
+
+def random_same_points(tk, payouts, field):
+    """同じ点数を全組合せから無作為・非復元に選んだときの期待払戻（ヌルモデル、証拠のみ。本番の点数・券面に影響しない）。
+    出典：Drive HQ3_BAN_CP064（生成候補から同数を一様に抜く対照：三連単 平均7.66件・92.73%）・HQ3_LOCAL_CP099
+    （全合法券からの同数抽出 49.73%）、地方版 robustness.random_same_points の読み替え。券種ごとに
+    点数／全組合せ数 × その券種の払戻合計（同着で払戻組が複数なら全組を足す）。field＝取消・除外を除いた出走頭数。
+    返還（凍結後の取消）は控除しない概算。払戻表に券種が無ければ expected_payout は None。"""
+    n = int(field or 0)
+    if n < 3 or not isinstance(payouts, dict):
+        return None
+    combos = {'trio': n * (n - 1) * (n - 2) // 6, 'exact': n * (n - 1) * (n - 2), 'exacta': n * (n - 1)}
+    exp, act, stake, ok, by = 0.0, 0, 0, True, {}
+    for kind, key in RSP_KEYS:
+        pts = len(tk.get(kind) or [])
+        if not pts:
+            continue
+        stake += pts * 100
+        a = _ret(tk, payouts, kind)
+        act += a
+        P = payouts.get(key)
+        try:
+            tot = sum(int(v) for v in P.values()) if isinstance(P, dict) else None
+        except (TypeError, ValueError):
+            tot = None
+        if tot is None:
+            ok = False
+            by[kind] = {'points': pts, 'combos': combos[kind], 'expected': None, 'actual': a}
+            continue
+        e = min(pts, combos[kind]) / combos[kind] * tot
+        exp += e
+        by[kind] = {'points': pts, 'combos': combos[kind], 'expected': round(e, 1), 'actual': a}
+    if not by:
+        return None
+    return {'field': n, 'stake': stake, 'actual_payout': act, 'expected_payout': round(exp) if ok else None, 'by_kind': by}
+
+
+def random_same_points_summary(revs):
+    """random_same_points の累計（期待払戻が計算できたレースだけで、実際の PFS と無作為の期待 PFS を並べる）。"""
+    xs = [x['random_same_points'] for x in revs if (x.get('random_same_points') or {}).get('expected_payout') is not None]
+    if not xs:
+        return None
+    S = sum(x['stake'] for x in xs)
+    E = sum(x['expected_payout'] for x in xs)
+    A = sum(x['actual_payout'] for x in xs)
+    return {'races': len(xs), 'stake': S, 'expected_payout': E, 'actual_payout': A,
+            'expected_pfs': _pct(E, S), 'actual_pfs': _pct(A, S),
+            'races_missing': sum(1 for x in revs if x.get('random_same_points') and x['random_same_points'].get('expected_payout') is None)}
 
 
 def payout_robustness(revs, k=3):
@@ -1648,7 +1700,7 @@ def summarize(revs, missed):
             'chain_failed': {k: sum(1 for x in revs if k in ((x.get('chain') or {}).get('failed') or [])) for k in CHAIN},
             'chain_first': dict(Counter((x.get('chain') or {}).get('first') for x in revs if x.get('chain'))),
             'dead_heat': sum(1 for x in revs if x.get('dead_heat')),
-            'robustness': payout_robustness(revs), 'by_moisture_band': by_moisture_band(revs),
+            'robustness': payout_robustness(revs), 'random_same_points': random_same_points_summary(revs), 'by_moisture_band': by_moisture_band(revs),
             'by_honmei_pop_band': by_honmei_pop_band(revs), 'by_info_coverage': by_info_coverage(revs),
             'by_w_count': by_w_count(revs), 'by_gap_wcount': by_gap_wcount(revs), 'rank_discrimination': rank_discrimination(revs),
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
@@ -1711,6 +1763,11 @@ def _md(title, s, revs=None):
                  f"（払戻だけ除き投資は残す: {r.get('pfs_without_top1_payout_only')}%・{r.get('pfs_without_top2_payout_only')}%"
                  f"・{r.get('pfs_without_top3_payout_only')}%）"
                  f"／収支プラス {r['profit_races']}R／最長連敗 {r['longest_losing_streak']}R")
+    if s.get('random_same_points'):
+        q = s['random_same_points']
+        L.append(f"- 同じ点数を全組合せから無作為に選んだ場合の期待（ヌルモデル、{q['races']}R・投資 {q['stake']:,}円）: "
+                 f"期待払戻 {q['expected_payout']:,}円・期待PFS {q['expected_pfs']}%／実際 {q['actual_payout']:,}円・PFS {q['actual_pfs']}%"
+                 + (f"／払戻表に券種が無く計算できない {q['races_missing']}R" if q.get('races_missing') else ''))
     if s.get('by_moisture_band'):
         L.append('- 水分帯別（R・◎1着・◎3着内・勝ち馬∈W・PFS）: ' + '／'.join(
             f"{b} {d['races']}R・{d['honmei_win']}・{d['honmei_top3']}・{d['winner_in_W']}・{d['pfs']}%"
