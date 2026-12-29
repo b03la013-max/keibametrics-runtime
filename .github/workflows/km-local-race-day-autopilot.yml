@@ -178,6 +178,23 @@ jobs:
             fi
           }
           while :; do
+            # P0 12/29 16:57：Mac のディスク満杯（No space left on device）でジョブごと落ち、66分空いて高知7R・大井12R が未配信。
+            # 空きが 3GB を切ったら、書けるうちに代替機へ引き継ぐ。ファイルは消さない。df が読めないときは何もしない
+            if [ "$RUNNER_CHOICE" = "mac" ] && [ "$MODE" = "loop" ] && [ -z "$RACE_DATE" ]; then
+              FREE_GB=$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2 && $4 ~ /^[0-9]+$/ {print int($4/1048576)}')
+              if [ -n "$FREE_GB" ] && [ "$FREE_GB" -lt "${KM_MIN_FREE_GB:-3}" ]; then
+                echo "DISK_LOW ${FREE_GB}GB"
+                if curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/km-local-race-day-autopilot.yml/dispatches" \
+                  -d '{"ref":"main","inputs":{"mode":"loop","runner":"github"}}'; then
+                  echo "DISK_HANDOFF"
+                  curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                    "https://api.github.com/repos/$GITHUB_REPOSITORY/issues/${KM_DISK_ALERT_ISSUE:-720}/comments" \
+                    -d "{\"body\":\"⚠️ **Mac の空き容量が ${FREE_GB}GB です**。地方版は GitHub の代替機に引き継ぎました。Mac の空きを増やしてください。\"}" >/dev/null || echo "disk notice failed"
+                  break
+                fi
+              fi
+            fi
             D="${RACE_DATE:-$(TZ=Asia/Tokyo date +%F)}"
             BANENV="KM_BAN_OUT=$GITHUB_WORKSPACE/data/output_ban"
             # ばんえいの次の締切（予想 T-35・直前見直し T-10）までに地方の処理を切り上げる（12/13 は直前見直し 11/12R を逃した）
