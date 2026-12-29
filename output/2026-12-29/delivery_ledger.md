@@ -1,16 +1,16 @@
-# 地方版 配送台帳 2026-12-29（16:48時点）
+# 地方版 配送台帳 2026-12-29（16:56時点）
 
 - 管理Race 59／発走予定時刻経過（既知中止を除く） 48
-- 結果記録 45件（正式結果の受領フラグ 45件）。結果未確認 KOC_04、MIZ_11、SON_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 59・Push検証 59・送信 51（発走前 51）・読み戻し一致 51（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 51・Signed FINAL 51（NO-BET 0）・発走前送信 51・読み戻し一致 51
+- 結果記録 47件（正式結果の受領フラグ 47件）。結果未確認 MIZ_11。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 59・Push検証 58・送信 51（発走前 51）・読み戻し一致 51（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 52・Signed FINAL 52（NO-BET 0）・発走前送信 52・読み戻し一致 52
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 48／重要変更 40／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 5.682／8.888／9.921分（48R）・PAPER送信の締切前 20.367／31.733／41.333分（51R）・正式送信の締切前 12.5／29.3／41.033分（51R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 50／重要変更 42／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 5.682／8.888／9.921分（50R）・PAPER送信の締切前 20.367／31.733／41.333分（51R）・正式送信の締切前 12.5／29.75／41.033分（52R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -18,9 +18,9 @@
 | KOC_01 | 15:00 | POSTRESULT_DIAGNOSTIC | 14:26 | ○ | SIGNED_FINAL | 14:36 | ○ |  |
 | KOC_02 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:55 | ○ | SIGNED_FINAL | 14:59 | ○ |  |
 | KOC_03 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:31 | ○ | SIGNED_FINAL | 15:35 | ○ |  |
-| KOC_04 | 16:30 | PRESTART_PUSH_VERIFIED | 16:00 | ○ | SIGNED_FINAL | 16:02 | ○ |  |
+| KOC_04 | 16:30 | POSTRESULT_DIAGNOSTIC | 16:00 | ○ | SIGNED_FINAL | 16:02 | ○ |  |
 | KOC_05 | 17:00 | PRESTART_PUSH_VERIFIED | 16:30 | ○ | SIGNED_FINAL | 16:33 | ○ |  |
-| KOC_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_06 | 17:35 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 16:56 | ○ |  |
 | KOC_07 | 18:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_08 | 18:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_09 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -73,6 +73,6 @@
 | SON_09 | 14:50 | POSTRESULT_DIAGNOSTIC | 14:26 | ○ | SIGNED_FINAL | 14:34 | ○ |  |
 | SON_10 | 15:20 | POSTRESULT_DIAGNOSTIC | 14:55 | ○ | SIGNED_FINAL | 14:57 | ○ |  |
 | SON_11 | 15:55 | POSTRESULT_DIAGNOSTIC | 15:31 | ○ | SIGNED_FINAL | 15:34 | ○ |  |
-| SON_12 | 16:35 | PRESTART_PUSH_VERIFIED | 16:00 | ○ | SIGNED_FINAL | 16:04 | ○ |  |
+| SON_12 | 16:35 | POSTRESULT_DIAGNOSTIC | 16:00 | ○ | SIGNED_FINAL | 16:04 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
