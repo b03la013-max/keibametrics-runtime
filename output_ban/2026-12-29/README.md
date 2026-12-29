@@ -13,6 +13,6 @@
 | 9 | 18:25 | SETTLED | 28 | REFERENCE-RENDERED | 済 | 修正版 | 233.6 | NONE |
 | 10 | 18:55 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 10.3 | EXACT |
 | 11 | 19:30 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 変更なし | 0.0 | ROLE |
-| 12 | 20:10 | PREDICTION_COMPLETE | 28 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
+| 12 | 20:10 | SETTLED | 28 | REFERENCE-RENDERED | 済 | 修正版 | 0.0 | HEAD-P2-TERMINAL |
 
-投資 28,200円／払戻 16,550円／回収率 58.7%（100円均等・未較正）
+投資 31,000円／払戻 16,550円／回収率 53.4%（100円均等・未較正）
