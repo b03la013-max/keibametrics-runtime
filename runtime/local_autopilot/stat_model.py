@@ -567,8 +567,12 @@ def freeze(root, formal_dir, key, race_day, post_time=None, revision=1):
             rec['status'] = 'NO_INPUT'
         else:
             paper = _load(Path(root) / race_day / f'{key}.json')
-            r = build(race_day, key, f, stat_rank._odds(src), paper)
+            odds = stat_rank._odds(src)
+            r = build(race_day, key, f, odds, paper)
             out = predict(model, r)
+            # n523 (Drive HQ3_LOCAL_CP090 / L105): MKT_RAW fills a missing price with the longest-shot level
+            # (mkt_logp). Record which runners were filled so a reader can keep complete-market races apart.
+            rec['mkt_imputed'] = [h for h in r.hs if not (isinstance((odds or {}).get(h), (int, float)) and odds[h] > 0)]
             rec.update(status='OK', version=model['version'], model_sha256=model['sha256'],
                        train_last_day=model.get('train_last_day'),
                        inputs={'full29_sha256': _sha(f), 'source_receipt_sha256': hashlib.sha256(srcp.read_bytes()).hexdigest(),
