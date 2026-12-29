@@ -157,6 +157,14 @@ def _training_target(hs, res):
     return gone, top
 
 
+def _malformed_non_starters(res):
+    """Number of non-starter elements that are not a readable runner number (Drive n524, Astra HQ3 LOCAL CP093
+    L108_BAD_CELL). _training_target ignores them, so a withdrawn runner may stay in the target unseen. Record only:
+    the race is kept (CP093: blanket exclusion of such rows is not recommended; recover from the source first)."""
+    return sum(1 for k in ('non_starters', 'non_starters_inferred') if isinstance(res.get(k), list)
+               for h in res[k] if _runner_no(h) is None)
+
+
 def dataset(root, before=None, since=None, *, trace=None):
     """-> list of (day, key, horses, X, mk, finish_order_top3)"""
     out = []
@@ -181,7 +189,7 @@ def dataset(root, before=None, since=None, *, trace=None):
                 continue
             out.append((dd.name, key, hs, X, mk, top))
             if trace is not None:
-                trace.append((chosen, effective.get(key), hs, gone, top))
+                trace.append((chosen, effective.get(key), hs, gone, top, _malformed_non_starters(res)))
     return out
 
 
@@ -238,7 +246,12 @@ def training_audit(root, before=None, since=None, *, trace=None):
         dataset(root, before=before, since=since, trace=trace)
     a = {'races': len(trace), 'races_with_non_starters_in_choice_set': 0, 'non_starters_in_choice_set': 0,
          'rev2_read_not_effective': 0, 'effective_rev2_not_read': 0}
-    for chosen, effective, hs, withdrawn, top in trace:
+    for row in trace:
+        chosen, effective, hs, withdrawn, top = row[:5]
+        bad = row[5] if len(row) > 5 else 0
+        if bad:   # n524: record only, the key appears only when a malformed element was seen (real data: 0)
+            a['races_with_malformed_non_starters'] = a.get('races_with_malformed_non_starters', 0) + 1
+            a['malformed_non_starter_elements'] = a.get('malformed_non_starter_elements', 0) + bad
         if effective not in ('rev1', 'rev2'):
             a['effective_revision_unknown'] = a.get('effective_revision_unknown', 0) + 1
         else:
