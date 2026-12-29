@@ -11,8 +11,8 @@
 | 7 | 17:25 | SETTLED | 27 | ISSUE-DECLARED-FORMAL | 済 | 変更なし | 0.0 | ROLE |
 | 8 | 17:55 | MISSED_DEADLINE |  |  |  |  |  |  |
 | 9 | 18:25 | SETTLED | 28 | REFERENCE-RENDERED | 済 | 修正版 | 233.6 | NONE |
-| 10 | 18:55 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
+| 10 | 18:55 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 10.3 | EXACT |
 | 11 | 19:30 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 |  |  |  |
 | 12 | 20:10 | DISCOVERED |  |  |  |  |  |  |
 
-投資 22,200円／払戻 16,240円／回収率 73.2%（100円均等・未較正）
+投資 25,200円／払戻 16,550円／回収率 65.7%（100円均等・未較正）
