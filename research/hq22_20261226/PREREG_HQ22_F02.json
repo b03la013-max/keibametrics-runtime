@@ -1,0 +1,51 @@
+{
+ "id": "HQ22-F02",
+ "directive": "KM-LOCAL-HQ22-P0P1P2-20261228-R1",
+ "classification": "PRIVATE RESEARCH / NON-PRODUCTION / RECORD ONLY",
+ "registered_at": "2026-12-29T05:35:19+09:00",
+ "hypothesis": "A model that learns the finishing order from every NAR start (H) ranks winners better than stat model A (29 indices, about 1,500 races), and its 60 most probable tickets return more than the R54 60-point face.",
+ "model": {
+  "file": "h/H_v1.txt.gz",
+  "sha256_uncompressed": "97c4f24951e79351d04fa98e69d83d4d5bc04a35a1bf61662f0350d66ec2d4d6",
+  "type": "LightGBM, Plackett-Luce objective, 63 leaves, 1200 rounds",
+  "train": "2024-01-01..2026-06-30",
+  "tuned_on": "2026-07-01..2026-08-31",
+  "inputs": "NAR official CSV history + 朝版 card (name, number, frame, jockey, distance, venue). No odds, no popularity of the race."
+ },
+ "refit": "none during the test",
+ "forward_from": "2026-12-29",
+ "forward_to": "2027-01-31",
+ "venues": "all venues except ばんえい",
+ "population": "every planned race of a day whose freeze was pushed before that race started; others are listed with the reason",
+ "arms": {
+  "H60": "18 exacta + 42 trifecta most probable by H, discounted Harville (0.9, 0.75)",
+  "base": "R54_60 (tickets_r54_60 / tickets_before_budget / tickets)",
+  "reference": [
+   "stat model A",
+   "market odds of the signed card"
+  ]
+ },
+ "budget": "60 points, 100 yen, no NO-BET rule",
+ "metrics": {
+  "primary": [
+   "paired winner log-loss H minus A",
+   "PFS H60 minus R54_60 (yen per race)"
+  ],
+  "secondary": [
+   "winner in top 3",
+   "PFS without the top 1 / top 3 payouts",
+   "black races",
+   "daily and venue PFS",
+   "drawdown"
+  ]
+ },
+ "decision": {
+  "looks": 1,
+  "when": "first day with >= 300 settled races and >= 10 days, or 2027-01-31",
+  "reproduced": "day-block 90% interval of the log-loss gain above 0 AND PFS difference > 0 AND PFS without top 3 payouts above the base",
+  "reject": "log-loss gain <= 0 or PFS difference <= 0",
+  "otherwise": "INCONCLUSIVE"
+ },
+ "not_claimed": "REPRODUCED is not adoption. Formal use needs the Owner.",
+ "seen_before_registration": "2026-09..11 (3,652 races) and 2026-12-04..28 (663 races) are replay"
+}

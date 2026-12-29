@@ -97,6 +97,7 @@ jobs:
             /mapping/local_full_numerical_mapping_v0.1_candidate_20260923.json
             /mapping/local_full_numerical_mapping_v1.0_production_20261008.json
             /research/local_bvi/
+            /research/hq22_20261226/
             /runtime/banei_autopilot/*.py
             /runtime/banei_autopilot/speed_model.json
             /runtime/banei_autopilot/candidates_queue.json
@@ -246,6 +247,13 @@ jobs:
                 python -m runtime.local_autopilot.run --date "$Y" --budget 180 || echo "carryover exit $?"
                 publish
               fi
+            fi
+            # HQ22-F02（履歴モデルHの発走前固定と採点。記録のみ、券面・印・配信は変えない。Owner 2026-12-29 08:51「よい」）。
+            # 地方の仕事が12分以内に無く、ばんえいの締切が15分以上先のときだけ。2回失敗したらこのジョブでは試さない
+            bg hq22
+            if [ "$PENDING" = 0 ] && [ -z "$RACE_DATE" ] && [ "${BG_DUE:-0}" -ge 900 ] && [ "${HQ22_FAIL:-0}" -lt 2 ]; then
+              python -m research.hq22_20261226.hist_freeze --auto "$KM_LOCAL_AUTOPILOT_OUT" || { HQ22_FAIL=$(( ${HQ22_FAIL:-0} + 1 )); echo "hq22 exit (failures $HQ22_FAIL)"; }
+              publish
             fi
             # Historical result backfill (Owner approval 2026-11-19; learning data, not Forward OOS): only when no
             # race work is due within 12 min and at night; same Rakuten client / 61 s spacing as the race worker.
