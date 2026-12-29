@@ -15,11 +15,13 @@ import numpy as np
 
 from research.hq22_20261226 import hist_live as L
 from research.hq22_20261226 import hist_model as H
+from research.hq22_20261226 import state_io
 from research.hq22_20261226.tree_np import Booster
 from runtime.local_autopilot import stat_model as SM
 
 HERE = Path(__file__).parent
 MODEL = HERE / 'h' / 'H_v1.txt.gz'
+STATE = HERE / 'h' / 'state_20261130.json.gz'
 JST = timezone(timedelta(hours=9))
 LAM = (0.9, 0.75)
 CSV_THROUGH = '2026-11-30'   # HQ22-F02 is one fixed setup: later CSV months are not read during the test
@@ -46,7 +48,8 @@ def freeze(nar_root, root, day, now=None, out_dir=HERE / 'h' / 'freeze', booster
             cards.append(c)
     past = [c for c in L.december(root) if CSV_THROUGH < c['day'] < day]
     if cards:
-        P, _ = L.score([r for r in H.nar_races(nar_root) if r['day'] <= CSV_THROUGH], past + cards, booster, L.blind)
+        st = state_io.load(STATE) if nar_root is None else L.learned([r for r in H.nar_races(nar_root) if r['day'] <= CSV_THROUGH])
+        P, _ = L.score(None, past + cards, booster, L.blind, state=st)
         for c in cards:
             p = P[(day, c['key'])]
             rec[c['key']]['p'] = {str(h): round(v, 6) for h, v in p.items()}
@@ -113,11 +116,7 @@ def auto(root, nar, now=None):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--auto':
-        import os
-        nar = os.environ.get('KM_NAR_ROOT')
-        if not nar:
-            sys.exit('HQ22_F02 SKIP: KM_NAR_ROOT not set')
-        auto(sys.argv[2], Path(nar) / 'hist' / 'nar')
+        auto(sys.argv[2], None)          # the state file, on the Mac and on the fallback alike
     else:
-        o = freeze(*sys.argv[1:4])
+        o = freeze(None if sys.argv[1] == '-' else sys.argv[1], *sys.argv[2:4])
         print({k: v for k, v in o.items() if k != 'races'})

@@ -42,15 +42,21 @@ def december(root, since='2026-12-01'):
     return out
 
 
-def score(nar, cards, booster, view=lambda c: c):
-    """{(day, key): {horse_no: win prob}}; each day is learned (order only, no times) after it was scored."""
+def learned(nar):
+    """State after every NAR day given."""
     st, i = H.State(), 0
-    nar = [dict(r, prize=r['prize'] if r['prize'] and r['prize'] > 0 else None) for r in nar if r['day'] < min(c['day'] for c in cards)]
+    nar = [dict(r, prize=r['prize'] if r['prize'] and r['prize'] > 0 else None) for r in nar]
     while i < len(nar):
         j = i
         while j < len(nar) and nar[j]['day'] == nar[i]['day']:
             j += 1
         st.learn(nar[i:j]); i = j
+    return st
+
+
+def score(nar, cards, booster, view=lambda c: c, state=None):
+    """{(day, key): {horse_no: win prob}}; each day is learned (order only, no times) after it was scored."""
+    st = state or learned([r for r in nar if r['day'] < min(c['day'] for c in cards)])
     out, seen = {}, [0, 0, 0]
     for d in sorted({c['day'] for c in cards}):
         day = [c for c in cards if c['day'] == d]

@@ -87,22 +87,22 @@ def _day(root, day, posts, cards=True, **race):
 
 def test_due_waits_for_results_and_cards_and_freezes_once(tmp_path):
     at = lambda s: datetime.fromisoformat(s + ':00+09:00')
-    _day(tmp_path, '2026-12-30', ['10:30', '16:00'])
-    _day(tmp_path, '2026-12-31', ['10:30', '16:00'], cards=False)
-    assert Z.due(tmp_path, at('2026-12-30T09:00')) == '2026-12-30'
-    assert Z.due(tmp_path, at('2026-12-30T17:00')) is None                 # all started
-    assert Z.due(tmp_path, at('2026-12-30T23:10')) is None                 # today not settled yet
-    assert Z.due(tmp_path, at('2026-12-31T08:00')) is None                 # one card missing, still time
-    assert Z.due(tmp_path, at('2026-12-31T09:40')) == '2026-12-31'
-    q = json.loads((tmp_path / '2026-12-30' / 'queue.json').read_text())
+    _day(tmp_path, '2027-01-30', ['10:30', '16:00'])
+    _day(tmp_path, '2027-01-31', ['10:30', '16:00'], cards=False)
+    assert Z.due(tmp_path, at('2027-01-30T09:00')) == '2027-01-30'
+    assert Z.due(tmp_path, at('2027-01-30T17:00')) is None                 # all started
+    assert Z.due(tmp_path, at('2027-01-30T23:10')) is None                 # today not settled yet
+    assert Z.due(tmp_path, at('2027-01-31T08:00')) is None                 # one card missing, still time
+    assert Z.due(tmp_path, at('2027-01-31T09:40')) == '2027-01-31'
+    q = json.loads((tmp_path / '2027-01-30' / 'queue.json').read_text())
     for r in q['races'].values():
         r['settlement'] = {'order': [1]}
-    (tmp_path / '2026-12-30' / 'queue.json').write_text(json.dumps(q))
-    (tmp_path / '2026-12-31' / 'OHI_02.json').write_text('{}')
-    assert Z.due(tmp_path, at('2026-12-30T23:10')) == '2026-12-31'
-    Z.path(tmp_path, '2026-12-31').parent.mkdir()
-    Z.path(tmp_path, '2026-12-31').write_text('{}')
-    assert Z.due(tmp_path, at('2026-12-31T08:00')) is None
+    (tmp_path / '2027-01-30' / 'queue.json').write_text(json.dumps(q))
+    (tmp_path / '2027-01-31' / 'OHI_02.json').write_text('{}')
+    assert Z.due(tmp_path, at('2027-01-30T23:10')) == '2027-01-31'
+    Z.path(tmp_path, '2027-01-31').parent.mkdir()
+    Z.path(tmp_path, '2027-01-31').write_text('{}')
+    assert Z.due(tmp_path, at('2027-01-31T08:00')) is None
 
 
 def test_numpy_trees_equal_lightgbm():
@@ -115,3 +115,16 @@ def test_numpy_trees_equal_lightgbm():
     X = g.normal(0, 20, (300, n)); X[g.random(X.shape) < .3] = np.nan
     X[:, len(H.FEATURES) + len(H.REL)] = g.integers(0, 16, 300)
     assert np.allclose(Booster(text).predict(X), lgb.Booster(model_str=text).predict(X), atol=1e-10)
+
+
+def test_state_file_round_trip_gives_the_same_features(tmp_path):
+    from research.hq22_20261226 import state_io
+    races = [_race(f'2026-01-{d:02d}', n, d * 10 + n) for d in range(1, 25) for n in (1, 2)]
+    st = L.learned(copy.deepcopy(races))
+    state_io.dump(st, tmp_path / 's.gz')
+    q = dict(_race('2026-02-01', 1, 5), prize=None)
+    back = state_io.load(tmp_path / 's.gz')
+    assert np.allclose(st.feats(q), back.feats(q), rtol=1e-12, equal_nan=True)   # sum() of numpy and Python floats rounds differently
+    for s in (st, back):                                   # and it keeps learning identically
+        s.learn([dict(_race('2026-02-01', 1, 5), prize=None)])
+    assert np.allclose(st.feats(dict(q, day='2026-02-02')), back.feats(dict(q, day='2026-02-02')), rtol=1e-12, equal_nan=True)
