@@ -897,6 +897,8 @@ def history_reviews(root, before_day):
     if not root.exists():
         return out
     for d in sorted(p for p in root.iterdir() if p.is_dir() and p.name < str(before_day)):
+        if _held_inputs(d / 'review'):
+            continue
         out += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]
     return [x for x in out if x]
 
@@ -920,6 +922,11 @@ def _race_review_core(out, key, r):
     if not res or not rec:
         return None
     ev, tk = rec['evaluation'], rec['tickets']
+    tables = res.get('payouts')
+    for kind, name in RSP_KEYS:
+        if tk.get(kind) and (not isinstance(tables, dict)
+                            or not _valid_review_table(tables.get(name), kind)):
+            raise ReviewInputHold('UNVERIFIED_' + name)
     rows = {str(x['no']): x for x in ev['rows']}
     w, s, t = (str(n) for n in res['order'][:3])
     marks = {str(k): v for k, v in (ev.get('marks') or {}).items()}
@@ -929,7 +936,8 @@ def _race_review_core(out, key, r):
         return {'no': int(n), 'mark': marks.get(n, ''), 'dcr': x.get('dcr'), 'pop': x.get('pop'), 'win_rank': x.get('win_rank'),
                 'place_rank': x.get('place_rank'), 'hole_rank': x.get('hole_rank'), 'in_role': bool(x.get(role))}
     fin = {'1': info(w, 'role_w'), '2': info(s, 'role_p2'), '3': info(t, 'role_p3')}
-    trio_ret, ex_ret = _ret(tk, res['payouts'], 'trio'), _ret(tk, res['payouts'], 'exact')
+    trio_ret = _ret(tk, tables, 'trio') if tk['trio'] else 0
+    ex_ret = _ret(tk, tables, 'exact') if tk['exact'] else 0
     trio_st, ex_st = len(tk['trio']) * 100, len(tk['exact']) * 100
     import run as _run
     ffl = _run.first_failure(tk, res['order'])                  # recomputed (11/21 results carried a key-type bug)
@@ -1211,6 +1219,44 @@ def _pct(a, b):
 RSP_KEYS = (('trio', 'TRIO'), ('exact', 'TRIFECTA'), ('exacta', 'EXACTA'))
 
 
+class ReviewInputHold(ValueError):
+    """Review only. This cannot change settlement, issue status, or ticket counts."""
+
+
+def _valid_review_table(table, kind):
+    # Missing and explicitly empty tables cannot establish a zero payout.
+    if not isinstance(table, dict) or not table:
+        return False
+    width = 2 if kind == 'exacta' else 3
+    for key, amount in table.items():
+        if type(amount) is not int or amount <= 0 or not isinstance(key, str):
+            return False
+        fields = key.split('-')
+        if (len(fields) != width or len(set(fields)) != width
+                or not all(re.fullmatch('[1-9][0-9]?', x) for x in fields)):
+            return False
+        if kind == 'trio' and fields != sorted(fields, key=int):
+            return False
+    return True
+
+
+def _held_inputs(folder):
+    status = folder / 'input_hold.json'
+    if not status.exists():
+        return False
+    rec = _j(status)
+    return not (isinstance(rec, dict) and rec.get('held') == {})
+
+
+def _write_input_hold(folder, held):
+    status = folder / 'input_hold.json'
+    if held or status.exists():
+        from tempfile import NamedTemporaryFile
+        with NamedTemporaryFile('w', encoding='utf-8', dir=folder, delete=False) as f:
+            json.dump({'held': held}, f, sort_keys=True)
+        Path(f.name).replace(status)
+
+
 def random_same_points(tk, payouts, field):
     """同じ点数を全組合せから無作為・非復元に選んだときの期待払戻（ヌルモデル、証拠のみ。本番の点数・券面に影響しない）。
     出典：Drive HQ3_BAN_CP064（生成候補から同数を一様に抜く対照：三連単 平均7.66件・92.73%）・HQ3_LOCAL_CP099
@@ -1227,23 +1273,20 @@ def random_same_points(tk, payouts, field):
         if not pts:
             continue
         stake += pts * 100
+        P = payouts.get(key)
+        if not _valid_review_table(P, kind):
+            ok = False
+            by[kind] = {'points': pts, 'combos': combos[kind], 'expected': None, 'actual': None}
+            continue
         a = _ret(tk, payouts, kind)
         act += a
-        P = payouts.get(key)
-        try:
-            tot = sum(int(v) for v in P.values()) if isinstance(P, dict) else None
-        except (TypeError, ValueError):
-            tot = None
-        if tot is None:
-            ok = False
-            by[kind] = {'points': pts, 'combos': combos[kind], 'expected': None, 'actual': a}
-            continue
+        tot = sum(P.values())
         e = min(pts, combos[kind]) / combos[kind] * tot
         exp += e
         by[kind] = {'points': pts, 'combos': combos[kind], 'expected': round(e, 1), 'actual': a}
     if not by:
         return None
-    return {'field': n, 'stake': stake, 'actual_payout': act, 'expected_payout': round(exp) if ok else None, 'by_kind': by}
+    return {'field': n, 'stake': stake, 'actual_payout': act if ok else None, 'expected_payout': round(exp) if ok else None, 'by_kind': by}
 
 
 def random_same_points_summary(revs):
@@ -1838,16 +1881,25 @@ def daily(out, q):
     rd.mkdir(exist_ok=True)
     revs = []
     hist = history_reviews(out.parent, q.get('day') or out.name)
+    held = {}
     for key, r in sorted(q['races'].items()):
         if r.get('state') == 'SETTLED':
-            rv = race_review(out, key, r)
+            try:
+                rv = race_review(out, key, r)
+            except ReviewInputHold as exc:
+                held[key] = str(exc)
+                continue
+            if not rv:
+                held[key] = 'MISSING_REVIEW_INPUT'
+                continue
             if rv:
                 (rd / f'R{key}.review.json').write_text(json.dumps(rv, ensure_ascii=False, indent=1))
                 (rd / f'R{key}.card.md').write_text(race_card_md(rv, recent_same_condition(hist + revs, rv)))
                 revs.append(rv)
     pending = [k for k, r in q['races'].items()       # ABANDONED＝主催者の中止告知（Owner 2026-12-07 決定3）は待たない
                if r.get('state') not in ('SETTLED', 'MISSED_DEADLINE', 'NO_PREDICTION', 'ABANDONED')]
-    if pending or not revs:
+    _write_input_hold(rd, held)
+    if held or pending or not revs:
         return False
     missed = sum(1 for r in q['races'].values() if r.get('state') == 'MISSED_DEADLINE')
     s = summarize(revs, missed)
@@ -1876,6 +1928,8 @@ def backfill_condition(rv, day_dir):
 
 def period(root):
     revs, missed, days = [], 0, []
+    if any(_held_inputs(p / 'review') for p in Path(root).iterdir() if p.is_dir()):
+        return False  # do not overwrite an earlier period with a selected subset
     for d in sorted(p for p in Path(root).iterdir() if (p / 'review' / 'daily_summary.json').exists()):
         days.append(d.name)
         revs += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]
