@@ -1,7 +1,7 @@
 {
  "profile": "KM-LOCAL-DELIVERY-LEDGER-v1.0-20261117",
  "race_date": "2026-12-29",
- "generated_at": "2026-12-29T19:55:49.073737+09:00",
+ "generated_at": "2026-12-29T20:13:18.173595+09:00",
  "note": "USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.",
  "owner_receipt_policy": "OWNER_20261120_DELIVERY_REACHES_NO_PER_DELIVERY_ACK (record only, not counted as failure)",
  "summary": {
@@ -17,6 +17,7 @@
     "KOC_07",
     "KOC_08",
     "KOC_09",
+    "KOC_10",
     "KSM_01",
     "KSM_02",
     "KSM_03",
@@ -71,9 +72,7 @@
    ],
    "uncertain": [],
    "called_off": [],
-   "no_result": [
-    "KOC_10"
-   ],
+   "no_result": [],
    "stop": [],
    "next_day": [],
    "receipt_flag": [
@@ -85,6 +84,7 @@
     "KOC_06",
     "KOC_08",
     "KOC_09",
+    "KOC_10",
     "KSM_01",
     "KSM_02",
     "KSM_03",
@@ -139,7 +139,7 @@
   "formal_sent_to_called_off": [],
   "paper": {
    "frozen": 59,
-   "push_verified": 59,
+   "push_verified": 58,
    "submitted": 55,
    "submitted_prestart": 55,
    "accepted": 55,
@@ -172,13 +172,13 @@
   "called_off_unsent": {},
   "duplicate_attempts": [],
   "check10": {
-   "checked": 53,
-   "material": 45,
+   "checked": 54,
+   "material": 46,
    "revision2_signed": 0,
    "minutes_before_post": {
-    "n": 53,
+    "n": 54,
     "min": 5.682,
-    "median": 8.888,
+    "median": 8.889,
     "max": 9.921
    }
   },
@@ -1210,7 +1210,7 @@
    "race": "KOC_10",
    "venue": "高知",
    "race_no": 10,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "official_post": "2026-12-29T19:45:00+09:00",
    "post_changes": [],
    "cutoff": "2026-12-29T19:42:00+09:00",
@@ -1297,7 +1297,7 @@
     "reason_code": null,
     "retry_eligible": false,
     "next_retry": null,
-    "remaining_deadline_min": -13.8,
+    "remaining_deadline_min": null,
     "recovery_checkpoint": "KOC_10.r2"
    },
    "check10": {
@@ -1414,10 +1414,18 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 21.2,
+    "remaining_deadline_min": 3.7,
     "recovery_checkpoint": "KOC_11.r2"
    },
-   "check10": null,
+   "check10": {
+    "checked_at": "2026-12-29T20:11:06.160682+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "minutes_before_post": 8.897
+   },
    "margins": {
     "paper": {
      "minutes_before_cutoff": 24.467,
@@ -1436,7 +1444,7 @@
    "race": "KOC_12",
    "venue": "高知",
    "race_no": 12,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "official_post": "2026-12-29T20:50:00+09:00",
    "post_changes": [],
    "cutoff": "2026-12-29T20:47:00+09:00",
@@ -1448,21 +1456,21 @@
      },
      "SOURCE_READY": {
       "ok": true,
-      "at": "2026-12-28T22:59:19.388508+09:00"
+      "at": "2026-12-29T20:12:16.611389+09:00"
      },
      "PREDICTION_FROZEN": {
       "ok": true,
-      "at": "2026-12-28T22:59:19.856943+09:00",
-      "rev": "KOC_12.r1",
-      "edition": "朝版"
+      "at": "2026-12-29T20:12:17.585976+09:00",
+      "rev": "KOC_12.r2",
+      "edition": "直前版"
      },
      "STORED": {
-      "ok": true,
-      "at": "2026-12-28T23:30:33+09:00"
+      "ok": false,
+      "at": null
      },
      "PUSH_VERIFIED": {
-      "ok": true,
-      "at": "2026-12-28T23:30:33+09:00"
+      "ok": false,
+      "at": null
      },
      "DELIVERY_SUBMITTED": {
       "ok": false,
@@ -1481,20 +1489,20 @@
       "required": false
      }
     },
-    "first_failed_stage": "DELIVERY_SUBMITTED",
+    "first_failed_stage": "STORED",
     "prestart_delivery": false,
     "before_cutoff_delivery": false,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
    "formal": null,
    "first_stop": null,
-   "waiting_for": "DELIVERY_SUBMITTED",
+   "waiting_for": "STORED",
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 51.2,
-    "recovery_checkpoint": "KOC_12.r1"
+    "remaining_deadline_min": 33.7,
+    "recovery_checkpoint": "KOC_12.r2"
    },
    "check10": null,
    "margins": {
