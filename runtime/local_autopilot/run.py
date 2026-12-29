@@ -1200,6 +1200,21 @@ def rev2_publish_ready(waiting, jobs, q, tried10, now):
         and not [k for k in due_check10(q, now) if k not in tried10]
 
 
+def _record_check10_post(r, cmp, fetched):
+    """Drive n529（司令部22 12/29 P0-2、園田7R）：CHECK10 が発走時刻の変更（13:40→13:50）を見ても queue の post_changes は
+    空のままだった（予想の取得時だけ記録していた）。記録のみ：applied=False・via=CHECK10 で残し、締切・発走の予定は動かさない。"""
+    post = ((cmp or {}).get('identity') or {}).get('post')
+    if not post or len(post) != 2 or not post[1]:
+        return None
+    observed = f"{r['race_date']}T{str(post[1]).zfill(5)}:00+09:00"
+    changes = r.setdefault('post_changes', [])
+    if observed == r.get('post_current') or any(c.get('new') == observed for c in changes):
+        return None
+    rec = {'old': r.get('post_current'), 'new': observed, 'observed_at': fetched, 'applied': False, 'via': 'CHECK10'}
+    changes.append(rec)
+    return rec
+
+
 def check10(reader, r, key, out):
     """T-10 checkpoint: compare with Revision 1; on a material change re-run the existing formal pipeline
     (Revision 2 in formal/rev2/, Revision 1 kept) only if it can finish before the cutoff."""
@@ -1223,6 +1238,12 @@ def check10(reader, r, key, out):
         cmp = c10.compare(r, out / 'formal', key, html, fetched, [str(x) for x in sm1.get('ranking') or []])
         rec.update({k: cmp[k] for k in ('checked_at', 'material', 'reasons', 'identity', 'observed', 'role_diff',
                                          'rank_up', 'rank_down', 'rev1_source_raw_sha256', 'new_source_raw_sha256')})
+        try:   # n529: record only, never moves the cutoff
+            pc = _record_check10_post(r, cmp, fetched)
+            if pc:
+                log('POST_TIME_CHANGE', r['venue_id'], r['race_no'], pc)
+        except Exception as exc:
+            log('CHECK10_POST_RECORD_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
         try:   # Test D: weather change is recorded, never material by itself (no approved numeric rule)
             from runtime.local_autopilot import weather
             w10 = weather.observe(r['venue_id'], now_jst(), Path(os.environ.get('RUNNER_TEMP') or '/tmp') / 'km_weather_cache')
