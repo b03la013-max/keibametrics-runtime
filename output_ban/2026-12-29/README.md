@@ -11,7 +11,7 @@
 | 7 | 17:25 | SETTLED | 27 | ISSUE-DECLARED-FORMAL | 済 | 変更なし | 0.0 | ROLE |
 | 8 | 17:55 | MISSED_DEADLINE |  |  |  |  |  |  |
 | 9 | 18:25 | SETTLED | 28 | REFERENCE-RENDERED | 済 | 修正版 | 233.6 | NONE |
-| 10 | 18:55 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 |  |  |  |
+| 10 | 18:55 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
 | 11 | 19:30 | DISCOVERED |  |  |  |  |  |  |
 | 12 | 20:10 | DISCOVERED |  |  |  |  |  |  |
 
