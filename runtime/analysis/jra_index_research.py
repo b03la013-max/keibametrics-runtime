@@ -228,6 +228,24 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def _agreement_field(r):
+    """The two agreement views require exactly one complete numerical vector per bib.
+
+    Drive HQ3_JRA_CP073 (j84_display.patch, 2026-12-29): malformed rows (alias bibs such as "01",
+    booleans, NaN/inf, out-of-range, wrong field_size, missing index) used to pass or raise.
+    Such rows are now held from both agreement views; record-only, no decision change."""
+    v = r.get("frozen_base_values")
+    if not isinstance(v, dict) or not 2 <= len(v) <= 18:
+        return False
+    n = r.get("field_size", len(v))
+    return type(n) is int and n == len(v) and all(
+        isinstance(k, str) and re.fullmatch(r"[1-9]|1[0-8]", k)
+        and isinstance(x, dict)
+        and all(type(x.get(i)) in (int, float) and 0 <= x[i] <= 100 for i in BASE)
+        for k, x in v.items()
+    )
+
+
 def top1_agreement_by_version(rows: list) -> dict:
     """Drive HQ3_JRA_CP071 (2026-12-29): record-only diagnostic.
 
@@ -245,9 +263,7 @@ def top1_agreement_by_version(rows: list) -> dict:
         if not isinstance(ver, str) or ver not in B.ZAI_WIN_WEIGHTS:
             held["unknown_version"] = held.get("unknown_version", 0) + 1
             continue
-        if not isinstance(vals, dict) or len(vals) < 2 or not all(
-                isinstance(k, str) and k.isdecimal() and isinstance(v, dict) and all(i in v for i in BASE)
-                for k, v in vals.items()):
+        if not _agreement_field(r):
             held["incomplete_field"] = held.get("incomplete_field", 0) + 1
             continue
         versions[ver] = versions.get(ver, 0) + 1
@@ -273,13 +289,28 @@ def review_decision(c: dict) -> dict | None:
     """Latest dated adoption review recorded on a candidate (record-only; status is not rewritten).
 
     Drive HQ3_JRA_CP071: a public PROMOTION_ELIGIBLE status can sit next to a dated
-    NOT_ADOPTED review against the current production version; show both side by side."""
-    keys = sorted(k for k in c if k.startswith("adoption_review_") and isinstance(c[k], dict))
+    NOT_ADOPTED review against the current production version; show both side by side.
+    Drive HQ3_JRA_CP073: only keys adoption_review_YYYYMMDD with a real calendar date count;
+    if the latest one is broken, the display is held (``display_hold``) instead of guessed."""
+    keys = []
+    for k in c:
+        if not isinstance(k, str) or not re.fullmatch(r"adoption_review_[0-9]{8}", k):
+            continue
+        try:
+            dt.date.fromisoformat(k[-8:])
+        except ValueError:
+            continue
+        keys.append(k)
     if not keys:
         return None
-    rv = c[keys[-1]]
+    key = max(keys)
+    rv = c[key]
+    if (not isinstance(rv, dict) or not isinstance(rv.get("decision"), str)
+            or not rv["decision"].split(":", 1)[0].strip()
+            or not isinstance(rv.get("production_version_check", {}), dict)):
+        return {"review": key, "decision": None, "display_hold": "invalid_review"}
     pv = rv.get("production_version_check") or {}
-    return {"review": keys[-1], "decision": (rv.get("decision") or "").split(":", 1)[0] or None,
+    return {"review": key, "decision": (rv.get("decision") or "").split(":", 1)[0] or None,
             "races": rv.get("races"), "production_recheck_races": pv.get("races"),
             "production_recheck_ci95": pv.get("ci95"), "production_recheck_ready": pv.get("ready")}
 
@@ -308,15 +339,20 @@ def analyze(rows: list) -> dict:
         c = r.get("failure_class") or "OK"
         out["failure_classes"][c] = out["failure_classes"].get(c, 0) + 1
     # overlap: share of races where index top-1 equals ZAI top-1 (crude redundancy signal)
+    agreement_rows = [r for r in rows if _agreement_field(r)]
+    if len(agreement_rows) != len(rows):
+        out["legacy_agreement_support"] = {"eligible": len(agreement_rows),
+                                           "held": len(rows) - len(agreement_rows)}
     for idx in BASE:
         same = 0
-        for r in rows:
+        for r in agreement_rows:
             v = r["frozen_base_values"]
             top_i = max(v, key=lambda k: (v[k][idx], -int(k)))
             z = {k: B.zai_win_value(x, "v1.1") for k, x in v.items()}
             top_z = max(z, key=lambda k: (z[k], -int(k)))
             same += top_i == top_z
-        out["correlation_with_zai"][idx] = round(same / max(1, len(rows)), 3)
+        out["correlation_with_zai"][idx] = (round(same / len(agreement_rows), 3)
+                                             if agreement_rows else (None if rows else 0.0))
     pfs = [r["production"]["settlement"] for r in rows if r["production"].get("settlement")]
     inv = sum(s["investment"] for s in pfs)
     out["production_pfs"] = {"races": len(pfs), "investment": inv, "payout": sum(s["payout"] for s in pfs),
