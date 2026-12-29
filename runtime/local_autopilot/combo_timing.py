@@ -53,10 +53,16 @@ def race_row(key, r, combo):
     cut = post - timedelta(minutes=CUTOFF_MIN) if post else None
     c10_end = _ts(c10.get('finished_at') or '')
     co = r.get('combo_odds')
-    row = {'race': key, 'post': r.get('post_current'), 'check10_started_at': c10.get('started_at'),
-           'check10_finished_at': c10.get('finished_at'), 'state': state(co),
-           'stopped': (co or {}).get('stopped') if isinstance(co, dict) else None,
-           'tries': (1 + len((co or {}).get('previous') or [])) if isinstance(co, dict) and co else 0,
+    # Keep other races in the evidence report even if this history is malformed.
+    prev = co.get('previous', []) if isinstance(co, dict) else []
+    reason = co.get('stopped') if isinstance(co, dict) else None
+    valid = ((co is None or isinstance(co, dict) and bool(co))
+             and isinstance(prev, list) and all(isinstance(v, dict) and 'previous' not in v for v in prev)
+             and (reason is None or isinstance(reason, str)))
+    row = {'race': key, 'post': r.get('post_current') if post else None, 'check10_started_at': c10.get('started_at'),
+           'check10_finished_at': c10.get('finished_at') if c10_end else None, 'state': state(co) if valid else 'ERROR',
+           'stopped': reason if isinstance(reason, str) else None,
+           'tries': ((1 + len(prev)) if co else 0) if valid else None,
            'check10_end_to_post_s': _secs(c10_end, post), 'kinds': {}}
     aud = (combo or {}).get('audit') if isinstance(combo, dict) else None
     req, rec = [], []

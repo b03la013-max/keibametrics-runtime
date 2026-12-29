@@ -118,7 +118,10 @@ def _runner_no(v):
     if type(v) is int:
         n = v
     elif type(v) is str and v.strip().isascii() and v.strip().isdecimal():
-        n = int(v.strip())
+        digits = v.strip().lstrip('0')
+        if not 1 <= len(digits) <= 2:
+            return None
+        n = int(digits)
     else:
         return None
     return n if 1 <= n <= 18 else None
@@ -135,6 +138,9 @@ def _training_target(hs, res):
         return None
     if any(res.get(k) is not None and not isinstance(res[k], list) for k in ('non_starters', 'non_starters_inferred')):
         return None
+    if (not isinstance(hs, list) or any(type(x) is not int or not 1 <= x <= 18 for x in hs)
+            or len(set(hs)) != len(hs)):
+        return None
     order = [_runner_no(h) for h in res['order']]
     if None in order or len(set(order)) != len(order):
         return None
@@ -144,6 +150,9 @@ def _training_target(hs, res):
             n = _runner_no(h)
             if n is not None:
                 gone.add(n)
+    # Do not promote the fourth finisher if an actual finisher is absent from the field.
+    if any(h not in hs and h not in gone for h in order):
+        return None
     top = [h for h in order if h not in gone and h in hs][:3]
     return gone, top
 

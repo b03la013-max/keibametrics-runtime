@@ -1311,10 +1311,9 @@ def _combo_try_empty(co):
         return False
     if co.get('stopped') not in COMBO_ODDS_RETRY_STOPS:
         return False
-    kinds = co.get('kinds')
-    if kinds is None:
-        kinds = {}
-    return isinstance(kinds, dict) and all(v == 'MISSING' for v in kinds.values())
+    kinds = co.get('kinds', {})
+    return (isinstance(kinds, dict) and kinds.keys() <= {'sanrentan', 'sanrenfuku', 'umatan'}
+            and all(v == 'MISSING' for v in kinds.values()))
 
 
 def combo_odds_retry(co):
@@ -1323,9 +1322,7 @@ def combo_odds_retry(co):
     reason; a broken, partial or successful history never triggers another request."""
     if not _combo_try_empty(co):
         return False
-    previous = co.get('previous')
-    if previous is None:
-        previous = []
+    previous = co.get('previous', [])
     if not isinstance(previous, list):
         return False
     if any(not _combo_try_empty(p) or 'previous' in p for p in previous):
@@ -1355,7 +1352,7 @@ def combo_odds_due(r, now):
     """B10 n461: the T-10 check has finished, the race is still before its post and no combination odds were taken."""
     if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE', 'CANCELLED') or not r.get('rid'):
         return False
-    if r.get('combo_odds') and not combo_odds_retry(r['combo_odds']):
+    if r.get('combo_odds') is not None and not combo_odds_retry(r['combo_odds']):
         return False
     if not isinstance(r.get('check10'), dict) or not r['check10'].get('finished_at'):
         return False
