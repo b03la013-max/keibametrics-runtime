@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-29（13:53時点）
+# 地方版 配送台帳 2026-12-29（14:02時点）
 
-- 管理Race 59／発走予定時刻経過（既知中止を除く） 25
-- 結果記録 21件（正式結果の受領フラグ 21件）。結果未確認 KSM_06、MIZ_06、OHI_06、SON_07。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 管理Race 59／発走予定時刻経過（既知中止を除く） 26
+- 結果記録 23件（正式結果の受領フラグ 23件）。結果未確認 KSM_07、OHI_06、SON_07。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 59・Push検証 59・送信 30（発走前 30）・読み戻し一致 30（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 30・Signed FINAL 30（NO-BET 0）・発走前送信 30・読み戻し一致 30
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -9,8 +9,8 @@
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 26／重要変更 22／Revision 2署名 0
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.646／8.893／9.921分（26R）・PAPER送信の締切前 21.5／32.525／41.333分（30R）・正式送信の締切前 21.067／32.125／41.033分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 27／重要変更 23／Revision 2署名 0
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.646／8.892／9.921分（27R）・PAPER送信の締切前 21.5／32.525／41.333分（30R）・正式送信の締切前 21.067／32.125／41.033分（30R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -32,7 +32,7 @@
 | KSM_03 | 11:50 | POSTRESULT_DIAGNOSTIC | 11:15 | ○ | SIGNED_FINAL | 11:18 | ○ |  |
 | KSM_04 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:54 | ○ | SIGNED_FINAL | 11:54 | ○ |  |
 | KSM_05 | 12:55 | POSTRESULT_DIAGNOSTIC | 12:20 | ○ | SIGNED_FINAL | 12:23 | ○ |  |
-| KSM_06 | 13:25 | PRESTART_PUSH_VERIFIED | 12:50 | ○ | SIGNED_FINAL | 12:51 | ○ |  |
+| KSM_06 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:50 | ○ | SIGNED_FINAL | 12:51 | ○ |  |
 | KSM_07 | 13:55 | PRESTART_PUSH_VERIFIED | 13:20 | ○ | SIGNED_FINAL | 13:21 | ○ |  |
 | KSM_08 | 14:30 | PRESTART_PUSH_VERIFIED | 13:50 | ○ | SIGNED_FINAL | 13:53 | ○ |  |
 | KSM_09 | 15:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -43,7 +43,7 @@
 | MIZ_03 | 11:50 | POSTRESULT_DIAGNOSTIC | 11:15 | ○ | SIGNED_FINAL | 11:19 | ○ |  |
 | MIZ_04 | 12:30 | POSTRESULT_DIAGNOSTIC | 11:54 | ○ | SIGNED_FINAL | 11:55 | ○ |  |
 | MIZ_05 | 13:05 | POSTRESULT_DIAGNOSTIC | 12:29 | ○ | SIGNED_FINAL | 12:33 | ○ |  |
-| MIZ_06 | 13:35 | PRESTART_PUSH_VERIFIED | 12:59 | ○ | SIGNED_FINAL | 12:59 | ○ |  |
+| MIZ_06 | 13:35 | POSTRESULT_DIAGNOSTIC | 12:59 | ○ | SIGNED_FINAL | 12:59 | ○ |  |
 | MIZ_07 | 14:10 | PRESTART_PUSH_VERIFIED | 13:31 | ○ | SIGNED_FINAL | 13:34 | ○ |  |
 | MIZ_08 | 14:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | MIZ_09 | 15:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
