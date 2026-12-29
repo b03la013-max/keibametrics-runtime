@@ -22,7 +22,7 @@ post-result diagnostics and always carry 後知恵・要検証; a single race ne
   python3 runtime/analysis/jra_race_review.py backfill --since 2026-10-01      # ledger only, flagged backfill
   python3 runtime/analysis/jra_race_review.py venue-summary [--date D]
 """
-import argparse, glob, json, os, re, sys
+import argparse, glob, json, math, os, re, sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -491,6 +491,8 @@ def ledger_row(rec, backfill=False):
     return {'race_id': rec['race_id'], 'date': rec['date'], 'venue': rec['venue'], 'condition_key': rec['condition_key'],
             'band_key': rec['band_key'], 'state_class': rec['state_class'], 'first_failure': rec.get('first_failure'),
             'w_count': rec.get('w_count'), 'field_size': rec.get('field_size'),
+            'winner_tied_static_ranks': ([t.get('static_rank') for t in rec['winner']['tied']]
+                                         if isinstance(rec['winner'].get('tied'), list) else None),
             'winner': {k: rec['winner'].get(k) for k in ('horse_no', 'static_rank', 'popularity', 'class')},
             'second': {k: rec['second'].get(k) for k in ('horse_no', 'static_rank', 'popularity', 'class')},
             'third': {k: rec['third'].get(k) for k in ('horse_no', 'static_rank', 'popularity', 'class')},
@@ -540,26 +542,67 @@ def _pfs(rows):
 
 
 def _field_size(r):
-    try:
-        n = int(r.get('field_size'))
-    except (TypeError, ValueError):
+    """頭数（3頭以上の整数）。小数・無限大・真偽値・数字以外の文字列は不明として扱う（CP081：5.8→5 の切捨てと
+    inf での OverflowError を防ぐ）。"""
+    v = r.get('field_size')
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        n = v
+    elif isinstance(v, float) and math.isfinite(v) and v.is_integer():
+        n = int(v)
+    elif isinstance(v, str) and v.strip().isdigit():
+        n = int(v.strip())
+    else:
         return None
     return n if n >= 3 else None
 
 
+_TOP3 = ('TOP3_IN', 'TOP3_OUT')
+_NOT_TOP3 = ('RANK4_6', 'RANK4_6_IN', 'RANK7P', 'RANK7P_IN')
+
+
+def _winner_top3_credit(r, n):
+    """勝馬が Static 上位3頭に入った件数（0〜1）。判定できない行は None（観測にも期待にも入れない）。
+    1着同着は同着馬の Static 順位で等分する（CP081：記載順で 1 件／0 件が入れ替わる問題）。
+    同着情報の無い旧行は記載された勝馬だけで数える（legacy_tie_info_unavailable に件数を残す）。"""
+    tied = r.get('winner_tied_static_ranks')
+    if isinstance(tied, list):
+        if not tied or any(type(x) is not int or not 1 <= x <= n for x in tied):
+            return None
+        return sum(x <= 3 for x in tied) / len(tied)
+    w = r.get('winner') or {}
+    sr = w.get('static_rank')
+    if sr is not None:
+        if type(sr) is not int or not 1 <= sr <= n:
+            return None
+        return 1.0 if sr <= 3 else 0.0
+    c = w.get('class')
+    if c in _TOP3:
+        return 1.0
+    if c in _NOT_TOP3:
+        return 0.0
+    return None
+
+
 def size_null(rows):
-    """Drive 精読 2026-12-29 HQ3_JRA_CP080（記録のみ、本番・券面・3R蓄積ルールは不変）。
+    """Drive 精読 2026-12-29 HQ3_JRA_CP080/CP081（記録のみ、本番・券面・3R蓄積ルールは不変）。
     競走をまたいだ当たり外れの数は頭数で大きく動く（CP080：IIF 36経路の到達 AUC 0.634 に対し頭数だけで 0.635、
     同頭数内では 0.545）。場・帯の弱点の数え上げに、頭数だけの無技能対照（Static 上位3頭に勝馬が入る確率 3/n）の
-    期待件数を並べる。頭数が記録されていない行（2026-12-29 以前の台帳行）は件数だけ数え、推定しない。"""
+    期待件数を並べる。CP081 の指摘で、観測と期待は「頭数と勝馬の Static 順位がともに判定できる行」だけで並べる
+    （順位不明の行が期待だけに 3/n を足す問題を解消）。頭数を持つ全行の期待は uniform_expected_all_sized に別記。"""
     sized = [(r, _field_size(r)) for r in rows]
     known = [(r, n) for r, n in sized if n]
-    top3 = sum(1 for r, _ in known if (r.get('winner') or {}).get('class') in ('TOP3_IN', 'TOP3_OUT'))
+    paired = [(n, c) for n, c in ((n, _winner_top3_credit(r, n)) for r, n in known) if c is not None]
     return {'races_with_field_size': len(known), 'races_without_field_size': len(sized) - len(known),
             'field_size_counts': {str(n): c for n, c in sorted(Counter(n for _, n in known).items())},
-            'winner_static_top3_observed': top3,
-            'winner_static_top3_uniform_expected': round(sum(3 / n for _, n in known), 2) if known else None,
-            'note': '頭数だけの無技能対照（3/n）。差は頭数の構成を除いた目安で、検定・採否には使わない'}
+            'paired_races': len(paired), 'unresolved_with_field_size': len(known) - len(paired),
+            'legacy_tie_info_unavailable': sum(1 for r, _ in known if 'winner_tied_static_ranks' not in r),
+            'uniform_expected_all_sized': round(sum(3 / n for _, n in known), 2) if known else None,
+            'winner_static_top3_observed': round(sum(c for _, c in paired), 2) if paired else None,
+            'winner_static_top3_uniform_expected': round(sum(3 / n for n, _ in paired), 2) if paired else None,
+            'note': '頭数・勝馬順位がともに判定できる行だけで観測と 3/n 期待を並べる。1着同着は等分、同着情報の無い旧行は'
+                    '記載勝馬のみ。3/n は無技能対照で、検定・採否には使わない'}
 
 
 def venue_summary(ledger, date=None, min_races=3):
