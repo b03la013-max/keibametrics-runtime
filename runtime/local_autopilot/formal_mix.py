@@ -596,7 +596,7 @@ def races(root, since=None):
             except (OSError, ValueError, KeyError):
                 continue
         ns = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
-        row = {'day': row_day, 'key': key}
+        row = {'day': row_day, 'key': key, 'post': _post_of(Path(root) / row_day, key)}
         summ['_market_order'] = _market_order(Path(root) / row_day, key)
         summ['_paper_aki'] = _paper_aki(Path(root) / row_day, key)
         for kp in (sp.parent / f'{key}.krs_prediction_utility.json', Path(root) / row_day / 'formal' / f'{key}.krs_prediction_utility.json'):
@@ -814,12 +814,67 @@ def interaction(root, since='2026-12-17'):
     for lab, n in INTERACT.items():
         d = {}
         for cut, k in (('60', n), ('B6', 'B6x' + n), ('B7', 'B7x' + n)):
-            d[cut] = robust([r[k] for r in rows], [r['key'].split('_')[0] for r in rows])
+            d[cut] = robust([r[k] for r in rows], [r['key'].split('_')[0] for r in rows], [r.get('post') for r in rows])
         out['arms'][lab] = d
     return out
 
 
-def robust(settled, venues=None):
+def _post_of(day_dir, key):
+    """queue.json の発走時刻（post_current）。無ければ None（記録用、CP034）。"""
+    try:
+        return json.loads((Path(day_dir) / 'queue.json').read_text())['races'][key]['post_current']
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def post_order_streak(settled, posts):
+    """発走時刻順の最大連敗（記録のみ、Drive HQ3_LOCAL_CP034 2026-12-27）。従来の max_loss_streak は
+    races() の並び（日付・場・競走番号）で数えるため発走時刻順と異なり得る。同時刻の組は順序を決められないので
+    連敗の下限・上限（同時刻の組の中を負け先・負け後に並べ替えた範囲）と同時刻の組数を返す。時刻不明があれば None。"""
+    from datetime import datetime as _dt
+    if not settled or not posts or len(posts) != len(settled) or any(p is None for p in posts):
+        return None
+    try:
+        ts = [_dt.fromisoformat(p) for p in posts]
+    except (TypeError, ValueError):
+        return None
+    if any(t.tzinfo is None for t in ts):
+        return None
+    groups = {}
+    for t, x in zip(ts, settled):
+        groups.setdefault(t, []).append(x[1] < x[0])
+    order = [groups[t] for t in sorted(groups)]
+
+    # 上限：各組の中で負けを組の両端に寄せる（前の組からの連敗は組の先頭、次へは組の末尾に負けを置く）。
+    run = best = 0
+    for g in order:
+        L, n = sum(g), len(g)
+        if L == n:
+            run += n
+            best = max(best, run)
+            continue
+        best = max(best, run + L)        # 負けをすべて組の先頭に置いた場合
+        run = L                          # 末尾に負けを寄せて次の組へつなぐ
+        best = max(best, run)
+    hi = best
+    # 下限（保守的な下界）：各組の中で負けを勝ちで区切る（組内の負けは勝ちの数+1 区画に分けられる）。
+    run = best = 0
+    for g in order:
+        L, n = sum(g), len(g)
+        if L == n:
+            run += n
+            best = max(best, run)
+            continue
+        W = n - L
+        per = -(-L // (W + 1)) if L else 0   # 組内で避けられない最長の負けの塊
+        best = max(best, per)
+        run = 0                               # 組の両端に勝ちを置いて前後の連敗を切る
+    lo = best
+    return {'max_loss_streak_post_low': lo, 'max_loss_streak_post_high': hi,
+            'post_tie_groups': sum(1 for g in order if len(g) > 1)}
+
+
+def robust(settled, venues=None, posts=None):
     """PFS with its fragility (ChatGPT 12/18): without the top 1 / top 3 payouts, net, share of profitable races,
     longest run of losing races, and PFS by venue. settled: per-race (invest, payout, hit, ...) in post order."""
     inv = sum(x[0] for x in settled); pay = sum(x[1] for x in settled)
@@ -838,6 +893,8 @@ def robust(settled, venues=None):
         for v, x in zip(venues, settled):
             a = by.setdefault(v, [0, 0]); a[0] += x[0]; a[1] += x[1]
         out['by_venue'] = {v: pf(a[1], a[0]) for v, a in sorted(by.items())}
+    if posts is not None:
+        out['post_order'] = post_order_streak(settled, posts)
     return out
 
 

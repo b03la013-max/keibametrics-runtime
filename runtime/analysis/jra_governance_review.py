@@ -118,12 +118,17 @@ def challenges(root, rid):
         if low >= max(2, len(n) // 4):
             add("LOW_BAND_COVERAGE", {"runners_below_half_of_max_bands": low, "runners": len(n)})
     m = re.search(r"-(\d{8})-R\d{2}", rid)
+    binding = None
     if m and m.group(1) >= PAID_SOURCES_FROM:
         # the pack the FINAL consumed (recorded sha), not whatever is on disk now
         pack = PT.pack_for_final(root, rid, final)
+        binding = "MATCHED"
+        if pack is None:
+            pack = PT.legacy_disk_only(root, rid, final)
+            binding = "LEGACY_DISK_ONLY" if pack is not None else "UNVERIFIED"
         ids = [str(x.get("source_id") if isinstance(x, dict) else x) for x in ((pack or {}).get("sources") or [])]
         missing = [k for k in PAID_SOURCES if not any(i.startswith(k + "-") for i in ids)]
-        timing = PT.tsl_timing(rid, final, root) if missing == ["TSL"] else None
+        timing = PT.tsl_timing(rid, final, root) if binding == "MATCHED" and missing == ["TSL"] else None
         if timing == PT.TSL_UNPUBLISHED:
             # structural: the intent was built before the day's first TSL pack reached main (TSL publishes
             # ~09:00-09:25, R01 opens at post - 55). Not a collection defect; kept visible as RED-1 P2.
@@ -131,6 +136,11 @@ def challenges(root, rid):
                                                    "day_first_tsl": PT.day_first_tsl(root, m.group(1)).isoformat()})
         elif missing:
             ev = {"missing": missing, "pack_present": pack is not None, "freeze": final.get("final_freeze_timestamp")}
+            if binding != "MATCHED":
+                ev["pack_binding"] = binding
+                ev["unverified"] = list(PAID_SOURCES)
+                if binding == "UNVERIFIED":
+                    ev["missing"] = []  # No evidence that any particular source was absent.
             if timing == PT.TSL_SKIPPED:
                 ev["tsl_timing"] = timing
             add("PAID_SOURCE_MISSING_IN_PACK", ev)
@@ -161,7 +171,8 @@ def challenges(root, rid):
         if 0 < pay < inv:
             add("HIT_BUT_LOSS", {"investment": inv, "payout": pay,
                                  "winning_tickets": [t.get("orientation") or t.get("selection") for t in tickets if _won(t, top3)]})
-    return {"race_id": rid, "final_sha256": final.get("sha256"), "top3": top3, "challenges": out}
+    return {"race_id": rid, "final_sha256": final.get("sha256"), "top3": top3, "challenges": out,
+            **({"pack_binding": binding} if binding else {})}
 
 
 def _existing_stages(root):
@@ -206,7 +217,11 @@ def day(root, date):
                "shadow_proposals": sorted({c["code"] for r in races for c in r["challenges"]
                                            if c["purple"]["disposition"] == "SHADOW"})}
     # keep the daily review session's evidence-based Blue/Purple when the machine pass re-runs
-    prev = _j(OUT / f"{date}.json") if root == ROOT else _j(root / f"runtime/jra_governance/{date}.json")
+    # Read and write the same history. A caller's scratch root must never
+    # send its synthetic daily review to the checkout containing this module.
+    directory = OUT if root == ROOT else root / "runtime/jra_governance"
+    path = directory / f"{date}.json"
+    prev = _j(path)
     kept = {}
     for r in (prev or {}).get("races") or []:
         for c in r.get("challenges") or []:
@@ -226,17 +241,56 @@ def day(root, date):
             for c in r.get("challenges") or []:
                 counts[c["code"]] = counts.get(c["code"], 0) + 1
     races.sort(key=lambda r: r["race_id"])
-    summary.update(races=len(races), challenges=sum(counts.values()), by_code=counts,
-                   p0=sum(v for k, v in counts.items() if SEVERITY.get(k) == "P0"))
-    for k, v in counts.items():
-        summary["by_layer"][LAYER[k]] = summary["by_layer"].get(LAYER[k], 0) + v
+    # Count the issues that will actually be written. An adjudicated severity
+    # can differ from the default, including when an entire row is carried over.
+    identifiers = [r["race_id"] for r in races]
+    if len(set(identifiers)) != len(identifiers):
+        raise ValueError("duplicate race_id in governance review")
+    entries = [(r["race_id"], c) for r in races for c in r.get("challenges") or []]
+    levels, layers, proposals, overrides = [], {}, set(), []
+    for rid, c in entries:
+        key = c["code"]
+        level = c.get("severity")
+        layer = c.get("layer")
+        if (key not in SEVERITY or level not in ("P0", "P1", "P2")
+                or layer != LAYER[key]):
+            raise ValueError("unresolved governance classification")
+        levels.append(level)
+        layers[layer] = layers.get(layer, 0) + 1
+        if level != SEVERITY[key]:
+            overrides.append({"race_id": rid, "code": key, "recorded": level,
+                              "default": SEVERITY[key]})
+        if (c.get("purple") or {}).get("disposition") == "SHADOW":
+            proposals.add(key)
+    summary.update(races=len(races), challenges=len(entries), by_code=counts,
+                   by_layer=layers, p0=levels.count("P0"),
+                   shadow_proposals=sorted(proposals))
+    # Differences from prior P0 findings require review even if the machine
+    # rebuilt the row or no longer emitted the code. Never reinstate a removed bet.
+    def critical(rows):
+        return {(r["race_id"], c["code"]) for r in rows
+                for c in r.get("challenges") or [] if c.get("severity") == "P0"}
+
+    prior_rows = (prev or {}).get("races") or []
+    missing_p0 = critical(prior_rows) - critical(races)
+    if overrides or missing_p0 or (prev or {}).get("review_reconciliation"):
+        prior_open = ((prev or {}).get("review_reconciliation") or {}).get("previous_p0_unresolved", [])
+        missing_p0.update((r["race_id"], r["code"]) for r in prior_open)
+        missing_p0.difference_update(critical(races))
+        reconciliation = {"recorded_differences": overrides,
+                          "previous_p0_unresolved": [{"race_id": rid, "code": code}
+                                                     for rid, code in sorted(missing_p0)]}
+    else:
+        reconciliation = None
     out = {"profile": PROFILE, "race_date": date, "production_effect": "NONE", "independence": "LEVEL-1",
            "inherits": "Adversarial Governance BLUE / RED / PURPLE v1.0-CANDIDATE (2026-09, Candidate)",
            "summary": summary, "races": races}
+    if reconciliation is not None:
+        out["review_reconciliation"] = reconciliation
     if (prev or {}).get("session_review"):
         out["session_review"] = prev["session_review"]
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{date}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+    directory.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     return out
 
 

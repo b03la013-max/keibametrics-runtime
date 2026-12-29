@@ -76,6 +76,8 @@ def test_calendar_shape(tmp_path):
     assert rc._d43_calendar(tmp_path) is None
 
 
-def test_registered_calendar_reads_and_lists_no_forward_date_yet():
+def test_registered_calendar_reads_and_covers_the_first_cards():
+    # 2026-12-27 (CP033, n464): JRA published 12/26 and 12/27 (中山・阪神 各12R) copied by hand
     got = rc._d43_calendar(Path("."))
-    assert got is not None and got[0] == {} and got[1] < rc.DRIVE43_FIRST_ELIGIBLE
+    assert got is not None and got[1] >= rc.DRIVE43_FIRST_ELIGIBLE
+    assert all(d >= rc.DRIVE43_FIRST_ELIGIBLE for d in got[0])

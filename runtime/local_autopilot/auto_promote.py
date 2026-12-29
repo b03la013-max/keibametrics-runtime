@@ -269,6 +269,11 @@ def _rows(root, since):
     return formal_mix.races(root, since=since)
 
 
+def rows_after_day(rows, today):
+    """Record only (HQ3_LOCAL_CP032 P0): how many rows in a decision window ran after the decision day (str(day) > today)."""
+    return sum(1 for r in rows if str((r or {}).get('day', '')) > str(today))
+
+
 def decide(root, today, rows_fn=None):
     """Run after the day's settlement. Returns the decision record (also appended to the state)."""
     rows_fn = rows_fn or _rows
@@ -281,7 +286,8 @@ def decide(root, today, rows_fn=None):
         since = datetime.fromisoformat(a['effective_from'] + 'T00:00:00+09:00')
         rows = [r for r in rows_fn(root, since) if a['variant'] in r]
         cmpd = compare(rows, a['variant'], CHAMPION, budget=budget_series_on(root, today))
-        rec.update(action='PROBATION', candidate=a['candidate'], races=len(rows), detail=cmpd)
+        rec.update(action='PROBATION', candidate=a['candidate'], races=len(rows), detail=cmpd,
+                   rows_after_day=rows_after_day(rows, today))   # record only (HQ3_LOCAL_CP032 P0)
 
         def _worse(c_, h_):
             ex = c_['pfs_ex_top1'] < h_['pfs_ex_top1']
@@ -322,6 +328,9 @@ def decide(root, today, rows_fn=None):
                                                     'candidate': cmpd['candidate'], 'champion': cmpd['champion'],
                                                     'venues': cmpd['venues'], 'against': champ_variant,
                                                     'delivered_budget': cmpd.get('delivered_budget')}
+            # record only (Drive HQ3_LOCAL_CP032 2026-12-26 P0: a replay after the next day settles let next-day races into
+            # the decision): races in the window that ran after the decision day; the rule above still counts them
+            rec['evaluated'][cid]['rows_after_day'] = rows_after_day(rows, today)
             try:   # B5 n254/n255: evidence; the rules below read only ci90 and day_block.lower_fixed_looks
                 from runtime.local_autopilot import multiplicity
                 rec['evaluated'][cid]['stats'] = multiplicity.paired(rows, variant, champ_variant, seed=today)
@@ -380,7 +389,24 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
             '_stat': (abl_src or {}).get('stat'),
             '_statpl': (abl_src or {}).get('statpl'), '_paper_aki': (abl_src or {}).get('paper_aki') or {},
             '_statwin': (abl_src or {}).get('statwin') or {}}
-    vt = formal_mix.variant_of(summ, promo['variant'])
+    gen_audit = None
+    if str(promo['variant']).startswith('GEN:'):
+        # n470 (record only, Drive 精読 12/27 HQ3_LOCAL_CP033 L33Guard): formal_mix.variants() silently returns R54_60
+        # when the generator raises, and STATRANK returns its base when the model order is missing, so the cap was
+        # labelled as the promoted candidate while R54 was delivered. Same tickets as before; the audit says which ran.
+        fixed = formal_mix._fixed_variants(summ)
+        try:
+            vt = formal_mix.gen_variant(summ, promo['variant'], fixed['R54_60'])
+            err = None
+        except Exception as e:
+            vt, err = fixed['R54_60'], type(e).__name__
+        try:   # GUARD03 (Drive 12/27): an audit failure must not drop the tickets already generated
+            gen_audit = generator_audit(summ, promo['variant'], vt, fixed['R54_60'], err)
+        except Exception as e:
+            gen_audit = {'variant': promo['variant'], 'error': err, 'audit_error': type(e).__name__,
+                         'fallback': 'exception' if err else 'unaudited', 'executed': None}
+    else:
+        vt = formal_mix.variant_of(summ, promo['variant'])
     if summ.get('_krsf_choice'):   # C47: which arm was used and why (structure or fallback), kept with the cap
         capped = dict(capped, krsf_choice=summ['_krsf_choice'])
     by_key = {(str(t.get('bet_type')), tuple(str(x) for x in t['selection'])): t for t in signed_tickets}
@@ -391,12 +417,57 @@ def apply_to_cap(capped, ranking, roles, signed_tickets, market_order, promo, kr
                                                  'source': f"AUTO_PROMOTED:{promo['candidate']}"})
     new = dict(capped, tickets=out, kept_count=len(out), kept_investment=100 * len(out),
                auto_promotion={'profile': PROFILE, **promo}, champion_r54_60_tickets=capped['tickets'])
+    if gen_audit is not None:
+        new['promotion_generator_audit'] = gen_audit
     try:   # n426 (record only): which champion tickets the promoted variant dropped, by their R54 priority
         new['displaced_audit'] = displaced_audit(capped['tickets'], out, ranking)
     except Exception as e:  # never blocks the cap
         new['displaced_audit'] = {'error': type(e).__name__}
     new.pop('sha256', None)
     return new
+
+
+def generator_audit(summ, variant, vt, r54, err):
+    """GAP n470 (record only): did the promoted generated variant really run, or did it fall back to R54_60?
+    fallback = exception (the generator raised) / stat_missing (STATRANK/EXCL without the model order or the MEC) /
+    None. stat_roster_ok: the model order is exactly the field, no duplicates (L33Guard's input check), not enforced."""
+    fam = str(variant).split(':')[1] if ':' in str(variant) else ''
+    norm = lambda x: [(str(b), tuple(str(h) for h in sel)) for b, sel in x]
+    rec = {'variant': variant, 'family': fam, 'error': err, 'fallback': 'exception' if err else None,
+           'equal_to_r54': norm(vt) == norm(r54)}
+    if fam in ('STATRANK', 'EXCL'):
+        st = summ.get('_stat') or {}
+        arm = 'both' if (fam == 'EXCL' or str(variant).endswith('v=1')) else 'own'
+        order = st.get(arm)
+        field = [str(x) for x in summ.get('ranking') or []]
+        ok = (isinstance(order, (list, tuple)) and len(order) == len(field) and len(set(field)) == len(field)
+              and all(type(h) is int and h >= 1 for h in order) and {str(h) for h in order} == set(field))
+        rec.update(stat_arm=arm, stat_n=len(order) if isinstance(order, (list, tuple)) else 0, field_n=len(field),
+                   stat_roster_ok=ok)
+        if not err and (not order or not summ.get('signed_final_tickets')):
+            rec['fallback'] = 'stat_missing'
+    elif not err and fam in ('TRIOPROT', 'WPLUS'):
+        # n477（Drive 精読 HQ3_FAMILY_GUARD03 G03venue、B10、記録のみ）：場別候補の市場入力が空・一部・不正かを分ける。
+        # _market_order は欠測で [] を返し得るので、基準券と同じ券が出ても市場入力が揃っていたとは限らない。券面は不変。
+        try:
+            from runtime.local_autopilot.formal_mix import parse_gen
+            params = parse_gen(variant)[1]
+        except (ValueError, TypeError):
+            params = {}
+        if fam == 'TRIOPROT' or params.get('add', 0) > 0:
+            pops = summ.get('_market_order') or []
+            field = [str(x) for x in summ.get('ranking') or []]
+            valid = (isinstance(pops, (list, tuple)) and all(type(h) is int and h > 0 for h in pops)
+                     and len(set(pops)) == len(pops) and len(set(field)) == len(field)
+                     and {str(h) for h in pops} <= set(field))
+            if not valid or not pops or len(pops) != len(field):
+                reason = 'INVALID' if not valid else ('PARTIAL' if pops else 'EMPTY')
+                rec.update(market_gap=reason, market_n=len(pops) if isinstance(pops, (list, tuple)) else 0,
+                           field_n=len(field))
+                if fam == 'WPLUS' and reason == 'EMPTY':      # TRIOPROT は市場なしでも三連複の保護を足せる
+                    rec['fallback'] = 'market_missing'
+    rec['executed'] = rec['fallback'] is None
+    return rec
 
 
 def displaced_audit(champion, promoted, ranking):

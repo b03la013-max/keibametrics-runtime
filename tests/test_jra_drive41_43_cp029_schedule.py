@@ -80,7 +80,9 @@ def test_schedule_accounts_for_every_planned_race(tmp_path):
     ids = [f"KM-JRA-NKY-{d}-R{i:02d}" for i in range(1, 6)]
     _plan(tmp_path, d, ids, scope=[ids[3]])
     (tmp_path / "runtime/exact_gaps").mkdir(parents=True)
-    (tmp_path / "runtime/exact_gaps" / f"{ids[2]}-LIVE-R1.json").write_text("{}")
+    # a real-shaped gap record (an empty "{}" no longer counts, CP035 n472)
+    (tmp_path / "runtime/exact_gaps" / f"{ids[2]}-LIVE-R1.json").write_text(
+        json.dumps({"race_id": ids[2], "family_id": "JRA", "first_blocked_stage": "SOURCE_ACQUISITION"}))
     rows = [{"race_id": ids[0], "date": d, "diff": 0}]
     excluded = [{"race_id": ids[1], "reason": "RESULT_UNRESOLVED"}]
     s = rc.drive43_schedule_check(rows, excluded, root=tmp_path)

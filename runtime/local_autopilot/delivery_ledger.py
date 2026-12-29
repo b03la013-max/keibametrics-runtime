@@ -162,6 +162,158 @@ def race_entry(q, key, r, acks, now, cutoff_min, max_attempts):
             'delivery_attempts': r.get('delivery_attempts', 0), 'abandoned': r.get('abandoned')}
 
 
+def _observed_clock(x):
+    import re
+
+    if (
+        type(x) is not str
+        or not re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-5][0-9])",
+            x,
+        )
+        or x.endswith("-00:00")
+    ):
+        return None
+    try:
+        v = datetime.fromisoformat(x.replace("Z", "+00:00")) if type(x) is str else None
+        return (
+            v.astimezone(JST) if v is not None and v.utcoffset() is not None else None
+        )
+    except (ValueError, OverflowError):
+        return None
+
+
+def _observe_outcomes(q, asof):
+    """Surface a retry that belongs to a previous card. Time is a warning, not a command."""
+    if asof.utcoffset() is None:
+        raise ValueError("timezone")
+    observed = asof.astimezone(JST)
+    date = q.get("race_date")
+    out = {
+        k: []
+        for k in (
+            "reported_results",
+            "not_posted",
+            "uncertain",
+            "called_off",
+            "no_result",
+            "stop",
+            "next_day",
+            "receipt_flag",
+            "check_time",
+            "submitted_on_calloff",
+        )
+    }
+    for key, r in sorted((q.get("races") or {}).items()):
+        post = _observed_clock(r.get("post_current"))
+        state = r.get("status")
+        done = r.get("settlement")
+        formal = r.get("formal_settlement")
+        receipt = type(formal) is dict and formal.get("result_receipt_verified") is True
+        skipped = state in ("ABANDONED", "CANCELLED")
+        stopped = state == "RESULT_UNAVAILABLE"
+        if (
+            not post
+            or post.date().isoformat() != date
+            or r.get("race_date", date) != date
+        ):
+            out["uncertain"].append(key)
+            continue
+        if (done or formal) and (skipped or stopped or post > observed):
+            out["uncertain"].append(key)
+            continue
+        if skipped:
+            out["called_off"].append(key)
+            f = r.get("formal") or {}
+            sent = (f.get("delivery") or {}).get("USER_DELIVERY_SENT")
+            if sent is not None and (f.get("status") != "SIGNED_FINAL" or
+                    not _observed_clock(sent) or _observed_clock(sent) > observed):
+                out["check_time"].append(key)
+            elif sent is not None:
+                out["submitted_on_calloff"].append(key)
+            continue
+        if stopped and observed < post:
+            out["uncertain"].append(key)
+            continue
+        if post > observed:
+            out["not_posted"].append(key)
+            continue
+        if done:
+            if (
+                type(done) is not dict
+                or not isinstance(done.get("order"), list)
+                or not done["order"]
+                or any(type(i) not in (int, str) or not str(i).isascii() or not str(i).isdigit()
+                       or len(str(i)) > 2 or int(i) <= 0 for i in done["order"])
+                or len(set(map(int, done["order"]))) != len(done["order"])
+                or state
+                not in (
+                    "POSTRESULT_DIAGNOSTIC",
+                    "SETTLED",
+                )
+            ):
+                out["uncertain"].append(key)
+                continue
+            out["reported_results"].append(key)
+            if receipt:
+                out["receipt_flag"].append(key)
+            continue
+        if formal or state in ("POSTRESULT_DIAGNOSTIC", "SETTLED"):
+            out["uncertain"].append(key)
+            continue
+        out["no_result"].append(key)
+        if stopped:
+            out["stop"].append(key)
+            continue
+        due = r.get("result_next_at")
+        if due is None:
+            continue
+        at = _observed_clock(due)
+        if at is None or at < post:
+            out["check_time"].append(key)
+            continue
+        if at.date() > post.date():
+            out["next_day"].append(
+                dict(
+                    race=key,
+                    card_day=date,
+                    next_at=at.isoformat(),
+                    elapsed=at <= observed,
+                )
+            )
+    return out
+
+
+def _observe_outcomes_safe(q, asof):
+    # Record-only (Drive HQ3 LOCAL CP049 n499): the extra display never stops the delivery ledger.
+    try:
+        return _observe_outcomes(q, asof)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _outcomes_text(data):
+    if not data:
+        return "結果照合の追加記録なし"
+
+    def show(k):
+        return "、".join(data[k]) or "なし"
+
+    late = (
+        "、".join(
+            t["race"] + " " + t["next_at"][:10] + " " + t["next_at"][11:19] + " JST"
+            for t in data["next_day"]
+        )
+        or "なし"
+    )
+    return (
+        f"結果記録 {len(data['reported_results'])}件（正式結果の受領フラグ {len(data['receipt_flag'])}件）。"
+        f"結果未確認 {show('no_result')}。取得終了 {show('stop')}。日付をまたぐ再照会予定 {late}。"
+        f"時刻・状態の要照合 {show('uncertain')} / {show('check_time')}。"
+        f"キューで中止判定済みの正式送信記録 {show('submitted_on_calloff')}。返還と本人受領は別途確認。"
+    )
+
+
 def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
     now = now or datetime.now(JST)
     acks = _acks(day_dir)
@@ -172,6 +324,7 @@ def build(q, day_dir, now=None, cutoff_min=3, max_attempts=3):
     past = [x for x in rows if x['official_post'] and _t(x['official_post']) <= now and x['status'] not in CALLED_OFF]
     summary = {
         'races_managed': len(rows),
+        'result_watch': _observe_outcomes_safe(q, now),
         'called_off': off,   # 取り止め: excluded from every delivery failure list and from all scores
         # ChatGPT 12/06 P0 (audit only): formal deliveries made to races that were later called off. The runner learns of
         # a call-off only from the result page, so the official notice time is not known here; the list shows the send
@@ -244,13 +397,14 @@ def md(L):
     s = L['summary']
     p, f = s['paper'], s['formal']
     out = [f"# 地方版 配送台帳 {L['race_date']}（{L['generated_at'][11:16]}時点）", '',
-           f"- 管理Race {s['races_managed']}／発走済み {s['posted_races']}",
+           f"- 管理Race {s['races_managed']}／発走予定時刻経過（既知中止を除く） {s['posted_races']}",
+           '- ' + _outcomes_text(s.get('result_watch')),
            f"- PAPER：凍結 {p['frozen']}・Push検証 {p['push_verified']}・送信 {p['submitted']}（発走前 {p['submitted_prestart']}）"
            f"・読み戻し一致 {p['accepted']}（本人の受領操作は不要＝Owner 11/20、失敗に数えない）",
            f"- 正式：試行 {f['attempted']}・Signed FINAL {f['signed_final']}（NO-BET {f['no_bet']}）・発走前送信 {f['submitted_prestart']}"
            f"・読み戻し一致 {f['accepted']}",
-           f"- 発走前PAPER配送なしで発走：{s['posted_without_prestart_paper_delivery'] or 'なし'}",
-           f"- 発走前の正式配送なしで発走（未試行を含む）：{s['posted_without_prestart_formal'] or 'なし'}",
+           f"- 発走予定時刻までのPAPER配送未確認　{s['posted_without_prestart_paper_delivery'] or 'なし'}",
+           f"- 発走予定時刻までの正式配送未確認（未試行を含む）　{s['posted_without_prestart_formal'] or 'なし'}",
            f"- 取り止め（配送の失敗に数えない・成績から除外）：{'・'.join(s.get('called_off') or []) or 'なし'}",
            f"- 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：" + ('・'.join(
                f"{y['race']} 送信 {(y['sent_at'] or '')[11:19]}／検知 {(y['abandon_detected_at'] or '')[11:19]}"

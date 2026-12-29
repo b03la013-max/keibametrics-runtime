@@ -421,29 +421,179 @@ def odds_sensitivity(races, final_races, rows, primary):
                 "new_acquisition_implemented": False}}
 
 
+def _coef(c):
+    if type(c) not in (int, float) or not math.isfinite(c) or not 0 <= c <= 1:
+        raise ValueError("invalid coefficient")
+    return float(c)
+
+
+def _literal_map(node):
+    if not isinstance(node, ast.Dict):
+        raise ValueError("literal required")
+    keys = [key.value if isinstance(key, ast.Constant) else None for key in node.keys]
+    if not keys or any(type(k) is not str or not k for k in keys) or len(set(keys)) != len(keys):
+        raise ValueError("missing or duplicate key")
+    return dict(zip(keys, node.values))
+
+
+def _read_row(node):
+    row = _literal_map(node)
+    if not row.keys() <= set(INDICES):
+        raise ValueError("unknown index")
+    return {k: _coef(ast.literal_eval(v)) for k, v in row.items()}
+
+
+def _unit_sum(row):
+    # Version 1.2 is rounded to six decimals per component. Do not renormalize.
+    return bool(row) and abs(math.fsum(row.values()) - 1) <= len(row) * 0.0000005 + 1e-14
+
+
+def _ast_is(expr, text):
+    return ast.dump(expr) == ast.dump(ast.parse(text, mode="eval").body)
+
+
+def _versioned_weights_from_ast(tree):
+    """Parse declarations only. The existence of a table never proves execution on a given race."""
+    name = "ZAI_WIN_WEIGHTS"
+
+    def version(node, table):
+        if (not isinstance(node, ast.Subscript) or not isinstance(node.value, ast.Name) or node.value.id != table
+                or not isinstance(node.slice, ast.Constant) or type(node.slice.value) is not str):
+            raise ValueError("table version")
+        return node.slice.value
+
+    def add(target, vals):
+        if (target in weights or target != "v1." + str(len(weights)) or not _unit_sum(vals)):
+            raise ValueError("unexpected version or total")
+        weights[target] = vals
+
+    weights, dates = {}, {}
+    try:
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue  # these may consume values, but cannot supply module declarations
+            refs = [v.id for v in ast.walk(node) if isinstance(v, ast.Name)]
+            if not any(k == name or k.startswith("ZAI_V1") or k == "_table" for k in refs):
+                continue
+            if isinstance(node, ast.Assign) and len(node.targets) == 1:
+                t, v = node.targets[0], node.value
+                if isinstance(t, ast.Name) and t.id == name:
+                    if weights:
+                        return None
+                    for target, row in _literal_map(v).items():
+                        add(target, _read_row(row))
+                elif (isinstance(t, ast.Name) and len(t.id) == 22 and t.id.startswith("ZAI_V1")
+                      and t.id[6] in "123456789" and t.id.endswith("_EFFECTIVE_DATE")):
+                    label, effective = "v1." + t.id[6], ast.literal_eval(v)
+                    if label in dates:
+                        return None
+                    if effective is not None:
+                        if type(effective) is not str or len(effective) != 8 or not effective.isascii() or not effective.isdigit():
+                            return None
+                        date(int(effective[:4]), int(effective[4:6]), int(effective[6:]))
+                    dates[label] = effective
+                elif isinstance(v, ast.DictComp):
+                    target = version(t, name)
+                    base = version(v.generators[0].iter, name)
+                    literal = v.value.value
+                    row = _read_row(literal)
+                    if (row.keys() != weights[base].keys()
+                            or not _ast_is(v, "{k: " + ast.unparse(literal) + "[k] for k in ZAI_WIN_WEIGHTS[" + repr(base) + "]}")):
+                        return None
+                    add(target, {k: row[k] for k in weights[base]})
+                else:
+                    return None
+            elif (isinstance(node, ast.For) and isinstance(node.target, ast.Name) and node.target.id == "_table"
+                  and _ast_is(node.iter, "(ZAI_WIN_WEIGHTS, ZAI_PLACE_WEIGHTS)")
+                  and not node.orelse and len(node.body) == 2):
+                assignment, update = node.body
+                if not (isinstance(assignment, ast.Assign) and len(assignment.targets) == 1
+                        and isinstance(assignment.value, ast.DictComp) and isinstance(update, ast.Expr)):
+                    return None
+                expr = assignment.value
+                target = version(assignment.targets[0], "_table")
+                base = version(expr.generators[0].iter.func.value, "_table")
+                coef = expr.value.args[0].right
+                scale = _coef(ast.literal_eval(coef))
+                if not _ast_is(expr, "{k: round(w * " + ast.unparse(coef) +
+                               ", 6) for k, w in _table[" + repr(base) + "].items()}"):
+                    return None
+                extra = update.value.args[0]
+                if not _ast_is(update.value, "_table[" + repr(target) + "].update(" + ast.unparse(extra) + ")"):
+                    return None
+                vals = {k: round(w * scale, 6) for k, w in weights[base].items()}
+                new = _read_row(extra)
+                if new.keys() & vals.keys():
+                    return None
+                add(target, {**vals, **new})
+            else:
+                return None
+        if not weights or dates.keys() != set(weights) - {"v1.0"}:
+            return None
+        active = [dates[k] for k in weights if dates.get(k) is not None]
+        if active != sorted(set(active)):
+            return None
+        return {"weights_by_version": weights, "effective_dates": dict(sorted(dates.items()))}
+    except (ValueError, TypeError, AttributeError, IndexError, KeyError, SyntaxError, RecursionError, OverflowError):
+        return None
+
+
+def _parse_direct(expr, out):
+    """Recognise only a full sum of distinct literal weighted terms."""
+    if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Add):
+        _parse_direct(expr.left, out)
+        _parse_direct(expr.right, out)
+        return
+    if not (isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Mult)
+            and isinstance(expr.left, ast.Subscript) and isinstance(expr.left.value, ast.Name)
+            and expr.left.value.id == "vals" and isinstance(expr.left.slice, ast.Constant)
+            and isinstance(expr.right, ast.Constant)):
+        raise ValueError("not a direct expression")
+    k = expr.left.slice.value
+    if k not in INDICES or k in out:
+        raise ValueError("unknown or duplicate index")
+    out[k] = _coef(expr.right.value)
+
+
 def weights_from_source(root, inputs):
     root = Path(root).resolve()
-    path = Path(root) / "runtime/jra_index_provenance_builder.py"
+    path = root / "runtime/jra_index_provenance_builder.py"
     if not path.exists():
         return {"status": "SOURCE_FILE_NOT_AVAILABLE", "weights": None}
-    raw = path.read_bytes(); inputs.manifest[path.relative_to(inputs.root).as_posix()] = hashlib.sha256(raw).hexdigest()
-    tree = ast.parse(raw.decode()); found = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "zai_win" for t in node.targets):
-            terms = {}
-            for term in ast.walk(node.value):
-                if isinstance(term, ast.BinOp) and isinstance(term.op, ast.Mult):
-                    a, c = term.left, term.right
-                    if isinstance(a, ast.Subscript) and isinstance(a.value, ast.Name) and a.value.id == "vals" and isinstance(a.slice, ast.Constant) and isinstance(c, ast.Constant):
-                        terms[a.slice.value] = float(c.value)
-            found.append(terms)
-    if len(found) != 1 or not found[0]:
-        return {"status": "FORMULA_SOURCE_AMBIGUOUS", "weights": None}
-    weights = {k: found[0].get(k, 0.) for k in INDICES}
-    return {"status": "READ_ONLY_AST_VERIFIED", "path": path.relative_to(inputs.root).as_posix(), "sha256": hashlib.sha256(raw).hexdigest(),
-            "weights": weights, "supplied_weights_match": all(weights[k] == v for k, v in SUPPLIED_WEIGHTS.items()),
-            "BVI_note": "BVI weight was omitted from the supplied list; the stored direct ZAI_WIN formula does not include BVI (direct coefficient 0).",
-            "VMI_note": "VMI is outside direct ZAI_WIN (0); both indices can still enter other Derived indices."}
+    unknown = {"status": "FORMULA_SOURCE_AMBIGUOUS", "weights": None}
+    try:
+        raw = path.read_bytes()
+        key = path.relative_to(inputs.root).as_posix()
+        digest = hashlib.sha256(raw).hexdigest()
+        inputs.manifest[key] = digest
+        tree = ast.parse(raw.decode())
+        refs = [x for x in ast.walk(tree) if isinstance(x, ast.Name)]
+        targets = [x for x in refs if x.id == "zai_win" and isinstance(x.ctx, (ast.Store, ast.Del))]
+        direct = [x.value for x in ast.walk(tree) if isinstance(x, ast.Assign)
+                  and len(x.targets) == 1 and isinstance(x.targets[0], ast.Name) and x.targets[0].id == "zai_win"]
+        if any(x.id == "ZAI_WIN_WEIGHTS" for x in refs):
+            if targets and (len(targets) != 1 or len(direct) != 1
+                            or not _ast_is(direct[0], "zai_win_value(vals, zai_version)")):
+                return unknown
+            table = _versioned_weights_from_ast(tree)
+            if table is None:
+                return unknown
+            return {"status": "READ_ONLY_AST_VERSIONED", "path": key, "sha256": digest,
+                    "weights": None, **table,
+                    "note": "Declared tables only. No per-race use inferred. Missing indices remain absent."}
+        if len(targets) != 1 or len(direct) != 1:
+            return unknown
+        terms = {}
+        _parse_direct(direct[0], terms)
+        if not _unit_sum(terms):
+            return unknown
+    except (ValueError, TypeError, SyntaxError, RecursionError, OverflowError, OSError):
+        return unknown
+    weights = {k: terms.get(k, 0.) for k in INDICES}
+    return {"status": "READ_ONLY_AST_VERIFIED", "path": key, "sha256": digest, "weights": weights,
+            "supplied_weights_match": all(weights[k] == v for k, v in SUPPLIED_WEIGHTS.items()),
+            "BVI_note": "Direct coefficient only, other uses are not inferred.",
+            "VMI_note": "Direct coefficient only, other uses are not inferred."}
 
 
 def arrival_forecast(races, audit, root, inputs, *, asof):

@@ -240,6 +240,33 @@ def add(reg, cid, what, config, why):
     return True
 
 
+def _later(a, b):
+    """a が b より後か（BAN020 2026-12-26 P0-1：ISO 時刻を表記でなく同じ時点として比べる。記録のみ）。
+    両方がオフセット付きで読めるときは時点で比べ、そうでなければ従来どおり文字列で比べる。
+    判定（counts_forward・逐次補正・資金の安全弁の「登録後」）は従来の文字列比較のまま（Owner 2026-12-18
+    「counts_forward は不変」）。clock_audit で両者のずれを数えて記録するだけ。"""
+    ta, tb = _ts_strict(a), _ts_strict(b)
+    if ta is not None and tb is not None:
+        return ta > tb
+    return str(a) > str(b)
+
+
+def clock_audit(Q, ref):
+    """BAN020 P0-1（記録のみ）：登録時刻 ref より後に発走したレースの数を、文字列比較（判定に使う従来の方式）と
+    同じ時点としての比較で数え、ずれたレースの発走時刻を返す。+09:00 で揃った記録では mismatch は 0。"""
+    s_after = i_after = 0
+    diff = []
+    for item in Q:
+        x = item[-1] if isinstance(item, tuple) else item
+        post = (x or {}).get('post', '') or ''
+        a, b = post > ref, _later(post, ref)
+        s_after += a
+        i_after += b
+        if a != b:
+            diff.append(post)
+    return {'ref': ref, 'string_after': s_after, 'instant_after': i_after, 'mismatch': len(diff), 'mismatch_posts': diff[:10]}
+
+
 def counts_forward(x, row, cand_sha, registered, queued_at=None):
     """厳格な前向き比較に数えてよいレースか（ChatGPT 2026-11-29 帯広反省：「候補の登録が当日 20:27 なので、
     その日のレースを事前登録済みの前向き比較と認めるには追加の監査が要る」への対応）。
@@ -400,6 +427,45 @@ def _pairs(revs, cid, since, cand=None, base_cfg=None, with_rev=False):
     return out
 
 
+def pair_clock_audit(revs, cid, since):
+    """BAN021 2026-12-27 P0（Drive 精読 n471、記録のみ）：_pairs は counts_forward の「凍結 < 発走」を文字列で比べるので、
+    同じ時点でも表記（+09:00 と UTC）が違うと行が比較前に消え、後段の clock_audit からは見えない（n=0 なら compare が
+    早期終了する）。両側の順位がある行を出発点に、文字列比較と同じ時点としての比較で凍結・発走の判定がずれる行と、
+    時刻が読めない行を数える。判定（_pairs・counts_forward）は変えない。"""
+    elig = unknown = diff = missing = 0
+    posts = []
+    for x in revs:
+        sh = x.get('shadow') or {}
+        b, c = sh.get('BASE'), sh.get(cid)
+        if not b or not c or 'error' in b or 'error' in c:
+            continue
+        if since and (x.get('day') or '') < since:
+            continue
+        if b.get('winner_win_rank') is None or c.get('winner_win_rank') is None:
+            continue
+        elig += 1
+        post = x.get('post')
+        unk = dif = mis = False
+        for row in (b, c):
+            fz = row.get('frozen_at')
+            if not (post and fz):
+                mis = True          # GUARD03（2026-12-27）：空の時刻は判定が飛ばされる＝既知の時刻ではないので別に数える
+                continue
+            tp, tf = _ts_strict(post), _ts_strict(fz)
+            if tp is None or tf is None:
+                unk = True
+                continue
+            if (str(fz) >= str(post)) != (tf >= tp):
+                dif = True
+        unknown += unk
+        diff += dif
+        missing += mis
+        if dif:
+            posts.append(post)
+    return {'eligible': elig, 'clock_unknown': unknown, 'string_vs_instant_diff': diff, 'diff_posts': posts[:10],
+            'clock_missing': missing}
+
+
 def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     """BASE（今の本番）と候補 cid の対比較。昇格条件を満たしたかと、その数字を返す。"""
     P3 = _pairs(revs, cid, since, cand, base_cfg, with_rev=True)
@@ -410,6 +476,10 @@ def compare(revs, cid, since, n_active, cand=None, base_cfg=None):
     P = [(b, c) for b, c, _ in P3]
     n = len(P)
     res = {'n': n}
+    try:                                                        # n471（記録のみ）：比較前に消えた対を数える
+        res['pair_clock_audit'] = dict(pair_clock_audit(revs, cid, since), passed=len(P_all))
+    except Exception as e:
+        res['pair_clock_audit'] = {'error': type(e).__name__}
     if cand is not None:
         res.update(strict_forward_summary(P_all, cand, base_cfg), n_counts_forward=len(P_all),
                    decision_basis='STRICT' if strict else 'COUNTS_FORWARD')
@@ -576,7 +646,7 @@ def _sequential_info(Q):
     """逐次補正（SEQUENTIAL）を当てるか：登録時刻より後に発走したレースを含む判定に当てる。"""
     after = sum(1 for _, _, x in Q if (x or {}).get('post', '') > SEQUENTIAL['registered_at'])
     return {'applied': after > 0, 'races_after': after, 'looks_div': SEQUENTIAL['looks_div'],
-            'registered_at': SEQUENTIAL['registered_at']}
+            'registered_at': SEQUENTIAL['registered_at'], 'clock_audit': clock_audit(Q, SEQUENTIAL['registered_at'])}
 
 
 def _day_lower(Q, value, alpha, seed):
@@ -685,7 +755,8 @@ def money_guard(P3):
               'equal_stake': sq.get('equal_stake', True) if sq['applied'] else True}
     return dict(cur, ok=all(checks.values()), checks=checks, races_after_registration=len(after),
                 pfs_ex_top1_base=None if pb is None else round(pb, 1), pfs_ex_top1_cand=None if pc is None else round(pc, 1),
-                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only', sequential=sq)
+                strength=_strength(lower, boots), all_period=ref, decision_basis='after_registration_only', sequential=sq,
+                clock_audit=clock_audit(P3, ROLLBACK_MONEY['registered_at']))
 
 
 # KCP-BAN（Owner 2026-11-26 21:25「KCP は永続的に実施」）: 指数の成分の識別力（review.component_auc）を毎晩集計し、

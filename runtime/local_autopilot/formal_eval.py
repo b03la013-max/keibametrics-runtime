@@ -184,10 +184,58 @@ def concentration(pairs):
     return out
 
 
+def _measurement_scope(pairs):
+    """Count the methods of the effective summaries that actually entered LIVE_R54.
+    A signed summary does not establish delivery, a result, a refund or a user receipt.
+    """
+    from collections import Counter
+    n = Counter()
+    n_shadow = n_agree = n_mixed = n_skipped = 0
+    for r, label in pairs:
+        if r["cap"]["mode"] == "LIVE_R54":
+            n[label] += 1
+        n_shadow += int(bool(r.get("check10_vs_rev1")) and r.get("revision") == 1)
+        k = r["krs"]
+        # Preserve original and dead-heat verdicts; don't pick one official order.
+        if k.get("tie_aware") or any(type(k.get(x)) is not int for x in
+                ("winner_rank_static", "winner_rank_krs_ssr_w", "top3_capture_static", "top3_capture_krs_ssr_t3")):
+            n_skipped += 1
+            continue
+        if min(k["winner_rank_static"], k["winner_rank_krs_ssr_w"]) < 1 or not (
+                0 <= k["top3_capture_static"] <= 3 and 0 <= k["top3_capture_krs_ssr_t3"] <= 3):
+            n_skipped += 1
+            continue
+        dw = k["winner_rank_static"] - k["winner_rank_krs_ssr_w"]
+        dt = k["top3_capture_krs_ssr_t3"] - k["top3_capture_static"]
+        n_mixed += int(dw * dt < 0)
+        n_agree += int(dw * dt > 0)
+    return {"settled_live": [[*v, c] for v, c in sorted(n.items(), key=lambda x: (-x[1], x[0]))],
+            "shadow_compared": n_shadow, "krs_opposite": n_mixed,
+            "krs_same_nonzero": n_agree, "krs_direction_unscored": n_skipped}
+
+
+def _measurement_scope_safe(rows, labels):
+    # Record-only (Drive HQ3 LOCAL CP046 n498): a malformed row must never stop the formal evaluation.
+    try:
+        return _measurement_scope(zip(rows, labels, strict=True))
+    except Exception as e:  # noqa: BLE001
+        return {"error": type(e).__name__}
+
+
+def _method_label(sm):
+    return ((sm.get("auto_promotion") or {}).get("candidate") or "R54",
+            (sm.get("budget_policy") or {}).get("series") or "", len(sm.get("tickets") or []))
+
+
+def _method_text(records):
+    return "・".join(f"{m}{'→' + b if b else ''} {p}点×{n}R" for m, b, p, n in records)
+
+
 def evaluate_day(day_dir):
     from runtime.local_autopilot.checkpoint10 import effective_dir
     base = Path(day_dir) / 'formal'
     rows = []
+    labels = []
     for sp in sorted(base.glob('*.summary.json')) if base.exists() else []:
         key = sp.name.split('.')[0]
         fdir = effective_dir(day_dir, key)
@@ -211,11 +259,13 @@ def evaluate_day(day_dir):
                     'winner_rank_rev2': ([str(x) for x in sm2.get('ranking') or []].index(str(res['order'][0])) + 1
                                          if str(res['order'][0]) in [str(x) for x in sm2.get('ranking') or []] else None),
                     'delivered': sm.get('revision', 1)}
+        labels.append(_method_label(sm))
         rows.append({'race': key, 'revision': sm.get('revision', 1), 'check10_vs_rev1': rev1,
                      'krs': krs_eval(sm, ld('krs_prediction_utility'), res),
                      'cap': cap_eval(sm, res, ld('full29')), 'small': small_eval(sm, res),
                      'mec': mec_composition(sm)})
     agg = {'races': len(rows),
+           'measurement_scope': _measurement_scope_safe(rows, labels),
            'krs_verdicts': {v: sum(1 for r in rows if r['krs']['verdict'] == v)
                             for v in ('IMPROVED', 'NEUTRAL', 'WORSENED', 'NOT_AVAILABLE')},
            # the same count with dead-heat races judged over every official order (evidence, n408)
@@ -292,11 +342,20 @@ def delivered_actual(day_dir):
 
 def md(o):
     a = o['aggregate']
-    L = [f"# 地方版 正式評価 {o['race_date']}（KRS改善/悪化・配信券）", '', f"- 対象 {a['races']}R／KRS判定 {a['krs_verdicts']}"]
-    dv = o.get('delivered_variant') or '現行方式'
-    if o.get('delivered_actual'):
-        dv = '・'.join(f"{m}{'→' + b if b else ''} {p}点×{c}R" for m, b, p, c in o['delivered_actual'])
-    for mode, label in (('LIVE_R54', f'実運用（配信した券＝{dv}。上限60点の後に予算方式で絞った券。キー名 LIVE_R54/R54_60 は互換のため据え置き）'), ('REPLAY_CAP_ONLY', '上限のみ再生（既知結果・OOSではない）')):
+    L = [f"# 地方版 正式評価 {o['race_date']}（KRSと精算対象）", '', f"- 対象 {a['races']}R／KRS判定 {a['krs_verdicts']}"]
+    scope = a.get("measurement_scope")
+    card = o.get("delivered_actual") or []
+    if card:
+        L.append(f"- 集計時の署名済み券面 {sum(x[-1] for x in card)}R（結果のない競走を含み得る。本人受領は未検証）　{_method_text(card)}")
+    dv = "精算分の方式内訳は未確認"
+    if scope and "error" not in scope:
+        live = scope["settled_live"]
+        if live and sum(x[-1] for x in live) == a.get("LIVE_R54", {}).get("races"):
+            dv = _method_text(live)
+        L.append(f"- Rev1を維持してRev2を比較した競走 {scope['shadow_compared']}R")
+        L.append(f"- KRSの勝馬順位と上位3頭捕捉が逆方向 {scope['krs_opposite']}R。同着等で方向判定を保留 {scope['krs_direction_unscored']}R")
+    small_label = "精算対象券（" + dv + "）" if "REPLAY_CAP_ONLY" not in a else "精算・再生比較券"
+    for mode, label in (('LIVE_R54', f'精算対象（{dv}。キー名 LIVE_R54/R54_60 は互換のため据え置き）'), ('REPLAY_CAP_ONLY', '上限のみ再生（既知結果・OOSではない）')):
         if mode in a:
             m = a[mode]
             L.append(f"- {label} {m['races']}R：全MEC {m['invest_full']:,}円→{m['payout_full']:,}円（{m['pfs_full']}%）／"
@@ -310,7 +369,7 @@ def md(o):
               '| 方式 | 投資 | 払戻 | 回収率 | 的中Race | 最大1R依存 |', '|---|---|---|---|---|---|']
         for k in ('C05', 'C10', 'C20', 'C30', 'R54_60', 'MEC_FULL'):
             v = sc[k]
-            L.append(f"| {'配信券（' + dv + '）' if k == 'R54_60' else k} | {v['invest']:,} | {v['payout']:,} | {v['pfs']}% | {v.get('hit_races', '-')} | "
+            L.append(f"| {small_label if k == 'R54_60' else k} | {v['invest']:,} | {v['payout']:,} | {v['pfs']}% | {v.get('hit_races', '-')} | "
                      f"{v.get('top1_payout_share', '-')} |")
         for k in ('R54_60', 'MEC_FULL'):
             v = sc[k]

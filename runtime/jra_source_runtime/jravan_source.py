@@ -55,8 +55,15 @@ PERSON_DELETE_KUBUN = "0"
 #   食い違う（架空 264 条件中 112 件）。verify_artifact_raw は、保存物にその系統の警告が 1 件も無いときに限り、作り直した側の
 #   その系統を「足す前の作成版」として比べず、notes に REGENERATION_LATE_WARNING_FAMILY_ABSENT:<系統> を残す。
 #   保存物に 1 件でもあれば従来どおり完全一致で比べる（警告を無視して通すのではなく、作成版を保存物から確定する）。
+# （2026-12-28 追加：Astra 6.3 HQ3_JRA_CP066 の架空 2099 年 3 頭の反例。中央版精読タスク）
+# AV（出走取消・競走除外）は競走キーが合えば発表時刻を見ずに出走集合から外していた（O1・WH・WE・JC・TC は取得時刻と照合済み）。
+# 記録のみ：対象競走の AV のうち、発表月日時分が取得（凍結）時刻より後・発表時刻が不明/不正（00000000 を含む）・
+# 出走表（SE）に無い馬番のものは warnings に「JRAVAN_AV_UNVERIFIED:<馬番>:<AFTER_COLLECTION|ANNOUNCED_INVALID|RUNNER_UNKNOWN>」を残す。
+# 出走集合・版（R7 のまま）・指数・券面は変えない。正常な入力では warnings は増えず生成物は従来と同一。
+# 受領時に保留（fail-closed）へ切り替えるかは、実束での発生件数（日・版別）を見てから判断する（CP066 の j75_av.patch は保留案）。
+AV_UNVERIFIED = "JRAVAN_AV_UNVERIFIED"
 LATE_WARNING_FAMILIES = ("JRAVAN_SE_ABNORMAL_UNRECOGNIZED", "JRAVAN_PERSON_MASTER_DELETE_RECORD",
-                         "JRAVAN_PERSON_MASTER_DELETE_CONFLICT")
+                         "JRAVAN_PERSON_MASTER_DELETE_CONFLICT", AV_UNVERIFIED)
 JST = dt.timezone(dt.timedelta(hours=9))
 
 
@@ -100,7 +107,15 @@ def surface_of(track: str):
 # R6（2026-12-17 Astra #751 の追加指摘、#754 で実装・R6 以降のみ有効）：候補 B の照合で、トレセン欠損・終い 1F 欠損・調教日より前に
 #   取得された識別を照合しない（MATCH_GUARD_MIN_REVISION）。2026-12-21 に既定へ引き上げ。12/19・12/20 の実戦束 72 競走では
 #   1 競走 1 頭（終い 1F が双方欠損で一致扱いになっていた）だけが照合なしに変わり、他の値は同一。R5 以前の記録は記録どおり再生成する。
-ADAPTER_REVISION = "R6"
+# R7（2026-12-24 準備、2026-12-28 Owner 承認で既定へ引き上げ）：SE のブリンカー区分（295 桁目、0=未使用・1=使用）から
+#   jra_official_equipment_declarations（JRA 公式経路の parse_equipment_declarations と同じ形：runners[馬番].blinker_declared・state・
+#   complete・declared_count）を出す。出走する馬（ACTIVE）だけを対象にし、0・1 以外の値は UNKNOWN（complete=False）。
+#   事前確認（PE research/jravan_blinker_vs_official_probe.py・jravan_blinker_prerace_probe.py）：12/5・12/6 の確定 SE と JRA 公式出馬表の
+#   ブリンカー印が 887 頭全部一致、12/13・19・20 の発走前の SE（データ区分 2、締切前の取得）と確定 SE が 1,422 頭全部一致。
+#   本番の 20 指数・券面はこの項目を読まない（研究側の CH_EQUIP・ブリンカー初装着だけが読む）。実戦束での回帰
+#   （追加項目以外は R6 と同一）と C1 再照合の合格を確認して引き上げた。R6 以前の記録は記録どおり再生成する（この項目を作らない）。
+EQUIPMENT_MIN_REVISION = 7
+ADAPTER_REVISION = "R7"
 
 
 def rev_num(rev: str) -> int:
@@ -213,6 +228,19 @@ def announced_at(d8: str, mmddhhmm: str) -> dt.datetime:
         return _announced(d8, mmddhhmm)
     except ValueError:
         raise JravanSourceError("JRAVAN_ANNOUNCED_INVALID")
+
+
+def av_unverified_reasons(d8: str, mmddhhmm: str, horse_no, declared_nos, collected: dt.datetime) -> List[str]:
+    """AV（取消・除外）1 件が取得時点で確かめられない理由（記録のみ、CP066）。空なら確かめられた。"""
+    out: List[str] = []
+    try:
+        if announced_at(d8, mmddhhmm) > collected:
+            out.append("AFTER_COLLECTION")
+    except JravanSourceError:
+        out.append("ANNOUNCED_INVALID")
+    if not horse_no or horse_no not in declared_nos:
+        out.append("RUNNER_UNKNOWN")
+    return out
 
 
 def _announced(d8: str, mmddhhmm: str) -> dt.datetime:
@@ -550,6 +578,21 @@ def _warning_family(w: str) -> str:
     return w.split(":", 1)[0]
 
 
+def equipment_declarations_from_se(today: List[Dict[str, Any]], active_numbers: List[int], comp) -> Dict[str, Any]:
+    """SE のブリンカー区分 → 馬具申告（ブリンカー）。事実の抽出だけ（効果の点数ではない）。0・1 以外の値の馬は UNKNOWN。"""
+    by_no = {x["horse_no"]: x["blinker"] for x in today}
+    runners = {}
+    for no in sorted(int(n) for n in active_numbers):
+        v = by_no.get(no)
+        state = "DECLARED" if v == "1" else ("NOT_DECLARED_ON_OFFICIAL_CARD" if v == "0" else "UNKNOWN")
+        runners[str(no)] = {"horse_no": no, "blinker_declared": True if state == "DECLARED" else (False if v == "0" else None),
+                            "state": state}
+    complete = bool(runners) and all(r["state"] != "UNKNOWN" for r in runners.values())
+    return comp(PROFILE + "-EQUIPMENT", fact_only=True, effect_score_authority=False, complete=complete,
+                declared_count=sum(1 for r in runners.values() if r["state"] == "DECLARED"), runners=runners,
+                source_field="SE.blinker(295)")
+
+
 def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str | None = None) -> Dict[str, Any]:
     """revision：未指定は最新（ADAPTER_REVISION）。再生成（verify_artifact_raw）は記録された版で作り直す。"""
     rev = revision or ADAPTER_REVISION
@@ -582,10 +625,13 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         raise JravanSourceError("JRAVAN_RUNNER_NUMBERS_INVALID")
     # 取消・除外（AV）と騎手変更（JC）
     scratched = set()
+    av_warnings: List[str] = []
     for b in decode_records(recs.get("AV"), "AV"):
         if race_key(b) == ra["key"]:
-            scratched.add(I(b, 36, 2))
-    se_warnings: List[str] = []
+            av_no = I(b, 36, 2)
+            scratched.add(av_no)
+            av_warnings += [f"{AV_UNVERIFIED}:{av_no}:{why}" for why in av_unverified_reasons(d8, F(b, 28, 8), av_no, nos, collected)]
+    se_warnings: List[str] = list(av_warnings)
     for x in today:
         if x["abnormal"] not in ("", "0"):
             scratched.add(x["horse_no"])
@@ -778,6 +824,9 @@ def build_artifact(bundle: Dict[str, Any], prediction_cutoff: str, revision: str
         art["jravan_provenance"]["adapter_revision"] = rev
     if rev_num(rev) >= 5:
         art["jravan_provenance"]["person_master_same_made_conflicts"] = person_conflicts
+    if rev_num(rev) >= EQUIPMENT_MIN_REVISION:
+        art["jra_official_equipment_declarations"] = equipment_declarations_from_se(today, [u["horse_no"] for u in active], comp)
+        art["jra_official_equipment_declarations_sha256"] = art["jra_official_equipment_declarations"]["sha256"]
     if series:
         # Current Authority R56：AKI コンパイラは観測の権限が SOURCE の提供元と一致するものだけを受け付ける
         # （JRA-VAN の SOURCE では JRAVAN_DATALAB の O1 だけ）。署名前のこの段階で SOURCE に含める。

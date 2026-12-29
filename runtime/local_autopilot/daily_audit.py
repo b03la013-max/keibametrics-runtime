@@ -90,6 +90,12 @@ def audit(out, races=None):
     p0, rows, labels = [], [], {}
     add = lambda kind, key, detail='': p0.append({'kind': kind, 'race': key, 'detail': detail})
     for key, r in sorted(races.items()):
+        if r.get('status') == 'RESULT_UNAVAILABLE' and not r.get('abandoned'):
+            # 記録のみ（Drive HQ3_LOCAL_CP063 L80, n509）：配信済みのまま結果照会を使い切ったレースは、中止（全額返還）と
+            # 結果未取得の区別がつかないまま日次判定の入口を通る（12/27 金沢5R＝雪で取止め、精算・返還の記録なし）
+            f = r.get('formal') or {}
+            if (f.get('delivery') or {}).get('USER_DELIVERY_SENT') and not f.get('no_bet'):
+                add('配信済みで結果未取得（中止か未確認）', key, f"結果照会 {r.get('result_attempts', 0)}回・返還の記録なし")
         if r.get('status') in CLOSED:
             continue
         post = _dt(r.get('post_current'))
@@ -157,8 +163,16 @@ def audit(out, races=None):
         if ad:
             method[v] = {'races': len(ad), 'base_paid': sum(x['base'][1] for x in ad),
                          'adopted_paid': sum(x['adopted'][1] for x in ad)}
+    try:   # 記録のみ（Drive 精読 LOCAL036 P0）：改訂版の結果票を学習の読取が拾っているか
+        from runtime.local_autopilot.formal_rakuten import learning_reader_audit
+        lra = learning_reader_audit(out, until=out.name)
+        lra['omitted_rows'] = max(0, len(lra['races']) - 30)
+        lra['races'] = lra['races'][-30:]
+    except Exception as e:   # never stop the daily audit
+        lra = {'error': type(e).__name__}
     return {'day': out.name, 'races': len(races), 'settled': len(rows), 'p0': p0, 'total': total(rows),
-            'venues': venues, 'adopted_method': method, 'last_corner_labels': labels, 'evidence_only': True}
+            'venues': venues, 'adopted_method': method, 'last_corner_labels': labels, 'evidence_only': True,
+            'learning_reader_audit': lra}
 
 
 def md(a):
@@ -166,6 +180,13 @@ def md(a):
     L = [f"## 日次監査 {a['day']}（同じ仕組みの中の別計算。第三者の監査ではない・証拠のみ）", '',
          f"精算 {a['settled']}/{a['races']}R：投資 {t['stake']:,}円・払戻 {t['paid']:,}円・PFS {t['pfs']}%"
          f"（最大払戻1Rの払戻を除くと {t['pfs_without_top1_payout']}%）・黒字 {t['profitable']}R・的中赤字 {t['hit_but_loss']}R", '']
+    lra = a.get('learning_reader_audit') or {}
+    if lra.get('basis') == 'PATH_ONLY':
+        L += [f"改訂結果票の所在（{lra['until']}までの累計） {lra['rev2_receipts']}件、"
+              f"同名旧版あり {lra['root_read_instead']}件、改訂版のみ {lra['not_read']}件。"
+              f"無効パス {lra['invalid_paths']}件、明細省略 {lra['omitted_rows']}件。学習への採用件数は未確認。", '']
+    elif lra.get('error'):
+        L += ['改訂結果票の所在を確認できませんでした。', '']
     lab = a.get('last_corner_labels') or {}      # 園田・金沢 publish 「4コーナー」, not 「4角」: not a missing record
     L += [f"通過順 {sum(lab.values())}/{a['settled']}R 取得済み（最終コーナーの表記：" +
           '・'.join(f'{k} {v}R' for k, v in sorted(lab.items())) + '）', '']

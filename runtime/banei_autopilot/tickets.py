@@ -17,6 +17,10 @@ SINGLE_MODE = None              # production None（三連複・三連単のま�
 SINGLE_BUDGET = {'A': (12, 8, 10), 'B': (6, 16, 8), 'PROTECT': (8, 8, 14)}
 EXACT_PICK = None               # production None; shadow 'UNIVERSE': 同じ点数のまま三連単を W×P2×P3 の全組合せから強い順に選ぶ（◎頭固定をやめる）
 TRIO_FILL = None                # production None; shadow True: 圧縮後に上限30点に満たなければ、役割の全組合せ（W×P2×P3）の三連複を強い順に足す（EXACT_BY_W の「三連単なし→30点は三連複へ」を同じ30点で測る、2026-11-28 反省会）
+EXACT_COND = None               # production None; shadow EXACT_COND（2026-12-27 開催の無い日の作業 (i)、exact_cond_study.py）:
+                                # {'s1': [a, b], 's2': [a, b], 's3': [a, b]}。三連単の点数はそのまま、役割の組（W×P2×P3）から
+                                # 段ごとの効用 a·own＋b·mkt の条件付き着順（Plackett-Luce）で強い順に選ぶ。単勝オッズか win_score の
+                                # 欠けたレースは本番どおり。確率・EV は表示しない（組の並びにだけ使う）
 FORCE_TRIO_AXIS_STRUCTS = None  # production None; shadow AXIS2_CLOSE: FORCE_TRIO_AXIS をレースの型（intel.race_structure）がこの中のときだけ使う
 FORCE_TRIO_AXIS = None          # production None; challengers AXIS2 sets 2 (◎○2頭軸＋◎抜き○ライン)                      # Owner 2026-11-18 (= v2.2-BAN 標準型 総実点数30)
 UNIT = 100
@@ -31,6 +35,59 @@ def shape(asi, aki):
     if asi >= 50:
         return 'UPSET-GUARD', (2, 3, 7), (2, 3, 4)
     return 'LOW-CONFIDENCE', (2, 3, 7), None          # 三連単不発動 (BAN-TAG / BAN-JDA)
+
+
+def exact_cond_scores(rows, combos):
+    """EXACT_COND（影のみ）：組 (x, y, z) → 段ごとの対数の選ばれやすさの和。全馬に単勝オッズと win_score が無ければ None。"""
+    import math
+    if not isinstance(EXACT_COND, dict) or not EXACT_COND or not rows:
+        return None
+    try:
+        def number(x):
+            return type(x) in (int, float) and math.isfinite(x)
+        def bib(n):
+            return type(n) is int and n > 0
+        if not all(isinstance(r, dict) and bib(r.get('no')) and number(r.get('odds'))
+                   and r['odds'] > 0 and number(r.get('win_score')) for r in rows):
+            return None
+        if len({r['no'] for r in rows}) != len(rows):
+            return None
+        for stage in ('s1', 's2', 's3'):
+            w = EXACT_COND.get(stage)
+            if not isinstance(w, (tuple, list)) or len(w) != 2 or not all(map(number, w)):
+                return None
+        pool = list(combos)
+        if not all(isinstance(c, tuple) and len(c) == 3 and all(map(bib, c))
+                   and len(set(c)) == 3 for c in pool):
+            return None
+        out = _exact_cond_finite(rows, pool)
+        return out if out and all(map(math.isfinite, out.values())) else None
+    except (ArithmeticError, ValueError, TypeError):
+        return None
+
+
+def _exact_cond_finite(rows, combos):
+    import math
+    ws = [float(r['win_score']) for r in rows]
+    m = sum(ws) / len(ws)
+    sd = math.sqrt(sum((v - m) ** 2 for v in ws) / len(ws)) or 1.0
+    q = [1.0 / float(r['odds']) for r in rows]
+    tot = sum(q)
+    feat = {r['no']: ((float(r['win_score']) - m) / sd, math.log(qi / tot)) for r, qi in zip(rows, q)}
+    S = [{n: EXACT_COND[f's{k + 1}'][0] * f[0] + EXACT_COND[f's{k + 1}'][1] * f[1] for n, f in feat.items()}
+         for k in range(3)]
+
+    def lse(s, gone):
+        vals = [v for n, v in s.items() if n not in gone]
+        mx = max(vals)
+        return mx + math.log(sum(math.exp(v - mx) for v in vals))
+    out = {}
+    for c in combos:
+        x, y, z = c
+        if not all(n in feat for n in c):
+            return None
+        out[c] = (S[0][x] - lse(S[0], ()) + S[1][y] - lse(S[1], (x,)) + S[2][z] - lse(S[2], (x, y)))
+    return out
 
 
 def _col(order, k, exclude=()):
@@ -156,6 +213,16 @@ def compile_race(ev):
     while total() > CAP_TOTAL and exact:
         e = exact.pop()
         removed.append(('三連単', e, 'CAP-STOP-EXACT'))
+    before_cond = set(exact) if EXACT_COND else None
+    sc = None
+    if EXACT_COND and exact:                                      # shadow only (production None): 圧縮の後、同じ点数・同じ三連複のまま
+        # 三連単の組を「買う三連複の中の役割の組（W×P2×P3）」と元の三連単から、条件付き着順の強い順に選び直す
+        # （三連複・点数・閉包 G-CONNECT は変わらない＝同じ30点の比較。選ばれなかった組は NOT_SELECTED_POINT_BUDGET）
+        ue = set(universe_exact)
+        pool = sorted({p for t in trio for p in permutations(t) if p in ue} | set(exact))
+        sc = exact_cond_scores(ev['rows'], pool)
+        if sc:
+            exact = sorted(pool, key=lambda c: (-sc[c], c))[:len(exact)]
     pre_fill = set(trio)
     if TRIO_FILL:                                                  # shadow only (production None)
         roled = sorted(set(W) | set(P2) | set(P3))                # 役割のある馬だけ（W×P2×P3 → 役割馬3頭の組の順）
@@ -182,7 +249,24 @@ def compile_race(ev):
         'G-HOLE': 'PASS' if all(hole_link.values()) else 'GUARDED',
     }
     compression = compression_ledger(universe_trio, universe_exact, formed_trio, formed_exact, removed, trio_l, exact)
-    prov = {'formation_trio': formation_trio, 'closure_trio': formed_trio - formation_trio - protected,
+    if EXACT_COND:
+        # Keep the compression record intact. A later swap is not a cap removal.
+        entry = compression['exact']
+        if not before_cond:
+            entry['conditional_status'] = 'NO_EXACT'
+        elif not sc:
+            entry['conditional_status'] = 'HELD_INPUT'
+        else:
+            new = set(exact)
+            dropped = before_cond - new
+            added = new - before_cond
+            entry['conditional_status'] = 'RESELECTED'
+            entry['universe_reselected_out'] = len(dropped & ue)
+            entry['reselection'] = {
+                'method': 'EXACT_COND', 'added': sorted(added), 'dropped': sorted(dropped),
+                'restored': sorted(added & {tuple(e) for name, e, _ in removed if name == '三連単'}),
+            }
+    prov = {'reselected': bool(sc), 'formation_trio': formation_trio, 'closure_trio': formed_trio - formation_trio - protected,
             'protected': protected, 'fill': set(trio) - pre_fill, 'axis': axis, 'honmei': honmei, 'eshape': eshape,
             'heads': list(heads), 'single': False}
     if SINGLE_MODE:                                                    # shadow only
@@ -282,7 +366,7 @@ def removed_ext(rows, trio, exact, removed, prov):
         why = ('NOT_SELECTED_SINGLE_BUDGET' if single else
                ('NOT_SELECTED_CAP30' if r == 'CAP-STOP-EXACT' else 'NOT_SELECTED_COMPRESSION') if r
                else 'NOT_SELECTED_NO_EXACT_SHAPE' if not prov['eshape']
-               else 'NOT_SELECTED_POINT_BUDGET' if EXACT_PICK == 'UNIVERSE'
+               else 'NOT_SELECTED_POINT_BUDGET' if EXACT_PICK == 'UNIVERSE' or prov.get('reselected')
                else 'NOT_SELECTED_HEAD_LIMIT' if e[0] not in prov['heads'] else 'NOT_SELECTED_COLUMN_LIMIT')
         not_sel.append(('三連単', list(e), why))
     counts = {}

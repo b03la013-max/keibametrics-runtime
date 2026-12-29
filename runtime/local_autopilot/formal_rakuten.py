@@ -156,6 +156,47 @@ def prior_learning_states(out_dir, race_id, source_freeze, pub=None):
     return eligible
 
 
+def learning_reader_audit(out_dir, until=None):
+    """記録のみ（Drive 精読 HQ3_LOCAL_CP036 P0 → CP038 L43、2026-12-27）：改訂結果票と同名の旧版の所在を調べる。
+    内容、実効版、実読取と学習採用は判定しない（basis=PATH_ONLY、eligible_count=None）。
+
+    既存の root_read_instead は直下に同名の通常ファイルがある件数。
+    not_read は改訂結果票のみ存在する件数。署名・時刻の照合は別工程。
+    """
+    import re
+    from datetime import date
+
+    rows = {'rev2_receipts': 0, 'root_read_instead': 0, 'not_read': 0, 'races': [],
+            'invalid_paths': 0, 'basis': 'PATH_ONLY', 'eligible_count': None, 'until': until}
+    if out_dir is None:
+        return rows
+    suffix = '.result_receipt.json'
+    for parent in sorted(Path(out_dir).parent.glob('*')):
+        day = parent.name
+        if until is not None and day > until:
+            continue
+        folder = parent / 'formal' / 'rev2'
+        if parent.is_symlink() or folder.parent.is_symlink() or folder.is_symlink():
+            continue
+        try:
+            valid_day = date.fromisoformat(day).isoformat() == day
+        except ValueError:
+            valid_day = False
+        for f in sorted(folder.glob('*' + suffix)):
+            key = f.name[:-len(suffix)]
+            root = folder.parent / f.name
+            if (not valid_day or not re.fullmatch(r'[A-Z]{3}_(?!00)[0-9]{2}', key)
+                    or f.is_symlink() or not f.is_file() or root.is_symlink()
+                    or (root.exists() and not root.is_file())):
+                rows['invalid_paths'] += 1
+                continue
+            kind = 'root_read_instead' if root.is_file() else 'not_read'
+            rows['rev2_receipts'] += 1
+            rows[kind] += 1
+            rows['races'].append({'day': day, 'race': key, 'reader': kind, 'learning_observed': None})
+    return rows
+
+
 def _endpoint():
     from runtime.local_autopilot.shadow29 import resolve_endpoint
     return resolve_endpoint()[0]

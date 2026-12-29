@@ -1,6 +1,6 @@
 # 引き継ぎ 2026-12-20：W 幅の採用後監視・前向き凍結・正式開始前の残り
 
-状態：IN_PROGRESS（2026-12-23 平日の改善実装。1 は private `research/daily_review/monitor_private.py` で済み〔12/26 に日付を足して実行〕。2 は判定待ち〔30R から、DRIVE42 PR #797 も登録済み〕。3 は private PR #7 で main に入った。4〔＝12/19 の項目3〕は凍結 private #10・評価 #15〔役割候補〕・#25〔複系主戦〕で済み。残りは 2 の 30R 判定だけ。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261223.md`）
+状態：DONE（2026-12-28 平日の改善実装で確認。残っていた 2〔W 幅の 30R 判定〕は 12/26 の監視で適用 31R が戻しの条件〔最高配当除外 PFS 10.39% 対 旧方式 52.93%〕を満たし、PR #865 で ROLLED_BACK・effective_until 2026-12-27。DRIVE41・42 は母体の戻しで `base_rule_status: DORMANT_BASE_ROLLED_BACK` として記録済み〔12/26 の Drive 精読タスク〕。1・3・4 は 12/23 の記録のとおり済み。週報 `docs/reviews/JRA_WEEKDAY_IMPROVEMENT_20261228.md`）
 
 日次反省（2026-12-20）からの引き継ぎ。12/19・20 の実戦検収中は main のコードを変えない凍結のため、コードは変えていない（記録だけ）。
 

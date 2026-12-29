@@ -468,9 +468,14 @@ def md(rep):
               '| 比較 | R | 勝ち 対数損失 | 3着内 AUC | 1角3番手内→4角3番手内（予測/実際） | 4角ずれ |', '|---|---|---|---|---|---|']
         for name, row in cv.items():
             for lab, x in row.items():
+                if not isinstance(x, dict):      # 件数（unusable_pairs_dropped など）は表の行ではない（2026-12-28 KRS_CALIB_FAIL）
+                    continue
                 f3 = x['front3_stays_front3']
                 L.append(f"| {'正式 KRS' if lab == 'formal' else lab} | {x['races']} | {x['log_loss']} | {x['auc_top3']} | "
                          f"{f3['predicted']}/{f3['actual']} | {x['4角_mae']} |")
+            drop = {k: v for k, v in row.items() if not isinstance(v, dict)}
+            if drop:
+                L.append(f"| （{name} 除外した対） | " + '、'.join(f'{k}={v}' for k, v in drop.items()) + ' | | | | |')
     bv = rep.get('by_venue') or {}
     if bv:
         L += ['', '| 競馬場 | R | KRS 対数損失 | 市場 | 勝ち馬順位 KRS上/同/下 |', '|---|---|---|---|---|']
@@ -486,7 +491,13 @@ def weekly(root, today):
     wk = date.fromisoformat(today).isocalendar()[:2]
     for f in d.glob('20??-??-??.json'):
         if date.fromisoformat(f.stem).isocalendar()[:2] == wk:
-            return None
+            m = f.with_suffix('.md')
+            if m.exists():
+                return None
+            # json は書けたが md で落ちた週（2026-12-28）：同じ json から md だけ作り直す
+            text = md(json.loads(f.read_text()))
+            m.write_text(text)
+            return text
     rep = evaluate(root)
     rep['day'] = today
     (d / f'{today}.json').write_text(json.dumps(rep, ensure_ascii=False, indent=1) + '\n')

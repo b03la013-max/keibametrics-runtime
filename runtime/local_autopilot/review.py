@@ -62,6 +62,26 @@ def _pairs_thirds(tickets):
     return pairs, tri, trio, win
 
 
+def exact_head_ranks(ranking, tickets):
+    """三連単の1着欄の馬が事前順位の何位だったか（Drive 精読 HQ3_LOCAL_CP043 P0、gap n490。記録のみ）。
+
+    1着欄が事前順位の上位k頭（k＝1着欄の頭数）とちょうど一致するか、抜けた順位（1〜最下位の1着欄の間で
+    1着欄に無い順位）と、首位が1着欄に無いか（top1_absent）を残す。CP043 は 178件中37件で順位抜け、
+    うち3件で首位なしを報告（研究再構成の観察で、誤作動とは認定していない）。券面・役割・点数は変えない。
+    三連単が無い・順位に無い馬だけのときは None。"""
+    _, tri, _, _ = _pairs_thirds(tickets)
+    rank = {h: i + 1 for i, h in enumerate(ranking or [])}
+    heads = {x[0] for x in tri}
+    if not heads:
+        return None
+    hr = sorted(rank[h] for h in heads if h in rank)
+    out = {'heads': len(heads), 'head_ranks': hr, 'unranked_heads': sorted(h for h in heads if h not in rank)}
+    if not hr:
+        return {**out, 'top_k_exact': None, 'holes': [], 'top1_absent': None}
+    holes = [r for r in range(1, hr[-1] + 1) if r not in hr]
+    return {**out, 'top_k_exact': not holes and not out['unranked_heads'], 'holes': holes, 'top1_absent': 1 not in hr}
+
+
 def _paper_tickets(pred):
     import itertools
     out = []
@@ -226,6 +246,7 @@ def _track(name, ranking, roles, tickets, order, settle_row, marks=None, ties=No
         'pair_conditioned_third': ((w, s, t) in tri or frozenset((w, s, t)) in trio) if (w, s) in pairs or
         frozenset((w, s, t)) in trio else None,
         'trio_set_covered': frozenset((w, s, t)) in trio or (w, s, t) in tri,
+        'exact_head_ranks': exact_head_ranks(ranking, tickets),   # CP043 n490 1着欄の順位抜け（記録のみ）
         # Coverage is reported with set size (Charter R1 §11 Coverage ≠ Discrimination; v5.0-SHADOW §10 role set)
         'role_set_size': {r: sum(1 for h in ranking if r in roles.get(h, [])) for r in ('W', 'P2', 'P3')},
         'field_size': len(ranking),
@@ -388,6 +409,18 @@ def build(day_dir, key, r):
         paper_rec = {'model_order': [int(x['no']) for x in rk], 'win_odds': wo, 'field': len(rk)}
         fo2 = [int(x) for x in (sm or {}).get('ranking') or []]
         formal_rec = dict(paper_rec, model_order=fo2 or paper_rec['model_order'])
+    # B10 n461（証拠のみ）：発走前に保存した組合せオッズ（三連単・三連複・馬単）があれば Recoverability Q の組合せ版に使う
+    combo_odds_status = None
+    try:
+        c_odds, combo_odds_status = robustness.combo_recover_odds(
+            _load(day_dir / 'odds' / f'{key}.combo.json'),
+            expected=(key, r.get('rid'), r.get('post_current')))
+    except Exception:  # noqa: BLE001 — evidence only; a broken file never stops the review
+        c_odds, combo_odds_status = None, {'error': 'UNREADABLE'}
+    if c_odds:
+        for rec in (paper_rec, formal_rec):
+            if rec is not None:
+                rec['odds'] = c_odds
     if paper:
         paper['robustness'] = robustness.race([{'bet_type': bt, 'selection': sel, 'stake': 100}
                                                for bt, sel in _paper_tickets(pf['prediction'])], order, off_pay, fav_odds=fav_odds,
@@ -402,6 +435,9 @@ def build(day_dir, key, r):
              for t in sm.get('tickets') or []],
             order, off_pay, effective_invest=formal['settlement']['effective_invest'], payout=formal['settlement']['payout'], fav_odds=fav_odds,
             mirror=formal_mirror, gone=gone, recover=formal_rec)
+    for part in (paper, formal):
+        if part is not None and combo_odds_status is not None:
+            part['combo_odds_status'] = combo_odds_status   # B10 n461：券種ごとの区分・使ったか・使わなかった理由（証拠のみ）
     # B1 非購入理由と経路の記録（Drive 精読 gap_tracker B1、証拠のみ・券面は変えない）
     from runtime.local_autopilot import nonbuy_trace
     try:

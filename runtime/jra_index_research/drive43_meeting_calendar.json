@@ -1,9 +1,73 @@
 {
  "purpose": "DRIVE43 前向き集計の開催日・枠の独立照合（n459）。日計画の生成側とは別に、JRA が公表した開催日程から手で写した開催日と競走数を置く。計画ファイルの名前と中身が一致しても、その日が丸ごと失われていないことの証明にはならない（Astra HQ3_JRA_CP031 J31_CLAUDE.md・FINDINGS §1）。",
- "source": "未登録（JRA 公表の開催日程から写した日だけをここに足す。生成側の .schedule.json・日計画・FINAL からは写さない）",
- "covered_through": "20261225",
- "dates": {},
- "rule": "門の開催日が covered_through より後なら判定は HOLD。dates の日に計画が無い・計画の競走数が dates の数と違う・covered_through までに dates に無い日の行がある、のいずれも HOLD（門の日まで）。記録のみ、本番・幅・門・採用条件は不変。",
+ "source": "JRA 公表の開催日程（www.jra.go.jp/kouza/yoko/2026/1226.pdf・1227.pdf：12/26 第5回中山7日・第5回阪神7日 各1〜12R、12/27 第5回中山8日（11R 有馬記念）・第5回阪神8日 各1〜12R、12/28 以降の開催の記載なし）。2026-12-27 中央版 Drive 精読タスクが PDF の内容を確認して手で写した（Astra HQ3_JRA_CP033 calendar/20261226.json・20261227.json の観測 sha256 b8bd75d2… と照合用）。生成側の .schedule.json・日計画・FINAL からは写していない",
+ "covered_through": "20261227",
+ "dates": {
+  "20261226": 24,
+  "20261227": 24
+ },
+ "rule": "門の開催日が covered_through より後なら判定は HOLD。dates の日に計画が無い・計画の競走数が dates の数と違う・covered_through までに dates に無い日の行がある、のいずれも HOLD（門の日まで）。記録のみ、本番・幅・門・採用条件は不変。。race_ids（任意）がある日は、日計画の競走ID集合（場・R番号）が race_ids と一致しないと slot_mismatch で HOLD（同数の場の取り違え、Astra HQ3_JRA_CP033 J33slots、n464）",
  "registered_at": "2026-12-22T22:30:00+09:00",
- "registered_by": "中央版 Drive 精読タスク（claude-jra-reading）"
+ "registered_by": "中央版 Drive 精読タスク（claude-jra-reading）",
+ "race_ids": {
+  "20261226": [
+   "KM-JRA-HSN-20261226-R01",
+   "KM-JRA-HSN-20261226-R02",
+   "KM-JRA-HSN-20261226-R03",
+   "KM-JRA-HSN-20261226-R04",
+   "KM-JRA-HSN-20261226-R05",
+   "KM-JRA-HSN-20261226-R06",
+   "KM-JRA-HSN-20261226-R07",
+   "KM-JRA-HSN-20261226-R08",
+   "KM-JRA-HSN-20261226-R09",
+   "KM-JRA-HSN-20261226-R10",
+   "KM-JRA-HSN-20261226-R11",
+   "KM-JRA-HSN-20261226-R12",
+   "KM-JRA-NKY-20261226-R01",
+   "KM-JRA-NKY-20261226-R02",
+   "KM-JRA-NKY-20261226-R03",
+   "KM-JRA-NKY-20261226-R04",
+   "KM-JRA-NKY-20261226-R05",
+   "KM-JRA-NKY-20261226-R06",
+   "KM-JRA-NKY-20261226-R07",
+   "KM-JRA-NKY-20261226-R08",
+   "KM-JRA-NKY-20261226-R09",
+   "KM-JRA-NKY-20261226-R10",
+   "KM-JRA-NKY-20261226-R11",
+   "KM-JRA-NKY-20261226-R12"
+  ],
+  "20261227": [
+   "KM-JRA-HSN-20261227-R01",
+   "KM-JRA-HSN-20261227-R02",
+   "KM-JRA-HSN-20261227-R03",
+   "KM-JRA-HSN-20261227-R04",
+   "KM-JRA-HSN-20261227-R05",
+   "KM-JRA-HSN-20261227-R06",
+   "KM-JRA-HSN-20261227-R07",
+   "KM-JRA-HSN-20261227-R08",
+   "KM-JRA-HSN-20261227-R09",
+   "KM-JRA-HSN-20261227-R10",
+   "KM-JRA-HSN-20261227-R11",
+   "KM-JRA-HSN-20261227-R12",
+   "KM-JRA-NKY-20261227-R01",
+   "KM-JRA-NKY-20261227-R02",
+   "KM-JRA-NKY-20261227-R03",
+   "KM-JRA-NKY-20261227-R04",
+   "KM-JRA-NKY-20261227-R05",
+   "KM-JRA-NKY-20261227-R06",
+   "KM-JRA-NKY-20261227-R07",
+   "KM-JRA-NKY-20261227-R08",
+   "KM-JRA-NKY-20261227-R09",
+   "KM-JRA-NKY-20261227-R10",
+   "KM-JRA-NKY-20261227-R11",
+   "KM-JRA-NKY-20261227-R12"
+  ]
+ },
+ "history": [
+  {
+   "at": "2026-12-27T01:30:00+09:00",
+   "change": "12/26・12/27 を登録（covered_through 20261225→20261227）、race_ids を追加",
+   "by": "claude-jra-reading"
+  }
+ ]
 }

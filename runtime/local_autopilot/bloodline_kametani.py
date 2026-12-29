@@ -24,6 +24,29 @@ def _n(s):
     return ''.join(unicodedata.normalize('NFKC', str(s or '')).split())
 
 
+TRUNC = 11   # NAR cards cut horse/sire names to 11 chars (e.g. 「デクラレーションオブウ」); 2026-12-28 fix
+
+
+def get(d, name):
+    """Exact lookup; if missing and the name looks cut at TRUNC chars, the unique key that starts with it."""
+    k = _n(name)
+    if not k:
+        return None
+    if k in d:
+        return d[k]
+    if len(k) >= TRUNC:
+        m = [x for x in d if x.startswith(k)]
+        if len(m) == 1:
+            return d[m[0]]
+    return None
+
+
+def same(a, b):
+    """Name equality that tolerates the card's 11-char cut on a."""
+    a, b = _n(a), _n(b)
+    return bool(a) and (a == b or (len(a) >= TRUNC and b.startswith(a)))
+
+
 def _load():
     if 'rules' not in _CACHE:          # not `if not _CACHE`: nankan() shares the dict ('nk'), 2026-11-19 KeyError fix
         v1 = json.loads(RULES_V1.read_text())
@@ -39,7 +62,7 @@ def table():
 
 
 def sire_type(name):
-    t = _load()['types'].get(_n(name))
+    t = get(_load()['types'], name)
     if not t:
         return None
     country = next((c for c in ('米国型', '欧州型', '日本型') if c in t), None)
@@ -133,7 +156,7 @@ def context(runner, race):
 
 
 def evaluate(runner, race):
-    e = table().get(_n(runner.get('sire')))
+    e = get(table(), runner.get('sire'))
     if not e:
         return None
     ctx = context(runner, race)
@@ -164,7 +187,7 @@ def nankan(runner, race):
     hits = []
     for r in doc['rules']:
         names = doc['lines'].get(r.get('sire_line'), []) if r.get('sire_line') else [r['sire']]
-        if sire not in {_n(x) for x in names} or v not in r['venues']:
+        if not any(same(sire, x) for x in names) or v not in r['venues']:
             continue
         if 'd' in r and not (r['d'][0] <= d <= r['d'][1]):
             continue

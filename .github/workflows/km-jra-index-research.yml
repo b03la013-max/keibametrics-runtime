@@ -83,10 +83,7 @@ jobs:
           python runtime/analysis/jra_nep_forward_oos.py freeze --date "$D" || echo "NEP_FREEZE_FAILED" >> "$GITHUB_STEP_SUMMARY"
           python runtime/analysis/jra_nep_forward_oos.py evaluate || echo "NEP_EVALUATE_FAILED" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p runtime/jra_nep_forward_oos && (python runtime/analysis/jra_nep_forward_oos.py summary > runtime/jra_nep_forward_oos/summary.json || echo "NEP_SUMMARY_FAILED" >> "$GITHUB_STEP_SUMMARY")
-          # c6f0732ede を ZAI_WIN v1.2 相手に比べ直す（記録のみ、引き継ぎ JRA_HANDOFF_ZAIW_C6F0_REBASE_20261207）
-          python runtime/analysis/jra_zaiw_rebase_v12.py freeze --date "$D" || echo "ZAIW_REBASE_FREEZE_FAILED" >> "$GITHUB_STEP_SUMMARY"
-          python runtime/analysis/jra_zaiw_rebase_v12.py evaluate || echo "ZAIW_REBASE_EVALUATE_FAILED" >> "$GITHUB_STEP_SUMMARY"
-          mkdir -p runtime/jra_zaiw_rebase_v12 && (python runtime/analysis/jra_zaiw_rebase_v12.py summary > runtime/jra_zaiw_rebase_v12/summary.json || echo "ZAIW_REBASE_SUMMARY_FAILED" >> "$GITHUB_STEP_SUMMARY")
+          # c6f0732ede と ZAI_WIN v1.2 の比較は 2026-12-28 の Owner 決定で終了（既存の記録 runtime/jra_zaiw_rebase_v12 は残す）
           # KAG-JRA pre-start Red five-layer Shadow: reads frozen FINAL only, no RESULT access (PR #523, rebased).
           python runtime/analysis/jra_kag_prerace_shadow.py freeze "$D" || echo "KAG_PRERACE_FREEZE_FAILED" >> "$GITHUB_STEP_SUMMARY"
           # Role candidates (W width / head-local P2): freeze before post, evaluate after RESULT.

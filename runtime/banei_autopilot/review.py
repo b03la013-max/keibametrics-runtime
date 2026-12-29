@@ -160,7 +160,9 @@ def compression_loss_what(path_trio, path_exact):
     paths = [str(p or '') for p in (path_trio, path_exact)]
     removed = any(p.startswith('REMOVED') for p in paths)
     not_formed = any(p == 'NOT_FORMED' for p in paths)
-    if removed and not_formed:
+    if 'RESELECTED_OUT:EXACT_COND' in paths:
+        stage = '三連単は圧縮後の再選定で外れた'
+    elif removed and not_formed:
         stage = '30点への圧縮で消えた券と、1〜3列目の組み立てで作られなかった券がある'
     elif removed:
         stage = '30点への圧縮で券面から外れた'
@@ -179,6 +181,8 @@ def compression_loss_stage(path_trio, path_exact):
     paths = [str(p or '') for p in (path_trio, path_exact)]
     removed = any(p.startswith('REMOVED') for p in paths)
     not_formed = any(p == 'NOT_FORMED' for p in paths)
+    if 'RESELECTED_OUT:EXACT_COND' in paths:
+        return 'RESELECTION'
     return 'MIXED' if removed and not_formed else 'REMOVED' if removed else 'NOT_FORMED' if not_formed else 'OTHER'
 
 
@@ -210,6 +214,10 @@ def drop_path(fin, order3, tk, roles=None):
     def _path(kind, bought, key):
         if bought:
             return 'SELECTED'
+        if kind == '三連単':
+            trace = ((tk.get('compression') or {}).get('exact') or {}).get('reselection') or {}
+            if trace.get('method') == 'EXACT_COND' and any(key(x) for x in trace.get('dropped', [])):
+                return 'RESELECTED_OUT:EXACT_COND'
         for r in removed:
             if len(r) >= 3 and r[0] == kind and key(r[1]):
                 return f'REMOVED:{r[2]}'
@@ -365,7 +373,102 @@ def failure_chain(rows, marks, tk, order):
           'ORDERED_PAIR': any(x[:2] == (w, s) for x in ex) if ex else None,
           'THIRD': (w, s, t) in set(ex) if ex else None}
     failed = [k for k in CHAIN if st[k] is False]
-    return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE'}
+    return {'layers': st, 'failed': failed, 'first': failed[0] if failed else 'NONE',
+            'exact_set': exact_set_path(ex, (w, s, t))}
+
+
+def exact_set_path(ex, order3):
+    """三連単の買い目に正解の3頭がいたか（Drive HQ3_BAN_CP042・043 の経路分類のうち、買った券だけで読める部分）。
+    HIT＝正順を買っていた／SET_WRONG_ORDER＝同じ3頭の別の並びだけを買っていた／NO_SET＝正解の3頭の並びを1点も買っていない／
+    None＝三連単なし。最終券面のみの分類。候補段階での消失と配分ゼロは区別できない。
+    証拠のみ（券面・点数・本番の判定には影響しない）。"""
+    if not ex:
+        return None
+    o = tuple(str(n) for n in order3)
+    if o in set(ex):
+        return 'HIT'
+    return 'SET_WRONG_ORDER' if any(sorted(x) == sorted(o) for x in ex) else 'NO_SET'
+
+
+def exact_set_all(tk, res, rows, classify):
+    """Post-result ticket evidence. The legacy single-order chain remains unchanged.
+    Return a separate HOLD when the paid orders cannot support a classification.
+    The observation applies to the ticket set only, never to the unobserved pool.
+    """
+    import itertools
+
+    def hold(reason):
+        return {"status": "HOLD", "reason": reason}
+
+    def number(n):
+        if type(n) is int and n > 0:
+            return str(n)
+        if type(n) is str and n.isascii() and n.isdigit() and not n.startswith("0"):
+            return n
+        return None
+
+    if (
+        not isinstance(rows, (list, tuple))
+        or len(rows) < 3
+        or any(not isinstance(x, dict) for x in rows)
+    ):
+        return hold("ROSTER")
+    active = {number(x.get("no")) for x in rows}
+    if None in active or len(active) != len(rows):
+        return hold("ROSTER")
+
+    def trip(seq):
+        if not isinstance(seq, (list, tuple)) or len(seq) != 3:
+            return None
+        key = tuple(number(n) for n in seq)
+        return key if len(set(key)) == 3 and set(key) <= active else None
+
+    if not isinstance(tk, dict) or not isinstance(tk.get("exact"), (list, tuple)):
+        return hold("TICKET_EVIDENCE")
+    lines = [trip(item) for item in tk["exact"]]
+    if None in lines or len(set(lines)) != len(lines):
+        return hold("TICKET_EVIDENCE")
+    if not lines:
+        return {"status": "NO_EXACT_TICKETS", "best": None}
+    if not isinstance(res, dict) or not isinstance(res.get("payouts"), dict):
+        return hold("PAYOUTS")
+    raw = res["payouts"].get("TRIFECTA")
+    if not isinstance(raw, dict) or not raw:
+        return hold("PAYOUTS")
+    orders = set()
+    for t, value in raw.items():
+        path = trip(t.split("-")) if isinstance(t, str) else None
+        if not path or path in orders or type(value) is not int or value <= 0:
+            return hold("PAID_ORDER")
+        orders.add(path)
+    basis = res.get("order")
+    display = trip(basis[:3]) if isinstance(basis, (list, tuple)) else None
+    if display not in orders:
+        return hold("ORDER_CONFLICT")
+    # A tied group may extend beyond third. Require all observable permutations of its occupied slots.
+    choices = [{o[j] for o in orders} for j in range(3)]
+    if any(a & b and a != b for a, b in itertools.combinations(choices, 2)):
+        return hold("TIE_CONFLICT")
+    if choices[0] == choices[2] and choices[1] != choices[0]:
+        return hold("TIE_CONFLICT")
+    if any(len(h) != choices.count(h) for h in choices if h != choices[2]):
+        return hold("TIE_CONFLICT")
+    if len(orders) != sum(len(set(o)) == 3 for o in itertools.product(*choices)):
+        return hold("TIE_INCOMPLETE")
+    by = {"-".join(t): classify(lines, t) for t in sorted(orders)}
+    classes = ("HIT", "SET_WRONG_ORDER", "NO_SET")
+    counts = {s: sum(v == s for v in by.values()) for s in classes}
+    best = next(s for s in classes if counts[s])
+    return {
+        "status": "CHECKED",
+        "orders": len(by),
+        "by_order": by,
+        "counts": counts,
+        "best": best,
+        "any_hit": best == "HIT",
+        "legacy_order": "-".join(display),
+        "scope": "ISSUED_EXACT_ONLY",
+    }
 
 
 def half_below(points, known, below):
@@ -376,6 +479,98 @@ def half_below(points, known, below):
     if below * 2 >= points:
         return True
     return False if (below + max(points - known, 0)) * 2 < points else None
+
+
+def odds_after_post(od):
+    """n505（Drive HQ3_LOCAL_CP057 l71、地方 combo_odds の読み替え）：保存した組合せオッズが発走以降に届いていないか。
+    True＝どれかの券種の受信（新形式 audit[kind].received_at、旧形式は保存時刻 fetched_at）が発走以降、
+    None＝時刻が読めない・時差なし・受信が要求より前、False＝すべて発走前。証拠のみ（本番の点数・券面に影響しない）。"""
+    from datetime import datetime
+    if not od:
+        return False
+    try:
+        post = datetime.fromisoformat(od['post'])
+        times = [datetime.fromisoformat(od['fetched_at'])]
+        for a in (od.get('audit') or {}).values():
+            if isinstance(a, dict) and a.get('received_at'):
+                b = datetime.fromisoformat(a['received_at'])
+                if a.get('requested_at') and b < datetime.fromisoformat(a['requested_at']):
+                    return None
+                times.append(b)
+        if post.utcoffset() is None or any(t.utcoffset() is None for t in times):
+            return None
+        return any(t >= post for t in times)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def check10_publish_lag(r, od, cutoff_min=5):
+    """CHECK10から証拠用オッズの取得完了時刻まで。配信・push・Forward成立の証明には使わない。
+    後者が締切以後なら、この版の直列経路は締切前に公開できない。
+    旧形式の取得完了時刻だけを使った推定は区別し、現行形式の欠落は保留する。
+    """
+    from datetime import datetime, timedelta
+
+    def stamp(s):
+        t = datetime.fromisoformat(s)
+        if t.utcoffset() is None:
+            raise ValueError("timezone")
+        return t
+
+    if not isinstance(r, dict) or not isinstance(r.get('check10'), dict):
+        return None
+    c = r['check10']
+    dec = c.get('decision')
+    if not isinstance(dec, str) or not dec.strip():
+        return None
+    if dec.startswith('MISSED_WINDOW'):
+        return {'status': 'CHECK10_MISSED'}
+    if not dec.startswith('REVISION_2'):
+        return {'status': 'NO_REVISION'} if dec.startswith(('KEEP', 'NO_REVISION')) else None
+    try:
+        post = stamp(r['post'])
+        fin = stamp(c['finished_at'])
+        if 'started_at' in c and stamp(c['started_at']) > fin:
+            return None
+        cut = post - timedelta(minutes=cutoff_min)
+        base = {'margin_after_check10_s': round((cut - fin).total_seconds(), 3)}
+        if od is None or od == {}:
+            return {'status': 'REV2_NO_ODDS', **base}
+        if not isinstance(od, dict) or ('post' in od and stamp(od['post']) != post):
+            return None
+        done = stamp(od['fetched_at'])
+        if done < fin:
+            return None
+        if 'audit' not in od:
+            last, basis = done, 'legacy_fetched_at'
+        else:
+            audit = od['audit']
+            keys = ('sanrenfuku', 'sanrentan')
+            if not isinstance(audit, dict) or set(audit) != set(keys):
+                return None
+            last = fin
+            for kind in keys:
+                item = audit[kind]
+                if not isinstance(item, dict):
+                    return None
+                start, end = stamp(item['requested_at']), stamp(item['received_at'])
+                if not last <= start <= end <= done:
+                    return None
+                last = end
+            basis = 'both_receipts'
+        return {'status': 'REV2_PUBLISH_BLOCKED' if done >= cut else 'REV2_IN_TIME', **base,
+                'odds_wait_s': round((last - fin).total_seconds(), 3),
+                'left_after_odds_s': round((cut - last).total_seconds(), 3),
+                'left_after_fetch_s': round((cut - done).total_seconds(), 3),
+                'basis': basis, 'publish_verified': False}
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def check10_publish_lag_summary(revs):
+    """日次・累計の集計：状態ごとのレース数（CHECK10_MISSED は公開遅延と別の行）。"""
+    from collections import Counter
+    return dict(Counter(((x.get('check10_publish') or {}).get('status')) for x in revs if x.get('check10_publish')))
 
 
 def odds_completeness(od, field):
@@ -541,6 +736,12 @@ def compression_md(rv):
         L.append(f"- {name}: 役割の全組合せ {x.get('universe')}／組み立て {x.get('formed')}／圧縮で外した {x.get('removed')}（{rules}）"
                  f"／買った {x.get('kept')}（全組合せのうち 買った {x.get('universe_kept')}・圧縮で外した {x.get('universe_removed')}"
                  f"・作られなかった {x.get('universe_not_formed')}）")
+        if x.get('conditional_status') == 'RESELECTED':
+            swap = x['reselection']
+            L.append(f"- 圧縮後の再選定で役割内から外した {x['universe_reselected_out']} 組"
+                     f"／役割外を含む入替は {len(swap['added'])} 組、うち圧縮から復帰 {len(swap['restored'])} 組")
+        elif x.get('conditional_status') == 'HELD_INPUT':
+            L.append('- 再選定は入力不成立で保留')
     if fu.get('path_trio'):
         L.append(f"- 着順の組の経路: 三連複 {fu.get('path_trio')}・三連単 {fu.get('path_exact')}")
     return L
@@ -696,6 +897,8 @@ def history_reviews(root, before_day):
     if not root.exists():
         return out
     for d in sorted(p for p in root.iterdir() if p.is_dir() and p.name < str(before_day)):
+        if _held_inputs(d / 'review'):
+            continue
         out += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]
     return [x for x in out if x]
 
@@ -719,6 +922,11 @@ def _race_review_core(out, key, r):
     if not res or not rec:
         return None
     ev, tk = rec['evaluation'], rec['tickets']
+    tables = res.get('payouts')
+    for kind, name in RSP_KEYS:
+        if tk.get(kind) and (not isinstance(tables, dict)
+                            or not _valid_review_table(tables.get(name), kind)):
+            raise ReviewInputHold('UNVERIFIED_' + name)
     rows = {str(x['no']): x for x in ev['rows']}
     w, s, t = (str(n) for n in res['order'][:3])
     marks = {str(k): v for k, v in (ev.get('marks') or {}).items()}
@@ -728,7 +936,8 @@ def _race_review_core(out, key, r):
         return {'no': int(n), 'mark': marks.get(n, ''), 'dcr': x.get('dcr'), 'pop': x.get('pop'), 'win_rank': x.get('win_rank'),
                 'place_rank': x.get('place_rank'), 'hole_rank': x.get('hole_rank'), 'in_role': bool(x.get(role))}
     fin = {'1': info(w, 'role_w'), '2': info(s, 'role_p2'), '3': info(t, 'role_p3')}
-    trio_ret, ex_ret = _ret(tk, res['payouts'], 'trio'), _ret(tk, res['payouts'], 'exact')
+    trio_ret = _ret(tk, tables, 'trio') if tk['trio'] else 0
+    ex_ret = _ret(tk, tables, 'exact') if tk['exact'] else 0
     trio_st, ex_st = len(tk['trio']) * 100, len(tk['exact']) * 100
     import run as _run
     ffl = _run.first_failure(tk, res['order'])                  # recomputed (11/21 results carried a key-type bug)
@@ -811,7 +1020,10 @@ def _race_review_core(out, key, r):
     od = _j(out / f'R{key}.odds.json')
     low = None
     oc = odds_completeness(od, len(ev['rows']))
-    if od and oc and oc['status'] == 'INCOMPLETE':       # B5 n264: 取得が欠けたオッズは投資割れ分析に使わない
+    oap = odds_after_post(od)
+    if od and oap is not False:                         # n505: 発走以降に届いた（または時刻を確かめられない）値は発走前オッズに使わない
+        low = {'excluded': 'ODDS_AFTER_POST' if oap else 'ODDS_TIME_UNVERIFIED', 'odds_at': od.get('fetched_at')}
+    elif od and oc and oc['status'] == 'INCOMPLETE':     # B5 n264: 取得が欠けたオッズは投資割れ分析に使わない
         low = {'excluded': 'ODDS_INCOMPLETE', 'odds_at': od.get('fetched_at')}
     elif od:
         stake_all = tk['points'] * 100
@@ -853,8 +1065,11 @@ def _race_review_core(out, key, r):
                                         for o in orders}}
         P.append({'id': 'P0:DEAD_HEAT', 'level': 'P0', 'what': '3着以内に同着：成立着順ごとに断線を記録', 'evidence': dead_heat})
     return {'key': key, 'order': res['order'][:3], 'shadow': shadow, 'chain': chain, 'dead_heat': dead_heat, 'funnel': funnel, 'exposure': exposure,
+            'exact_set_all': exact_set_all(tk, res, ev['rows'], exact_set_path),
             'compression': tk.get('compression'),
+            'random_same_points': random_same_points(tk, res['payouts'], len(ev['rows']) - len({str(h) for h in (res.get('non_starters') or [])} & set(rows))),
             'low_payout': low, 'odds_completeness': oc,
+            'check10_publish': check10_publish_lag(r, od),
             'refund': res.get('refund'),
             'moisture_band': ev.get('moisture_band'), 'field': len(ev['rows']), 'pfs': res['pfs'], 'stake': res['stake'], 'return': res['return'],
             'ffl': ffl, 'cause': cause, 'formality': tk['formality'], 'revision': res.get('effective_revision'),
@@ -1001,6 +1216,92 @@ def _pct(a, b):
     return round(100 * a / b, 1) if b else None
 
 
+RSP_KEYS = (('trio', 'TRIO'), ('exact', 'TRIFECTA'), ('exacta', 'EXACTA'))
+
+
+class ReviewInputHold(ValueError):
+    """Review only. This cannot change settlement, issue status, or ticket counts."""
+
+
+def _valid_review_table(table, kind):
+    # Missing and explicitly empty tables cannot establish a zero payout.
+    if not isinstance(table, dict) or not table:
+        return False
+    width = 2 if kind == 'exacta' else 3
+    for key, amount in table.items():
+        if type(amount) is not int or amount <= 0 or not isinstance(key, str):
+            return False
+        fields = key.split('-')
+        if (len(fields) != width or len(set(fields)) != width
+                or not all(re.fullmatch('[1-9][0-9]?', x) for x in fields)):
+            return False
+        if kind == 'trio' and fields != sorted(fields, key=int):
+            return False
+    return True
+
+
+def _held_inputs(folder):
+    status = folder / 'input_hold.json'
+    if not status.exists():
+        return False
+    rec = _j(status)
+    return not (isinstance(rec, dict) and rec.get('held') == {})
+
+
+def _write_input_hold(folder, held):
+    status = folder / 'input_hold.json'
+    if held or status.exists():
+        from tempfile import NamedTemporaryFile
+        with NamedTemporaryFile('w', encoding='utf-8', dir=folder, delete=False) as f:
+            json.dump({'held': held}, f, sort_keys=True)
+        Path(f.name).replace(status)
+
+
+def random_same_points(tk, payouts, field):
+    """同じ点数を全組合せから無作為・非復元に選んだときの期待払戻（ヌルモデル、証拠のみ。本番の点数・券面に影響しない）。
+    出典：Drive HQ3_BAN_CP064（生成候補から同数を一様に抜く対照：三連単 平均7.66件・92.73%）・HQ3_LOCAL_CP099
+    （全合法券からの同数抽出 49.73%）、地方版 robustness.random_same_points の読み替え。券種ごとに
+    点数／全組合せ数 × その券種の払戻合計（同着で払戻組が複数なら全組を足す）。field＝取消・除外を除いた出走頭数。
+    返還（凍結後の取消）は控除しない概算。払戻表に券種が無ければ expected_payout は None。"""
+    n = int(field or 0)
+    if n < 3 or not isinstance(payouts, dict):
+        return None
+    combos = {'trio': n * (n - 1) * (n - 2) // 6, 'exact': n * (n - 1) * (n - 2), 'exacta': n * (n - 1)}
+    exp, act, stake, ok, by = 0.0, 0, 0, True, {}
+    for kind, key in RSP_KEYS:
+        pts = len(tk.get(kind) or [])
+        if not pts:
+            continue
+        stake += pts * 100
+        P = payouts.get(key)
+        if not _valid_review_table(P, kind):
+            ok = False
+            by[kind] = {'points': pts, 'combos': combos[kind], 'expected': None, 'actual': None}
+            continue
+        a = _ret(tk, payouts, kind)
+        act += a
+        tot = sum(P.values())
+        e = min(pts, combos[kind]) / combos[kind] * tot
+        exp += e
+        by[kind] = {'points': pts, 'combos': combos[kind], 'expected': round(e, 1), 'actual': a}
+    if not by:
+        return None
+    return {'field': n, 'stake': stake, 'actual_payout': act if ok else None, 'expected_payout': round(exp) if ok else None, 'by_kind': by}
+
+
+def random_same_points_summary(revs):
+    """random_same_points の累計（期待払戻が計算できたレースだけで、実際の PFS と無作為の期待 PFS を並べる）。"""
+    xs = [x['random_same_points'] for x in revs if (x.get('random_same_points') or {}).get('expected_payout') is not None]
+    if not xs:
+        return None
+    S = sum(x['stake'] for x in xs)
+    E = sum(x['expected_payout'] for x in xs)
+    A = sum(x['actual_payout'] for x in xs)
+    return {'races': len(xs), 'stake': S, 'expected_payout': E, 'actual_payout': A,
+            'expected_pfs': _pct(E, S), 'actual_pfs': _pct(A, S),
+            'races_missing': sum(1 for x in revs if x.get('random_same_points') and x['random_same_points'].get('expected_payout') is None)}
+
+
 def payout_robustness(revs, k=3):
     """上位払戻 1..k レースを除いた PFS・最長連敗・収支プラスの R 数（証拠のみ、本番の点数・券面に影響しない）。
     出典：Drive 園田 v2.6-SON 改定要約（単一レース依存）・地方版 forward.robustness の読み替え（帯広1場）。"""
@@ -1016,6 +1317,8 @@ def payout_robustness(revs, k=3):
         s_ = S - sum(bought[i]['stake'] for i in drop)
         b_ = B - sum(bought[i]['return'] for i in drop)
         out[f'pfs_without_top{n}'] = _pct(b_, s_) if len(bought) > n else None
+        # 払戻だけ除き投資はそのまま（HQ3 BAN CP052：33.9% が2つの定義の両方に丸めで一致し、どちらか書かれていなかった）
+        out[f'pfs_without_top{n}_payout_only'] = _pct(b_, S) if len(bought) > n else None
     run = best = 0
     for x in bought:
         run = run + 1 if x['return'] == 0 else 0
@@ -1440,19 +1743,20 @@ def summarize(revs, missed):
             'chain_failed': {k: sum(1 for x in revs if k in ((x.get('chain') or {}).get('failed') or [])) for k in CHAIN},
             'chain_first': dict(Counter((x.get('chain') or {}).get('first') for x in revs if x.get('chain'))),
             'dead_heat': sum(1 for x in revs if x.get('dead_heat')),
-            'robustness': payout_robustness(revs), 'by_moisture_band': by_moisture_band(revs),
+            'robustness': payout_robustness(revs), 'random_same_points': random_same_points_summary(revs), 'by_moisture_band': by_moisture_band(revs),
             'by_honmei_pop_band': by_honmei_pop_band(revs), 'by_info_coverage': by_info_coverage(revs),
             'by_w_count': by_w_count(revs), 'by_gap_wcount': by_gap_wcount(revs), 'rank_discrimination': rank_discrimination(revs),
             'component_auc': component_auc_summary(revs), 'kiep': kiep_summary(revs),
             'axis_dependency': axis_dependency_summary(revs), 'market_drift': market_drift_summary(revs),
             'flat_components': flat_components_summary(revs), 'drop_path': drop_path_summary(revs),
-            'role_receipt': role_receipt_summary(revs), 'role_reasons': role_reason_summary(revs), 'odds_completeness': odds_completeness_summary(revs)}
+            'role_receipt': role_receipt_summary(revs), 'role_reasons': role_reason_summary(revs), 'odds_completeness': odds_completeness_summary(revs),
+            'check10_publish': check10_publish_lag_summary(revs)}
 
 
 def _md(title, s, revs=None):
     L = [f'# {title}', '',
          f"- 精算 {s['races']}R（締切超過 {s['missed']}R）／投資 {s['stake']:,}円・払戻 {s['return']:,}円・PFS {s['pfs']}%"
-         f"（最高配当1本を除くと {s['pfs_without_top1']}%）",
+         f"（最高配当のレースを投資ごと除くと {s['pfs_without_top1']}%）",
          f"- 三連複 的中 {s['trio_hit']}R・PFS {s['trio_pfs']}%／三連単 的中 {s['exact_hit']}R・PFS {s['exact_pfs']}%",
          f"- ◎ 1着 {s['honmei_win']}・3着内 {s['honmei_top3']}／勝ち馬∈W {s['winner_in_W']}・2着∈P2 {s['second_in_P2']}・3着∈P3 {s['third_in_P3']}",
          f"- 最初の断線: {s['ffl']}／原因コード: {s['cause']}",
@@ -1497,9 +1801,16 @@ def _md(title, s, revs=None):
                  f"内側1〜{g['split']} {g['longshot_inner_share']:.0%}（3着内の全馬 {g['all_inner_share']:.0%}）")
     if s.get('robustness'):
         r = s['robustness']
-        L.append(f"- 回収の頑健性（購入 {r['races']}R）: 上位払戻を除いた PFS 1R除き {r['pfs_without_top1']}%"
+        L.append(f"- 回収の頑健性（購入 {r['races']}R）: 上位払戻のレースを投資ごと除いた PFS 1R除き {r['pfs_without_top1']}%"
                  f"・2R除き {r['pfs_without_top2']}%・3R除き {r['pfs_without_top3']}%"
+                 f"（払戻だけ除き投資は残す: {r.get('pfs_without_top1_payout_only')}%・{r.get('pfs_without_top2_payout_only')}%"
+                 f"・{r.get('pfs_without_top3_payout_only')}%）"
                  f"／収支プラス {r['profit_races']}R／最長連敗 {r['longest_losing_streak']}R")
+    if s.get('random_same_points'):
+        q = s['random_same_points']
+        L.append(f"- 同じ点数を全組合せから無作為に選んだ場合の期待（ヌルモデル、{q['races']}R・投資 {q['stake']:,}円）: "
+                 f"期待払戻 {q['expected_payout']:,}円・期待PFS {q['expected_pfs']}%／実際 {q['actual_payout']:,}円・PFS {q['actual_pfs']}%"
+                 + (f"／払戻表に券種が無く計算できない {q['races_missing']}R" if q.get('races_missing') else ''))
     if s.get('by_moisture_band'):
         L.append('- 水分帯別（R・◎1着・◎3着内・勝ち馬∈W・PFS）: ' + '／'.join(
             f"{b} {d['races']}R・{d['honmei_win']}・{d['honmei_top3']}・{d['winner_in_W']}・{d['pfs']}%"
@@ -1538,6 +1849,9 @@ def _md(title, s, revs=None):
         o = s['odds_completeness']
         L.append(f"- 組合せオッズの取得完全性（C(n,3)/P(n,3) と件数照合、INCOMPLETE は投資割れ分析から除外）: {o['races']}R・{o['status']}"
                  f"／欠け 三連複 {o['missing']['sanrenfuku']}組・三連単 {o['missing']['sanrentan']}組")
+    if s.get('check10_publish'):
+        L.append('- 直前見直し後の公開（CP048 FG5：修正版でオッズ受信が締切以降＝公開も締切越え／直前見直しの未実行は別集計）: '
+                 + '／'.join(f"{k} {v}R" for k, v in sorted(s['check10_publish'].items(), key=lambda kv: str(kv[0]))))
     if s.get('axis_dependency'):
         L.append('- 軸への依存（軸の頭数：R・軸を含む券の平均割合・全軸3着内・軸依存の券が全損・その点数・二頭とも3着外）: ' + '／'.join(
             f"{k}頭軸 {d['races']}R・{d['axis_share_mean']:.0%}・{d['all_axis_top3']}・{d['wipeout']}R・{d['wipeout_points']}点・{d['co_failure']}R"
@@ -1567,16 +1881,25 @@ def daily(out, q):
     rd.mkdir(exist_ok=True)
     revs = []
     hist = history_reviews(out.parent, q.get('day') or out.name)
+    held = {}
     for key, r in sorted(q['races'].items()):
         if r.get('state') == 'SETTLED':
-            rv = race_review(out, key, r)
+            try:
+                rv = race_review(out, key, r)
+            except ReviewInputHold as exc:
+                held[key] = str(exc)
+                continue
+            if not rv:
+                held[key] = 'MISSING_REVIEW_INPUT'
+                continue
             if rv:
                 (rd / f'R{key}.review.json').write_text(json.dumps(rv, ensure_ascii=False, indent=1))
                 (rd / f'R{key}.card.md').write_text(race_card_md(rv, recent_same_condition(hist + revs, rv)))
                 revs.append(rv)
     pending = [k for k, r in q['races'].items()       # ABANDONED＝主催者の中止告知（Owner 2026-12-07 決定3）は待たない
                if r.get('state') not in ('SETTLED', 'MISSED_DEADLINE', 'NO_PREDICTION', 'ABANDONED')]
-    if pending or not revs:
+    _write_input_hold(rd, held)
+    if held or pending or not revs:
         return False
     missed = sum(1 for r in q['races'].values() if r.get('state') == 'MISSED_DEADLINE')
     s = summarize(revs, missed)
@@ -1605,6 +1928,8 @@ def backfill_condition(rv, day_dir):
 
 def period(root):
     revs, missed, days = [], 0, []
+    if any(_held_inputs(p / 'review') for p in Path(root).iterdir() if p.is_dir()):
+        return False  # do not overwrite an earlier period with a selected subset
     for d in sorted(p for p in Path(root).iterdir() if (p / 'review' / 'daily_summary.json').exists()):
         days.append(d.name)
         revs += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]

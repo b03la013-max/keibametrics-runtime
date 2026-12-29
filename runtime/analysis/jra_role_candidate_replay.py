@@ -2454,13 +2454,94 @@ DRIVE26_ASI_MIN = 75.0
 
 
 def solo_w_asi(f):
-    """ASI of the frozen AKI v2.1 axes when the formal W set has one head, else None."""
+    """DRIVE26 only: a finite, in-range ASI from the frozen single-head case."""
+    from math import isfinite
     if len(_live(f, 'W')) != 1:
         return None
-    v = (((f.get('static_prediction') or {}).get('aki_jra_v21') or {}).get('axes') or {}).get('ASI')
     try:
-        return float(v)
-    except (TypeError, ValueError):
+        raw = f['static_prediction']['aki_jra_v21']['axes']['ASI']
+        if isinstance(raw, bool):
+            return None
+        asi = float(raw)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return asi if isfinite(asi) and 0 <= asi <= 100 else None
+
+
+def _drive26_bound_snapshot(f, root):
+    """Offline DRIVE26 only. Match the snapshot to this FINAL before consuming a rank."""
+    from formal_request_validator import validate_source_snapshot
+    from math import isfinite
+
+    def finite(value):
+        result = float(value)
+        if not isfinite(result):
+            raise ValueError("non-finite request")
+        return result
+
+    rid = f['race_id']
+    if not isinstance(rid, str) or not _re.fullmatch(r'[A-Za-z0-9_-]+', rid):
+        return None
+    # A later request can replace the file under the same name. Read a single
+    # version and retain the observation only from the object actually validated.
+    path = root / 'runtime/requests' / (rid + '-LIVE-R1-FORMAL.json')
+    req = json.loads(path.read_text(encoding='utf-8'), parse_constant=finite, parse_float=finite)
+    ss = req['source_snapshot']
+    if req['race_id'] != rid or ss['race_id'] != rid:
+        return None
+    cutoff = _dt(f['prediction_cutoff'])
+    if (cutoff.utcoffset() is None or _dt(req['prediction_cutoff']) != cutoff
+            or _dt(ss['prediction_cutoff']) != cutoff):
+        return None
+    ref = f['source_snapshot_sha256']
+    if (not isinstance(ref, str) or not ref or req['source_snapshot_sha256'] != ref
+            or validate_source_snapshot(req)['source_snapshot_sha256'] != ref):
+        return None
+    m = ss['jra_official_market_observation']
+    if m.get('official') is not True or m.get('race_id', rid) != rid:
+        return None
+    if m.get('source_detail_sha256') != ss.get('jra_official_race_card_detail_sha256'):
+        return None
+    for k in ('runner_count', 'observed_runner_count'):
+        if k in m and (type(m[k]) is not int or m[k] != len(m['runners'])):
+            return None
+    for row in m['runners']:
+        if 'horse_no' in row and (type(row['horse_no']) not in (str, int)
+                                  or str(row['horse_no']) != str(row['runner_id'])):
+            return None
+    return ss
+
+
+def _drive26_market(f, root=ROOT):
+    """Only DRIVE26. The observation and its containing snapshot must both qualify."""
+    try:
+        ss = _drive26_bound_snapshot(f, root)
+        if not isinstance(ss, dict):
+            return None
+        m = ss['jra_official_market_observation']
+        if m.get('status') != 'PASS':
+            return None
+        capture = _dt(m['captured_at'])
+        frozen = _dt(ss['source_freeze_at'])
+        cutoff = _dt(f['prediction_cutoff'])
+        if any(d.utcoffset() is None for d in (capture, frozen, cutoff)) or not capture <= frozen <= cutoff:
+            return None
+        active = [str(h) for h in f['static_prediction']['ranking']]
+        records = m['runners']
+        if not isinstance(records, list) or len(records) != len(active):
+            return None
+        positions = {}
+        for row in records:
+            idx = row['popularity_rank']
+            rid = row['runner_id']
+            if (type(idx) is not int or type(rid) not in (int, str) or not 1 <= idx <= len(active)
+                    or idx in positions):
+                return None
+            positions[idx] = str(rid)
+        if len(set(active)) != len(active) or set(positions.values()) != set(active):
+            return None
+        return [positions[i] for i in range(1, len(active) + 1)]
+    except (KeyError, TypeError, ValueError, OverflowError, OSError, AttributeError, RecursionError):
         return None
 
 
@@ -2469,10 +2550,19 @@ def _drive26_picks(f, control):
     if asi is None or asi < DRIVE26_ASI_MIN:
         return None
     W = _live(f, 'W')
-    rank = [str(r) for r in (f.get('static_prediction') or {}).get('ranking') or []]
-    hit = next((r for r in rank if r not in W), None)
-    mk = market_ranking(f)
-    if hit is None or mk is None:
+    order = f['static_prediction'].get('ranking')
+    if not isinstance(order, list) or any(type(x) not in (int, str) or not str(x).strip() for x in order):
+        return None
+    rank = [str(r) for r in order]
+    roster = [str(x['runner_id']) for x in f['role_registry'] if x['column'] == 'W']
+    # At >=75 the top W must be the aligned ZAI_WIN leader on this R56 path.
+    # Quarantine contradictions instead of silently testing a different pair.
+    if (len(rank) < 3 or len(set(rank)) != len(rank) or rank[0] != W[0]
+            or sorted(roster) != sorted(rank)):
+        return None
+    hit = rank[1]
+    mk = _drive26_market(f)
+    if not mk or len(set(mk)) != len(mk) or not set(mk).issubset(rank):
         return None
     ctl = next((r for r in mk if r not in W and r != hit), None)
     if ctl is None:
@@ -4086,10 +4176,35 @@ def drive43_paths(ranking, widths=DRIVE43_WIDTHS):
     return [(h, s, t) for (h, s), w in zip(pairs, widths) for t in [x for x in rank if x not in (h, s)][:w]]
 
 
-def drive43_capture(paths, finish_order):
-    """1 if the official ordered top three is one of the paths, else 0 (None if fewer than three finishers)."""
+def drive43_capture(paths, finish_order, legal_orders=None):
+    """1 if the official ordered top three is one of the paths, else 0 (None if fewer than three finishers).
+
+    At a dead heat the official result lists one order, but every permitted order is correct: a path that keeps
+    any one of `legal_orders` (official top3_orders, canonical) counts once per race (CP044 P0 J44Grade, n489)."""
     top3 = tuple(_d43_horse(x) or str(x) for x in (finish_order or [])[:3])
-    return None if len(top3) < 3 or paths is None else int(top3 in set(paths))
+    if len(top3) < 3 or paths is None:
+        return None
+    ok = {top3} | {tuple(o) for o in (legal_orders or [])}
+    return int(bool(ok & set(paths)))
+
+
+def _d43_legal_orders(official):
+    """Canonical permitted top-three orders from official top3_orders, [] when absent or malformed.
+
+    Malformed or disagreeing lists are caught by drive43_forward_exclusion (FINISH_ORDER_INVALID); here they never
+    widen the capture (n489)."""
+    legal = (official or {}).get('top3_orders')
+    if not isinstance(legal, list):
+        return []
+    out = []
+    for row in legal:
+        if not isinstance(row, list) or len(row) != 3:
+            return []
+        order = _d43_canon(row)
+        if not order or len(set(order)) != 3:
+            return []
+        out.append(order)
+    return out
 
 
 def _d43_horse(x):
@@ -4131,6 +4246,72 @@ def _d43_roster(final):
     return set(c) if c is not None and len(set(c)) == len(c) else None
 
 
+def _d43_orders_disagree(official, final):
+    """Validate the entire tie, including orders other than the listed finish (J47).
+    A compact legacy row can prove consistency, never the authenticity of a result."""
+    if not isinstance(official, dict):
+        return True
+    legal = official.get('top3_orders')
+    if isinstance(legal, list) and len(legal) > 18 * 17 * 16:
+        return True
+    if _d41_finish_disagrees(official, final):
+        return True
+    groups = official.get('finish_groups')
+    if official.get('top3_orders') is None:
+        return (groups is not None or official.get('dead_heat') is True or
+                official.get('top3_is_legacy_representative') is True)
+    orders = _d43_legal_orders(official)  # distinct, on-field and including the primary, checked above
+    flag = official.get('dead_heat')
+    if flag is not None and flag is not (len(orders) > 1):
+        return True
+    legacy = official.get('top3')
+    if official.get('top3_is_legacy_representative') is True and legacy is None:
+        return True
+    if legacy is not None and (not isinstance(legacy, list) or
+                               _d43_canon(legacy) != min(orders, key=lambda o: tuple(map(int, o)))):
+        return True
+    # A tie occupies consecutive columns with the same participants, disjoint from other blocks.
+    # All except the final block must fit exactly. The last may straddle third place.
+    cols = [set(c) for c in zip(*orders)]
+    expected = 1
+    for i, c in enumerate(cols):
+        if any(c & prev and (prev != c or cols[i - 1] != c) for prev in cols[:i]):
+            return True
+        remaining = len(c) - cols[:i].count(c)
+        if i < 2 and cols[i + 1] != c and remaining != 1:
+            return True
+        expected *= remaining
+    if len(orders) != expected:
+        return True
+    if groups is None:
+        return flag is True  # a modern declared tie must include the source groups
+    if not isinstance(groups, list) or not groups:
+        return True
+    by_rank, used = {}, set()
+    field = set(_d43_ranking(final))
+    for g in groups:
+        if not isinstance(g, dict) or not isinstance(g.get('horse_numbers'), list):
+            return True
+        r, ids = g.get('finish'), _d43_canon(g['horse_numbers'])
+        if (type(r) is not int or r < 1 or r in by_rank or not ids or len(set(ids)) != len(ids)
+                or set(ids) & used or not set(ids) <= field):
+            return True
+        used.update(ids)
+        by_rank[r] = set(ids)
+    fo = _d43_canon(official['finish_order'])
+    if not fo or len(fo) != len(set(fo)):
+        return True
+    pos = 0
+    for r in sorted(by_rank):
+        if pos < 3 and (r != pos + 1 or by_rank[r] != cols[pos]):
+            return True
+        end = pos + len(by_rank[r])
+        if not set(fo[pos:end]) <= by_rank[r]:
+            return True
+        pos = end
+    return pos < len(fo)
+
+
 def _d43_row(final, official):
     rank = _d43_ranking(final)
     if rank is None:
@@ -4138,7 +4319,11 @@ def _d43_row(final, official):
     a, c = drive43_paths(rank), drive43_paths(rank, DRIVE43_CONTROL_WIDTHS)
     if a is None:
         return None
-    ka, kc = drive43_capture(a, official.get('finish_order')), drive43_capture(c, official.get('finish_order'))
+    if _d43_orders_disagree(official, final):
+        return None
+    legal = _d43_legal_orders(official)
+    ka = drive43_capture(a, official.get('finish_order'), legal)
+    kc = drive43_capture(c, official.get('finish_order'), legal)
     if ka is None:
         return None
     return {'date': str(final.get('race_id') or '')[-12:-4], DRIVE43_ARMS[0]: ka, DRIVE43_ARMS[1]: kc, 'diff': ka - kc}
@@ -4230,10 +4415,15 @@ def drive43_forward_exclusion(final, official, saved_at, first=DRIVE43_FIRST_ELI
     if fo is not None and not isinstance(fo, list):
         return 'FINISH_ORDER_INVALID'  # e.g. "123" must not pass as a list (CP026 #833)
     if len(fo or []) < 3:
+        if (official.get('top3_orders') is not None or official.get('finish_groups') is not None
+                or official.get('dead_heat') is True or official.get('top3_is_legacy_representative') is True):
+            return 'FINISH_ORDER_INVALID'
         return 'FEWER_THAN_3_FINISHERS'
     top3 = [_d43_horse(x) for x in fo[:3]]
     if None in top3 or len(set(top3)) != 3 or not set(top3) <= set(rank):
         return 'FINISH_ORDER_INVALID'  # duplicated or off-field finisher: unresolved (CP025 J25_829), never a double miss
+    if _d43_orders_disagree(official, final):
+        return 'FINISH_ORDER_INVALID'  # malformed permitted orders, or the listed order is not one of them (n489)
     return None
 
 
@@ -4340,25 +4530,187 @@ def _d43_day_plan(root, date):
 DRIVE43_CALENDAR = 'runtime/jra_index_research/drive43_meeting_calendar.json'
 
 
-def _d43_calendar(root):
+def _d43_calendar(root, with_slots=False):
     """({YYYYMMDD: scheduled race count}, covered_through YYYYMMDD) or None when absent / wrongly shaped.
     The list must come from a source independent of the day-plan generator (e.g. the JRA published meeting
-    calendar copied by hand); a plan file whose name and content agree does not prove a date is complete."""
+    calendar copied by hand); a plan file whose name and content agree does not prove a date is complete.
+    Optional race_ids {YYYYMMDD: [race_id, ...]} binds venue and race number as well as the count: a same-count
+    substitution (阪神 -> 京都) passes the count check (Astra HQ3_JRA_CP033 J33slots, synthetic). A malformed
+    race_ids list makes the whole calendar unreadable (never silently dropped). with_slots=True returns
+    (dates, covered_through, race_ids or None)."""
     p = Path(root) / DRIVE43_CALENDAR
     d = _d43_load(p) if p.exists() else None
     if not isinstance(d, dict) or not isinstance(d.get('dates'), dict) or not isinstance(d.get('source'), str):
         return None
+    if not d['source'].strip():
+        return None
     ct = d.get('covered_through')
     if not (isinstance(ct, str) and _re.fullmatch(r'20[0-9]{6}', ct)):
         return None
-    out = {}
+    slots = d.get('race_ids')
+    if 'race_ids' in d and (not isinstance(slots, dict) or set(slots) != set(d['dates'])):
+        return None
+    out, slot_out = {}, {}
     for k, v in d['dates'].items():
         if not (isinstance(k, str) and _re.fullmatch(r'20[0-9]{6}', k) and k <= ct):
             return None
         if isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 48:
             return None
         out[k] = v
+        if slots is not None:
+            items = slots[k]
+            pat = r'KM-JRA-[A-Z]{3}-' + k + r'-R(?:0[1-9]|1[0-2])'
+            # strings first: set() of a nested list/dict raised TypeError instead of refusing the calendar (CP035)
+            if (not isinstance(items, list) or len(items) != v
+                    or not all(isinstance(x, str) and _re.fullmatch(pat, x) for x in items) or len(set(items)) != v):
+                return None
+            slot_out[k] = sorted(items)
+    if with_slots:
+        return out, ct, (slot_out if slots is not None else None)
     return out, ct
+
+
+def _d43_gap_encoding(obj):
+    # jra_execution_maturity_bridge._canon; this checks internal continuity only.
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+
+
+def _d43_prep_matches(g, rid, stage, runs):
+    """A full preparation must carry the report and manifest stamps. Keep compact gap markers separate."""
+    from datetime import datetime, timedelta, timezone
+    import hashlib
+
+    def stamped(doc):
+        return doc.get('sha256') == hashlib.sha256(
+            _d43_gap_encoding({k: v for k, v in doc.items() if k != 'sha256'})).hexdigest()
+
+    m = g.get('source_checkpoint_manifest')
+    if 'status' in g and g['status'] not in ('PRODUCTION_HANDOFF_BLOCKED', 'PARTIAL_EXACT_GAP_IDENTIFIED'):
+        return False
+    if 'independent_blockers' in g:
+        b = g['independent_blockers']
+        if not isinstance(b, list) or not b or not isinstance(b[0], dict) or b[0].get('stage') != stage:
+            return False
+    if 'source_checkpoint_manifest' in g and (
+            not isinstance(m, dict) or m.get('race_id') != rid or not m.get('source_execution_id')):
+        return False
+    if 'sha256' not in g and not (m and 'sha256' in m):
+        # A full preparation without stamps cannot be silently reduced to a short marker.
+        return m is None or set(m) == {'race_id', 'source_execution_id'}
+    if (not m or not stamped(m) or 'status' not in g or 'independent_blockers' not in g
+            or g.get('family_id') != 'JRA' or g.get('production_prediction_change') is not False
+            or g.get('production_full_pipeline_ready') is not False
+            or any(not isinstance(m.get(k), str) or not m[k].strip()
+                   for k in ('runtime_revision', 'source_freeze_at', 'prediction_cutoff'))
+            or any(not isinstance(m.get(k), str) or not _re.fullmatch('[0-9a-f]{64}', m[k])
+                   for k in ('source_snapshot_sha256', 'receipt_sha256'))):
+        return False
+    start, end = [datetime.fromisoformat(m[k].replace('Z', '+00:00'))
+                  for k in ('source_freeze_at', 'prediction_cutoff')]
+    if (start.utcoffset() is None or end.utcoffset() is None or start >= end
+            or end.astimezone(timezone(timedelta(hours=9))).strftime('%Y%m%d') != rid.split('-')[3]):
+        return False
+    if not runs:
+        return stamped(g)
+    # record_formal_failure adds the history and may append one explanatory hint after preparation.
+    before = {k: v for k, v in g.items() if k not in ('formal_execution_failure', 'formal_execution_failures')}
+    if stamped(before):
+        return True
+    if any(before.get('auto_handoff_error') == 'FORMAL_WORKFLOW_FAILED:' + str(v.get('error') or v.get('conclusion'))
+           for v in runs.values()):
+        before.pop('auto_handoff_error')
+        return stamped(before)
+    return False
+
+
+def _d43_gap_record_ok(path, rid):
+    """Unparseable evidence remains on HOLD. No signature, eligibility or authority is inferred."""
+    try:
+        return _d43_gap_contents_ok(path, rid)
+    except (KeyError, IndexError, TypeError, ValueError, OverflowError, RecursionError, OSError):
+        return False
+
+
+def _d43_gap_contents_ok(path, rid):
+    """One runtime/exact_gaps record that can stand for "no FINAL ever existed" (CP035 J35gapGuard, n470).
+    A file name alone is not evidence: empty, truncated, other-race, duplicate-key or signed-looking records
+    (and symlinks) were counted as SOURCE_GAP_NO_FINAL. Shape check only, not a signature or provenance proof."""
+    def unique(items):
+        doc = dict(items)
+        if len(doc) != len(items):
+            raise ValueError('duplicate key')
+        return doc
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        g = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique)
+    except (ValueError, OSError, RecursionError, UnicodeDecodeError):
+        return False
+    if (not isinstance(g, dict) or g.get('race_id') != rid or g.get('family_id', 'JRA') != 'JRA'
+            or not _re.fullmatch(_re.escape(rid) + r'-[A-Za-z0-9._-]+', path.stem)
+            or g.get('signed_final', False) is not False
+            or g.get('final_sha256') or g.get('immutable_final_sha256')):
+        return False
+    stage = g.get('first_blocked_stage')
+    if not isinstance(stage, str) or not stage.strip():
+        return False
+    # CP036 J36guard (n478): contradictions inside the record. Still not a signature or provenance proof.
+    eid = path.stem
+
+    _d43_gap_encoding(g)  # reject non-finite values ignored by Python's permissive JSON parser
+    def same_exec(doc):
+        # A derived filename may append a suffix. A race ID or an arbitrary prefix is not an execution ID.
+        for k in ('execution_id', 'source_execution_id'):
+            if k not in doc:
+                continue
+            v = doc[k]
+            if (not isinstance(v, str) or not v.startswith(rid + '-') or len(v) <= len(rid) + 1
+                    or (v != eid and not eid.startswith(v + '-'))):
+                return False
+        return True
+
+    def no_claim(doc):
+        return (doc.get('family_id', 'JRA') == 'JRA'
+                and all(doc.get(k, False) is False for k in (
+                    'acceptance_only', 'signed_final', 'production_prediction_change', 'production_full_pipeline_ready'))
+                and all(doc.get(k) in ('', None) for k in (
+                    'final_sha256', 'immutable_final_sha256', 'final_receipt_sha256')))
+
+    runs = {}
+    if not same_exec(g) or not no_claim(g):
+        return False
+    if 'formal_execution_failures' in g or 'formal_execution_failure' in g:
+        runs = g.get('formal_execution_failures')
+        if not isinstance(runs, dict) or not runs:
+            return False
+        for k, r in runs.items():
+            if (not isinstance(r, dict) or not _re.fullmatch(r'[1-9][0-9]*', k) or str(r.get('run_id')) != k
+                    or r.get('race_id') != rid or r.get('family_id', 'JRA') != 'JRA'
+                    or r.get('execution_id') != eid or r.get('production_prediction_change') is not False
+                    or r.get('signed_final') is not False or not same_exec(r) or not no_claim(r)
+                    or r.get('conclusion') not in (None, 'failure', 'timed_out', 'cancelled')
+                    or not isinstance(r.get('first_failed_stage'), str) or not r['first_failed_stage'].strip()):
+                return False
+        # record_formal_failure keeps the numerically largest run as the latest one (not the last lexical key).
+        # Typed, exact comparison (True is not run id 1), preserving numeric order on decimal keys.
+        latest = max(runs, key=lambda v: (len(v), v))
+        if _d43_gap_encoding(g.get('formal_execution_failure')) != _d43_gap_encoding(runs[latest]):
+            return False
+    m = g.get('source_checkpoint_manifest')
+    if m is not None and (not isinstance(m, dict) or not same_exec(m) or not no_claim(m)):
+        return False
+    return _d43_prep_matches(g, rid, stage, runs)
+
+
+def _d43_recorded_gap(root, rid):
+    """Every gap record for the race passes the shape check, and no FINAL or settled result for it is on disk."""
+    base = Path(root) / 'runtime'
+    # A settled result (runtime/results/<race_id>.json) implies a frozen prediction existed (CP036 has_result, n478).
+    if any((base / store / f'{rid}.json').exists() or (base / store / f'{rid}.json').is_symlink()
+           for store in ('final_artifacts', 'results')):
+        return False
+    paths = sorted((base / 'exact_gaps').glob(f'{rid}-*.json'))
+    return bool(paths) and all(_d43_gap_record_ok(q, rid) for q in paths)
 
 
 def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
@@ -4367,12 +4719,12 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
     A FINAL that was never saved (or was removed) is invisible to the file listing: with the date check alone,
     dropping one race from both the counted rows and the exclusions could turn NO_DIFFERENCE into SUPPORTED
     (CP029 J29_COMPLETE, synthetic). Each scheduled race must be accounted for: counted, excluded with a reason,
-    scope-excluded in the plan, or a recorded source gap (runtime/exact_gaps/<race_id>-*.json, no FINAL ever
-    existed). Anything else is SCHEDULED_FINAL_MISSING (unresolved). Dates without a readable plan, and counted
+    scope-excluded in the plan, or a recorded source gap (runtime/exact_gaps/<race_id>-*.json that passes
+    _d43_gap_record_ok, no FINAL on disk; CP035 n470). Anything else is SCHEDULED_FINAL_MISSING (unresolved). Dates without a readable plan, and counted
     races the plan does not list, are reported and keep the verdict HOLD up to the gate date.
     plan(date) -> (ids, scope_excluded) or None; default reads runtime/jra_race_day_plan."""
     plan = plan or (lambda d: _d43_day_plan(root, d))
-    cal = calendar() if callable(calendar) else calendar if calendar is not None else _d43_calendar(root)
+    cal = calendar() if callable(calendar) else calendar if calendar is not None else _d43_calendar(root, with_slots=True)
     seen, conflicts = {}, set()
     for x in [*rows, *excluded]:
         rid = str(x['race_id'])
@@ -4386,7 +4738,9 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
         d = p.stem.replace('-', '')
         if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
             dates.add(d)
-    cal_dates, cal_ct = cal if cal else ({}, None)
+    cal_dates, cal_ct = cal[:2] if cal else ({}, None)
+    slot_map = cal[2] if cal and len(cal) > 2 else None  # CP033 J33slots: venue + race number, not count only
+    slot_mismatch = []
     off_calendar = sorted(d for d in dates if cal_ct and d <= cal_ct and d not in cal_dates)
     for d in cal_dates:  # a date that lost its plan, FINALs and results together still appears here (n459)
         if DRIVE43_FIRST_ELIGIBLE <= d <= DRIVE43_LAST_CARD:
@@ -4400,6 +4754,8 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
         ids, scope_ex = got
         if d in cal_dates and len(ids) != cal_dates[d]:
             count_mismatch.append(d)
+        if slot_map is not None and d in cal_dates and set(ids) != set(slot_map.get(d, ())):
+            slot_mismatch.append(d)
         if seen.get(d, set()) & scope_ex:
             no_plan.append(d)
             continue
@@ -4407,7 +4763,7 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
         for rid in sorted(ids - seen.get(d, set())):
             if rid in scope_ex:
                 reason = 'SCHEDULE_SCOPE_EXCLUDED'
-            elif list((Path(root) / 'runtime/exact_gaps').glob(f'{rid}-*.json')):
+            elif _d43_recorded_gap(root, rid):
                 reason = 'SOURCE_GAP_NO_FINAL'
             else:
                 reason = 'SCHEDULED_FINAL_MISSING'
@@ -4416,7 +4772,8 @@ def drive43_schedule_check(rows, excluded, root=ROOT, plan=None, calendar=None):
     return {'checked_dates': len(dates) - len(no_plan), 'dates_without_plan': no_plan,
             'not_in_plan': unexpected, 'scheduled_final_missing': missing,
             'calendar': {'registered': cal is not None, 'covered_through': cal_ct,
-                         'count_mismatch': count_mismatch, 'off_calendar': off_calendar}}
+                         'count_mismatch': count_mismatch, 'off_calendar': off_calendar,
+                         'ids_checked': slot_map is not None, 'slot_mismatch': slot_mismatch}}
 
 
 def drive43_gate_date(rows, races=3240, dates=90):
@@ -4442,7 +4799,7 @@ def drive43_gate_report(rows, excluded, n_boot=100000, closed_through=None, sche
                                                *(str(r)[-12:-4] for r in schedule['not_in_plan'])]
     cal = (schedule or {}).get('calendar')  # absent = not checked (legacy callers)
     if cal is not None:
-        sched_dates += [*cal.get('count_mismatch', []), *cal.get('off_calendar', [])]
+        sched_dates += [*cal.get('count_mismatch', []), *cal.get('off_calendar', []), *cal.get('slot_mismatch', [])]
     sched_open = any(gd is None or d <= gd for d in sched_dates)
     # n459: the gate date must lie inside an independently registered meeting calendar
     if cal is not None and gd is not None and (not cal.get('registered') or (cal.get('covered_through') or '') < gd):
@@ -4805,27 +5162,137 @@ def nobet_review(dates, root=ROOT):
             'rows': nob, 'control_rows': ctl}
 
 
+# Independent audit of the three legacy research readers only. DRIVE41-43 use
+# their own registered gates. No signing, inference, settlement or freeze writer changes.
+class _RoleHold(ValueError):
+    pass
+
+
+def _role_unique(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise _RoleHold('DUPLICATE_JSON_KEY')
+    return data
+
+
+def _role_packet(path):
+    from math import isfinite
+
+    def finite(s):
+        n = float(s)
+        if not isfinite(n):
+            raise _RoleHold('NONFINITE')
+        return n
+
+    value = json.loads(path.read_bytes(), object_pairs_hook=_role_unique,
+                       parse_float=finite, parse_constant=finite)
+    if not isinstance(value, dict):
+        raise _RoleHold('INVALID_OBJECT')
+    return value
+
+
+def _role_time(s):
+    value = _d41_time(s) if isinstance(s, str) else None
+    if value is None:
+        raise _RoleHold('TIME_UNKNOWN')
+    return value.astimezone(_d41dt.timezone.utc)
+
+
+def _role_evidence(root, p, rid, pre, final, result):
+    import jra_production_postresult as pp
+
+    if (pre.get('profile') != 'KM-JRA-ROLE-CANDIDATE-FORWARD-v1' or pre.get('production_effect') != 'NONE'
+            or pre.get('sha256') != _sha({k: v for k, v in pre.items() if k != 'sha256'})):
+        raise _RoleHold('FREEZE_NOT_IDENTICAL')
+    if final.get('race_id') != rid or not pre.get('final_sha256') or pre['final_sha256'] != final.get('sha256'):
+        raise _RoleHold('FINAL_NOT_IDENTICAL')
+    if not drive41_result_bound(result, final):
+        raise _RoleHold('RESULT_NOT_BOUND')
+    official = result['official_result']
+    post = _role_time(final['scheduled_post_at'])
+    freeze = _role_time(pre['frozen_at'])
+    if (_role_time(pre['scheduled_post_at']) != post
+            or post.astimezone(_D41_JST).strftime('%Y%m%d') != rid[-12:-4]):
+        raise _RoleHold('POST_MISMATCH')
+    saved = _d41_git_saved_at(p)
+    if saved is None or saved.tzinfo is None or _role_packet(p) != pre:
+        raise _RoleHold('SAVE_UNPROVEN')
+    # Commit records only carry integer seconds. Use the registered floor on freeze,
+    # and never accept a commit at the post.
+    if not (freeze < post and freeze.replace(microsecond=0) <= saved < post <= _role_time(official['captured_at'])):
+        raise _RoleHold('EVENT_ORDER')
+    receipt = final['final_receipt']['receipt']
+    if (receipt.get('race_id') != rid or _role_time(receipt['timestamp']) > freeze
+            or pp._sha(receipt) != final.get('final_receipt_sha256')):
+        raise _RoleHold('RECEIPT_NOT_BOUND')
+    try:
+        pp.verify_final(final)
+        pp.verify_archived_final_signature(final, root=root, race_id=rid)
+    except (pp.ProductionPostResultError, ImportError) as exc:
+        raise _RoleHold('ARCHIVED_FINAL_UNVERIFIED') from exc
+    finish = official.get('finish_order')
+    if (not isinstance(finish, list) or len(finish) < 3
+            or any(type(i) is not int or not 1 <= i <= 18 for i in finish)
+            or len(set(finish)) != len(finish) or set(finish).intersection(official.get('refund_runner_ids') or [])
+            or finish[:3] not in official.get('top3_orders', [official.get('top3')])):
+        raise _RoleHold('FINISH_ORDER_UNRESOLVED')
+    actual = settle_final(final, official)
+    for field in ('total_investment', 'refund', 'effective_investment', 'total_payout'):
+        if type(result['settlement'].get(field)) is not int or result['settlement'][field] != actual[field]:
+            raise _RoleHold('SETTLEMENT_MISMATCH')
+    return official
+
+
+def _role_study(root, lane, build):
+    """Hold an uncertain source without dropping other races or awarding Forward certification."""
+    import jra_production_postresult as pp
+    rows, excluded, skipped, ties = [], [], [], []
+    for p in sorted((root / FWD).glob('*/pre_result.json')):
+        rid = p.parent.name
+        try:
+            if not _re.fullmatch(r'KM-JRA-[A-Z0-9]+-[0-9]{8}-R[0-9]{2}', rid):
+                raise _RoleHold('RACE_PATH_INVALID')
+            pre = _role_packet(p)
+            if pre.get('race_id') != rid:
+                raise _RoleHold('RACE_ID_MISMATCH')
+            rp = root / 'runtime/results' / (rid + '.json')
+            if not rp.is_file():
+                raise _RoleHold('AWAITING_RESULT')
+            final = _role_packet(root / 'runtime/final_artifacts' / (rid + '.json'))
+            official = _role_evidence(root, p, rid, pre, final, _role_packet(rp))
+            arms = pre.get('arms')
+            if not isinstance(arms, dict) or set(arms).intersection(('race_id', 'baseline', 'strata')):
+                raise _RoleHold('INVALID_ARMS')
+            paid = bool(final['final_ticket']['tickets'])
+            if ((paid and ('nobet_virtual' in pre or 'drive35_nobet' in pre))
+                    or (not paid and any(v is not None for v in arms.values()))):
+                raise _RoleHold('TICKET_LAYER_MISMATCH')
+            if ((lane == 'paid') != paid or (lane == 'd35' and 'drive35_nobet' not in pre)):
+                skipped.append(rid)
+                continue
+            if not paid and rid[-12:-4] < '20261219':  # DRIVE33 / DRIVE35 registration
+                raise _RoleHold('BEFORE_FIRST_ELIGIBLE_CARD')
+            row = build(rid, pre, final, official)
+            if len(official.get('top3_orders') or []) > 1:
+                ties.append(rid)  # payout includes all winning orders. Role class is diagnostic only.
+            rows.append(row)
+        except _RoleHold as exc:
+            excluded.append({'race_id': rid, 'reason': str(exc)})
+        except (AttributeError, TypeError, ValueError, OverflowError, IndexError, KeyError, OSError,
+                RecursionError, pp.ProductionPostResultError) as exc:
+            excluded.append({'race_id': rid, 'reason': 'INPUT_OR_SETTLEMENT_' + type(exc).__name__})
+    return rows, {'classification': 'PRESTART_RESEARCH_REPLAY / NOT_CERTIFIED',
+                  'note': 'Evidence of preregistration, delivery and independent pre-cutoff readback is separate.',
+                  'evidence': {'certified_forward': 0, 'not_applicable': skipped, 'tied_diagnostic': ties},
+                  'excluded': excluded}
+
+
 def evaluate_nobet_forward(root=ROOT):
-    """Forward version: only virtual tickets frozen before the post (pre_result.json nobet_virtual) count."""
     from collections import Counter
-    rows = []
-    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        virt = pre.get('nobet_virtual')
-        if not virt:
-            continue
-        rid = pre['race_id']
-        rp = root / 'runtime/results' / f'{rid}.json'
-        if not rp.exists():
-            continue
-        official = json.loads(rp.read_text())['official_result']
-        if (not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']
-                or not official.get('finish_order')):
-            continue
-        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
-        rows.append(classify_nobet(final, official, virt))
-    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
-            'classes': dict(Counter(r['class'] for r in rows)), 'summary': _agg_virtual(rows), 'rows': rows}
+    def settle(rid, pre, final, official):
+        return classify_nobet(final, official, pre['nobet_virtual'])
+    rows, report = _role_study(root, 'review', settle)
+    return {**report, 'classes': dict(Counter(r['class'] for r in rows)), 'summary': _agg_virtual(rows), 'rows': rows}
 
 
 # ---- DRIVE35: W=P2 duplication on every FINAL (n198), record only ----
@@ -4880,42 +5347,15 @@ def drive35_review(dates, root=ROOT):
 
 
 def evaluate_drive35_forward(root=ROOT):
-    """Forward version for the no-bet layer: only drive35_nobet frozen before the post counts
-    (the purchased layer is in evaluate_forward through the two CANDIDATES arms)."""
-    rows = []
-    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        d35 = pre.get('drive35_nobet')
-        if not d35:
-            continue
-        rid = pre['race_id']
-        rp = root / 'runtime/results' / f'{rid}.json'
-        if not rp.exists():
-            continue
-        official = json.loads(rp.read_text())['official_result']
-        if (not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']
-                or not official.get('finish_order')):
-            continue
-        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
-        rows.append(_d35_row(rid, final, official, d35['WP2_DUP_P3_SECONDS'], d35['MARKET_TOP3_SAME_SHAPE_CONTROL']))
-    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
-            'summary': _d35_agg(rows), 'rows': rows}
+    def settle(rid, pre, final, official):
+        pair = pre['drive35_nobet']
+        return _d35_row(rid, final, official, pair['WP2_DUP_P3_SECONDS'], pair['MARKET_TOP3_SAME_SHAPE_CONTROL'])
+    rows, report = _role_study(root, 'd35', settle)
+    return {**report, 'summary': _d35_agg(rows), 'rows': rows}
 
 
 def evaluate_forward(root=ROOT):
-    rows = []
-    for p in sorted(glob.glob(str(root / FWD / '*' / 'pre_result.json'))):
-        pre = json.loads(Path(p).read_text())
-        rid = pre['race_id']
-        rp = root / 'runtime/results' / f'{rid}.json'
-        if not rp.exists():
-            continue
-        official = json.loads(rp.read_text())['official_result']
-        if not official.get('captured_at') or pre['frozen_at'] >= official['captured_at']:
-            continue  # only freezes made before the result count as forward OOS
-        final = json.loads((root / 'runtime/final_artifacts' / f'{rid}.json').read_text())
-        if not (final.get('final_ticket') or {}).get('tickets'):
-            continue
+    def settle(rid, pre, final, official):
         base_inv, base_pay = _settle(final, official)
         row = {'race_id': rid, 'baseline': {'investment': base_inv, 'payout': base_pay}}
         for name, arm in pre['arms'].items():
@@ -4929,7 +5369,8 @@ def evaluate_forward(root=ROOT):
             f['final_ticket'] = {**f['final_ticket'], 'tickets': arm['tickets'], 'total_investment': arm['investment']}
             inv, pay = _settle(f, official)
             row[name] = {'investment': inv, 'payout': pay}
-        rows.append(row)
+        return row
+    rows, report = _role_study(root, 'paid', settle)
     agg = {}
     for name in ['baseline', *CANDIDATES]:
         inv = sum((r.get(name) or r['baseline'])['investment'] for r in rows)
@@ -4946,7 +5387,7 @@ def evaluate_forward(root=ROOT):
             sp = split(live, lambda r, n=name: (r[n]['payout'] - r[n]['investment'])
                        - (r['baseline']['payout'] - r['baseline']['investment']))
             by_arm[name] = {'strata': sp, 'venue_rule': venue_rule(sp)}
-    return {'classification': 'FORWARD_OOS (frozen before result)', 'note': 'no significance claim below 100 races',
+    return {**report,
             'summary': agg, 'by_arm': by_arm}
 
 

@@ -96,6 +96,41 @@
    "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP031』J31_CLAUDE.md・FINDINGS.md §1（#848 の独立追試、架空例のみ。実運用での発生は未確認）",
    "change": "判定の手順だけを厳しくする（n459。幅・対照・主指標・門・採用/戻す条件・本番は不変）。開催日の計画・FINAL・結果が同時に消えるとその日は名簿に現れず数えられないため、日計画の生成側と独立に登録した開催日程 runtime/jra_index_research/drive43_meeting_calendar.json（JRA 公表の開催日と競走数を手で写す）と照合する。暦の日に読める計画が無い、計画の競走数が暦と違う、暦の範囲内で暦に無い日の行がある、のいずれも門の日まで HOLD。門の開催日が暦の covered_through より後、または暦が未登録・形式違いなら HOLD。計画ファイル名と中身の一致を日の完全性の証明とはみなさない",
    "data_seen": "12/26 以前の前向きデータは0件（初回対象日の前の改定）。暦は現時点で covered_through 20261225・開催日0件（未登録扱いと同じく門は HOLD のまま）"
+  },
+  {
+   "at": "2026-12-27T01:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP033_20261226_2207_JST』RESEARCH.zip（FINDINGS P0-4・history/J33slots.patch・calendar/20261226.json・20261227.json、架空反例）。JRA 公表 www.jra.go.jp/kouza/yoko/2026/1226.pdf・1227.pdf",
+   "change": "判定の手順だけを厳しくする（n464。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 開催日程の照合を件数だけでなく競走ID（場・R番号）でも行う：暦に race_ids がある日は、日計画の競走ID集合が一致しないと slot_mismatch として門の日まで HOLD（同数で阪神→京都の取り違えが件数照合を通る反例）。race_ids の形が壊れていれば暦ごと読めない扱い（黙って捨てない）。(2) 暦に 12/26・12/27（中山・阪神 各12R）を JRA 公表 PDF から手で写して登録（covered_through 20261225→20261227）",
+   "data_seen": "12/26 の前向き行は判定に使っていない（暦の登録と照合手順の変更のみ、差分・結果は見ていない）。12/27 は開催前"
+  },
+  {
+   "at": "2026-12-27T04:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP035_20261227_0232_JST』RESEARCH.zip（CHECKPOINT §3・history/J35gapGuard.patch・ISSUE_REGISTER J35-G、架空反例4件）",
+   "change": "判定の手順だけを厳しくする（n472。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 計画の競走を SOURCE_GAP_NO_FINAL（正当な欠落）と数えるのは、runtime/exact_gaps/<競走ID>-*.json がすべて形の検査（通常ファイル・重複キー無しの JSON・race_id 一致・family JRA・signed_final でない・FINAL の sha 無し・first_blocked_stage が空でない・formal_execution_failures の各回が同じ競走で未署名）を通り、かつ runtime/final_artifacts/<競走ID>.json が無い時だけ。空・途中で切れた・他競走・署名済みと矛盾する記録はファイル名があっても SCHEDULED_FINAL_MISSING（未解決、門日まで HOLD）。(2) 暦の race_ids に配列・辞書が混じると例外で止まっていたのを、暦ごと読めない扱いにする。形の検査は原本・署名・削除歴の証明ではない",
+   "data_seen": "12/26 の前向き行は判定に使っていない（差分・結果は見ていない）。保存済み当日計画 11/28 以降の実際の欠落記録はすべて新しい検査を通ることを確認（判定に影響なし）。12/27 は開催中"
+  },
+  {
+   "at": "2026-12-27T07:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP036_20261227_0439_JST』RESEARCH.zip（CHECKPOINT P0・history/J36guard.patch・GUARD.csv、架空反例5件）",
+   "change": "判定の手順だけを厳しくする（n478。幅・対照・主指標・門・採用/戻す条件・本番は不変）。n472 の形の検査に、記録の中の矛盾を加える：(1) formal_execution_failure（最新）が formal_execution_failures の数値最大の回と一致しない、(2) 記録・各回・source_checkpoint_manifest の execution_id／source_execution_id がファイル名の実行と違う（同じ実行の派生名は可）、(3) 回の番号が数字でない（010 等）・family が JRA でない・conclusion が failure／timed_out／cancelled 以外、(4) acceptance_only・production_prediction_change・production_full_pipeline_ready が真、(5) runtime/results/<競走ID>.json（精算済みの結果）がある、のどれかなら SOURCE_GAP_NO_FINAL と数えず SCHEDULED_FINAL_MISSING（門日まで HOLD）。sha256 の再計算による照合（J36guard の後半）は実記録の作り方の確認が要るため入れない",
+   "data_seen": "12/26・12/27 の前向き行は判定に使っていない。保存済みの欠落記録 98件で、変更前に通っていた記録はすべて変更後も通る（11/28 以降は全件通過、判定に影響なし）"
+  },
+  {
+   "at": "2026-12-27T10:00:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP040_20261227_0735_JST』RESEARCH.zip（CHECKPOINT §1・history/J40Gap.patch・SYNTHETIC.csv、人工91日3,264枠の架空反例10種）",
+   "change": "判定の手順だけを厳しくする（n483。幅・対照・主指標・門・採用/戻す条件・本番は不変）。n478 の記録内矛盾の検査に追加：(1) 実行ID が競走ID＋接尾辞の形でない・途中で切れている、(2) 各回の execution_id がファイル名の実行と違う・production_prediction_change が false でない、(3) 最新回の比較を型まで厳密に（真偽値と整数1を同一視しない、10進の回番号順）、(4) signed_final 真・final_sha256／immutable_final_sha256／final_receipt_sha256 の記載（FINAL 参照の混入）、(5) source_checkpoint_manifest の sha256 刻印・凍結時刻と締切の順序・締切日と競走日の一致・status／independent_blockers の段階の不一致、(6) NaN 等の非有限値、のどれかなら SOURCE_GAP_NO_FINAL と数えず SCHEDULED_FINAL_MISSING（門日まで HOLD）。短い互換記録（race_id と source_execution_id だけの manifest）は従来どおり読む",
+   "data_seen": "12/26・12/27 の前向き行は判定に使っていない。保存済みの欠落記録 98件で変更前 91件通過→変更後 66件通過。変化した 25件はすべて 10/3・10/4・10/10（DRIVE43 の対象期間 12/26〜 の外）で、11/28 以降の記録と対象期間の判定には影響なし"
+  },
+  {
+   "at": "2026-12-27T16:30:00+09:00",
+   "before_first_card": false,
+   "source": "Drive『Astra_6.3_JRA_非公開研究/HQ3_JRA_CP044』FINDINGS.md P0・J44Grade（同着の許容順。歴史データの研究、KM の 12/26・27 の結果は見ていない）",
+   "change": "判定の手順だけを直す（n489。幅・対照・主指標・門・採用/戻す条件・本番は不変）。(1) 同着で公式の許容順 top3_orders が複数あるとき、いずれか1つが27通りに入っていれば的中1（競走あたり1回まで）。従来は finish_order に並んだ1通りだけを見ていたため、同じ3頭・許容される並びでも不的中になり得た。両群に同じ規則を当てるので対照との比較は対称。(2) top3_orders が壊れている・finish_order の上位3頭が許容順のどれにも無いときは FINISH_ORDER_INVALID（未解決）として一覧に残す",
+   "data_seen": "12/26 の前向き対象は保存済み。改定は CP044 の歴史比較（11/22 東京12R の同着で A・R の差1件が消える例）から決め、12/26・27 の DRIVE43 の結果・同着の有無は見ていない。12/26 以降に同着があった競走は改定前後の両方の判定を参考として残すこと"
   }
  ]
 }

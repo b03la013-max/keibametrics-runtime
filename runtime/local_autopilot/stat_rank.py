@@ -89,36 +89,123 @@ def design(X, mk, arm):
 
 
 def race_src(day_dir, key):
-    """The frozen inputs of the delivered revision (Rev2 where it took effect)."""
+    # Preserve the two-item API and the same source decision.
+    return _selected_src(day_dir, key)[:2]
+
+
+def _selected_src(day_dir, key):
+    """Read the candidate artifacts and identify the actual path, not a claim of delivery."""
     dd = Path(day_dir)
     for fd in (dd / 'formal' / 'rev2', dd / 'formal'):
         f = _load(fd / f'{key}.full29.json')
         r = _load(fd / f'{key}.source_receipt.json')
         if f and r and (fd.name != 'rev2' or (fd / f'{key}.result.json').exists() or (fd / f'{key}.summary.json').exists()):
-            return f, _odds(r)
-    return None, {}
+            return f, _odds(r), ('rev2' if fd.name == 'rev2' else 'rev1')
+    return None, {}, None
 
 
-def dataset(root, before=None, since=None):
+def _revision_snapshot(day):
+    # An absent or unreadable declaration is unknown. Never infer delivery.
+    try:
+        races = _load(day / 'queue.json')['races']
+        return {k: r.get('formal_effective') for k, r in races.items() if isinstance(r, dict)}
+    except (TypeError, KeyError, ValueError, AttributeError, OSError, RecursionError):
+        return {}
+
+
+def _runner_no(v):
+    """1..18 as int from an int or an ASCII decimal string; None otherwise (bool is not a number)."""
+    if type(v) is int:
+        n = v
+    elif type(v) is str and v.strip().isascii() and v.strip().isdecimal():
+        digits = v.strip().lstrip('0')
+        if not 1 <= len(digits) <= 2:
+            return None
+        n = int(digits)
+    else:
+        return None
+    return n if 1 <= n <= 18 else None
+
+
+def _training_target(hs, res):
+    """(gone, top3) for training, or None to skip the race (Drive n518, Astra HQ3 FAMILY_PFS CP012 TGT).
+    Non-starters given as strings ("2") were not removed from the order (int 2 not in {"2"}), so a
+    withdrawn runner could stay in the training target. Normalise both lists to ints; skip (never guess)
+    when the order holds a duplicate or an unreadable number. Real data: 0 targets changed (CP012, 190 races)."""
+    # Drive n519 (Astra HQ3 LOCAL CP084): a scalar "12" is not the runners 1 and 2. Only lists are read;
+    # a non-list order or non-starter field skips the race (real data: every field is a list, 0 races change).
+    if not isinstance(res, dict) or not isinstance(res.get('order'), list):
+        return None
+    if any(res.get(k) is not None and not isinstance(res[k], list) for k in ('non_starters', 'non_starters_inferred')):
+        return None
+    if (not isinstance(hs, list) or any(type(x) is not int or not 1 <= x <= 18 for x in hs)
+            or len(set(hs)) != len(hs)):
+        return None
+    order = [_runner_no(h) for h in res['order']]
+    if None in order or len(set(order)) != len(order):
+        return None
+    gone = set()
+    for k in ('non_starters', 'non_starters_inferred'):
+        for h in res.get(k) or []:
+            n = _runner_no(h)
+            if n is not None:
+                gone.add(n)
+    # Do not promote the fourth finisher if an actual finisher is absent from the field.
+    if any(h not in hs and h not in gone for h in order):
+        return None
+    top = [h for h in order if h not in gone and h in hs][:3]
+    return gone, top
+
+
+def _malformed_non_starters(res):
+    """Number of non-starter elements that are not a readable runner number (Drive n524, Astra HQ3 LOCAL CP093
+    L108_BAD_CELL). _training_target ignores them, so a withdrawn runner may stay in the target unseen. Record only:
+    the race is kept (CP093: blanket exclusion of such rows is not recommended; recover from the source first)."""
+    return sum(1 for k in ('non_starters', 'non_starters_inferred') if isinstance(res.get(k), list)
+               for h in res[k] if _runner_no(h) is None)
+
+
+def _coerced_runner_ids(full29):
+    """Runners whose number is not a clean runner number before features() casts it with int() (Drive n525,
+    Astra HQ3_LOCAL_CP098 L113_TRAINING_IDS): 1.7 and True both become 1 and pass the later checks unseen.
+    Counts the value features() reads (no, else horse_no, else runner_id) that _runner_no would not accept
+    (float incl. 3.0, bool, None, out of range, non-decimal text). Record only: rows and features are unchanged
+    (CP098: quarantining rows before the source is recovered can lose information; old tables keep no raw types).
+    The win-odds side (_odds) is not covered here."""
+    try:
+        runners = full29.get('runners') or []
+    except AttributeError:
+        return 0
+    return sum(1 for r in runners if isinstance(r, dict)
+               and _runner_no(r.get('no') or r.get('horse_no') or r.get('runner_id')) is None)
+
+
+def dataset(root, before=None, since=None, *, trace=None):
     """-> list of (day, key, horses, X, mk, finish_order_top3)"""
     out = []
     for dd in sorted(Path(root).glob('20??-??-??')):
         if (before and dd.name >= before) or (since and dd.name < since):
             continue
+        effective = _revision_snapshot(dd) if trace is not None else {}
         for sp in sorted((dd / 'formal').glob('*.summary.json')):
             key = sp.name.split('.')[0]
             res = _load(dd / f'{key}.result.json') or {}
-            if not res.get('order'):
+            if not isinstance(res, dict) or not res.get('order'):
                 continue
-            f, odds = race_src(dd, key)
+            f, odds, chosen = _selected_src(dd, key)
             if not f:
                 continue
             hs, X, mk = features(f, odds)
-            gone = set(res.get('non_starters') or []) | set(res.get('non_starters_inferred') or [])
-            top = [int(h) for h in res['order'] if int(h) not in gone and int(h) in hs][:3]
+            target = _training_target(hs, res)
+            if target is None:
+                continue
+            gone, top = target
             if len(top) < 2 or len(hs) < 4:
                 continue
             out.append((dd.name, key, hs, X, mk, top))
+            if trace is not None:
+                trace.append((chosen, effective.get(key), hs, gone, top, _malformed_non_starters(res),
+                              _coerced_runner_ids(f)))
     return out
 
 
@@ -140,10 +227,13 @@ def _nll_grad(w, races, arm):
     return nll + 0.5 * L2 * w @ w, g + L2 * w
 
 
-def fit(races, arm):
+def fit(races, arm, info=None):
+    """`info`（dict）を渡すと反復数・停止理由・最終勾配の最大絶対値を書き込む（記録のみ、Drive 精読 LOCAL037 P0：
+    損失の差だけの停止は収束を保証せず、同じ式でも停止の仕方で順位と払戻が変わった）。係数は変えない。"""
     d = design(races[0][3], races[0][4], arm).shape[1]
     w = np.zeros(d)
     lr, prev = 0.5 / max(1, len(races)), None
+    stop, it = 'MAX_ITER', -1
     for it in range(400):   # plain gradient descent with backtracking: small, dependency-free, deterministic
         f, g = _nll_grad(w, races, arm)
         step = lr
@@ -155,22 +245,66 @@ def fit(races, arm):
             step /= 2
         w, lr = w2, step * 1.5
         if prev is not None and abs(prev - f2) < 1e-6 * max(1.0, abs(f2)):
+            stop = 'LOSS_DELTA'
             break
         prev = f2
+    if info is not None:
+        f, g = _nll_grad(w, races, arm)
+        info.update(iterations=it + 1, stop=stop, objective=round(float(f), 6),
+                    max_abs_gradient=round(float(np.abs(g).max()), 6), converged_1e_4=bool(np.abs(g).max() < 1e-4))
     return w
+
+
+def training_audit(root, before=None, since=None, *, trace=None):
+    """Report only rows that entered dataset, without reading candidate files twice."""
+    if trace is None:
+        trace = []
+        dataset(root, before=before, since=since, trace=trace)
+    a = {'races': len(trace), 'races_with_non_starters_in_choice_set': 0, 'non_starters_in_choice_set': 0,
+         'rev2_read_not_effective': 0, 'effective_rev2_not_read': 0}
+    for row in trace:
+        chosen, effective, hs, withdrawn, top = row[:5]
+        bad = row[5] if len(row) > 5 else 0
+        if bad:   # n524: record only, the key appears only when a malformed element was seen (real data: 0)
+            a['races_with_malformed_non_starters'] = a.get('races_with_malformed_non_starters', 0) + 1
+            a['malformed_non_starter_elements'] = a.get('malformed_non_starter_elements', 0) + bad
+        coerced = row[6] if len(row) > 6 else 0
+        if coerced:   # n525: record only, the key appears only when a runner number was not clean (real data: 0)
+            a['races_with_coerced_runner_ids'] = a.get('races_with_coerced_runner_ids', 0) + 1
+            a['coerced_runner_ids'] = a.get('coerced_runner_ids', 0) + coerced
+        if effective not in ('rev1', 'rev2'):
+            a['effective_revision_unknown'] = a.get('effective_revision_unknown', 0) + 1
+        else:
+            a['rev2_read_not_effective'] += int(chosen == 'rev2' and effective == 'rev1')
+            a['effective_rev2_not_read'] += int(chosen == 'rev1' and effective == 'rev2')
+        gone = {int(h) for h in withdrawn if str(h).isdecimal()} & set(hs)
+        a['races_with_non_starters_in_choice_set'] += int(bool(gone))
+        a['non_starters_in_choice_set'] += len(gone)
+        conflict = gone & set(top)
+        if conflict:
+            a['non_starters_in_target'] = a.get('non_starters_in_target', 0) + len(conflict)
+    return a
 
 
 def train(root, day):
     """Fit the three arms on every settled race before `day`; write models/<day>.json."""
     from runtime.local_autopilot.kiep import INDEX_IDS
-    races = dataset(root, before=day)
+    trace = []
+    races = dataset(root, before=day, trace=trace)
     out = {'profile': PROFILE, 'for_day': day, 'trained_races': len(races), 'l2': L2, 'index_ids': list(INDEX_IDS)}
     if len(races) < MIN_TRAIN_RACES:
         out['status'] = 'TOO_FEW_RACES'
     else:
+        diag = {}
         for arm in ARMS:
-            out[arm] = [round(float(x), 6) for x in fit(races, arm)]
+            diag[arm] = {}
+            out[arm] = [round(float(x), 6) for x in fit(races, arm, diag[arm])]
         out['status'] = 'OK'
+        out['fit_diagnostics'] = diag            # 記録のみ（LOCAL037 P0）：順位・昇格には使わない
+        try:
+            out['training_audit'] = training_audit(root, before=day, trace=trace)
+        except Exception as e:                   # never stop nightly training for a record
+            out['training_audit'] = {'error': type(e).__name__}
     p = Path(root) / 'stat_rank' / 'models' / f'{day}.json'
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, ensure_ascii=False, indent=1) + '\n')

@@ -11,6 +11,7 @@ KM_BAN_FEED_DIR (collector outputs), KM_BAN_DELIVERY_ISSUE, GH_TOKEN.
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -270,6 +271,10 @@ def predict(reader, q, key, out, hist, rev=1):
     feeds_present_race = race_feeds_present(feeds, r['no'])   # 司令部3 12/11 §3(D)：当該Rに供給があった feed（記録のみ）
     if not feeds['kintaro'].get(str(r['no'])):                 # barrier evidence missing -> not FORMAL (spec 5-3)
         tk['formality'] = 'REFERENCE-RENDERED'
+    feed_missing = [k for k in REQUIRED_FEEDS if k not in feeds_present_race]
+    if not any((x.get('nar_starts') or 0) > 0 for x in ev['rows']):      # 過去成績が全頭ゼロ＝NAR の台帳が読めていない
+        feed_missing.append('nar_history')
+    feed_files = feed_file_audit(os.environ.get('KM_BAN_FEED_DIR'), q['day'], os.environ.get('KM_BAN_NAR_DIR')) if feed_missing else None
     label = f"帯広{r['no']}R {r['post'][11:16]}発走"
     text, total = render.render(label, ev, tk, paper=False)
     frozen = now_jst().isoformat()
@@ -280,6 +285,12 @@ def predict(reader, q, key, out, hist, rev=1):
     cache = Path(os.environ.get('KM_BAN_CACHE', out.parent / '.cache'))
     sfx = '' if rev == 1 else f'.rev{rev}'
     rec['revision'] = rev
+    if feed_missing:                                      # 12/29 反省会 P0：情報源の欠落をその場で記録・警告（本番の判定は不変）
+        rec['feed_missing'] = feed_missing
+        rec['feed_files'] = feed_files
+        log(out, 'FEED_MISSING', key, f'rev{rev}', ','.join(feed_missing), 'files', json.dumps(feed_files, ensure_ascii=False))
+        if os.environ.get('KM_BAN_FEED_DIR'):              # 収集先の設定が無い環境（試験・手元）は記録だけ
+            alert(q, out, 'FEED_MISSING', '+'.join(feed_missing), feed_missing_message(r, rev, feed_missing, feed_files))
     dump(cache / q['day'] / f'R{key}{sfx}.full.json', rec)
     PRIVATE = ('idx', 'idx_src', 'bsi', 'isv', 'barrier_mean_sec')
     pub = dict(rec, evaluation=dict(ev, rows=[{k: v for k, v in x.items() if k not in PRIVATE} for x in ev['rows']]))
@@ -298,6 +309,41 @@ def predict(reader, q, key, out, hist, rev=1):
     r.update(state='PREDICTION_COMPLETE', frozen_at=frozen, ticket_sha256=sha, points=total,
              formality=tk['formality'], moisture=moisture)
     log(out, 'PREDICTED', key, total, 'pts', tk['formality'], 'feeds', feeds_present)
+
+
+REQUIRED_FEEDS = ('kintaro', 'keibabook', 'sbo')   # 反省会の FEED_MISSING と同じ3種（official は特別戦だけの情報源なので含めない）
+
+
+def feed_file_audit(feed_dir, day, nar_dir=None):
+    """収集側の出力ファイル（<feed_dir>/<day>/<kind>.json）の有無とバイト数、NAR 台帳のフォルダの有無、実行したランナー名だけを返す
+    （中身は読まない・書かない）。12/29 は Mac のランナーが止まり、18時台の再開が GitHub のランナー（ubuntu-latest）で動いたため、
+    Mac にだけある収集ファイルと NAR の過去成績が無いまま 9〜12R を予想したが、その場では原因が追えなかった。"""
+    base = Path(feed_dir or '') / day
+    out = {'dir_exists': bool(feed_dir) and base.is_dir()}
+    for kind in ('kintaro', 'kintaro_links', 'keibabook', 'official', 'sbo'):
+        p = base / f'{kind}.json'
+        out[kind] = p.stat().st_size if (feed_dir and p.exists()) else None
+    out['nar_dir_exists'] = bool(nar_dir) and Path(nar_dir).is_dir()
+    out['runner'] = os.environ.get('RUNNER_NAME')
+    return out
+
+
+def feed_missing_message(r, rev, missing, files):
+    names = {'kintaro': 'キンタロー', 'keibabook': '競馬ブック', 'sbo': '水分ボンバー', 'nar_history': 'NAR の過去成績'}
+    got = '・'.join(names.get(k, k) for k in missing)
+    files = files or {}
+    state = ('収集の日付フォルダがありません' if not files.get('dir_exists')
+             else '収集ファイル: ' + '・'.join(f"{k}={'なし' if files.get(k) is None else str(files.get(k)) + 'B'}"
+                                         for k in ('kintaro', 'kintaro_links', 'keibabook', 'official', 'sbo') if k in files))
+    if 'nar_dir_exists' in files:
+        state += '／NAR 台帳のフォルダ ' + ('あり' if files['nar_dir_exists'] else 'なし')
+    if files.get('runner'):
+        state += f"／ランナー {files['runner']}"
+    hint = ('収集ファイルも NAR 台帳も無いので、Mac 以外のランナーで動いている可能性があります（Mac のランナーの状態を確かめてください）。'
+            if not files.get('dir_exists') and files.get('nar_dir_exists') is False else
+            '収集側（ブラウザの定期タスク）の出力を確かめてください。')
+    return (f"{r['no']}R（{r['post'][11:16]}発走、{'初版' if rev == 1 else '修正版 Rev' + str(rev)}）で {got} の情報がありません。"
+            f"キンタローが無いレースは参考扱い（REFERENCE-RENDERED）になります。{state}。{hint}同じ組み合わせの欠落は1日1回だけ通知します。")
 
 
 def race_feeds_present(feeds, no):
@@ -516,9 +562,12 @@ def fetch_odds(reader, q, key, out):
         if _has_exacta(out, key, r):                              # 馬単を買う券面のときだけ（本番の三連複・三連単だけなら取得しない）
             kinds += (('umatan', True, 2),)
         for kind, ordered, size in kinds:
+            at = now_jst().isoformat()
             html = reader.client.get(f"/odds/{kind}/RACEID/{r['rid']}")
             res[kind] = {'-'.join(map(str, c)): o for c, o in source.parse_odds_rank(html, ordered, size).items()}
             audit[kind] = source.odds_rank_audit(html)       # B5 n264: 件数照合・途中切れ検出の材料（証拠のみ）
+            # n505（Drive HQ3_LOCAL_CP057）: get() は 61 秒間隔の待ちを含むので、要求開始と受信完了を券種ごとに残す
+            audit[kind].update(requested_at=at, received_at=now_jst().isoformat())
         dump(out / f'R{key}.odds.json', {'fetched_at': now_jst().isoformat(), 'post': r['post'], **res, 'audit': audit})
         r['odds_at'] = now_jst().isoformat()
         log(out, 'ODDS', key, len(res['sanrenfuku']), len(res['sanrentan']))
@@ -561,18 +610,33 @@ def deliver(q, key, out, rev=1, reasons=None):
     body = (f"### 🐴 帯広{r['no']}R {r['post'][11:16]}発走｜{render.formality_label(r['formality'])}{'｜修正版' if rev == 2 else ''}\n\n{img}{head}```\n{text}```\n"
             f"<sub>ケイバメトリクスばんえい v4.0-BAN 自動予想。凍結 {(r.get('frozen_at_rev2') if rev == 2 else r['frozen_at'])[11:19]}／券面SHA `{r['ticket_sha256'][:12]}`"
             f"／未較正（確率・EVではありません）</sub>")
+    def _delivery_clock():
+        # Supplemental local evidence only. Do not synthesize the remote time.
+        try:
+            return now_jst().isoformat(timespec='microseconds')
+        except Exception:
+            return None
+
     try:                                                         # n424 (#823): 送信直前に時刻を取り直して記録のみ（送信は止めない）
         if now_jst() >= datetime.fromisoformat(r["post"]) - timedelta(minutes=CUTOFF):
             r['send_after_cutoff' if rev == 1 else 'send_after_cutoff_rev2'] = now_jst().isoformat()
             log(out, 'SEND_AFTER_CUTOFF', key, f'rev{rev}')
     except (KeyError, TypeError, ValueError):
         pass
+    _delivery_begin = _delivery_clock()
     try:
         c = post_issue_comment(issue, {'body': body})
+        _delivery_end = _delivery_clock()
         if rev == 1:
             r.update(delivered=c['created_at'], delivery_url=c['html_url'])
         else:
             r.update(delivered_rev2=c['created_at'], delivery_url_rev2=c['html_url'])
+        r['delivery_clock' if rev == 1 else 'delivery_clock_rev2'] = {
+            'started_at': _delivery_begin, 'returned_at': _delivery_end,
+            'remote_created_at': c['created_at'], 'rev': rev,
+            'frozen_at': r.get('frozen_at' if rev == 1 else 'frozen_at_rev2'),
+            'ticket_sha256': r.get('ticket_sha256'),
+        }
         log(out, 'DELIVERED' if rev == 1 else 'DELIVERED_REV2', key, c['html_url'])
     except Exception as e:                                       # recorded, retried next tick until cutoff
         r['delivery_error'] = f'{type(e).__name__}:{str(e)[:100]}'
@@ -741,6 +805,10 @@ def tick(day, out, reader, hist):
         except Exception as e:
             log(out, 'CALLOFF_PROBE_FAIL', day, f'{type(e).__name__}:{str(e)[:160]}')
         reader = CalloffReader(reader, q, out)
+        w = pre_window_wait(q, now_jst())
+        if w:
+            log(out, 'PRE_WINDOW_WAIT', f'{w}s')
+            time.sleep(w)
     # P0 (11/21 反省): 締切の近い予想・配信・直前見直しを先に終え、既走レースの精算はその後に回す
     for phase in ('urgent', 'settle'):
         for key, r in sorted(q['races'].items(), key=lambda kv: kv[1]['post']):
@@ -848,7 +916,7 @@ def _local_urgent(lead=60):
     return bool(at) and time.time() >= at - lead
 
 
-def due_in(q, now):
+def _window_seconds(q, now):
     """次のばんえいの締切のある仕事（予想の窓 T-35・直前見直しの窓 T-10）が開くまでの秒数（無ければ None）。
     地方版と同じランナーで順番に回すため、ばんえいの番が10〜24分空くと直前見直しの窓（T-10〜T-6）を逃す
     （2026-12-13 は12R中11Rで MISSED_WINDOW）。ワークフローがこの値で地方の処理の時間を区切る。"""
@@ -863,9 +931,25 @@ def due_in(q, now):
             at = post - timedelta(minutes=CHECK10)
         else:
             continue
-        sec = max(0, int((at - now).total_seconds()))
+        sec = max(0.0, (at - now).total_seconds())
         best = sec if best is None else min(best, sec)
     return best
+
+
+def due_in(q, now):
+    """待機は切り上げて窓の直前で終わらせない（#900）。"""
+    remaining = _window_seconds(q, now)
+    return None if remaining is None else math.ceil(remaining)
+
+
+PRE_WINDOW_WAIT = 5   # 秒。ばんえいの処理が窓の開く直前（5秒以内）に始まったら、開くまで待ってから回す
+
+
+def pre_window_wait(q, now):
+    """窓（予想 T-35・直前見直し T-10）が PRE_WINDOW_WAIT 秒以内に開くなら、その秒数（それ以外は 0）。
+    2026-12-28 は処理が窓の1秒前に始まって何もせずに終わり、次の実行まで約10分空いた。"""
+    d = due_in(q, now)
+    return d if d is not None and 0 < d <= PRE_WINDOW_WAIT else 0
 
 
 # 司令部 2026-12-18 P0-1：ばんえいの処理と保存の後、共通ワークフローは地方の予定（--pending）だけを見て、
@@ -879,7 +963,7 @@ GUARD = {'loop_overhead': 300,     # 補完の後のループの残り（待ち 
          'refit_clear': 1800}      # 夜の再推定はばんえいの次の締切が30分以上先のときだけ
 
 
-def guard_state(qp, now):
+def guard_state(qp, now, *, precise=False):
     """('NONE'|'QUEUE_MISSING'|'READ_ERROR'|'DUE', 秒数 or None)。キュー未取得・読取失敗・期限作業なしを区別する。"""
     if not qp.exists():
         return 'QUEUE_MISSING', None
@@ -887,7 +971,7 @@ def guard_state(qp, now):
         q = json.loads(qp.read_text())
         if not isinstance(q, dict) or not isinstance(q.get('races'), dict):
             raise ValueError('races')                         # 開催なしの日も races は空の辞書で書く。無い・null は読取失敗（#805）
-        d = due_in(q, now)
+        d = _window_seconds(q, now) if precise else due_in(q, now)
     except (OSError, AttributeError, ValueError, KeyError, TypeError):
         return 'READ_ERROR', None
     return ('NONE', None) if d is None else ('DUE', d)
@@ -904,7 +988,8 @@ def guard(state, due):
         return 0, 1, 0
     if state != 'DUE':
         return g['backfill_max'], 0, 1
-    room = due - g['loop_overhead']
+    # 補完は確実に残る秒数に限定。引継ぎ・再推定の判定は丸める前の残り時間を使う。
+    room = math.floor(due) - g['loop_overhead']
     bf = min(g['backfill_max'], room) if room >= g['min_backfill'] else 0
     return bf, int(due <= g['handoff_gap']), int(due >= g['refit_clear'])
 
@@ -919,20 +1004,24 @@ def main():
     ap.add_argument('--loop', action='store_true')
     ap.add_argument('--until', default='23:50')
     ap.add_argument('--due-in', action='store_true', help='次の締切のある仕事までの秒数を出すだけ（取得・書き込みなし）')
+    ap.add_argument('--budget-in', action='store_true', help='次の窓までの作業可能秒数（切り捨て）。待機は --due-in')
     ap.add_argument('--guard', action='store_true',
                     help='「状態 秒数 補完の秒数 引き継ぎを待つ 夜の再推定」を1行で出すだけ（取得・書き込みなし）')
     a = ap.parse_args()
     out = Path(os.environ.get('KM_BAN_OUT', HERE / 'output')) / a.day
-    if a.due_in:
+    if a.due_in or a.budget_in:
         qp = out / 'queue.json'
-        st, d = guard_state(qp, now_jst())
+        st, d = guard_state(qp, now_jst(), precise=a.budget_in)
+        if d is not None and a.budget_in:
+            d = math.floor(d)
         # 読めないときは「すぐではないが近いかもしれない」として地方の処理を短めに区切る（300秒 → 地方は150秒）
         print(300 if st == 'READ_ERROR' else (99999 if d is None else d))
         return
     if a.guard:
-        st, d = guard_state(out / 'queue.json', now_jst())
+        st, d = guard_state(out / 'queue.json', now_jst(), precise=True)
         bf, hold, refit = guard(st, d)
-        print(st, 99999 if d is None else d, bf, hold, refit)
+        # 表示は従来どおり待機用の整数。判定は未丸め。
+        print(st, 99999 if d is None else math.ceil(d), bf, hold, refit)
         return
     out.mkdir(parents=True, exist_ok=True)
     # share the LOCAL throttle state when both autopilots run in one worker (one >=61 s budget for 楽天)

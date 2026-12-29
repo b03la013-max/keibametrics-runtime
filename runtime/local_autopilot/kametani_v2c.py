@@ -134,7 +134,7 @@ def _side(alts, ctx, race):
 def evaluate(runner, race):
     ctx = bk.context(runner, race)
     out = {}
-    e = bk.table().get(bk._n(runner.get('sire')))
+    e = bk.get(bk.table(), runner.get('sire'))
     if e:
         e2, applied = corrected_entry(e)
         if applied:
@@ -144,7 +144,7 @@ def evaluate(runner, race):
                            'base_buy': bool(base['buy']['match']), 'base_caution': bool(base['caution']['match']),
                            'corr_buy': bool(corr['buy']['match']), 'corr_caution': bool(corr['caution']['match']),
                            'corr_unknown_buy': corr['buy']['unknown'], 'corr_unknown_caution': corr['caution']['unknown']}
-    d = DAMSIRE.get(bk._n(runner.get('damsire')))
+    d = bk.get(DAMSIRE, runner.get('damsire'))
     if d:
         c = _side(d['caution'], ctx, race)
         out['damsire'] = {'entry_no': d['no'], 'name': runner.get('damsire'), 'patches': ['C7'],

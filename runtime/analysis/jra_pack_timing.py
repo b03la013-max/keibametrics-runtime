@@ -38,7 +38,7 @@ def _ts(s):
         t = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
     except (TypeError, ValueError):
         return None
-    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+    return t if t.utcoffset() is not None else None
 
 
 def _git(root, *args):
@@ -46,6 +46,8 @@ def _git(root, *args):
         r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
+    if args and args[0] == "grep" and r.returncode == 1 and not r.stderr.strip():
+        return ""  # A completed negative search differs from an unreadable revision.
     return r.stdout if r.returncode == 0 else None
 
 
@@ -57,26 +59,74 @@ def day_first_tsl(root, date8):
     caller then keeps the P0 (packs on disk are overwritten by later captures, so their available_at would
     make the run look better than it was).
     """
-    log = _git(root, "log", "--reverse", "--format=%H %cI", "--", f"{PACK_REL}/KM-JRA-*-{date8}-R*.json")
+    if not re.fullmatch(r"[0-9]{8}", date8):
+        return None
+    if (_git(root, "rev-parse", "--is-shallow-repository") or "").strip() != "false":
+        return None
+    files = f"{PACK_REL}/KM-JRA-*-{date8}-R*.json"
+    log = _git(root, "log", "--reverse", "--format=%H %cI", "--", files)
     if not log:
         return None
+    # The dates are commit proxies, not publication or acquisition attestations.
+    # Inverted clocks do not define a reliable boundary.
+    timeline = []
     for line in log.splitlines():
-        c, _, when = line.partition(" ")
-        hit = _git(root, "grep", "-l", '"source_id": "TSL-', c, "--", f"{PACK_REL}/KM-JRA-*-{date8}-R*.json")
-        if hit and hit.strip():
-            return _ts(when)
+        c, _, stamp = line.partition(" ")
+        when = _ts(stamp)
+        if not when or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", c):
+            return None
+        if timeline and when < timeline[-1][1]:
+            return None
+        timeline.append((c, when))
+    for c, when in timeline:
+        hit = _git(root, "grep", "-l", "-E", '"source_id"[[:space:]]*:[[:space:]]*"TSL-', c, "--", files)
+        if hit is None:
+            return None
+        if hit.strip():
+            return when
+        # Do not silently skip a split field or other ambiguous layout.
+        maybe = _git(root, "grep", "-l", "-F", "TSL-", c, "--", files)
+        if maybe is None or maybe.strip():
+            return None
+    return None
+
+
+def _valid_pack(value, rid):
+    if not isinstance(value, dict) or value.get("race_id", rid) != rid:
+        return False
+    rows = value.get("sources")
+    return isinstance(rows, list) and all(
+        isinstance(s, dict) and isinstance(s.get("source_id"), str)
+        and bool(s["source_id"].strip()) for s in rows
+    )
+
+
+def legacy_disk_only(root, rid, final):
+    """Historical inventory only. Never use this as an attestation of consumption."""
+    if not isinstance(final, dict) or not final or final.get("race_id", rid) != rid:
+        return None
+    inner = final.get("final_prediction_package", {})
+    if not isinstance(inner, dict) or inner.get("race_id", rid) != rid:
+        return None
+    if any("execution_stage_manifest" in x for x in (final, inner)):
+        return None
+    cur = _j(Path(root) / PACK_REL / (rid + ".json"))
+    if _valid_pack(cur, rid) and "pack_sha256" not in cur:
+        return cur
     return None
 
 
 def pack_for_final(root, rid, final):
-    """The pack the FINAL consumed: the file on disk when its sha matches, otherwise the version in git
-    history with that sha, otherwise None (unknown)."""
+    """Use a specific pack only if the FINAL identifies it. This is a reference check."""
     want = final_pack_sha(final)
+    if not want:
+        return None
+    inner = final.get("final_prediction_package", {})
+    if any(x.get("race_id", rid) != rid for x in (final, inner)):
+        return None
     rel = f"{PACK_REL}/{rid}.json"
     cur = _j(Path(root) / rel)
-    if not want:
-        return cur
-    if cur and cur.get("pack_sha256") == want:
+    if _valid_pack(cur, rid) and cur.get("pack_sha256") == want:
         return cur
     log = _git(root, "log", "--format=%H", "--", rel) or ""
     for c in log.split():
@@ -84,7 +134,7 @@ def pack_for_final(root, rid, final):
             old = json.loads(_git(root, "show", f"{c}:{rel}") or "")
         except ValueError:
             continue
-        if old.get("pack_sha256") == want:
+        if _valid_pack(old, rid) and old.get("pack_sha256") == want:
             return old
     return None
 
@@ -102,18 +152,38 @@ def day_min_available_tsl(pack_dir, date8):
 
 
 def final_pack_sha(final):
-    m = ((final or {}).get("execution_stage_manifest") or {}).get("SUPPLEMENTAL_EVIDENCE_PACK_VERIFIED") or {}
-    if not m:
-        m = (((final or {}).get("final_prediction_package") or {}).get("execution_stage_manifest") or {}) \
-            .get("SUPPLEMENTAL_EVIDENCE_PACK_VERIFIED") or {}
-    return m.get("pack_sha256")
+    """Accept a single declared reference or consistent copies. No precedence on conflict."""
+    if not isinstance(final, dict):
+        return None
+    found = set()
+    for obj in (final, final.get("final_prediction_package", {})):
+        if not isinstance(obj, dict):
+            return None
+        stages = obj.get("execution_stage_manifest", {})
+        if not isinstance(stages, dict):
+            return None
+        name = "SUPPLEMENTAL_EVIDENCE_PACK_VERIFIED"
+        if name not in stages:
+            continue
+        step = stages[name]
+        sha = step.get("pack_sha256") if isinstance(step, dict) else None
+        if not isinstance(sha, str) or not sha or sha != sha.strip():
+            return None
+        found.add(sha)
+    return next(iter(found)) if len(found) == 1 else None
 
 
 def pack_matches_final(pack, final):
     """True / False when both shas are known, None when either side carries none."""
-    a, b = (pack or {}).get("pack_sha256"), final_pack_sha(final)
+    if not isinstance(pack, dict):
+        return None
+    a, b = pack.get("pack_sha256"), final_pack_sha(final)
     if not a or not b:
         return None
+    inner = final.get("final_prediction_package", {})
+    names = [v["race_id"] for v in (pack, final, inner) if "race_id" in v]
+    if names and any(r != names[0] for r in names):
+        return False
     return a == b
 
 
@@ -126,9 +196,9 @@ def pack_attach_time(final):
               ((f.get("final_ticket") or {}).get("orchestration_ref") or {}).get("created_at"),
               (f.get("temporal_audit") or {}).get("source_freeze_at"),
               f.get("final_freeze_timestamp")):
-        t = _ts(v)
-        if t:
-            return t
+        if v is not None:
+            # A malformed supplied time is not evidence for a later fallback.
+            return _ts(v)
     return None
 
 

@@ -154,6 +154,82 @@ def recoverability(tickets, model_order, win_odds=None, odds=None, field=None, t
             'missing': dict(sorted(missing.items())), 'ledger': rows, 'stake': total, 'evidence_only': True}
 
 
+COMBO_BET = {'sanrentan': 'TRIFECTA', 'sanrenfuku': 'TRIO', 'umatan': 'EXACTA'}
+
+
+def _ts(v):
+    from datetime import datetime
+    try:
+        t = datetime.fromisoformat(str(v).replace('Z', '+00:00'))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo is not None else None
+
+
+def _combo_valid(bt, values):
+    import math
+    import re
+    if not isinstance(values, dict):
+        return False
+    size = 2 if bt == 'EXACTA' else 3
+    for key, v in values.items():
+        if type(v) not in (int, float) or v <= 0 or v > 1e308 or not math.isfinite(v):
+            return False
+        if not isinstance(key, str) or not re.fullmatch(r'[1-9][0-9]?(?:-[1-9][0-9]?){1,2}', key):
+            return False
+        legs = list(map(int, key.split('-')))
+        if len(legs) != size or len(set(legs)) != size or (bt == 'TRIO' and legs != sorted(legs)):
+            return False
+    return True
+
+
+def combo_recover_odds(combo, *, expected=None):
+    """B10 n461（証拠のみ）：発走前に保存した組合せオッズ（odds/<key>.combo.json）を Recoverability Q の odds に変換する。
+    使うのは区分が OK／PARTIAL で、受信時刻が発走より前と確かめられた券種だけ（n505：時刻の無い・読めない・発走以降・
+    却下された券種は使わない）。戻り値：(odds {'TRIFECTA': {'4-8-14': 21.2}, ...}, 券種ごとの区分と使わなかった理由)。
+    combo が無ければ (None, None)（従来どおり単勝のみ）。"""
+    if not combo:
+        return None, None
+    post = _ts(combo.get('post'))
+    conflict = None
+    if expected is not None:
+        key, rid, current = expected
+        if not key or not rid or (combo.get('race'), combo.get('rid')) != (key, rid):
+            conflict = 'RACE_UNVERIFIED'
+        elif post is None or _ts(current) != post:
+            conflict = 'POST_UNVERIFIED'
+    odds, status = {}, {}
+    for kind, bt in COMBO_BET.items():
+        cls = (combo.get('kinds') or {}).get(kind) or 'MISSING'
+        aud = (combo.get('audit') or {}).get(kind) or {}
+        got = (combo.get('odds') or {}).get(kind) or {}
+        why = None
+        if conflict:
+            why = conflict
+        elif cls not in ('OK', 'PARTIAL'):
+            why = cls
+        elif aud.get('rejected'):
+            why = 'REJECTED:' + str(aud['rejected'])
+        else:
+            rcv = _ts(aud.get('received_at'))
+            if post is None or rcv is None:
+                why = 'TIME_UNVERIFIED'
+            elif rcv >= post:
+                why = 'RECEIVED_AT_OR_AFTER_POST'
+            elif expected is not None and (
+                    _ts(aud.get('requested_at')) is None or _ts(aud.get('requested_at')) > rcv
+                    or _ts(aud.get('fetched_at')) != rcv):
+                why = 'RECEIPT_TIMELINE_UNVERIFIED'
+            elif not got:
+                why = 'EMPTY'
+            elif not _combo_valid(bt, got):
+                why = 'INVALID_QUOTE'
+        status[bt] = {'class': cls, 'used': why is None, 'reason': why, 'pairs': len(got) if isinstance(got, dict) else 0}
+        if why is None:
+            odds[bt] = {str(k): float(v) for k, v in got.items() if v}
+    return odds, status
+
+
 def recover_summary(items):
     items = [x for x in items if x]
     if not items:

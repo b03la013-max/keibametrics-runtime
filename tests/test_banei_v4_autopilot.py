@@ -178,7 +178,9 @@ def test_review_writes_race_and_daily_summary(tmp_path, monkeypatch):
     trio = rec['tickets']['trio'][0]
     order = list(trio)
     for key in ('01', '02'):
-        run.dump(out / f'R{key}.result.json', {'order': order, 'payouts': {'TRIO': {'-'.join(map(str, sorted(order))): 1500}},
+        run.dump(out / f'R{key}.result.json', {'order': order, 'payouts': {'TRIO': {'-'.join(map(str, sorted(order))): 1500},
+                                                                         # 三連単の表も揃える（HQ3_BAN_CP065：買った券種の表が無ければ反省は入力保留）
+                                                                         'TRIFECTA': {'-'.join(map(str, order)): 9000}},
                                               'stake': 2800, 'return': 1500, 'pfs': 53.6, 'first_failure_layer': 'EXACT',
                                               'effective_revision': 1})
         q['races'][key]['state'] = 'SETTLED'

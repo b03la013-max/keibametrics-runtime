@@ -228,6 +228,93 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def _agreement_field(r):
+    """The two agreement views require exactly one complete numerical vector per bib.
+
+    Drive HQ3_JRA_CP073 (j84_display.patch, 2026-12-29): malformed rows (alias bibs such as "01",
+    booleans, NaN/inf, out-of-range, wrong field_size, missing index) used to pass or raise.
+    Such rows are now held from both agreement views; record-only, no decision change."""
+    v = r.get("frozen_base_values")
+    if not isinstance(v, dict) or not 2 <= len(v) <= 18:
+        return False
+    n = r.get("field_size", len(v))
+    return type(n) is int and n == len(v) and all(
+        isinstance(k, str) and re.fullmatch(r"[1-9]|1[0-8]", k)
+        and isinstance(x, dict)
+        and all(type(x.get(i)) in (int, float) and 0 <= x[i] <= 100 for i in BASE)
+        for k, x in v.items()
+    )
+
+
+def top1_agreement_by_version(rows: list) -> dict:
+    """Drive HQ3_JRA_CP071 (2026-12-29): record-only diagnostic.
+
+    The legacy ``correlation_with_zai`` is NOT a Pearson correlation: it is the share of races
+    where an index's top-1 equals the top-1 of ZAI-WIN v1.1 applied to every era. This adds
+    counts against (a) v1.1 everywhere, (b) the version actually in production for that race,
+    (c) v1.2 replayed everywhere, and how many races change leader between (b) and v1.1.
+    Ties break by lower bib. Rows without a known version are held, never defaulted.
+    Nothing here changes a formula, a weight or a decision."""
+    counts = {idx: {"reference_v11": 0, "at_time_version": 0, "replay_v12": 0} for idx in BASE}
+    held, versions, moved = {}, {}, {}
+    for r in rows:
+        ver = (r.get("production") or {}).get("zai_version")
+        vals = r.get("frozen_base_values")
+        if not isinstance(ver, str) or ver not in B.ZAI_WIN_WEIGHTS:
+            held["unknown_version"] = held.get("unknown_version", 0) + 1
+            continue
+        if not _agreement_field(r):
+            held["incomplete_field"] = held.get("incomplete_field", 0) + 1
+            continue
+        versions[ver] = versions.get(ver, 0) + 1
+
+        def top(score):
+            return max(vals, key=lambda k: (score(vals[k]), -int(k)))
+
+        leaders = {t: top(lambda x, t=t: B.zai_win_value(x, t)) for t in {ver, "v1.1", "v1.2"}}
+        moved[ver] = moved.get(ver, 0) + int(leaders[ver] != leaders["v1.1"])
+        for idx in BASE:
+            pick = top(lambda x, i=idx: x[i])
+            counts[idx]["reference_v11"] += int(pick == leaders["v1.1"])
+            counts[idx]["at_time_version"] += int(pick == leaders[ver])
+            counts[idx]["replay_v12"] += int(pick == leaders["v1.2"])
+    return {"metric": "count of races whose index top-1 equals ZAI-WIN top-1 (ties: lower bib)",
+            "legacy_key": "correlation_with_zai", "legacy_kind": "top1_share_vs_v1.1_all_eras",
+            "eligible": sum(versions.values()), "held": held, "at_time_versions": versions,
+            "leader_changed_vs_v11": moved, "counts": counts,
+            "source": "Drive HQ3_JRA_CP071", "production_effect": "NONE"}
+
+
+def review_decision(c: dict) -> dict | None:
+    """Latest dated adoption review recorded on a candidate (record-only; status is not rewritten).
+
+    Drive HQ3_JRA_CP071: a public PROMOTION_ELIGIBLE status can sit next to a dated
+    NOT_ADOPTED review against the current production version; show both side by side.
+    Drive HQ3_JRA_CP073: only keys adoption_review_YYYYMMDD with a real calendar date count;
+    if the latest one is broken, the display is held (``display_hold``) instead of guessed."""
+    keys = []
+    for k in c:
+        if not isinstance(k, str) or not re.fullmatch(r"adoption_review_[0-9]{8}", k):
+            continue
+        try:
+            dt.date.fromisoformat(k[-8:])
+        except ValueError:
+            continue
+        keys.append(k)
+    if not keys:
+        return None
+    key = max(keys)
+    rv = c[key]
+    if (not isinstance(rv, dict) or not isinstance(rv.get("decision"), str)
+            or not rv["decision"].split(":", 1)[0].strip()
+            or not isinstance(rv.get("production_version_check", {}), dict)):
+        return {"review": key, "decision": None, "display_hold": "invalid_review"}
+    pv = rv.get("production_version_check") or {}
+    return {"review": key, "decision": (rv.get("decision") or "").split(":", 1)[0] or None,
+            "races": rv.get("races"), "production_recheck_races": pv.get("races"),
+            "production_recheck_ci95": pv.get("ci95"), "production_recheck_ready": pv.get("ready")}
+
+
 def analyze(rows: list) -> dict:
     out = {"races": len(rows), "per_index": {}, "by_condition": {}, "failure_classes": {}, "correlation_with_zai": {}}
     for idx in ALL20:
@@ -252,19 +339,25 @@ def analyze(rows: list) -> dict:
         c = r.get("failure_class") or "OK"
         out["failure_classes"][c] = out["failure_classes"].get(c, 0) + 1
     # overlap: share of races where index top-1 equals ZAI top-1 (crude redundancy signal)
+    agreement_rows = [r for r in rows if _agreement_field(r)]
+    if len(agreement_rows) != len(rows):
+        out["legacy_agreement_support"] = {"eligible": len(agreement_rows),
+                                           "held": len(rows) - len(agreement_rows)}
     for idx in BASE:
         same = 0
-        for r in rows:
+        for r in agreement_rows:
             v = r["frozen_base_values"]
             top_i = max(v, key=lambda k: (v[k][idx], -int(k)))
             z = {k: B.zai_win_value(x, "v1.1") for k, x in v.items()}
             top_z = max(z, key=lambda k: (z[k], -int(k)))
             same += top_i == top_z
-        out["correlation_with_zai"][idx] = round(same / max(1, len(rows)), 3)
+        out["correlation_with_zai"][idx] = (round(same / len(agreement_rows), 3)
+                                             if agreement_rows else (None if rows else 0.0))
     pfs = [r["production"]["settlement"] for r in rows if r["production"].get("settlement")]
     inv = sum(s["investment"] for s in pfs)
     out["production_pfs"] = {"races": len(pfs), "investment": inv, "payout": sum(s["payout"] for s in pfs),
                              "pfs": (sum(s["payout"] for s in pfs) / inv) if inv else None}
+    out["top1_agreement_by_version"] = top1_agreement_by_version(rows)
     return out
 
 
@@ -503,21 +596,40 @@ def evaluate_forward(root: Path) -> dict:
 
 # ---------------------------------------------------------------- run
 def run_all(root: Path, date8: str | None, weekly: bool) -> dict:
-    reflected = sum(1 for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json")))
-                    if reflect_one(root, Path(fp)))
+    # Drive 精読 2026-12-29 HQ3_JRA_CP082：reflect_one は保存済みの反省もそのまま返すため、以前は再利用分まで
+    # new_reflections に数えていた（累計468・新規468）。反省フォルダの実行前後の差で新規を数え、再利用・重複・
+    # 未反省を別に記録する（記録のみ、反省・指数・候補・本番は不変）。
+    refl_dir = root / OUT / "reflection"
+    before = {p.stem for p in refl_dir.glob("*.json")} if refl_dir.exists() else set()
+    seen, reused, duplicates, skipped = set(), 0, 0, 0
+    for fp in sorted(glob.glob(str(root / "runtime/final_artifacts/KM-JRA-*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-R*.json"))):
+        row = reflect_one(root, Path(fp))
+        if not row:
+            skipped += 1
+            continue
+        rid = row.get("race_id")
+        if rid in seen:
+            duplicates += 1
+            continue
+        seen.add(rid)
+        if rid in before:
+            reused += 1
+    after = {p.stem for p in refl_dir.glob("*.json")} if refl_dir.exists() else set()
     rows = load_reflections(root)
     out = root / OUT
     out.mkdir(parents=True, exist_ok=True)
     (out / "formula_manifest.json").write_text(json.dumps(manifest(root), ensure_ascii=False, indent=1) + "\n")
     an = analyze(rows)
     (out / "index_analysis.json").write_text(json.dumps(an, ensure_ascii=False, indent=1) + "\n")
-    summary = {"profile": PROFILE, "generated_at": now(), "reflected_races": len(rows), "new_reflections": reflected}
+    summary = {"profile": PROFILE, "generated_at": now(), "reflected_races": len(rows), "new_reflections": len(after - before),
+               "reused_reflections": reused, "duplicate_reflection_inputs": duplicates, "unreflected_inputs": skipped}
     if weekly or not (out / "walkforward.json").exists():
         wf = walkforward(rows)
         (out / "walkforward.json").write_text(json.dumps(wf, ensure_ascii=False, indent=1) + "\n")
         summary["walkforward"] = wf["pooled"]
     reg = register_shadow(root, rows)
-    summary["candidates"] = [{k: c.get(k) for k in ("candidate_id", "status", "change", "forward_from_race_date")}
+    summary["candidates"] = [{**{k: c.get(k) for k in ("candidate_id", "status", "change", "forward_from_race_date")},
+                              **({"review_decision": review_decision(c)} if review_decision(c) else {})}
                              for c in reg.get("candidates", [])]
     if date8:
         summary["freeze"] = freeze(root, date8)

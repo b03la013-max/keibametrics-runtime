@@ -273,6 +273,57 @@ def calloff_probe(reader, q, now):
     return True
 
 
+CALLOFF_AFTER_MIN = 30          # no result this long after the start: the venue list is read as well
+
+
+def calloff_after_start(reader, q, key, now):
+    """P0 2026-12-27 (金沢5R・10R, 降雪): a race called off after its last pre-start probe. The result page carried no
+    notice, so the race waited for a result until its 8 attempts ran out, which also held back the nightly block. The
+    venue race list («レース中止», the evidence used before the start) is read for every unsettled race of the venue
+    whose start has passed. A finished race is never touched. A failed read changes nothing. Returns the keys marked."""
+    r = q['races'][key]
+    if (now - datetime.fromisoformat(r['post_current'])).total_seconds() < CALLOFF_AFTER_MIN * 60:
+        return []
+    try:
+        hits = rk.parse_calloff(reader.card_page(r['rid'][:-2] + '00'), r['rid'][:-2], q['race_date'], r['venue_name'])
+    except rk.SourceStop:
+        raise
+    except Exception as exc:
+        log('CALLOFF_AFTER_START_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return []
+    marked = []
+    for k, x in sorted(q['races'].items()):
+        ev = hits.get(x['race_no']) if x['venue_id'] == r['venue_id'] else None
+        mins = (datetime.fromisoformat(x['post_current']) - now).total_seconds() / 60
+        if not ev or mins > 0 or x.get('settlement') or x.get('status') in ('ABANDONED', 'POSTRESULT_DIAGNOSTIC'):
+            continue
+        x['status'] = 'ABANDONED'
+        x['abandoned'] = {'detected_at': now.isoformat(), 'evidence': ev, 'refund': 'ALL',
+                          'source': 'RAKUTEN_RACE_LIST_POSTSTART', 'minutes_before_post': round(mins, 1)}
+        log('RACE_CALLED_OFF_POSTSTART', k, ev, round(mins, 1))
+        marked.append(k)
+    return marked
+
+
+def calloff_notice(q):
+    """One comment for each called-off race whose prediction had already been sent (P0 2026-12-27). Never blocks."""
+    issue, sent = os.environ.get('KM_LOCAL_DELIVERY_ISSUE'), []
+    if not issue:
+        return sent
+    for k, x in sorted(q['races'].items()):
+        if x.get('status') != 'ABANDONED' or x.get('calloff_notice') or not (x.get('delivered_rev') or (x.get('formal') or {}).get('delivery')):
+            continue
+        x['calloff_notice'] = {'at': now_jst().isoformat()}      # set first: a lost reply never repeats the comment
+        try:
+            _post_comment(issue, {'body': f"**{x['venue_name']}{x['race_no']}R 取り止め**：配信済みの予想は無効です。仮想の券は全額返還とし、"
+                                          f"成績（PFS）には入れません。（確認：{x['abandoned']['detected_at'][11:16]}）"})
+            sent.append(k)
+        except Exception as exc:
+            x['calloff_notice']['error'] = f'{type(exc).__name__}:{str(exc)[:80]}'
+            log('CALLOFF_NOTICE_POST_FAIL', k, x['calloff_notice']['error'])
+    return sent
+
+
 class CalloffReader:
     """Reader wrapper: every race card fetched for a prediction / T-10 check is also read for a dated
     call-off notice, at no extra request."""
@@ -1149,6 +1200,21 @@ def rev2_publish_ready(waiting, jobs, q, tried10, now):
         and not [k for k in due_check10(q, now) if k not in tried10]
 
 
+def _record_check10_post(r, cmp, fetched):
+    """Drive n529（司令部22 12/29 P0-2、園田7R）：CHECK10 が発走時刻の変更（13:40→13:50）を見ても queue の post_changes は
+    空のままだった（予想の取得時だけ記録していた）。記録のみ：applied=False・via=CHECK10 で残し、締切・発走の予定は動かさない。"""
+    post = ((cmp or {}).get('identity') or {}).get('post')
+    if not post or len(post) != 2 or not post[1]:
+        return None
+    observed = f"{r['race_date']}T{str(post[1]).zfill(5)}:00+09:00"
+    changes = r.setdefault('post_changes', [])
+    if observed == r.get('post_current') or any(c.get('new') == observed for c in changes):
+        return None
+    rec = {'old': r.get('post_current'), 'new': observed, 'observed_at': fetched, 'applied': False, 'via': 'CHECK10'}
+    changes.append(rec)
+    return rec
+
+
 def check10(reader, r, key, out):
     """T-10 checkpoint: compare with Revision 1; on a material change re-run the existing formal pipeline
     (Revision 2 in formal/rev2/, Revision 1 kept) only if it can finish before the cutoff."""
@@ -1172,6 +1238,12 @@ def check10(reader, r, key, out):
         cmp = c10.compare(r, out / 'formal', key, html, fetched, [str(x) for x in sm1.get('ranking') or []])
         rec.update({k: cmp[k] for k in ('checked_at', 'material', 'reasons', 'identity', 'observed', 'role_diff',
                                          'rank_up', 'rank_down', 'rev1_source_raw_sha256', 'new_source_raw_sha256')})
+        try:   # n529: record only, never moves the cutoff
+            pc = _record_check10_post(r, cmp, fetched)
+            if pc:
+                log('POST_TIME_CHANGE', r['venue_id'], r['race_no'], pc)
+        except Exception as exc:
+            log('CHECK10_POST_RECORD_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
         try:   # Test D: weather change is recorded, never material by itself (no approved numeric rule)
             from runtime.local_autopilot import weather
             w10 = weather.observe(r['venue_id'], now_jst(), Path(os.environ.get('RUNNER_TEMP') or '/tmp') / 'km_weather_cache')
@@ -1244,6 +1316,170 @@ def check10(reader, r, key, out):
         rec['decision'] = f'KEEP_REVISION_1 (CHECK_FAILED:{type(exc).__name__}:{str(exc)[:100]})'
     rec['finished_at'] = now_jst().isoformat()
     log('CHECK10', key, rec['decision'], rec.get('reasons'))
+
+
+# n516 (Drive 司令部22 12/28 指令: 22R 中 TICK_BUDGET 9・BAN_CHECK10_SOON 1 で何も取れず、次の tick で再試行しなかった).
+# A try that stopped for a reason of this tick only and got no kind at all may run again in a later tick, at most
+# COMBO_ODDS_TRIES in all. Evidence only: the same before-post / T-10 / budget stops apply to every try.
+COMBO_ODDS_RETRY_STOPS = ('TICK_BUDGET', 'CHECK10_SOON', 'BAN_CHECK10_SOON')
+COMBO_ODDS_TRIES = 3
+
+
+def _combo_try_empty(co):
+    """One finished try that took nothing and stopped for a tick reason (kinds may be {} when it stopped
+    before the first request, or only MISSING)."""
+    if not isinstance(co, dict) or co.get('error') or not co.get('finished_at'):
+        return False
+    if co.get('stopped') not in COMBO_ODDS_RETRY_STOPS:
+        return False
+    kinds = co.get('kinds', {})
+    return (isinstance(kinds, dict) and kinds.keys() <= {'sanrentan', 'sanrenfuku', 'umatan'}
+            and all(v == 'MISSING' for v in kinds.values()))
+
+
+def combo_odds_retry(co):
+    """Drive n520 (Astra HQ3 LOCAL CP084): read the whole history, not only the last try. Retry only when
+    every earlier try is a plain record (a dict, no nested history) that also took nothing for a tick
+    reason; a broken, partial or successful history never triggers another request."""
+    if not _combo_try_empty(co):
+        return False
+    previous = co.get('previous', [])
+    if not isinstance(previous, list):
+        return False
+    if any(not _combo_try_empty(p) or 'previous' in p for p in previous):
+        return False
+    return 1 + len(previous) < COMBO_ODDS_TRIES
+
+
+def _combo_history_in_order(r, now):
+    """n520: T-10 finished <= started <= finished of each try, in order, and none after now. Old records
+    without a start time count as out of order (no retry)."""
+    co = r.get('combo_odds')
+    if not co:
+        return True
+    try:
+        t = datetime.fromisoformat(r['check10']['finished_at'])
+        for rec in [*(co.get('previous') or []), co]:
+            a, b = datetime.fromisoformat(rec['started_at']), datetime.fromisoformat(rec['finished_at'])
+            if a.utcoffset() is None or b.utcoffset() is None or not t <= a <= b <= now:
+                return False
+            t = b
+    except Exception:  # noqa: BLE001
+        return False
+    return True
+
+
+def combo_odds_due(r, now):
+    """B10 n461: the T-10 check has finished, the race is still before its post and no combination odds were taken."""
+    if r.get('status') in ('ABANDONED', 'RESULT_UNAVAILABLE', 'CANCELLED') or not r.get('rid'):
+        return False
+    if r.get('combo_odds') is not None and not combo_odds_retry(r['combo_odds']):
+        return False
+    if not isinstance(r.get('check10'), dict) or not r['check10'].get('finished_at'):
+        return False
+    try:
+        from runtime.local_autopilot import combo_odds
+        if not combo_odds.enabled():
+            return False
+        completed = datetime.fromisoformat(r['check10']['finished_at'])
+        if completed.utcoffset() is None or now.utcoffset() is None or completed > now:
+            return False
+        if not _combo_history_in_order(r, now):
+            return False
+        secs = (datetime.fromisoformat(r['post_current']) - now).total_seconds()
+    except Exception:
+        return False
+    return 30 < secs <= CHECK10_MIN * 60
+
+
+def combo_odds_not_started(r, key, why, now=None):
+    """n516: record an ODDS job the tick dropped before it started (kinds {}, not_started). Same history chain as
+    combo_odds_job; only when the race is still due (never over a try that took something). Never raises."""
+    try:
+        now = now or now_jst()
+        if not combo_odds_due(r, now):
+            return False
+        prev = r.get('combo_odds')
+        rec = {'started_at': now.isoformat(), 'finished_at': now.isoformat(), 'kinds': {}, 'stopped': why,
+               'not_started': True}
+        if isinstance(prev, dict) and prev:
+            rec['previous'] = list(prev.get('previous') or []) + [{k: v for k, v in prev.items() if k != 'previous'}]
+        r['combo_odds'] = rec
+        log('COMBO_ODDS_NOT_STARTED', key, why)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        log('COMBO_ODDS_NOT_STARTED_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
+        return False
+
+
+def combo_odds_job(reader, q, r, key, out, started, budget_seconds):
+    """B10 n461 (Drive 12/25 47R 反省 P0, evidence only): Rakuten's popularity lists (三連単・三連複・馬単) after the
+    T-10 check, saved to odds/<key>.combo.json. Never changes the tickets, the cutoff, the signature or the delivery;
+    each kind costs one 61 s-paced request, so it stops before another race's T-10 window, the post or the tick budget.
+    Never raises."""
+    try:
+        from runtime.local_autopilot import combo_odds
+        post = datetime.fromisoformat(r['post_current'])
+        prev = r.get('combo_odds')
+        r['combo_odds'] = {'started_at': now_jst().isoformat()}
+        if isinstance(prev, dict) and prev:                       # n516: keep every earlier try
+            r['combo_odds']['previous'] = list(prev.get('previous') or []) + [
+                {k: v for k, v in prev.items() if k != 'previous'}]
+        client = getattr(reader, 'client', None)
+
+        def stop():
+            import math
+            n = now_jst()
+            # Evidence is optional. Allow for one full pacing interval plus the
+            # nominal socket timeout and scheduling overhead, then check receipt.
+            delay = float(getattr(client, 'delay', rk.DELAY))
+            if not math.isfinite(delay) or delay < 0:
+                return 'PACING_UNKNOWN'
+            reserve = max(90, delay + 29)
+            # Estimate the actual remaining wait when the shared state is available.
+            lead = reserve
+            if isinstance(client, rk.Client):
+                last = client.state.get('last_request_epoch', 0)
+                if type(last) not in (int, float) or not math.isfinite(last) or last > n.timestamp():
+                    return 'PACING_UNKNOWN'
+                lead = max(30, max(0, last + delay - n.timestamp()) + 29)
+            if (post - n).total_seconds() <= lead:
+                return 'POST_WINDOW'
+            minutes = max(2, (reserve + 30) / 60)
+            if deadline_soon(q, n, minutes=minutes):
+                return 'CHECK10_SOON'
+            if ban_deadline_soon(post.astimezone(JST).date().isoformat(), n, minutes=minutes, include_first=True):
+                return 'BAN_CHECK10_SOON'
+            if time.monotonic() - started >= budget_seconds - reserve:
+                return 'TICK_BUDGET'
+            # Do not initiate a separate robots refresh from an optional task.
+            # _allowed and get still enforce access policy and the client's hold.
+            if isinstance(client, rk.Client):
+                rb = client.state.get('robots') or {}
+                at = rb.get('at')
+                if (type(at) not in (int, float) or not math.isfinite(at)
+                        or not 0 <= n.timestamp() - at < 6 * 3600 - reserve):
+                    return 'ROBOTS_REFRESH_DUE'
+            return None
+
+        def receipt(requested, received):
+            a, b = datetime.fromisoformat(requested), datetime.fromisoformat(received)
+            if a.utcoffset() is None or b.utcoffset() is None or b < a:
+                return 'TIME_UNVERIFIED'
+            if b >= post:
+                return 'RECEIVED_AT_OR_AFTER_POST'
+            return None
+
+        res = combo_odds.fetch(client, r['rid'], stop=stop, now=lambda: now_jst().isoformat(),
+                               admitted=stop, receipt=receipt)
+        dump(out / 'odds' / f'{key}.combo.json', {'race': key, 'rid': r['rid'], 'post': r['post_current'],
+                                                  'check10_finished_at': (r.get('check10') or {}).get('finished_at'),
+                                                  **res})
+        r['combo_odds'].update(finished_at=now_jst().isoformat(), kinds=res['kinds'], stopped=res['stopped'])
+        log('COMBO_ODDS', key, res['kinds'], res['stopped'] or '')
+    except Exception as exc:  # noqa: BLE001
+        r['combo_odds'] = dict(r.get('combo_odds') or {}, error=f'{type(exc).__name__}:{str(exc)[:120]}')
+        log('COMBO_ODDS_FAIL', key, f'{type(exc).__name__}:{str(exc)[:120]}')
 
 
 def formal_dir(out, r, key):
@@ -1637,6 +1873,7 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
             return 0
         try:   # organizer call-off before any send / recompute / retry (Owner 2026-12-07 decision 1)
             changed |= calloff_probe(reader, q, now)
+            changed |= bool(calloff_notice(q))
         except Exception as exc:
             log('CALLOFF_PROBE_FAIL', day, f'{type(exc).__name__}:{str(exc)[:160]}')
         reader = CalloffReader(reader, q)
@@ -1651,6 +1888,8 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 continue   # called off / never published: no prediction, delivery, result or review work
             mins = (datetime.fromisoformat(r['post_current']) - now).total_seconds() / 60
             have = [e['edition'] for e in r['editions']]
+            if combo_odds_due(r, now):
+                jobs.append((6, mins, key, 'ODDS'))   # B10 n461: lowest priority, evidence only
             if mins <= CUTOFF_MIN:
                 if not r['editions'] and r['status'] != 'MISSED_DEADLINE':
                     r['status'] = 'MISSED_DEADLINE'
@@ -1715,6 +1954,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 # a due T-10 check still runs: the window is short and the budget is a pacing limit
                 rest = [j for j in jobs if j[3] == 'CHECK10']
                 log('BUDGET_STOP remaining', len(jobs) + 1, 'check10_kept', len(rest))
+                # n516 (12/28 大井3・4・5・7・8R): an ODDS job queued after a late T-10 check was dropped here
+                # without any record. Write the stop so the review sees why and the next tick can retry (evidence only).
+                for k_ in dict.fromkeys(k for _, _, k, e in [(0, 0, key, edition), *jobs] if e == 'ODDS'):
+                    if combo_odds_not_started(q['races'][k_], k_, 'TICK_BUDGET'):
+                        changed = True
                 if not rest:
                     break
                 jobs = rest
@@ -1762,6 +2006,13 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         ledger_now(q, out)            # n415: and the ledger rows derived from that queue
                         publish_now(f"{'・'.join(rev2_waiting)} rev2")
                         rev2_waiting = []
+                    if combo_odds_due(r, now_jst()) and (key, 'ODDS') not in {(k_, e_) for _, _, k_, e_ in jobs}:
+                        jobs.append((6, 0, key, 'ODDS'))   # B10 n461: after the T-10 check and its delivery
+                    continue
+                if edition == 'ODDS':
+                    if combo_odds_due(r, now_jst()):
+                        combo_odds_job(reader, q, r, key, out, started, budget_seconds)
+                        changed = True
                     continue
                 if edition == 'KRS':
                     rev = r['editions'][-1]['rev']
@@ -1844,6 +2095,10 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                                     r2['status'] = 'ABANDONED'
                                     r2['abandoned'] = dict(r['abandoned'], inferred_from=key)
                                     log('RACE_ABANDONED', k2, 'inferred_from', key)
+                        changed = True
+                        continue
+                    if not st and key in calloff_after_start(reader, q, key, now_jst()):
+                        calloff_notice(q)
                         changed = True
                         continue
                     if not st and r['result_attempts'] >= RESULT_MAX_ATTEMPTS:
@@ -1987,6 +2242,11 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                         stage_timing.write_daily(out)
                     except Exception as e:
                         log('STAGE_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
+                    try:   # B10 n461: combination-odds evidence timing vs T-10 / cutoff / post (evidence only)
+                        from runtime.local_autopilot import combo_timing
+                        combo_timing.write_daily(out)
+                    except Exception as e:
+                        log('COMBO_TIMING_FAIL', f'{type(e).__name__}:{str(e)[:120]}')
                     try:   # B5 n47: KRS low-discrimination ledger (SSR-W top gap, neutral input share; evidence only)
                         from runtime.local_autopilot import krs_discrimination
                         krs_discrimination.write_daily(out)
@@ -2092,18 +2352,22 @@ def deadline_soon(q, now, minutes=EVIDENCE_FREE_MIN):
     return False
 
 
-def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None):
+def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None, *, include_first=False):
     """The ばんえい pass shares this worker, so the evidence refresh also waits for its 直前見直し window (T-10..T-6).
     ばんえい5R 12/20: LOCAL stopped at 15:58:31, the refresh ran to 16:04:20, the window 16:00-16:04 was missed.
     No ばんえい queue (no meeting, or a day other than the race day) -> False; an unreadable one -> True (wait)."""
     qp = (root or ROOT.parent / 'output_ban') / str(day) / 'queue.json'
     if not qp.exists():
-        return False
+        # An absent sibling queue is unknown in the shared workflow, not a
+        # confirmed empty day. Only optional combination evidence waits here.
+        return bool(include_first and os.environ.get('KM_LOCAL_AUTOPILOT_OUT'))
     try:
         for r in json.loads(qp.read_text())['races'].values():         # no 'races' = unreadable, not 'no meeting' (#805)
             if r.get('state') not in ('DISCOVERED', 'PREDICTION_COMPLETE') or r.get('check10'):
                 continue
             mins = (datetime.fromisoformat(r['post']) - now).total_seconds() / 60
+            if include_first and r['state'] == 'DISCOVERED' and BAN_CUTOFF_MIN + 1 < mins <= 35 + minutes:
+                return True
             if BAN_CUTOFF_MIN < mins <= CHECK10_MIN + minutes:
                 return True
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -2155,6 +2419,35 @@ def pending_soon(day=None, minutes=12):
     return False
 
 
+def carryover_day(now=None):
+    """Yesterday's date if its day is not finished, else None (2026-12-28 watch: 12/27 金沢10R's result retry was
+    due 00:46, but after midnight the loop ticks only the new day, so the retry, the day's race ledger
+    (race_improvements) and venue_promotion never ran). Unfinished = a race with an edition still waiting for its
+    result (retries left), a settled race still waiting for its review, or the day's daily decision not yet taken
+    while today's has not been taken either (never re-run an older day over a newer decision)."""
+    now = now or now_jst()
+    y = (now.date() - timedelta(days=1)).isoformat()
+    q = load_queue(ROOT / y)
+    races = (q or {}).get('races') or {}
+    if not races:
+        return None
+    term = ('ABANDONED', 'RESULT_UNAVAILABLE')
+    for r in races.values():
+        if r.get('status') in term:
+            continue
+        if r.get('editions') and not r.get('settlement') and r.get('result_attempts', 0) < RESULT_MAX_ATTEMPTS:
+            return y
+        if r.get('settlement') and not r.get('review') and r.get('review_attempts', 0) < 2:
+            return y
+    if not any(str(x.get('status', '')).startswith('POSTRESULT') for x in races.values()):
+        return None
+    if not all(str(x.get('status', '')).startswith('POSTRESULT') or x.get('status') in term for x in races.values()):
+        return None   # e.g. results exhausted on a race with no edition: nothing a tick can change
+    from runtime.local_autopilot import auto_promote
+    last = str((auto_promote.load_state(ROOT).get('last_decision') or {}).get('day') or '')
+    return y if last < y else None
+
+
 def resettle(day):
     """Recompute settlements from stored official order/payouts (no network)
     against the frozen pre-cutoff prediction. Writes <key>.result.json and keeps
@@ -2197,6 +2490,8 @@ def main():
     ap.add_argument('--budget', type=int, default=480)
     ap.add_argument('--pending', action='store_true', help='exit 0 if work is due within 12 min, else 1')
     ap.add_argument('--resettle', action='store_true', help='recompute settlements offline from stored results')
+    ap.add_argument('--carryover', action='store_true',
+                    help="print yesterday's date if its results / reviews / daily step are unfinished (exit 0), else exit 1")
     ap.add_argument('--check10-wait', type=int, metavar='MIN',
                     help='print seconds until a T-10 window opens within MIN minutes (0 = open now); nothing otherwise')
     a = ap.parse_args()
@@ -2211,6 +2506,11 @@ def main():
         sys.exit(resettle(a.date))
     if a.pending:
         sys.exit(0 if pending_soon(a.date) else 1)
+    if a.carryover:
+        y = carryover_day()
+        if y:
+            print(y)
+        sys.exit(0 if y else 1)
     only = {int(x) for x in a.races.split(',')} if a.races else None
     sys.exit(tick(a.date, budget_seconds=a.budget, only=only))
 

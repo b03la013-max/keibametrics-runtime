@@ -112,7 +112,7 @@ class Client:
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         self.state_path.write_text(json.dumps(self.state, ensure_ascii=False, indent=1) + '\n')
 
-    def _raw(self, url):
+    def _raw(self, url, max_bytes=3_000_000):
         hold = self.state.get('hold_until_epoch', 0)
         if hold > time.time():
             raise SourceStop(f'SOURCE_HOLD_UNTIL:{hold:.0f}')
@@ -125,7 +125,7 @@ class Client:
         self.requests += 1
         try:
             with urllib.request.urlopen(req, timeout=25) as r:
-                body = r.read(3_000_000)
+                body = r.read(max_bytes)
                 status = r.status
         except urllib.error.HTTPError as e:
             if e.code in (403, 429, 503):  # access refused / throttled: back off 30 min, no retry
@@ -162,6 +162,13 @@ class Client:
         if not self._allowed(path.split('?')[0]):
             raise SourceStop('ROBOTS_DISALLOWED:' + path)
         return self._raw(ORIGIN + path)
+
+    def get_large(self, path, max_bytes):
+        """get() with a larger read limit, for the optional combination-odds evidence only (B10: the 16-runner
+        三連単 list is about 7 MB, so the shared 3 MB limit cut it and it was saved as INVALID on 2026-12-28 OHI_01)."""
+        if not self._allowed(path.split('?')[0]):
+            raise SourceStop('ROBOTS_DISALLOWED:' + path)
+        return self._raw(ORIGIN + path, max_bytes=max_bytes)
 
 
 def day_venues(top_html, day):

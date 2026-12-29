@@ -89,3 +89,51 @@ def test_card_pages_are_read_for_the_notice(monkeypatch):
     rd.card_page(P + '05')
     assert q['races']['KOC_05']['status'] == 'ABANDONED'
     assert q['races']['KOC_05']['abandoned']['source'] == 'RAKUTEN_PAGE_NOTICE'
+
+
+# ---- P0 2026-12-27 金沢5R・10R: called off after the last pre-start probe
+KP = '2026122722181704'
+
+
+class _List:
+    def __init__(self, called):
+        self.called, self.reads = called, 0
+
+    def card_page(self, rid):
+        self.reads += 1
+        return '<table>' + ''.join(f'<tr><td><a href="/race_card/list/RACEID/{KP}{n:02d}">{n}R</a></td>'
+                                   f'<td>{"レース中止" if n in self.called else "結果"}</td></tr>' for n in range(1, 11)) + '</table>'
+
+
+def _day(now):
+    def r(n, **k):
+        return dict({'venue_id': 'KNZ', 'venue_name': '金沢', 'race_no': n, 'rid': f'{KP}{n:02d}', 'status': 'PRESTART_PUSH_VERIFIED',
+                     'post_current': (now + timedelta(minutes=(n - 7) * 30)).isoformat(), 'delivered_rev': f'KNZ_{n:02d}.r2',
+                     'formal': {'delivery': {'url': 'x'}}}, **k)
+    return {'race_date': '2026-12-27', 'timings': {}, 'races': {
+        'KNZ_04': r(4, settlement={'order': [7, 8, 1]}, status='POSTRESULT_DIAGNOSTIC'), 'KNZ_05': r(5), 'KNZ_06': r(6), 'KNZ_10': r(10)}}
+
+
+def test_called_off_after_the_start_is_closed_and_notified_once(monkeypatch):
+    now = datetime(2026, 12, 27, 16, 0, tzinfo=JST)
+    q, rd, sent = _day(now), _List({4, 5, 10}), []
+    assert run.calloff_after_start(rd, q, 'KNZ_05', now) == ['KNZ_05']
+    assert q['races']['KNZ_05']['abandoned']['refund'] == 'ALL'
+    assert q['races']['KNZ_04']['status'] == 'POSTRESULT_DIAGNOSTIC'       # a settled race is never touched
+    assert q['races']['KNZ_10']['status'] == 'PRESTART_PUSH_VERIFIED'      # not started: left to the pre-start probe
+    monkeypatch.setenv('KM_LOCAL_DELIVERY_ISSUE', '720')
+    monkeypatch.setattr(run, '_post_comment', lambda i, b: sent.append(b['body']))
+    assert run.calloff_notice(q) == ['KNZ_05'] and run.calloff_notice(q) == []
+    assert len(sent) == 1 and '金沢5R' in sent[0]
+
+
+def test_late_result_is_not_a_calloff():
+    now = datetime(2026, 12, 27, 16, 0, tzinfo=JST)
+    q, rd = _day(now), _List(set())
+    assert run.calloff_after_start(rd, q, 'KNZ_05', now) == [] and q['races']['KNZ_05']['status'] == 'PRESTART_PUSH_VERIFIED'
+    assert run.calloff_after_start(rd, q, 'KNZ_06', now - timedelta(minutes=10)) == [] and rd.reads == 1   # too early: no request
+
+    class Down:
+        def card_page(self, rid):
+            raise OSError('timeout')
+    assert run.calloff_after_start(Down(), q, 'KNZ_05', now) == []
