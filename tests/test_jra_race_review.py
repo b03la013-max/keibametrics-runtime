@@ -160,3 +160,22 @@ def test_dead_heat_labels_do_not_depend_on_the_listed_order(monkeypatch):
 def test_no_dead_heat_keeps_the_listed_runner():
     p = {"horse_no": "7", "static_rank": 5, "in_role": False}
     assert R.representative(p) is p
+
+
+def test_size_null_uniform_expectation_and_missing_rows():
+    rows = [{"venue": "東京", "date": "2026-12-27", "state_class": "PREDICTED", "band_key": "k", "weakness_types": [],
+             "investment": 0, "payout": 0, "field_size": n, "winner": {"class": c}}
+            for n, c in ((12, "TOP3_IN"), (6, "RANK4_6"), (None, "TOP3_OUT"), ("x", "TOP3_IN"), (16, "TOP3_OUT"))]
+    sn = R.venue_summary({"rows": rows}, "2026-12-27")["東京"]["size_null"]
+    assert sn["races_with_field_size"] == 3 and sn["races_without_field_size"] == 2
+    assert sn["winner_static_top3_observed"] == 2
+    assert sn["winner_static_top3_uniform_expected"] == round(3 / 12 + 3 / 6 + 3 / 16, 2)
+    assert sn["field_size_counts"] == {"6": 1, "12": 1, "16": 1}
+
+
+def test_size_null_empty_and_ledger_row_keeps_field_size():
+    assert R.size_null([])["winner_static_top3_uniform_expected"] is None
+    rec = {"race_id": "A", "date": "2026-12-27", "venue": "中山", "condition_key": "c", "band_key": "b",
+           "state_class": "PREDICTED", "w_count": 3, "field_size": 14,
+           "winner": {}, "second": {}, "third": {}, "weakness_types": [], "investment": 0, "payout": 0, "pfs": None}
+    assert R.ledger_row(rec)["field_size"] == 14

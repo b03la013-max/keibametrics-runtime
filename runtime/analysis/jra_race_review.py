@@ -490,7 +490,7 @@ def judge(rec):
 def ledger_row(rec, backfill=False):
     return {'race_id': rec['race_id'], 'date': rec['date'], 'venue': rec['venue'], 'condition_key': rec['condition_key'],
             'band_key': rec['band_key'], 'state_class': rec['state_class'], 'first_failure': rec.get('first_failure'),
-            'w_count': rec.get('w_count'),
+            'w_count': rec.get('w_count'), 'field_size': rec.get('field_size'),
             'winner': {k: rec['winner'].get(k) for k in ('horse_no', 'static_rank', 'popularity', 'class')},
             'second': {k: rec['second'].get(k) for k in ('horse_no', 'static_rank', 'popularity', 'class')},
             'third': {k: rec['third'].get(k) for k in ('horse_no', 'static_rank', 'popularity', 'class')},
@@ -539,6 +539,29 @@ def _pfs(rows):
     return {'races': len(rows), 'investment': inv, 'payout': pay, 'pfs': round(100 * pay / inv, 1) if inv else None}
 
 
+def _field_size(r):
+    try:
+        n = int(r.get('field_size'))
+    except (TypeError, ValueError):
+        return None
+    return n if n >= 3 else None
+
+
+def size_null(rows):
+    """Drive 精読 2026-12-29 HQ3_JRA_CP080（記録のみ、本番・券面・3R蓄積ルールは不変）。
+    競走をまたいだ当たり外れの数は頭数で大きく動く（CP080：IIF 36経路の到達 AUC 0.634 に対し頭数だけで 0.635、
+    同頭数内では 0.545）。場・帯の弱点の数え上げに、頭数だけの無技能対照（Static 上位3頭に勝馬が入る確率 3/n）の
+    期待件数を並べる。頭数が記録されていない行（2026-12-29 以前の台帳行）は件数だけ数え、推定しない。"""
+    sized = [(r, _field_size(r)) for r in rows]
+    known = [(r, n) for r, n in sized if n]
+    top3 = sum(1 for r, _ in known if (r.get('winner') or {}).get('class') in ('TOP3_IN', 'TOP3_OUT'))
+    return {'races_with_field_size': len(known), 'races_without_field_size': len(sized) - len(known),
+            'field_size_counts': {str(n): c for n, c in sorted(Counter(n for _, n in known).items())},
+            'winner_static_top3_observed': top3,
+            'winner_static_top3_uniform_expected': round(sum(3 / n for _, n in known), 2) if known else None,
+            'note': '頭数だけの無技能対照（3/n）。差は頭数の構成を除いた目安で、検定・採否には使わない'}
+
+
 def venue_summary(ledger, date=None, min_races=3):
     """venue -> weakness type -> count (and band-level), for the 3-race accumulation rule (2R(d))."""
     rows = [r for r in ledger['rows'] if r['state_class'] == 'PREDICTED' and (date is None or r['date'] <= date)]
@@ -554,7 +577,8 @@ def venue_summary(ledger, date=None, min_races=3):
                   'eligible_types': sorted(t for t, n in cnt.items() if n >= min_races),
                   'today': dict(Counter(t for r in vr if r['date'] == date for t in r['weakness_types'])) if date else None,
                   'bands': {b: dict(c.most_common(4)) for b, c in sorted(bands.items())},
-                  'pfs': _pfs([r for r in vr if r.get('investment')])}
+                  'pfs': _pfs([r for r in vr if r.get('investment')]),
+                  'size_null': size_null(vr)}
     return out
 
 
