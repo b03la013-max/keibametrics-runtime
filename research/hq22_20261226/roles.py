@@ -28,10 +28,12 @@ def _j(p):
         return None
 
 
-def load(root, drops=None):
+def load(root, drops=None, since=''):
     out, drops = [], drops if drops is not None else []
     for sp in sorted(Path(root).glob('20*/formal/*.statmodel.json')):
         dd, key = sp.parent.parent, sp.name.split('.')[0]
+        if dd.name < since:
+            continue
         no = lambda why: drops.append((dd.name, key, why))
         if checkpoint10.delivered_revision(dd, key) == 2:
             no('REV2_DELIVERED'); continue

@@ -68,11 +68,50 @@ def test_freeze_is_written_once_and_never_after_the_start(tmp_path, monkeypatch)
 def test_scorer_counts_only_true_prestart_freezes(tmp_path, monkeypatch):
     A = {1: .5, 2: .3, 3: .1, 4: .1}
     row = lambda k: {'day': '2026-12-29', 'key': k, 'A': A, 'o3': [1, 2, 3], 'pay': {'EXACTA': {'1-2': 500}}, 'gone': set(), 'r54': [('EXACTA', [2, 1])]}
-    monkeypatch.setattr(R, 'load', lambda root, drops: [row('X_01'), row('X_02'), row('X_03')])
+    monkeypatch.setattr(R, 'load', lambda root, drops, since='': [row('X_01'), row('X_02'), row('X_03')])
     p = {'1': .7, '2': .1, '3': .1, '4': .1}
     fz = {k: {'post': f'2026-12-29T{t}:00:00+09:00', 'status': 'FROZEN', 'p': q, 'tickets': [['EXACTA', [1, 2]]]} for k, t, q in
           (('X_01', '12', p), ('X_02', '05', p), ('X_03', '12', {'1': .9, '9': .1}))}
     (tmp_path / '2026-12-29.json').write_text(json.dumps({'frozen_at': '2026-12-29T06:00:00+09:00', 'races': fz}))
-    o = E.evaluate('x', tmp_path, {'id': 'HQ22-F02', 'forward_from': '2026-12-29'})
+    o = E.evaluate(tmp_path / 'none', tmp_path, {'id': 'HQ22-F02', 'forward_from': '2026-12-29'})
     assert o['settled'] == 1 and o['logloss_gain'] > 0 and o['H60']['pay'] == 500 and o['status'] == 'MEASURING'
     assert o['left_out'] == {'2026-12-29 X_03': 'FIELD_CHANGED'}
+
+
+def _day(root, day, posts, cards=True, **race):
+    d = root / day; d.mkdir(parents=True)
+    (d / 'queue.json').write_text(json.dumps({'races': {f'OHI_{i:02d}': dict(post_current=f'{day}T{t}:00+09:00', status='X', **race) for i, t in enumerate(posts, 1)}}))
+    for i in range(1, len(posts) + (1 if cards else 0)):
+        (d / f'OHI_{i:02d}.json').write_text('{}')
+
+
+def test_due_waits_for_results_and_cards_and_freezes_once(tmp_path):
+    at = lambda s: datetime.fromisoformat(s + ':00+09:00')
+    _day(tmp_path, '2026-12-30', ['10:30', '16:00'])
+    _day(tmp_path, '2026-12-31', ['10:30', '16:00'], cards=False)
+    assert Z.due(tmp_path, at('2026-12-30T09:00')) == '2026-12-30'
+    assert Z.due(tmp_path, at('2026-12-30T17:00')) is None                 # all started
+    assert Z.due(tmp_path, at('2026-12-30T23:10')) is None                 # today not settled yet
+    assert Z.due(tmp_path, at('2026-12-31T08:00')) is None                 # one card missing, still time
+    assert Z.due(tmp_path, at('2026-12-31T09:40')) == '2026-12-31'
+    q = json.loads((tmp_path / '2026-12-30' / 'queue.json').read_text())
+    for r in q['races'].values():
+        r['settlement'] = {'order': [1]}
+    (tmp_path / '2026-12-30' / 'queue.json').write_text(json.dumps(q))
+    (tmp_path / '2026-12-31' / 'OHI_02.json').write_text('{}')
+    assert Z.due(tmp_path, at('2026-12-30T23:10')) == '2026-12-31'
+    Z.path(tmp_path, '2026-12-31').parent.mkdir()
+    Z.path(tmp_path, '2026-12-31').write_text('{}')
+    assert Z.due(tmp_path, at('2026-12-31T08:00')) is None
+
+
+def test_numpy_trees_equal_lightgbm():
+    lgb = pytest.importorskip('lightgbm')
+    import gzip
+    from research.hq22_20261226.tree_np import Booster
+    text = gzip.decompress(Z.MODEL.read_bytes()).decode()
+    g = np.random.default_rng(1)
+    n = len(H.FEATURES) + len(H.REL) + len(H.CONTEXT)
+    X = g.normal(0, 20, (300, n)); X[g.random(X.shape) < .3] = np.nan
+    X[:, len(H.FEATURES) + len(H.REL)] = g.integers(0, 16, 300)
+    assert np.allclose(Booster(text).predict(X), lgb.Booster(model_str=text).predict(X), atol=1e-10)

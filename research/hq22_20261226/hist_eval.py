@@ -15,10 +15,11 @@ HERE = Path(__file__).parent
 
 def evaluate(root, freeze_dir=HERE / 'h' / 'freeze', pre=None):
     pre = pre or json.loads((HERE / 'PREREG_HQ22_F02.json').read_text())
-    days = sorted(Path(freeze_dir).glob('20*.json'))
-    fz = {(f.stem, k): (json.loads(f.read_text())['frozen_at'], v) for f in days for k, v in json.loads(f.read_text())['races'].items()}
+    files = {f.stem: f for f in sorted(Path(freeze_dir).glob('20*.json'))}            # 12/29: frozen by hand
+    files.update({f.parent.parent.name: f for f in sorted(Path(root).glob('20*/research/HQ22_F02.json')) if f.parent.parent.name not in files})
+    fz = {(dy, k): (o.get('written_at') or o['frozen_at'], v) for dy, o in ((d, json.loads(f.read_text())) for d, f in files.items()) for k, v in o['races'].items()}
     drops, rows, status = [], [], {}
-    for r in R.load(root, drops) if days else []:
+    for r in R.load(root, drops, since=pre['forward_from']) if files else []:
         x = fz.get((r['day'], r['key']))
         if not x or r['day'] < pre['forward_from'] or x[1]['status'] != 'FROZEN' or datetime.fromisoformat(x[0]) >= datetime.fromisoformat(x[1]['post']):
             continue
