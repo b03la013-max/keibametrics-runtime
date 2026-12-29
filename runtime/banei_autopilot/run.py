@@ -271,6 +271,10 @@ def predict(reader, q, key, out, hist, rev=1):
     feeds_present_race = race_feeds_present(feeds, r['no'])   # 司令部3 12/11 §3(D)：当該Rに供給があった feed（記録のみ）
     if not feeds['kintaro'].get(str(r['no'])):                 # barrier evidence missing -> not FORMAL (spec 5-3)
         tk['formality'] = 'REFERENCE-RENDERED'
+    feed_missing = [k for k in REQUIRED_FEEDS if k not in feeds_present_race]
+    if not any((x.get('nar_starts') or 0) > 0 for x in ev['rows']):      # 過去成績が全頭ゼロ＝NAR の台帳が読めていない
+        feed_missing.append('nar_history')
+    feed_files = feed_file_audit(os.environ.get('KM_BAN_FEED_DIR'), q['day'], os.environ.get('KM_BAN_NAR_DIR')) if feed_missing else None
     label = f"帯広{r['no']}R {r['post'][11:16]}発走"
     text, total = render.render(label, ev, tk, paper=False)
     frozen = now_jst().isoformat()
@@ -281,6 +285,12 @@ def predict(reader, q, key, out, hist, rev=1):
     cache = Path(os.environ.get('KM_BAN_CACHE', out.parent / '.cache'))
     sfx = '' if rev == 1 else f'.rev{rev}'
     rec['revision'] = rev
+    if feed_missing:                                      # 12/29 反省会 P0：情報源の欠落をその場で記録・警告（本番の判定は不変）
+        rec['feed_missing'] = feed_missing
+        rec['feed_files'] = feed_files
+        log(out, 'FEED_MISSING', key, f'rev{rev}', ','.join(feed_missing), 'files', json.dumps(feed_files, ensure_ascii=False))
+        if os.environ.get('KM_BAN_FEED_DIR'):              # 収集先の設定が無い環境（試験・手元）は記録だけ
+            alert(q, out, 'FEED_MISSING', '+'.join(feed_missing), feed_missing_message(r, rev, feed_missing, feed_files))
     dump(cache / q['day'] / f'R{key}{sfx}.full.json', rec)
     PRIVATE = ('idx', 'idx_src', 'bsi', 'isv', 'barrier_mean_sec')
     pub = dict(rec, evaluation=dict(ev, rows=[{k: v for k, v in x.items() if k not in PRIVATE} for x in ev['rows']]))
@@ -299,6 +309,41 @@ def predict(reader, q, key, out, hist, rev=1):
     r.update(state='PREDICTION_COMPLETE', frozen_at=frozen, ticket_sha256=sha, points=total,
              formality=tk['formality'], moisture=moisture)
     log(out, 'PREDICTED', key, total, 'pts', tk['formality'], 'feeds', feeds_present)
+
+
+REQUIRED_FEEDS = ('kintaro', 'keibabook', 'sbo')   # 反省会の FEED_MISSING と同じ3種（official は特別戦だけの情報源なので含めない）
+
+
+def feed_file_audit(feed_dir, day, nar_dir=None):
+    """収集側の出力ファイル（<feed_dir>/<day>/<kind>.json）の有無とバイト数、NAR 台帳のフォルダの有無、実行したランナー名だけを返す
+    （中身は読まない・書かない）。12/29 は Mac のランナーが止まり、18時台の再開が GitHub のランナー（ubuntu-latest）で動いたため、
+    Mac にだけある収集ファイルと NAR の過去成績が無いまま 9〜12R を予想したが、その場では原因が追えなかった。"""
+    base = Path(feed_dir or '') / day
+    out = {'dir_exists': bool(feed_dir) and base.is_dir()}
+    for kind in ('kintaro', 'kintaro_links', 'keibabook', 'official', 'sbo'):
+        p = base / f'{kind}.json'
+        out[kind] = p.stat().st_size if (feed_dir and p.exists()) else None
+    out['nar_dir_exists'] = bool(nar_dir) and Path(nar_dir).is_dir()
+    out['runner'] = os.environ.get('RUNNER_NAME')
+    return out
+
+
+def feed_missing_message(r, rev, missing, files):
+    names = {'kintaro': 'キンタロー', 'keibabook': '競馬ブック', 'sbo': '水分ボンバー', 'nar_history': 'NAR の過去成績'}
+    got = '・'.join(names.get(k, k) for k in missing)
+    files = files or {}
+    state = ('収集の日付フォルダがありません' if not files.get('dir_exists')
+             else '収集ファイル: ' + '・'.join(f"{k}={'なし' if files.get(k) is None else str(files.get(k)) + 'B'}"
+                                         for k in ('kintaro', 'kintaro_links', 'keibabook', 'official', 'sbo') if k in files))
+    if 'nar_dir_exists' in files:
+        state += '／NAR 台帳のフォルダ ' + ('あり' if files['nar_dir_exists'] else 'なし')
+    if files.get('runner'):
+        state += f"／ランナー {files['runner']}"
+    hint = ('収集ファイルも NAR 台帳も無いので、Mac 以外のランナーで動いている可能性があります（Mac のランナーの状態を確かめてください）。'
+            if not files.get('dir_exists') and files.get('nar_dir_exists') is False else
+            '収集側（ブラウザの定期タスク）の出力を確かめてください。')
+    return (f"{r['no']}R（{r['post'][11:16]}発走、{'初版' if rev == 1 else '修正版 Rev' + str(rev)}）で {got} の情報がありません。"
+            f"キンタローが無いレースは参考扱い（REFERENCE-RENDERED）になります。{state}。{hint}同じ組み合わせの欠落は1日1回だけ通知します。")
 
 
 def race_feeds_present(feeds, no):
