@@ -101,6 +101,9 @@ def auto(root, nar, now=None):
     day = due(root, now)
     if not day:
         return None
+    if nar is None and not STATE.exists():       # per-horse history stays out of this public repository
+        print('HQ22_F02 SKIP: no history on this worker', flush=True)
+        return None
     if hasattr(signal, 'SIGALRM'):
         signal.alarm(300)            # the race work comes first: give up rather than run long
     o = freeze(nar, root, day, now=now, out_dir=path(root, day).parent, name='HQ22_F02')
@@ -116,7 +119,9 @@ def auto(root, nar, now=None):
 
 if __name__ == '__main__':
     if sys.argv[1] == '--auto':
-        auto(sys.argv[2], None)          # the state file, on the Mac and on the fallback alike
+        import os
+        nar = os.environ.get('KM_NAR_ROOT')      # the Mac's own CSVs; the GitHub fallback has none and skips
+        auto(sys.argv[2], Path(nar) / 'hist' / 'nar' if nar else None)
     else:
         o = freeze(None if sys.argv[1] == '-' else sys.argv[1], *sys.argv[2:4])
         print({k: v for k, v in o.items() if k != 'races'})
