@@ -11,8 +11,8 @@
 | 7 | 17:25 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 0.0 | PAIR-P3-TERMINAL |
 | 8 | 18:00 | SETTLED | 28 | REFERENCE-RENDERED | 済 | 修正版 | 0.0 | ROLE |
 | 9 | 18:30 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 変更なし | 26.7 | EXACT |
-| 10 | 19:00 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
+| 10 | 19:00 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 64.3 | EXACT |
 | 11 | 19:30 | PREDICTION_COMPLETE | 27 | REFERENCE-RENDERED | 済 |  |  |  |
 | 12 | 20:15 | DISCOVERED |  |  |  |  |  |  |
 
-投資 26,200円／払戻 3,640円／回収率 13.9%（100円均等・未較正）
+投資 29,200円／払戻 5,570円／回収率 19.1%（100円均等・未較正）
