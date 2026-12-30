@@ -1,7 +1,7 @@
 # 2026-12-30 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 47R：PAPER で使える 42R（447頭・勝ちイベント 42・3着内イベント 126）、KRS で使える 46R。
-- 使えない理由（PAPER）：NO_RESULT 1、MARKET_MISSING 4／（KRS）：NO_RESULT 1
+- 凍結 47R：PAPER で使える 43R（463頭・勝ちイベント 43・3着内イベント 129）、KRS で使える 47R。
+- 使えない理由（PAPER）：MARKET_MISSING 4／（KRS）：—
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：0/9（なし）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -9,7 +9,7 @@
 | KSM/M | 11 | 9 | 82 | 9 | 11 | MARKET_MISSING 2 | — | UNCALIBRATED |
 | MIZ/M | 9 | 9 | 105 | 9 | 9 | — | — | UNCALIBRATED |
 | MIZ/S | 3 | 2 | 19 | 2 | 3 | MARKET_MISSING 1 | — | UNCALIBRATED |
-| OHI/L | 1 | 0 | 0 | 0 | 0 | NO_RESULT 1 | NO_RESULT 1 | UNCALIBRATED |
+| OHI/L | 1 | 1 | 16 | 1 | 1 | — | — | UNCALIBRATED |
 | OHI/M | 6 | 6 | 70 | 6 | 6 | — | — | UNCALIBRATED |
 | OHI/S | 5 | 5 | 63 | 5 | 5 | — | — | UNCALIBRATED |
 | SON/L | 2 | 2 | 24 | 2 | 2 | — | — | UNCALIBRATED |
@@ -20,8 +20,8 @@
 
 # 〜2026-12-30 累計 較正に使える数の台帳（KCP/KIEP 共通、証拠のみ）
 
-- 凍結 1773R：PAPER で使える 1676R（17737頭・勝ちイベント 1676・3着内イベント 5028）、KRS で使える 1622R。
-- 使えない理由（PAPER）：NO_RESULT 23、MARKET_MISSING 88／（KRS）：KRS_NO_OUTPUT 139、NO_RESULT 23
+- 凍結 1773R：PAPER で使える 1677R（17753頭・勝ちイベント 1677・3着内イベント 5031）、KRS で使える 1623R。
+- 使えない理由（PAPER）：NO_RESULT 22、MARKET_MISSING 88／（KRS）：KRS_NO_OUTPUT 139、NO_RESULT 22
 - 第12条（100頭以上・勝ち20件以上）を満たす場×距離帯：15/32（FNB/S, KAW/M, KNZ/M, KOC/M, KSM/M, MIZ/M, MIZ/S, NGY/M, OHI/L, OHI/M, OHI/S, SAG/M, SON/M, SON/S, URW/M）
 
 | 場/距離帯 | 凍結R | PAPER可 | 頭数 | 勝ち | KRS可 | PAPER欠損 | KRS欠損 | 状態 |
@@ -46,7 +46,7 @@
 | NGY/L | 18 | 18 | 183 | 18 | 18 | — | — | UNCALIBRATED |
 | NGY/M | 141 | 141 | 1561 | 141 | 139 | — | KRS_NO_OUTPUT 2 | ELIGIBLE |
 | NGY/S | 11 | 11 | 116 | 11 | 11 | — | — | UNCALIBRATED |
-| OHI/L | 22 | 21 | 249 | 21 | 19 | NO_RESULT 1 | KRS_NO_OUTPUT 2、NO_RESULT 1 | ELIGIBLE |
+| OHI/L | 22 | 22 | 265 | 22 | 20 | — | KRS_NO_OUTPUT 2 | ELIGIBLE |
 | OHI/M | 85 | 84 | 978 | 84 | 80 | MARKET_MISSING 1 | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | OHI/S | 69 | 69 | 845 | 69 | 64 | — | KRS_NO_OUTPUT 5 | ELIGIBLE |
 | SAG/L | 18 | 18 | 189 | 18 | 17 | — | KRS_NO_OUTPUT 1 | UNCALIBRATED |
