@@ -497,6 +497,64 @@
     "by": "KIEP-JRA weekly 2026-12-23",
     "evidence": "公開側 FINAL＋JRA-VAN 経路の署名 FINAL（12/13・19・20）を非公開側 kiep_private.py で集計（公開側の関数そのまま）"
    }
+  },
+  {
+   "stage": "S2_INDEX_FORMULA",
+   "type": "KIEP_INDEX_FEATURE_DROP:GCI",
+   "index": "GCI",
+   "profile": "ALL",
+   "kiep_manual": true,
+   "kiep_name": "GCI_PEDSURF",
+   "version_name": "JRA-GCI-KIEP-PEDSURF1 (ZAI-WIN v1.2 weights)",
+   "index_feature_drop": {
+    "index": "GCI",
+    "features": [
+     "pedigree_surface"
+    ]
+   },
+   "zai_version": "v1.2",
+   "hypothesis": "GCI as track/going fit only: pedigree_surface is already an input of BVI and CFI, so inside GCI it triple-counts; dropping it from GCI (LOW_CAREER and NEWCOMER profiles, remaining GCI weights re-normalised by the Production consumer) lowered the ZAI-WIN v1.2 top-3 mean rank (train -0.020, validation -0.034, holdout +0.039 reversed, later 12/05-12/27 -0.040, 12/26-27 unseen -0.048; all 570R -0.023 [-0.039, -0.008]; known-result context)",
+   "generation": 1,
+   "parent_candidate_id": null,
+   "train_window": [
+    "20261011",
+    "20261130"
+   ],
+   "split": [
+    [
+     "train",
+     "20261011",
+     "20261108"
+    ],
+    [
+     "validation",
+     "20261114",
+     "20261123"
+    ],
+    [
+     "holdout",
+     "20261128",
+     "20261130"
+    ]
+   ],
+   "rule": {
+    "interim": 30,
+    "decision": 100,
+    "confirm": 300,
+    "winner_in_top3_max_drop_pts": 2.0,
+    "stratum_min_races": 30,
+    "stratum_max_worse_rank": 0.3,
+    "primary": "paired top3_mean_rank (Challenger - Champion), lower is better",
+    "note": "Challengers have no frozen tickets: max-payout-excluded PFS is reported for Production only"
+   },
+   "parent_formula": "JRA-MAPPING-v1.0_20260921 + ZAI-WIN-v1.2",
+   "parent_formula_sha256": "36da938736c8a58c8e24a24d06dae08bfaa2756fb2b371b11a31010cdc64beaa",
+   "prereg_profile": "profiles/KM_JRA_FORWARD_OOS_PREREG_20270104_KIEP_GCI_PEDSURF.json",
+   "formula_sha256": "884eed6ee96f2ce95973d138d104e2a94eee2323561f047c2ff6aa5b3c6c1a7f",
+   "candidate_id": "CAND-EVO-5791b17de6",
+   "status": "SHADOW",
+   "registered_at": "2026-12-30T11:36:39.133682+00:00",
+   "forward_from_race_date": "20270104"
   }
  ]
 }
