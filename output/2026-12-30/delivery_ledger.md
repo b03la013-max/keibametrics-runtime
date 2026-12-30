@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-30（16:40時点）
+# 地方版 配送台帳 2026-12-30（16:49時点）
 
 - 管理Race 47／発走予定時刻経過（既知中止を除く） 44
-- 結果記録 41件（正式結果の受領フラグ 41件）。結果未確認 MIZ_11、OHI_10、SON_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 結果記録 42件（正式結果の受領フラグ 42件）。結果未確認 OHI_10、SON_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 47・Push検証 47・送信 46（発走前 46）・読み戻し一致 46（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 46・Signed FINAL 46（NO-BET 0）・発走前送信 46・読み戻し一致 46
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -36,7 +36,7 @@
 | MIZ_08 | 14:40 | POSTRESULT_DIAGNOSTIC | 14:02 | ○ | SIGNED_FINAL | 14:05 | ○ |  |
 | MIZ_09 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:50 | ○ | SIGNED_FINAL | 14:48 | ○ |  |
 | MIZ_10 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:26 | ○ | SIGNED_FINAL | 15:27 | ○ |  |
-| MIZ_11 | 16:25 | PRESTART_PUSH_VERIFIED | 16:01 | ○ | SIGNED_FINAL | 16:02 | ○ |  |
+| MIZ_11 | 16:25 | POSTRESULT_DIAGNOSTIC | 16:01 | ○ | SIGNED_FINAL | 16:02 | ○ |  |
 | MIZ_12 | 17:00 | PRESTART_PUSH_VERIFIED | 16:22 | ○ | SIGNED_FINAL | 16:25 | ○ |  |
 | OHI_01 | 11:00 | POSTRESULT_DIAGNOSTIC | 10:20 | ○ | SIGNED_FINAL | 10:24 | ○ |  |
 | OHI_02 | 11:35 | POSTRESULT_DIAGNOSTIC | 10:54 | ○ | SIGNED_FINAL | 10:54 | ○ |  |
