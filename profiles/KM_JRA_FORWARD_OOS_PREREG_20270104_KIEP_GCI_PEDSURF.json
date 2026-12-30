@@ -1,0 +1,44 @@
+{
+  "profile": "KM-JRA-FORWARD-OOS-PREREG-KIEP-GCI-PEDSURF-v1",
+  "registered_at": "2026-12-30T11:36:39.133682+00:00",
+  "task": "KIEP-JRA weekly 2026-12-30 (Owner 2026-11-26 21:43 永続実施; 2026-11-28 23:3x 改善・本番採用は自動)",
+  "production_effect": "NONE until the adoption rule below is met",
+  "candidate_id": "CAND-EVO-5791b17de6",
+  "slot": "runtime/jra_index_research/evolution_registry.json (S2_INDEX_FORMULA, kiep_manual: not counted in the auto-generator stage cap)",
+  "version_name": "JRA-GCI-KIEP-PEDSURF1 (ZAI-WIN v1.2 weights)",
+  "formula_sha256": "884eed6ee96f2ce95973d138d104e2a94eee2323561f047c2ff6aa5b3c6c1a7f",
+  "parent": {
+    "mapping": "mapping/jra_base_index_evidence_mapping_v1.0_20260921.json",
+    "mapping_sha256": "36da938736c8a58c8e24a24d06dae08bfaa2756fb2b371b11a31010cdc64beaa",
+    "zai_win": "v1.2 (formula_sha256 e025ac268f08145abcdfef9e6e1c37e24ac88ad6c1fa6110f965b6af9c3d724a)"
+  },
+  "change": "GCI without pedigree_surface (present only in the LOW_CAREER 0.10 and NEWCOMER 0.18 GCI profiles; ESTABLISHED GCI has no such input and is unchanged); the remaining GCI inputs keep their mapping weights and are re-normalised by the Production consumer's coverage rule. No fitted coefficient. pedigree_surface stays in BVI and CFI. ZAI-WIN weights stay v1.2; every other index and ZAI-PLACE unchanged. If adopted, GCI gets a new version name (GCI-KIEP-PEDSURF1) and formula SHA; it is never published under the old GCI version.",
+  "tracker": "runtime/analysis/jra_index_evolution.py (freeze before each race's FINAL freeze from the frozen pre-race bands, both arms with ZAI-WIN v1.2; evaluate, promotion packet, strata, production_champion_check)",
+  "registration_code": "runtime/analysis/jra_kiep_internal.py KIEP_S2_CANDIDATES[1] / register_s2",
+  "first_eligible_card": "2027-01-04",
+  "selection": {
+    "fixed_split": {"train": "2026-10-11..2026-11-08 (236R)", "validation": "2026-11-14..2026-11-23 (117R)", "holdout": "2026-11-28..2026-11-30 (52R)", "later": "2026-12-05..2026-12-27 (165R)"},
+    "how_chosen": "The variant (drop:pedigree_surface inside GCI) has been in the fixed variant list since 2026-12-16 (GCI added to the weak-index scope). 2026-12-23: negative on train and validation, but the holdout reversed, so it was NOT registered and the decision was deferred to races not yet seen (12/26 onward). 2026-12-30: the 12/26-27 races (42R) kept the sign; registered without any coefficient and without combining it with another change. The split was not re-chosen.",
+    "known_result_context_only": {
+      "zai_win_top3_mean_rank_change": {"train": -0.0198, "validation": -0.0342, "holdout": 0.0385, "later_20261205_1227": -0.0404, "unseen_20261226_27_42R": -0.0476, "all_570R": -0.0234, "ci95_all": [-0.0389, -0.0079], "ci95_unseen_42R": [-0.12, 0.0248]},
+      "by_surface": {"ダ_266R": -0.0251, "芝_304R": -0.0219},
+      "zai_win_winner_rank": -0.0263,
+      "zai_win_auc": 0.0027,
+      "gci_alone_top3_mean_rank": -0.024,
+      "caveat": "v1.2 weights were fitted on races up to 2026-11-14, so the early splits are partly in-sample for the parent; the holdout reversed; only forward races from 2027-01-04 decide"
+    }
+  },
+  "relation_to_existing": {
+    "CAND-EVO-e9df8fd29a (KIEP_PRI_POS, from 2026-12-12)": "changes PRI inputs; this candidate changes GCI inputs only. Both are compared with Production on the same races; nothing of the existing candidate is changed.",
+    "CAND-ZAIW-93232ad53f (KIEP_PRI_ABLATE, from 2026-12-05)": "ZAI-WIN weight change (PRI removed); independent of GCI internals.",
+    "if_more_than_one_meets_the_adoption_rule": "adopt only the one whose primary CI upper bound is lower on the day both are eligible; the other keeps running against the new Production and needs the rule again before any later adoption"
+  },
+  "primary": "paired top-3 mean rank (Challenger - Champion on the same frozen bands: Production mapping + ZAI-WIN v1.2), lower is better; 95% bootstrap CI",
+  "secondary": ["winner in top 3", "surface and venue x surface strata"],
+  "stages": [30, 100, 300],
+  "adoption_rule": ">= 100 forward races AND primary CI upper < 0 AND winner-in-top-3 not worse by more than 2 points AND no surface with >= 30 races worse by more than 0.3 rank AND production_champion_check ready; then adopted automatically as GCI-KIEP-PEDSURF1 with its own formula SHA (KM_JRA_AUTO_ADOPTION_LEDGER.json), earlier predictions never rewritten",
+  "reject": ">= 30 forward races with primary CI lower > 0 -> REJECTED (closed, never re-registered as is)",
+  "rollback_after_adoption": ">= 30 races after adoption AND (paired primary CI entirely worse than the previous GCI recomputed on the same races OR max-payout-excluded PFS >= 10 points below it when computable) -> revert to the previous GCI by PR",
+  "power_note": "known-result effect about -0.02 to -0.04 and only LOW_CAREER / NEWCOMER runners change; with per-race sd ~0.18 a CI upper bound < 0 needs roughly 300-500R. The 100R review will most likely be undecided; this is expected and is not a reason to change the rule.",
+  "forbidden": "no change to the dropped feature, the parent, the forward start date or the rule after registration"
+}

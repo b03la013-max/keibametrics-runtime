@@ -106,3 +106,29 @@ def test_weak_index_scope_includes_gci_from_20261216():
     assert inspect.signature(K.run).parameters["targets"].default == ("PRI", "BVI", "GCI")
     # combos stay fixed as registered on 2026-12-09 (no GCI combo was added after looking at results)
     assert set(K.COMBOS) == {"PRI", "BVI"}
+
+
+def test_kiep_gci_pedsurf_s2_candidate_is_frozen():
+    import jra_index_evolution as E
+    spec = K.KIEP_S2_CANDIDATES[1]
+    assert spec["kiep_name"] == "GCI_PEDSURF"
+    c = K.kiep_s2_candidate(spec)
+    assert c["candidate_id"] == "CAND-EVO-5791b17de6"
+    assert c["formula_sha256"] == "884eed6ee96f2ce95973d138d104e2a94eee2323561f047c2ff6aa5b3c6c1a7f"
+    reg = json.loads((ROOT / "runtime/jra_index_research/evolution_registry.json").read_text())
+    entry = [x for x in reg["candidates"] if x["candidate_id"] == c["candidate_id"]]
+    assert entry and entry[0]["forward_from_race_date"] == "20270104"
+    assert entry[0]["index_feature_drop"] == {"index": "GCI", "features": ["pedigree_surface"]}
+    pre = json.loads((ROOT / spec["prereg"]).read_text())
+    assert pre["candidate_id"] == c["candidate_id"] and pre["formula_sha256"] == c["formula_sha256"]
+    # the drop is GCI-local; BVI/CFI keep pedigree_surface, ESTABLISHED GCI is unchanged
+    m = E._mapping(ROOT)
+    d = E.apply(m, c)
+    for prof, per in d["index_profiles"].items():
+        assert "pedigree_surface" not in (per.get("GCI") or {})
+        for other in ("BVI", "CFI"):
+            assert per.get(other) == m["index_profiles"][prof].get(other)
+    assert d["index_profiles"]["ESTABLISHED"]["GCI"] == m["index_profiles"]["ESTABLISHED"]["GCI"]
+    assert E.zai_weights_for(c) == B.ZAI_WIN_WEIGHTS["v1.2"]
+    # the earlier KIEP S2 entry is untouched
+    assert K.kiep_s2_candidate(K.KIEP_S2_CANDIDATES[0])["candidate_id"] == "CAND-EVO-e9df8fd29a"

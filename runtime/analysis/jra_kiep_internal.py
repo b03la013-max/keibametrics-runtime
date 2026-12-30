@@ -347,6 +347,19 @@ KIEP_S2_CANDIDATES = (
                    "(every profile, remaining PRI weights re-normalised by the Production consumer) lowered the "
                    "ZAI-WIN v1.2 top-3 mean rank in every fixed split (train -0.072, validation -0.063, "
                    "holdout -0.045, 12/05-06 -0.050; known-result context) and PRI alone -0.186"},
+    # 2026-12-30 weekly: pedigree_surface is an input of BVI, CFI and GCI (KIEP-05 triple count). Inside
+    # GCI (LOW_CAREER / NEWCOMER profiles only) dropping it lowered the ZAI-WIN v1.2 top-3 mean rank on
+    # train (-0.020) and validation (-0.034); the 11/28-30 holdout reversed (+0.039, 52R, CI crosses 0),
+    # so it was not registered on 12/23. The later split 12/05-12/27 (165R, -0.040) and the data first
+    # looked at for it after that decision, 12/26-27 (42R, -0.048), kept the sign. No fitted coefficient.
+    {"kiep_name": "GCI_PEDSURF", "version_name": "JRA-GCI-KIEP-PEDSURF1 (ZAI-WIN v1.2 weights)", "index": "GCI",
+     "drop": ("pedigree_surface",), "zai_version": "v1.2", "forward_from_race_date": "20270104",
+     "prereg": "profiles/KM_JRA_FORWARD_OOS_PREREG_20270104_KIEP_GCI_PEDSURF.json",
+     "hypothesis": "GCI as track/going fit only: pedigree_surface is already an input of BVI and CFI, so inside "
+                   "GCI it triple-counts; dropping it from GCI (LOW_CAREER and NEWCOMER profiles, remaining GCI "
+                   "weights re-normalised by the Production consumer) lowered the ZAI-WIN v1.2 top-3 mean rank "
+                   "(train -0.020, validation -0.034, holdout +0.039 reversed, later 12/05-12/27 -0.040, "
+                   "12/26-27 unseen -0.048; all 570R -0.023 [-0.039, -0.008]; known-result context)"},
 )
 
 
