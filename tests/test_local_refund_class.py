@@ -558,3 +558,45 @@ def test_mac_failover_starts_on_abnormal_end_of_the_local_worker():
     compile(run.split("<<'PY'\n")[1].split('\nPY')[0], 'failover', 'exec')
     assert run.index('MAX_FAILURES_3H') < run.index("'workflow', 'run'")      # bounded before any dispatch
     assert job['timeout-minutes'] * 60 > 300
+
+
+def test_daily_step_waits_for_ban_windows(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    import json
+    from runtime.local_autopilot import run
+    jst = timezone(timedelta(hours=9))
+    day = '2026-12-30'
+    at = lambda h, m: datetime(2026, 12, 30, h, m, 20, tzinfo=jst)
+    waits = lambda t: run.daily_waits_for_ban(day, t, root=tmp_path)
+    assert not waits(at(18, 12))                                        # no ばんえい meeting -> unchanged
+    qp = tmp_path / day / 'queue.json'
+    qp.parent.mkdir()
+    put = lambda *rs: qp.write_text(json.dumps({'races': {str(i): x for i, x in enumerate(rs)}}))
+    r9 = {'post': '2026-12-30T18:30:00+09:00', 'state': 'PREDICTION_COMPLETE'}
+    r12 = {'post': '2026-12-30T20:15:00+09:00', 'state': 'DISCOVERED'}
+    put(r9, r12)
+    assert waits(at(18, 12))                                            # ばんえい9R 12/30
+    put(dict(r9, check10={'decision': 'KEEP'}), r12)
+    assert not waits(at(18, 25))                                        # 12R's first window (19:40) is 75 min away
+    assert waits(at(19, 20))                                            # 12R's first window within 25 min
+    put(dict(r12, state='PREDICTION_COMPLETE', check10={'decision': 'KEEP'}))
+    assert not waits(at(20, 10))                                        # the meeting's windows are done
+    qp.write_text('{')
+    assert waits(at(21, 59))                                            # unreadable -> wait, but bounded
+    assert not waits(at(22, 0))
+    assert not run.daily_waits_for_ban(day, at(5, 30) + timedelta(days=1), root=tmp_path)   # carry-over of yesterday
+
+
+def test_daily_step_deferral_keeps_the_day_undecided(tmp_path, monkeypatch):
+    from runtime.local_autopilot import auto_promote, run
+    ran = []
+    monkeypatch.setattr(auto_promote, 'load_state', lambda root: {})
+    monkeypatch.setattr(run, 'refresh_day_inputs', lambda *a: ran.append('inputs') or (_ for _ in ()).throw(StopIteration))
+    q = {'races': {'A_01': {'status': 'POSTRESULT', 'review': 'x', 'settlement': {}}}}
+    monkeypatch.setattr(run, 'daily_waits_for_ban', lambda day, now: True)
+    assert run.auto_promotion_daily(q, tmp_path) is None and not ran    # nothing written, tried again next pass
+    monkeypatch.setattr(run, 'daily_waits_for_ban', lambda day, now: False)
+    import pytest
+    with pytest.raises(StopIteration):
+        run.auto_promotion_daily(q, tmp_path)
+    assert ran == ['inputs']
