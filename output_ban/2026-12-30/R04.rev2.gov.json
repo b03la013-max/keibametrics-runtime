@@ -1,0 +1,60 @@
+{
+ "rules_at": "2026-12-14T23:30:00+09:00",
+ "independence": "LEVEL-1（機械検査、Claude のコード）",
+ "frozen_at": "2026-12-30T15:30:06.166927+09:00",
+ "ticket_sha256": "77454f465b17fca47c65d006d23b534338c67cf5521398e5265ea1e2a772ffa2",
+ "challenges": [
+  {
+   "id": "E1_FEED_MISSING",
+   "layer": "RED-1",
+   "severity": "P0",
+   "what": "キンタロー・水分ボンバー・競馬ブックのどれかが欠けたまま予想",
+   "evidence": {
+    "missing": [
+     "kintaro",
+     "keibabook"
+    ]
+   },
+   "blue_response": "EXISTING",
+   "purple": "EXISTING-RULE-ABSORBED"
+  },
+  {
+   "id": "E5_BARRIER_THIN",
+   "layer": "RED-1",
+   "severity": "P1",
+   "what": "障害の根拠（キンタロー区間秒）が未確認の馬が半数以上",
+   "evidence": {
+    "unconfirmed": 10,
+    "field": 10
+   },
+   "blue_response": "UNKNOWN",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "E6_HISTORY_THIN",
+   "layer": "RED-1",
+   "severity": "P2",
+   "what": "過去走の無い馬が3割以上（情報不足）",
+   "evidence": {
+    "no_history": 10,
+    "field": 10
+   },
+   "blue_response": "UNKNOWN",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "C2_HEAVY_COMPRESSION",
+   "layer": "RED-4",
+   "severity": "P2",
+   "what": "三連単の全組合せの1割未満しか買っていない（圧縮で勝ち筋が落ちやすい）",
+   "evidence": {
+    "bought": 15,
+    "universe": 162
+   },
+   "blue_response": "PARTIAL",
+   "purple": "SHADOW"
+  }
+ ],
+ "production_changed": false,
+ "note": "発走前の機械反証。本番を変える裁定はしない（Rev2・取消の反映は既存の直前見直しが担う）"
+}
