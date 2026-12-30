@@ -1,0 +1,48 @@
+{
+ "rules_at": "2026-12-14T23:30:00+09:00",
+ "independence": "LEVEL-1（機械検査、Claude のコード）",
+ "frozen_at": "2026-12-30T13:50:09.886519+09:00",
+ "ticket_sha256": "a1451cc53aa5d17c0cb61fcff2413892c3d84bc667f7a4024e9ad753b43c141a",
+ "challenges": [
+  {
+   "id": "E1_FEED_MISSING",
+   "layer": "RED-1",
+   "severity": "P0",
+   "what": "キンタロー・水分ボンバー・競馬ブックのどれかが欠けたまま予想",
+   "evidence": {
+    "missing": [
+     "kintaro",
+     "keibabook"
+    ]
+   },
+   "blue_response": "EXISTING",
+   "purple": "EXISTING-RULE-ABSORBED"
+  },
+  {
+   "id": "E5_BARRIER_THIN",
+   "layer": "RED-1",
+   "severity": "P1",
+   "what": "障害の根拠（キンタロー区間秒）が未確認の馬が半数以上",
+   "evidence": {
+    "unconfirmed": 9,
+    "field": 9
+   },
+   "blue_response": "UNKNOWN",
+   "purple": "SHADOW"
+  },
+  {
+   "id": "E6_HISTORY_THIN",
+   "layer": "RED-1",
+   "severity": "P2",
+   "what": "過去走の無い馬が3割以上（情報不足）",
+   "evidence": {
+    "no_history": 9,
+    "field": 9
+   },
+   "blue_response": "UNKNOWN",
+   "purple": "SHADOW"
+  }
+ ],
+ "production_changed": false,
+ "note": "発走前の機械反証。本番を変える裁定はしない（Rev2・取消の反映は既存の直前見直しが担う）"
+}
