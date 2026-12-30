@@ -7,7 +7,7 @@
 | 3 | 15:10 | SETTLED | 29 | REFERENCE-RENDERED | 済 | 修正版 | 0.0 | PAIR-P3-TERMINAL |
 | 4 | 15:40 | SETTLED | 28 | REFERENCE-RENDERED | 済 | 修正版 | 0.0 | HEAD-P2-TERMINAL |
 | 5 | 16:15 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 54.7 | ROLE |
-| 6 | 16:55 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 |  |  |  |
+| 6 | 16:55 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
 | 7 | 17:25 | DISCOVERED |  |  |  |  |  |  |
 | 8 | 18:00 | DISCOVERED |  |  |  |  |  |  |
 | 9 | 18:30 | DISCOVERED |  |  |  |  |  |  |
