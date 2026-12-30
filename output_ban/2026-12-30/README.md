@@ -9,7 +9,7 @@
 | 5 | 16:15 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 54.7 | ROLE |
 | 6 | 16:55 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 40.0 | ROLE |
 | 7 | 17:25 | PREDICTION_COMPLETE | 30 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
-| 8 | 18:00 | DISCOVERED |  |  |  |  |  |  |
+| 8 | 18:00 | PREDICTION_COMPLETE | 28 | REFERENCE-RENDERED | 済 |  |  |  |
 | 9 | 18:30 | DISCOVERED |  |  |  |  |  |  |
 | 10 | 19:00 | DISCOVERED |  |  |  |  |  |  |
 | 11 | 19:30 | DISCOVERED |  |  |  |  |  |  |
