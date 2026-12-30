@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-30（14:57時点）
+# 地方版 配送台帳 2026-12-30（15:04時点）
 
 - 管理Race 47／発走予定時刻経過（既知中止を除く） 33
 - 結果記録 30件（正式結果の受領フラグ 30件）。結果未確認 KSM_09、MIZ_08、SON_09。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 47・Push検証 47・送信 37（発走前 37）・読み戻し一致 37（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 47・Push検証 46・送信 37（発走前 37）・読み戻し一致 37（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 37・Signed FINAL 37（NO-BET 0）・発走前送信 37・読み戻し一致 37
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -46,7 +46,7 @@
 | OHI_06 | 13:55 | POSTRESULT_DIAGNOSTIC | 13:15 | ○ | SIGNED_FINAL | 13:15 | ○ |  |
 | OHI_07 | 14:30 | POSTRESULT_DIAGNOSTIC | 13:53 | ○ | SIGNED_FINAL | 13:54 | ○ |  |
 | OHI_08 | 15:05 | PRESTART_PUSH_VERIFIED | 14:29 | ○ | SIGNED_FINAL | 14:30 | ○ |  |
-| OHI_09 | 15:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| OHI_09 | 15:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | OHI_10 | 16:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_11 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | OHI_12 | 17:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
