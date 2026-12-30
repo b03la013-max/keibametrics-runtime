@@ -13,6 +13,6 @@
 | 9 | 18:30 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 変更なし | 26.7 | EXACT |
 | 10 | 19:00 | SETTLED | 30 | REFERENCE-RENDERED | 済 | 修正版 | 64.3 | EXACT |
 | 11 | 19:30 | PREDICTION_COMPLETE | 27 | REFERENCE-RENDERED | 済 | 修正版 |  |  |
-| 12 | 20:15 | DISCOVERED |  |  |  |  |  |  |
+| 12 | 20:15 | PREDICTION_COMPLETE | 29 | REFERENCE-RENDERED | 済 |  |  |  |
 
 投資 29,200円／払戻 5,570円／回収率 19.1%（100円均等・未較正）
