@@ -49,11 +49,18 @@ def role_set_coverage(rows, order):
     if not rows or not order or len(order) < 3:
         return None
     n = len(rows)
+    has_pop = any(x.get('pop') is not None for x in rows)
+    by_pop = [str(x['no']) for x in sorted(rows, key=lambda x: (x.get('pop') is None, x.get('pop') or 0, int(x['no'])))]
     out = {}
     for pos, role in (('1', 'role_w'), ('2', 'role_p2'), ('3', 'role_p3')):
         members = {str(x['no']) for x in rows if x.get(role)}
-        out[role] = {'size': len(members), 'hit': str(order[int(pos) - 1]) in members,
+        target = str(order[int(pos) - 1])
+        out[role] = {'size': len(members), 'hit': target in members,
                      'random_base': round(len(members) / n, 3) if n else None}
+        if has_pop:
+            # 同じ頭数を凍結時点の人気順に選んだ対照（ChatGPT 司令部 ばんえい 12/29 全12R独立反省 §1：
+            # 「同じ候補頭数の人気順対照」）。役割が市場より多く捕まえているかを見るだけ（証拠のみ）。
+            out[role]['pop_hit'] = target in set(by_pop[:len(members)])
     return out
 
 
@@ -74,6 +81,11 @@ def coverage_summary(revs):
             res[role] = {'races': len(c), 'hit_rate': round(sum(x['hit'] for x in c) / len(c), 3),
                          'random_base': round(sum(x['random_base'] or 0 for x in c) / len(c), 3),
                          'mean_size': round(sum(x['size'] for x in c) / len(c), 2)}
+            cp = [x for x in c if 'pop_hit' in x]
+            if cp:
+                res[role]['pop_races'] = len(cp)
+                res[role]['pop_hit_rate'] = round(sum(x['pop_hit'] for x in cp) / len(cp), 3)
+                res[role]['role_hit_on_pop_races'] = round(sum(x['hit'] for x in cp) / len(cp), 3)
     g = sorted(x['top2_gap'] for x in revs if x.get('top2_gap') is not None)
     if g:
         med = g[len(g) // 2]
@@ -1791,6 +1803,11 @@ def _md(title, s, revs=None):
         L.append('- 役割の被覆（的中率／無作為基準・平均頭数）: ' + '・'.join(
             f"{nm} {cv[k]['hit_rate']:.0%}／{cv[k]['random_base']:.0%}・{cv[k]['mean_size']}頭"
             for k, nm in (('role_w', 'W'), ('role_p2', 'P2'), ('role_p3', 'P3')) if k in cv))
+        pc = [(nm, cv[k]) for k, nm in (('role_w', 'W'), ('role_p2', 'P2'), ('role_p3', 'P3'))
+              if k in cv and cv[k].get('pop_races')]
+        if pc:
+            L.append('- 役割と同じ頭数の人気順対照（役割／人気順・対象R）: ' + '・'.join(
+                f"{nm} {v['role_hit_on_pop_races']:.0%}／{v['pop_hit_rate']:.0%}・{v['pop_races']}R" for nm, v in pc))
     if cv.get('top2_gap'):
         g = cv['top2_gap']
         L.append(f"- 上位2頭の得点差（中央値 {g['median']}）: 差が小さい {g['low_races']}R の◎1着 {g['low_honmei_win']}"
