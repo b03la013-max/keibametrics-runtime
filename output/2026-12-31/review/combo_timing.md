@@ -1,6 +1,6 @@
 # 2026-12-31 組合せオッズ（証拠）の時刻差（B10 n461、証拠のみ）
 
-- T-10 見直しの済んだレース 54、状態 {'NOT_STARTED': 13, 'COMPLETE': 16, 'MISSING': 12, 'PARTIAL': 13}、停止理由 {'TICK_BUDGET': 24, 'POST_WINDOW': 9, 'CHECK10_SOON': 5}
+- T-10 見直しの済んだレース 55、状態 {'NOT_STARTED': 14, 'COMPLETE': 16, 'MISSING': 12, 'PARTIAL': 13}、停止理由 {'TICK_BUDGET': 25, 'POST_WINDOW': 9, 'CHECK10_SOON': 5}
 - 締切（発走3分前）より後の受信 22件、T-10 完了→最初の要求 中央値 202.5秒、最後の受信→発走 中央値 99.3秒、最後の受信→締切 最小 -146.0秒
 - 秒の負の値は締切・発走より後。券面・締切・署名・配信には使わない。NO_RECORD は記録なし、NOT_STARTED は予算切れで始まらなかった仕事（n516）。
 
@@ -48,6 +48,7 @@
 | OHI_09 | 15:45 | 15:37:16 | MISSING | POST_WINDOW | 2 | - | - | - |
 | OHI_10 | 16:30 | 16:22:20 | COMPLETE |  | 2 | 161.8 | -50.0 | 130.0 |
 | OHI_11 | 17:10 | 17:02:20 | MISSING | TICK_BUDGET | 1 | - | - | - |
+| OHI_12 | 17:50 | 17:42:29 | NOT_STARTED | TICK_BUDGET | 1 | - | - | - |
 | SON_01 | 10:40 | 10:32:18 | COMPLETE |  | 2 | 72.3 | 36.7 | 216.7 |
 | SON_02 | 11:10 | 11:01:14 | COMPLETE |  | 2 | 222.3 | 1.3 | 181.3 |
 | SON_03 | 11:40 | 11:31:34 | NOT_STARTED | TICK_BUDGET | 2 | - | - | - |
