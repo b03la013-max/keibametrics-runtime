@@ -1,7 +1,7 @@
 # 2026-12-31 組合せオッズ（証拠）の時刻差（B10 n461、証拠のみ）
 
-- T-10 見直しの済んだレース 46、状態 {'NOT_STARTED': 11, 'COMPLETE': 14, 'MISSING': 11, 'PARTIAL': 10}、停止理由 {'TICK_BUDGET': 20, 'POST_WINDOW': 8, 'CHECK10_SOON': 4}
-- 締切（発走3分前）より後の受信 18件、T-10 完了→最初の要求 中央値 205.2秒、最後の受信→発走 中央値 98.4秒、最後の受信→締切 最小 -146.0秒
+- T-10 見直しの済んだレース 53、状態 {'NOT_STARTED': 12, 'COMPLETE': 16, 'MISSING': 12, 'PARTIAL': 13}、停止理由 {'TICK_BUDGET': 23, 'POST_WINDOW': 9, 'CHECK10_SOON': 5}
+- 締切（発走3分前）より後の受信 22件、T-10 完了→最初の要求 中央値 202.5秒、最後の受信→発走 中央値 99.3秒、最後の受信→締切 最小 -146.0秒
 - 秒の負の値は締切・発走より後。券面・締切・署名・配信には使わない。NO_RECORD は記録なし、NOT_STARTED は予算切れで始まらなかった仕事（n516）。
 
 | レース | 発走 | T-10完了 | 状態 | 停止 | 試行 | T-10→要求(秒) | 最後の受信→締切(秒) | 最後の受信→発走(秒) |
@@ -11,6 +11,8 @@
 | KOC_03 | 14:45 | 14:36:23 | MISSING | TICK_BUDGET | 1 | - | - | - |
 | KOC_04 | 15:15 | 15:06:27 | PARTIAL | POST_WINDOW | 2 | 351.4 | -134.6 | 45.4 |
 | KOC_05 | 15:50 | 15:43:30 | NOT_STARTED | TICK_BUDGET | 2 | - | - | - |
+| KOC_06 | 16:20 | 16:12:53 | PARTIAL | CHECK10_SOON | 2 | 284.0 | -90.5 | 89.5 |
+| KOC_07 | 16:55 | 16:47:17 | PARTIAL | POST_WINDOW | 2 | 324.4 | -102.8 | 77.2 |
 | KSM_01 | 10:20 | 10:12:15 | COMPLETE |  | 2 | 134.6 | -20.7 | 159.3 |
 | KSM_02 | 10:50 | 10:42:15 | COMPLETE |  | 2 | 138.2 | -21.6 | 158.4 |
 | KSM_03 | 11:20 | 11:11:06 | MISSING | TICK_BUDGET | 1 | - | - | - |
@@ -32,6 +34,8 @@
 | MIZ_08 | 14:35 | 14:27:05 | NOT_STARTED | TICK_BUDGET | 2 | - | - | - |
 | MIZ_09 | 15:10 | 15:02:23 | NOT_STARTED | TICK_BUDGET | 3 | - | - | - |
 | MIZ_10 | 15:50 | 15:42:30 | NOT_STARTED | TICK_BUDGET | 2 | - | - | - |
+| MIZ_11 | 16:25 | 16:16:37 | NOT_STARTED | TICK_BUDGET | 2 | - | - | - |
+| MIZ_12 | 17:00 | 16:52:32 | PARTIAL | TICK_BUDGET | 1 | 70.8 | 136.1 | 316.1 |
 | OHI_01 | 11:00 | 10:52:19 | MISSING | TICK_BUDGET | 3 | - | - | - |
 | OHI_02 | 11:35 | 11:26:17 | MISSING | POST_WINDOW | 2 | - | - | - |
 | OHI_03 | 12:10 | 12:02:17 | PARTIAL | POST_WINDOW | 2 | 339.3 | -111.5 | 68.5 |
@@ -41,6 +45,8 @@
 | OHI_07 | 14:30 | 14:23:21 | MISSING | CHECK10_SOON | 2 | - | - | - |
 | OHI_08 | 15:05 | 14:56:07 | NOT_STARTED | TICK_BUDGET | 3 | - | - | - |
 | OHI_09 | 15:45 | 15:37:16 | MISSING | POST_WINDOW | 2 | - | - | - |
+| OHI_10 | 16:30 | 16:22:20 | COMPLETE |  | 2 | 161.8 | -50.0 | 130.0 |
+| OHI_11 | 17:10 | 17:02:20 | MISSING | TICK_BUDGET | 1 | - | - | - |
 | SON_01 | 10:40 | 10:32:18 | COMPLETE |  | 2 | 72.3 | 36.7 | 216.7 |
 | SON_02 | 11:10 | 11:01:14 | COMPLETE |  | 2 | 222.3 | 1.3 | 181.3 |
 | SON_03 | 11:40 | 11:31:34 | NOT_STARTED | TICK_BUDGET | 2 | - | - | - |
@@ -52,3 +58,4 @@
 | SON_09 | 14:55 | 14:47:17 | MISSING | CHECK10_SOON | 2 | - | - | - |
 | SON_10 | 15:30 | 15:22:18 | COMPLETE |  | 2 | 210.2 | -98.1 | 81.9 |
 | SON_11 | 16:05 | 15:57:19 | MISSING | TICK_BUDGET | 1 | - | - | - |
+| SON_12 | 16:42 | 16:34:22 | COMPLETE |  | 2 | 151.2 | -56.3 | 123.7 |
