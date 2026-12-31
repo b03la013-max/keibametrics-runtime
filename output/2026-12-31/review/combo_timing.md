@@ -1,6 +1,6 @@
 # 2026-12-31 組合せオッズ（証拠）の時刻差（B10 n461、証拠のみ）
 
-- T-10 見直しの済んだレース 56、状態 {'NOT_STARTED': 14, 'COMPLETE': 16, 'MISSING': 12, 'PARTIAL': 14}、停止理由 {'TICK_BUDGET': 26, 'POST_WINDOW': 9, 'CHECK10_SOON': 5}
+- T-10 見直しの済んだレース 57、状態 {'NOT_STARTED': 15, 'COMPLETE': 16, 'MISSING': 12, 'PARTIAL': 14}、停止理由 {'TICK_BUDGET': 27, 'POST_WINDOW': 9, 'CHECK10_SOON': 5}
 - 締切（発走3分前）より後の受信 22件、T-10 完了→最初の要求 中央値 202.2秒、最後の受信→発走 中央値 111.5秒、最後の受信→締切 最小 -146.0秒
 - 秒の負の値は締切・発走より後。券面・締切・署名・配信には使わない。NO_RECORD は記録なし、NOT_STARTED は予算切れで始まらなかった仕事（n516）。
 
@@ -15,6 +15,7 @@
 | KOC_07 | 16:55 | 16:47:17 | PARTIAL | POST_WINDOW | 2 | 324.4 | -102.8 | 77.2 |
 | KOC_08 | 17:30 | 17:22:16 | NOT_STARTED | TICK_BUDGET | 1 | - | - | - |
 | KOC_09 | 18:10 | 18:00:05 | PARTIAL | TICK_BUDGET | 1 | 71.8 | 281.2 | 461.2 |
+| KOC_10 | 18:40 | 18:32:14 | NOT_STARTED | TICK_BUDGET | 1 | - | - | - |
 | KSM_01 | 10:20 | 10:12:15 | COMPLETE |  | 2 | 134.6 | -20.7 | 159.3 |
 | KSM_02 | 10:50 | 10:42:15 | COMPLETE |  | 2 | 138.2 | -21.6 | 158.4 |
 | KSM_03 | 11:20 | 11:11:06 | MISSING | TICK_BUDGET | 1 | - | - | - |
