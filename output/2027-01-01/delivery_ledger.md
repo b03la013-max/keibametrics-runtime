@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2027-01-01（21:08時点）
+# 地方版 配送台帳 2027-01-01（21:16時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 0
 - 結果記録 0件（正式結果の受領フラグ 0件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 3・Push検証 0・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 10・Push検証 3・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -15,11 +15,11 @@
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
 |---|---|---|---|---|---|---|---|---|
-| KAW_01 | 11:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_02 | 11:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_03 | 12:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_04 | 12:35 | DISCOVERED |  | … | - | - | - |  |
-| KAW_05 | 13:05 | DISCOVERED |  | … | - | - | - |  |
+| KAW_01 | 11:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_02 | 11:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_03 | 12:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_04 | 12:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_05 | 13:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_06 | 13:40 | DISCOVERED |  | … | - | - | - |  |
 | KAW_07 | 14:15 | DISCOVERED |  | … | - | - | - |  |
 | KAW_08 | 14:50 | DISCOVERED |  | … | - | - | - |  |
@@ -27,8 +27,8 @@
 | KAW_10 | 16:00 | DISCOVERED |  | … | - | - | - |  |
 | KAW_11 | 16:35 | DISCOVERED |  | … | - | - | - |  |
 | KAW_12 | 17:10 | DISCOVERED |  | … | - | - | - |  |
-| KOC_01 | 12:45 | DISCOVERED |  | … | - | - | - |  |
-| KOC_02 | 13:20 | DISCOVERED |  | … | - | - | - |  |
+| KOC_01 | 12:45 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KOC_02 | 13:20 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KOC_03 | 13:55 | DISCOVERED |  | … | - | - | - |  |
 | KOC_04 | 14:30 | DISCOVERED |  | … | - | - | - |  |
 | KOC_05 | 15:05 | DISCOVERED |  | … | - | - | - |  |
@@ -39,9 +39,9 @@
 | KOC_10 | 17:50 | DISCOVERED |  | … | - | - | - |  |
 | KOC_11 | 18:20 | DISCOVERED |  | … | - | - | - |  |
 | KOC_12 | 18:50 | DISCOVERED |  | … | - | - | - |  |
-| NGY_01 | 12:15 | DISCOVERED |  | … | - | - | - |  |
-| NGY_02 | 12:55 | DISCOVERED |  | … | - | - | - |  |
-| NGY_03 | 13:30 | DISCOVERED |  | … | - | - | - |  |
+| NGY_01 | 12:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_02 | 12:55 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_03 | 13:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_04 | 14:05 | DISCOVERED |  | … | - | - | - |  |
 | NGY_05 | 14:40 | DISCOVERED |  | … | - | - | - |  |
 | NGY_06 | 15:15 | DISCOVERED |  | … | - | - | - |  |
