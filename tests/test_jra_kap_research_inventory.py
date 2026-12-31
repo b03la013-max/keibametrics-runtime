@@ -23,8 +23,11 @@ def test_status_rules_do_not_adopt():
     assert I.status(dict(base, first_eligible="20261212"), "20261217")[0].startswith("未凍結")
     assert I.status(dict(base, first_eligible="20261205", frozen=60, fired=30), "20261217")[0] == "判断可能"
     assert I.status(dict(base, control=True), "20261217")[0] == "対照"
-    # 採用は ledger で確定した腕だけ（ここで新たに採用しない）
-    assert set(I.ADOPTED) == {"W_PLUS_STATIC2_SAME_BUDGET"}
+    # 採用は ledger で確定した腕だけ（ここで新たに採用しない）。W 幅 v1.0 は 12/26 に戻した
+    assert set(I.ADOPTED) == set()
+    assert set(I.ROLLED_BACK) == {"W_PLUS_STATIC2_SAME_BUDGET"}
+    assert I.status(dict(base, arm="W_PLUS_STATIC2_SAME_BUDGET"), "20261231")[0] == "戻し（終了）"
+    assert I.status(dict(base, file_status="DORMANT_BASE_ROLLED_BACK"), "20261231")[0].startswith("休止・終了")
 
 
 def test_reject_rules_keep_registered_controls():
