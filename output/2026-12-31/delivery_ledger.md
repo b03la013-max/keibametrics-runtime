@@ -1,7 +1,7 @@
 # 地方版 配送台帳 2026-12-31（15:57時点）
 
 - 管理Race 59／発走予定時刻経過（既知中止を除く） 45
-- 結果記録 40件（正式結果の受領フラグ 40件）。結果未確認 KOC_05、KSM_11、MIZ_10、OHI_09、SON_10。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 結果記録 41件（正式結果の受領フラグ 41件）。結果未確認 KOC_05、KSM_11、MIZ_10、OHI_09。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 59・Push検証 59・送信 49（発走前 49）・読み戻し一致 49（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 49・Signed FINAL 49（NO-BET 0）・発走前送信 49・読み戻し一致 49
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -71,7 +71,7 @@
 | SON_07 | 13:45 | POSTRESULT_DIAGNOSTIC | 13:14 | ○ | SIGNED_FINAL | 13:17 | ○ |  |
 | SON_08 | 14:20 | POSTRESULT_DIAGNOSTIC | 13:49 | ○ | SIGNED_FINAL | 13:50 | ○ |  |
 | SON_09 | 14:55 | POSTRESULT_DIAGNOSTIC | 14:34 | ○ | SIGNED_FINAL | 14:35 | ○ |  |
-| SON_10 | 15:30 | PRESTART_PUSH_VERIFIED | 14:50 | ○ | SIGNED_FINAL | 14:51 | ○ |  |
+| SON_10 | 15:30 | POSTRESULT_DIAGNOSTIC | 14:50 | ○ | SIGNED_FINAL | 14:51 | ○ |  |
 | SON_11 | 16:05 | PRESTART_PUSH_VERIFIED | 15:24 | ○ | SIGNED_FINAL | 15:57 | ○ |  |
 | SON_12 | 16:42 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
