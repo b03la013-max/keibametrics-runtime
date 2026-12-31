@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2026-12-31（19:44時点）
+# 地方版 配送台帳 2026-12-31（20:10時点）
 
-- 管理Race 59／発走予定時刻経過（既知中止を除く） 58
-- 結果記録 58件（正式結果の受領フラグ 58件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 管理Race 59／発走予定時刻経過（既知中止を除く） 59
+- 結果記録 59件（正式結果の受領フラグ 59件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 59・Push検証 59・送信 59（発走前 59）・読み戻し一致 59（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 59・Signed FINAL 59（NO-BET 0）・発走前送信 59・読み戻し一致 59
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -26,7 +26,7 @@
 | KOC_09 | 18:10 | POSTRESULT_DIAGNOSTIC | 17:55 | ○ | SIGNED_FINAL | 17:43 | ○ |  |
 | KOC_10 | 18:40 | POSTRESULT_DIAGNOSTIC | 18:14 | ○ | SIGNED_FINAL | 18:01 | ○ |  |
 | KOC_11 | 19:15 | POSTRESULT_DIAGNOSTIC | 18:46 | ○ | SIGNED_FINAL | 18:47 | ○ |  |
-| KOC_12 | 19:50 | PRESTART_PUSH_VERIFIED | 19:10 | ○ | SIGNED_FINAL | 19:11 | ○ |  |
+| KOC_12 | 19:50 | POSTRESULT_DIAGNOSTIC | 19:10 | ○ | SIGNED_FINAL | 19:11 | ○ |  |
 | KSM_01 | 10:20 | POSTRESULT_DIAGNOSTIC | 09:36 | ○ | SIGNED_FINAL | 09:37 | ○ |  |
 | KSM_02 | 10:50 | POSTRESULT_DIAGNOSTIC | 10:14 | ○ | SIGNED_FINAL | 10:14 | ○ |  |
 | KSM_03 | 11:20 | POSTRESULT_DIAGNOSTIC | 10:44 | ○ | SIGNED_FINAL | 10:44 | ○ |  |
