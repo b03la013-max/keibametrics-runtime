@@ -13,15 +13,14 @@ from research.hq22_20261226 import roles as R
 HERE = Path(__file__).parent
 
 
-def evaluate(root, freeze_dir=HERE / 'h' / 'freeze', pre=None):
-    pre = pre or json.loads((HERE / 'PREREG_HQ22_F02.json').read_text())
+def rows_of(root, freeze_dir, forward_from):
     files = {f.stem: f for f in sorted(Path(freeze_dir).glob('20*.json'))}            # 12/29: frozen by hand
     files.update({f.parent.parent.name: f for f in sorted(Path(root).glob('20*/research/HQ22_F02.json')) if f.parent.parent.name not in files})
     fz = {(dy, k): (o.get('written_at') or o['frozen_at'], v) for dy, o in ((d, json.loads(f.read_text())) for d, f in files.items()) for k, v in o['races'].items()}
     drops, rows, status = [], [], {}
-    for r in R.load(root, drops, since=pre['forward_from']) if files else []:
+    for r in R.load(root, drops, since=forward_from) if files else []:
         x = fz.get((r['day'], r['key']))
-        if not x or r['day'] < pre['forward_from'] or x[1]['status'] != 'FROZEN' or datetime.fromisoformat(x[0]) >= datetime.fromisoformat(x[1]['post']):
+        if not x or r['day'] < forward_from or x[1]['status'] != 'FROZEN' or datetime.fromisoformat(x[0]) >= datetime.fromisoformat(x[1]['post']):
             continue
         p = {int(h): v for h, v in x[1]['p'].items() if int(h) in r['A']}
         if set(p) != set(r['A']):
@@ -29,6 +28,12 @@ def evaluate(root, freeze_dir=HERE / 'h' / 'freeze', pre=None):
             continue
         z = sum(p.values())
         rows.append(dict(r, H={h: v / z for h, v in p.items()}, h60=[(b, s) for b, s in x[1]['tickets']]))
+    return rows, fz, drops, status
+
+
+def evaluate(root, freeze_dir=HERE / 'h' / 'freeze', pre=None):
+    pre = pre or json.loads((HERE / 'PREREG_HQ22_F02.json').read_text())
+    rows, fz, drops, status = rows_of(root, freeze_dir, pre['forward_from'])
     out = {'id': pre['id'], 'planned': len(fz), 'frozen': sum(v['status'] == 'FROZEN' for _, v in fz.values()), 'settled': len(rows),
            'days': len({r['day'] for r in rows}), 'left_out': {f'{d} {k}': w for d, k, w in drops if (d, k) in fz} | {f'{d} {k}': w for (d, k), w in status.items()}}
     if not rows:

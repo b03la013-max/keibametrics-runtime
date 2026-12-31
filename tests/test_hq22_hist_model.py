@@ -128,3 +128,18 @@ def test_state_file_round_trip_gives_the_same_features(tmp_path):
     for s in (st, back):                                   # and it keeps learning identically
         s.learn([dict(_race('2026-02-01', 1, 5), prize=None)])
     assert np.allclose(st.feats(dict(q, day='2026-02-02')), back.feats(dict(q, day='2026-02-02')), rtol=1e-12, equal_nan=True)
+
+
+def test_value_tickets_prefer_underrated_combinations_within_60_points():
+    from research.hq22_20261226 import value_eval as V
+    n = 10
+    mkt = {h: (11 - h) / 55 for h in range(1, n + 1)}
+    hh = dict(mkt); hh[9] = .5                                # the market underrates horse 9
+    z = sum(hh.values())
+    r = {'A': mkt, 'MKT': mkt, 'H': {h: v / z for h, v in hh.items()}}
+    t = V.tickets(r)
+    ids = {(b, tuple(s)) for b, s in t}
+    assert len(t) == len(ids) == 60 and sum(b == 'EXACTA' for b, _ in t) == 18
+    same = V.tickets(dict(r, H=mkt))
+    c = lambda x: sum(9 in s for _, s in x)
+    assert len(same) == 60 and c(t) > 40 and c(same) < 10     # moves to the horse the model rates above the market

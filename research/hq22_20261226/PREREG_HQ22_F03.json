@@ -1,0 +1,33 @@
+{
+ "id": "HQ22-F03",
+ "directive": "司令部22 2026-12-31 P2-06（事前期待値評価）",
+ "classification": "PUBLIC REPOSITORY / RESEARCH / NON-PRODUCTION / RECORD ONLY",
+ "registered_at": "2026-12-31T20:34:22+09:00",
+ "hypothesis": "Tickets whose probability under H + market is at least 1.5 times the one implied by the win odds return more than the R54 60-point face at the same 60 points.",
+ "forward_from": "2027-01-01",
+ "forward_to": "2027-02-28",
+ "inputs": "H of the HQ22-F02 pre-race freeze; win odds of the signed pre-race card (statmodel.json). Races without either are listed.",
+ "fixed": {
+  "weights": {
+   "H": 0.67,
+   "MKT": 0.46
+  },
+  "harville_lambda": [
+   0.9,
+   0.75
+  ],
+  "ratio": 1.5,
+  "points": 60,
+  "exacta": 18,
+  "code": "value_eval.py (sha256 in SHA256SUMS)"
+ },
+ "base": "R54_60",
+ "decision": {
+  "looks": 1,
+  "min_races": 300,
+  "min_days": 10,
+  "rule": "REPRODUCED: day-block 90% lower bound of the yen difference > 0 AND PFS without top 3 payouts above the base. REJECTED: yen difference <= 0 or log-loss gain over the market <= 0. Otherwise INCONCLUSIVE."
+ },
+ "selection_disclosed": "ratio 1.5 was chosen after seeing 1.1 / 1.25 / 1.5 on 813 races of 2026-12-04..31 (76.6 / 79.0 / 98.8%). Expect the forward value to be lower.",
+ "not_claimed": "Market-implied exacta/trifecta probabilities come from win odds, not from the real pool odds. This is not a calibrated expected value. REPRODUCED is not adoption."
+}
