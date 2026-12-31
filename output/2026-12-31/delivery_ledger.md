@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2026-12-31（18:02時点）
+# 地方版 配送台帳 2026-12-31（18:16時点）
 
-- 管理Race 59／発走予定時刻経過（既知中止を除く） 55
-- 結果記録 54件（正式結果の受領フラグ 54件）。結果未確認 OHI_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 59・Push検証 58・送信 56（発走前 56）・読み戻し一致 56（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 59／発走予定時刻経過（既知中止を除く） 56
+- 結果記録 55件（正式結果の受領フラグ 55件）。結果未確認 KOC_09。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 59・Push検証 59・送信 57（発走前 57）・読み戻し一致 57（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 57・Signed FINAL 57（NO-BET 0）・発走前送信 57・読み戻し一致 57
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -10,7 +10,7 @@
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
 - 10分前チェック：確認 56／重要変更 45／Revision 2署名 3
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.488／8.898／9.908分（56R）・PAPER送信の締切前 11.433／32.841／41.217分（56R）・正式送信の締切前 4.65／32.517／40.017分（57R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.488／8.898／9.908分（56R）・PAPER送信の締切前 11.433／32.833／41.217分（57R）・正式送信の締切前 4.65／32.517／40.017分（57R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -24,7 +24,7 @@
 | KOC_07 | 16:55 | POSTRESULT_DIAGNOSTIC | 16:14 | ○ | SIGNED_FINAL | 16:14 | ○ |  |
 | KOC_08 | 17:30 | POSTRESULT_DIAGNOSTIC | 16:49 | ○ | SIGNED_FINAL | 16:49 | ○ |  |
 | KOC_09 | 18:10 | PRESTART_PUSH_VERIFIED | 17:55 | ○ | SIGNED_FINAL | 17:43 | ○ |  |
-| KOC_10 | 18:40 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 18:01 | ○ |  |
+| KOC_10 | 18:40 | PRESTART_PUSH_VERIFIED | 18:14 | ○ | SIGNED_FINAL | 18:01 | ○ |  |
 | KOC_11 | 19:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 19:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KSM_01 | 10:20 | POSTRESULT_DIAGNOSTIC | 09:36 | ○ | SIGNED_FINAL | 09:37 | ○ |  |
@@ -61,7 +61,7 @@
 | OHI_09 | 15:45 | POSTRESULT_DIAGNOSTIC | 15:04 | ○ | SIGNED_FINAL | 15:04 | ○ |  |
 | OHI_10 | 16:30 | POSTRESULT_DIAGNOSTIC | 15:49 | ○ | SIGNED_FINAL | 15:51 | ○ |  |
 | OHI_11 | 17:10 | POSTRESULT_DIAGNOSTIC | 16:35 | ○ | SIGNED_FINAL | 16:36 | ○ |  |
-| OHI_12 | 17:50 | PRESTART_PUSH_VERIFIED | 17:35 | ○ | SIGNED_FINAL | 17:23 | ○ |  |
+| OHI_12 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:35 | ○ | SIGNED_FINAL | 17:23 | ○ |  |
 | SON_01 | 10:40 | POSTRESULT_DIAGNOSTIC | 09:56 | ○ | SIGNED_FINAL | 09:57 | ○ |  |
 | SON_02 | 11:10 | POSTRESULT_DIAGNOSTIC | 10:33 | ○ | SIGNED_FINAL | 10:33 | ○ |  |
 | SON_03 | 11:40 | POSTRESULT_DIAGNOSTIC | 10:58 | ○ | SIGNED_FINAL | 10:59 | ○ |  |
