@@ -1,16 +1,16 @@
-# 地方版 配送台帳 2027-01-01（17:58時点）
+# 地方版 配送台帳 2027-01-01（18:12時点）
 
-- 管理Race 36／発走予定時刻経過（既知中止を除く） 32
-- 結果記録 31件（正式結果の受領フラグ 31件）。結果未確認 KOC_10。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 35・送信 34（発走前 34）・読み戻し一致 34（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 34・Signed FINAL 34（NO-BET 0）・発走前送信 34・読み戻し一致 34
+- 管理Race 36／発走予定時刻経過（既知中止を除く） 33
+- 結果記録 32件（正式結果の受領フラグ 32件）。結果未確認 NGY_11。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 36・Push検証 35・送信 35（発走前 35）・読み戻し一致 35（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 35・Signed FINAL 35（NO-BET 0）・発走前送信 35・読み戻し一致 35
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 33／重要変更 31／Revision 2署名 1
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.889／8.899／8.91分（33R）・PAPER送信の締切前 18.133／37.642／39.367分（34R）・正式送信の締切前 4.7／37.442／38.483分（34R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 34／重要変更 31／Revision 2署名 1
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.889／8.899／9.918分（34R）・PAPER送信の締切前 18.133／37.633／39.367分（35R）・正式送信の締切前 4.7／37.433／38.483分（35R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -36,9 +36,9 @@
 | KOC_07 | 16:10 | POSTRESULT_DIAGNOSTIC | 15:28 | ○ | SIGNED_FINAL | 15:29 | ○ |  |
 | KOC_08 | 16:45 | POSTRESULT_DIAGNOSTIC | 16:04 | ○ | SIGNED_FINAL | 16:04 | ○ |  |
 | KOC_09 | 17:20 | POSTRESULT_DIAGNOSTIC | 16:39 | ○ | SIGNED_FINAL | 16:39 | ○ |  |
-| KOC_10 | 17:50 | PRESTART_PUSH_VERIFIED | 17:13 | ○ | SIGNED_FINAL | 17:13 | ○ |  |
+| KOC_10 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:13 | ○ | SIGNED_FINAL | 17:13 | ○ |  |
 | KOC_11 | 18:20 | PRESTART_PUSH_VERIFIED | 17:43 | ○ | SIGNED_FINAL | 17:43 | ○ |  |
-| KOC_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KOC_12 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_01 | 12:15 | POSTRESULT_DIAGNOSTIC | 11:53 | ○ | SIGNED_FINAL | 11:53 | ○ |  |
 | NGY_02 | 12:55 | POSTRESULT_DIAGNOSTIC | 12:28 | ○ | SIGNED_FINAL | 12:28 | ○ |  |
 | NGY_03 | 13:30 | POSTRESULT_DIAGNOSTIC | 12:48 | ○ | SIGNED_FINAL | 12:48 | ○ |  |
@@ -50,6 +50,6 @@
 | NGY_09 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:19 | ○ | SIGNED_FINAL | 16:19 | ○ |  |
 | NGY_10 | 17:35 | POSTRESULT_DIAGNOSTIC | 16:55 | ○ | SIGNED_FINAL | 16:56 | ○ |  |
 | NGY_11 | 18:05 | PRESTART_PUSH_VERIFIED | 17:29 | ○ | SIGNED_FINAL | 17:29 | ○ |  |
-| NGY_12 | 18:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_12 | 18:40 | PRESTART_PUSH_VERIFIED | 18:00 | ○ | SIGNED_FINAL | 18:00 | ○ |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
