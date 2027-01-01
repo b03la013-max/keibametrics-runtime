@@ -1,7 +1,7 @@
 {
  "profile": "KM-LOCAL-DELIVERY-LEDGER-v1.0-20261117",
  "race_date": "2027-01-01",
- "generated_at": "2027-01-01T17:13:17.021921+09:00",
+ "generated_at": "2027-01-01T17:28:19.126807+09:00",
  "note": "USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.",
  "owner_receipt_policy": "OWNER_20261120_DELIVERY_REACHES_NO_PER_DELIVERY_ACK (record only, not counted as failure)",
  "summary": {
@@ -34,10 +34,10 @@
     "NGY_05",
     "NGY_06",
     "NGY_07",
-    "NGY_08"
+    "NGY_08",
+    "NGY_09"
    ],
    "not_posted": [
-    "KOC_09",
     "KOC_10",
     "KOC_11",
     "KOC_12",
@@ -49,7 +49,7 @@
    "called_off": [],
    "no_result": [
     "KAW_12",
-    "NGY_09"
+    "KOC_09"
    ],
    "stop": [],
    "next_day": [],
@@ -80,7 +80,8 @@
     "NGY_05",
     "NGY_06",
     "NGY_07",
-    "NGY_08"
+    "NGY_08",
+    "NGY_09"
    ],
    "check_time": [],
    "submitted_on_calloff": []
@@ -90,20 +91,20 @@
   "paper": {
    "frozen": 36,
    "push_verified": 35,
-   "submitted": 31,
-   "submitted_prestart": 31,
-   "accepted": 31,
+   "submitted": 32,
+   "submitted_prestart": 32,
+   "accepted": 32,
    "user_reached_owner_confirmed": 0
   },
   "formal": {
-   "attempted": 31,
-   "signed_final": 31,
+   "attempted": 32,
+   "signed_final": 32,
    "no_bet": 0,
-   "submitted_prestart": 31,
-   "accepted": 31,
+   "submitted_prestart": 32,
+   "accepted": 32,
    "user_reached_owner_confirmed": 0
   },
-  "posted_races": 29,
+  "posted_races": 30,
   "posted_without_prestart_paper_delivery": [],
   "posted_without_prestart_formal": [],
   "formal_stops": {},
@@ -111,11 +112,11 @@
   "called_off_unsent": {},
   "duplicate_attempts": [],
   "check10": {
-   "checked": 30,
-   "material": 28,
+   "checked": 31,
+   "material": 29,
    "revision2_signed": 1,
    "minutes_before_post": {
-    "n": 30,
+    "n": 31,
     "min": 7.889,
     "median": 8.899,
     "max": 8.91
@@ -128,15 +129,15 @@
     "submitted_minutes_before_post": "official_post − DELIVERY_SUBMITTED.at, 分"
    },
    "paper_minutes_before_cutoff": {
-    "n": 31,
+    "n": 32,
     "min": 18.133,
     "median": 37.65,
     "max": 39.367
    },
    "formal_minutes_before_cutoff": {
-    "n": 31,
+    "n": 32,
     "min": 4.7,
-    "median": 37.467,
+    "median": 37.459,
     "max": 38.483
    }
   }
@@ -1521,7 +1522,7 @@
     "reason_code": null,
     "retry_eligible": false,
     "next_retry": null,
-    "remaining_deadline_min": -6.3,
+    "remaining_deadline_min": -21.3,
     "recovery_checkpoint": "KAW_12.r2"
    },
    "check10": {
@@ -2570,9 +2571,9 @@
    "waiting_for": null,
    "recovery": {
     "reason_code": null,
-    "retry_eligible": true,
-    "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 3.7,
+    "retry_eligible": false,
+    "next_retry": null,
+    "remaining_deadline_min": -11.3,
     "recovery_checkpoint": "KOC_09.r2"
    },
    "check10": {
@@ -2602,7 +2603,7 @@
    "race": "KOC_10",
    "venue": "高知",
    "race_no": 10,
-   "status": "PREDICTION_COMPLETE",
+   "status": "PRESTART_PUSH_VERIFIED",
    "official_post": "2027-01-01T17:50:00+09:00",
    "post_changes": [],
    "cutoff": "2027-01-01T17:47:00+09:00",
@@ -2623,58 +2624,88 @@
       "edition": "直前版"
      },
      "STORED": {
-      "ok": false,
-      "at": null
+      "ok": true,
+      "at": "2027-01-01T08:13:28Z"
      },
      "PUSH_VERIFIED": {
-      "ok": false,
-      "at": null
+      "ok": true,
+      "at": "2027-01-01T08:13:28Z"
      },
      "DELIVERY_SUBMITTED": {
-      "ok": false,
-      "at": null,
-      "rev": null,
-      "url": null
+      "ok": true,
+      "at": "2027-01-01T08:13:47Z",
+      "rev": "KOC_10.r2",
+      "url": "https://github.com/b03la013-max/keibametrics-runtime/issues/720#issuecomment-8276749877"
      },
      "DELIVERY_ACCEPTED": {
-      "ok": false,
+      "ok": true,
       "at": null
      },
      "USER_REACHED": {
       "ok": false,
       "at": null,
-      "evidence": "NOT_CONNECTED",
+      "evidence": "UNVERIFIABLE_GITHUB_NOTIFICATION",
       "required": false
      }
     },
-    "first_failed_stage": "STORED",
-    "prestart_delivery": false,
-    "before_cutoff_delivery": false,
+    "first_failed_stage": null,
+    "prestart_delivery": true,
+    "before_cutoff_delivery": true,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
-   "formal": null,
+   "formal": {
+    "states": {
+     "SIGNED_FINAL_VERIFIED": {
+      "ok": true,
+      "at": null,
+      "status": "SIGNED_FINAL",
+      "no_bet": false,
+      "error": null,
+      "first_failed_stage": null
+     },
+     "DELIVERY_SUBMITTED": {
+      "ok": true,
+      "at": "2027-01-01T08:13:58Z",
+      "url": "https://github.com/b03la013-max/keibametrics-runtime/issues/720#issuecomment-8276752915"
+     },
+     "DELIVERY_ACCEPTED": {
+      "ok": true,
+      "at": null
+     },
+     "USER_REACHED": {
+      "ok": false,
+      "at": null,
+      "evidence": "UNVERIFIED (GitHub notification arrival/viewing not observable; set only on the Owner's explicit 受信確認 for this race)",
+      "required": false
+     }
+    },
+    "first_failed_stage": null,
+    "prestart_delivery": true,
+    "before_cutoff_delivery": true,
+    "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
+   },
    "first_stop": null,
-   "waiting_for": "STORED",
+   "waiting_for": null,
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 33.7,
+    "remaining_deadline_min": 18.7,
     "recovery_checkpoint": "KOC_10.r2"
    },
    "check10": null,
    "margins": {
     "paper": {
-     "minutes_before_cutoff": null,
-     "minutes_before_post": null
+     "minutes_before_cutoff": 33.217,
+     "minutes_before_post": 36.217
     },
     "formal": {
-     "minutes_before_cutoff": null,
-     "minutes_before_post": null
+     "minutes_before_cutoff": 33.033,
+     "minutes_before_post": 36.033
     }
    },
-   "formal_revision": null,
-   "delivery_attempts": 0,
+   "formal_revision": 1,
+   "delivery_attempts": 1,
    "abandoned": null
   },
   {
@@ -2738,7 +2769,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 63.7,
+    "remaining_deadline_min": 48.7,
     "recovery_checkpoint": "KOC_11.r1"
    },
    "check10": null,
@@ -2817,7 +2848,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 93.7,
+    "remaining_deadline_min": 78.7,
     "recovery_checkpoint": "KOC_12.r1"
    },
    "check10": null,
@@ -3775,7 +3806,7 @@
    "race": "NGY_09",
    "venue": "名古屋",
    "race_no": 9,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "official_post": "2027-01-01T17:00:00+09:00",
    "post_changes": [],
    "cutoff": "2027-01-01T16:57:00+09:00",
@@ -3862,7 +3893,7 @@
     "reason_code": null,
     "retry_eligible": false,
     "next_retry": null,
-    "remaining_deadline_min": -16.3,
+    "remaining_deadline_min": null,
     "recovery_checkpoint": "NGY_09.r2"
    },
    "check10": {
@@ -3977,10 +4008,18 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 18.7,
+    "remaining_deadline_min": 3.7,
     "recovery_checkpoint": "NGY_10.r2"
    },
-   "check10": null,
+   "check10": {
+    "checked_at": "2027-01-01T17:26:05.777832+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "minutes_before_post": 8.904
+   },
    "margins": {
     "paper": {
      "minutes_before_cutoff": 36.817,
@@ -3999,7 +4038,7 @@
    "race": "NGY_11",
    "venue": "名古屋",
    "race_no": 11,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "official_post": "2027-01-01T18:05:00+09:00",
    "post_changes": [],
    "cutoff": "2027-01-01T18:02:00+09:00",
@@ -4011,21 +4050,21 @@
      },
      "SOURCE_READY": {
       "ok": true,
-      "at": "2026-12-31T21:41:17.261513+09:00"
+      "at": "2027-01-01T17:27:17.540241+09:00"
      },
      "PREDICTION_FROZEN": {
       "ok": true,
-      "at": "2026-12-31T21:41:18.216721+09:00",
-      "rev": "NGY_11.r1",
-      "edition": "朝版"
+      "at": "2027-01-01T17:27:18.735642+09:00",
+      "rev": "NGY_11.r2",
+      "edition": "直前版"
      },
      "STORED": {
-      "ok": true,
-      "at": "2026-12-31T12:41:32Z"
+      "ok": false,
+      "at": null
      },
      "PUSH_VERIFIED": {
-      "ok": true,
-      "at": "2026-12-31T12:41:32Z"
+      "ok": false,
+      "at": null
      },
      "DELIVERY_SUBMITTED": {
       "ok": false,
@@ -4044,20 +4083,20 @@
       "required": false
      }
     },
-    "first_failed_stage": "DELIVERY_SUBMITTED",
+    "first_failed_stage": "STORED",
     "prestart_delivery": false,
     "before_cutoff_delivery": false,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
    "formal": null,
    "first_stop": null,
-   "waiting_for": "DELIVERY_SUBMITTED",
+   "waiting_for": "STORED",
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 48.7,
-    "recovery_checkpoint": "NGY_11.r1"
+    "remaining_deadline_min": 33.7,
+    "recovery_checkpoint": "NGY_11.r2"
    },
    "check10": null,
    "margins": {
@@ -4135,7 +4174,7 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 83.7,
+    "remaining_deadline_min": 68.7,
     "recovery_checkpoint": "NGY_12.r1"
    },
    "check10": null,
