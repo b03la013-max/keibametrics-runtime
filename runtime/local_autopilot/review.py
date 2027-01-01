@@ -793,7 +793,15 @@ def write_daily(day_dir, q):
         return None
     terminal = all(r.get('settlement') or r.get('status') in ('MISSED_DEADLINE', 'SOURCE_HOLD', 'PREDICTION_FAILURE')
                    for r in q['races'].values())
-    s = {'profile': PROFILE + '-DAILY', 'race_date': day_dir.name, 'complete_day': terminal, **_aggregate(reviews)}
+    # 2027-01-01 反省 P0-1：最終Rの結果 receipt はあるが個別 review が未生成のまま complete_day=true（35/36R・旧 PFS）
+    # と出ていた。精算済みの全レースに review が揃うまで完了と見なさない（集計・正式券面は不変）。
+    reviewed = {p.name[:-len('.review.json')] for p in (day_dir / 'review').glob('*.review.json')}
+    settled = sorted(k for k, r in q['races'].items() if r.get('settlement'))
+    missing = [k for k in settled if k not in reviewed]
+    s = {'profile': PROFILE + '-DAILY', 'race_date': day_dir.name, 'complete_day': terminal and not missing,
+         'review_coverage': {'settled': len(settled), 'reviewed': len(reviewed), 'missing_reviews': missing,
+                             'queue_terminal': terminal},
+         **_aggregate(reviews)}
     try:
         s['daily_audit'] = _audit(day_dir, q)
     except Exception as exc:  # the audit never blocks the review summary
@@ -805,7 +813,7 @@ def write_daily(day_dir, q):
         pf4['formal_pfs'] = s['all_local']['formal_pfs']
     s['sha256'] = _sha(s)
     (day_dir / 'review' / 'daily_summary.json').write_text(json.dumps(s, ensure_ascii=False, indent=1) + '\n')
-    (day_dir / 'review' / 'daily_summary.md').write_text(_summary_md(f"{day_dir.name} 日次総括" + ('' if terminal else '（途中）'), s))
+    (day_dir / 'review' / 'daily_summary.md').write_text(_summary_md(f"{day_dir.name} 日次総括" + ('' if s['complete_day'] else '（途中）'), s))
     return s
 
 
