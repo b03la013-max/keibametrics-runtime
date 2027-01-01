@@ -202,6 +202,12 @@ OWNER_DECISIONS = {
                            '（MKT50 のもとの 24R は全て同じ、違ったのは 12/12 5R の1回だけ）。否定的な厩舎・公式コメント（cci<0・'
                            'comment_weak）の馬がほとんど役割に入らないため効いておらず、勝ち順位も本番と同じで今の昇格条件では'
                            '動かない構造。同じ30点の比較として情報が無いので閉じる（記録は残す）'},
+    'HONMEI_NO_BAN': {'status': 'REJECTED', 'at': '2026-12-30T23:30+09:00',
+                      'reason': 'KAG-BAN Purple 自動裁定（2026-12-30 反省会、RED-5）。12/28〜12/30 の影 35R 中 33R が本番と同じ券'
+                                '（違ったのは 12/28 3R・5R の2回だけで、その2R も払戻は本番と同じ 0円、勝ち馬の勝ち順位も同じ）、'
+                                '35R の払戻の差は 0円。◎だけを替える設定で勝ち順位は本番と同じ（改善の状況の表でも「勝ち順位不変'
+                                '（今の条件では昇格できない構造）」）ため、今の昇格条件では動かない。30R 以上ほぼ本番と同じ券のままで'
+                                '同じ30点の比較として情報が無いので閉じる（記録は残す。NEP_TRIM と同じ扱い）'},
 }
 
 
@@ -858,6 +864,28 @@ def needs_support(cfg):
     return None
 
 
+def formality_split(revs, active, since, base_cfg):
+    """正式（FORMAL）と参考（REFERENCE-RENDERED：キンタロー欠落など）を分けた集計（記録のみ、昇格・引退・戻す判定は変えない）。
+    12/29・12/30 は Mac の停止でクラウドの代わりのランナーが情報源の無いまま予想し、16R が参考扱いで比較に入った（司令部 12/30 P0-08・P0-10）。"""
+    out = {'production': {}, 'candidates': {}}
+    cur = [x for x in revs if not since or (x.get('day') or '') > since]
+    for x in cur:
+        d = out['production'].setdefault(x.get('formality') or 'UNKNOWN', {'races': 0, 'stake': 0, 'return': 0, 'trio_hit': 0, 'exact_hit': 0})
+        d['races'] += 1
+        d['stake'] += x.get('stake') or 0
+        d['return'] += x.get('return') or 0
+        d['trio_hit'] += bool(x.get('trio_hit'))
+        d['exact_hit'] += bool(x.get('exact_hit'))
+    for d in out['production'].values():
+        d['pfs'] = round(100 * d['return'] / d['stake'], 1) if d['stake'] else None
+    formal = [x for x in revs if x.get('formality') == 'FORMAL']
+    keep = ('n', 'mean_rank_diff', 'top3_diff', 'pfs_ex_top1_base', 'pfs_ex_top1_cand', 'promote')
+    for cid, c in active.items():
+        t = compare(formal, cid, max(since or '', (c.get('registered') or '')[:10]), len(active), cand=c, base_cfg=base_cfg)
+        out['candidates'][cid] = {k: t.get(k) for k in keep}
+    return out
+
+
 def step(root, log=lambda *a: None):
     """毎日の反省会の後に呼ぶ。昇格・戻す・引退・新候補の生成を行い、registry と improvement_status.md を書く。"""
     reg = load(root)
@@ -867,6 +895,11 @@ def step(root, log=lambda *a: None):
     table = {cid: compare(revs, cid, max(since or '', (c.get('registered') or '')[:10]), len(active),
                           cand=c, base_cfg=reg['production'].get('config') or {})
              for cid, c in active.items()}
+    try:
+        split = formality_split(revs, active, since, reg['production'].get('config') or {})
+        split['all_promote'] = {cid: bool(t.get('promote')) for cid, t in table.items()}
+    except Exception as e:                                        # 記録の集計は本処理を止めない
+        split = {'error': f'{type(e).__name__}:{str(e)[:120]}'}
     events = []
     for cid, t in table.items():                                  # 本番の対応待ち（承認待ちではない）
         c = reg['candidates'][cid]
@@ -960,6 +993,7 @@ def step(root, log=lambda *a: None):
         reg['formula_ledger_error'] = f'{type(e).__name__}:{str(e)[:120]}'
     reg['history'] += [{'at': _now(), 'event': e, 'candidate': c, 'evidence': t} for e, c, t in events]
     reg['last_step'] = {'at': _now(), 'table': table}
+    reg['formality_split'] = {'at': _now(), 'since': since, **split}
     try:
         reg['prereg_times'] = prereg_times(revs, reg)
     except Exception as e:                                        # 記録の集計は本処理を止めない
@@ -1018,6 +1052,18 @@ def _status_md(root, reg, table):
                  f"{t.get('top3_diff', '')} | {t.get('pfs_ex_top1_base', '')}→{t.get('pfs_ex_top1_cand', '')} | "
                  f"{len(t.get('meetings') or [])}期間・{'/'.join(t.get('moisture_bands') or []) or '-'} | "
                  f"{_cond_text(t)} |")
+    fs = reg.get('formality_split') or {}
+    if fs.get('production'):
+        L += ['', '## 正式（FORMAL）と参考（REFERENCE）を分けた集計（記録のみ）', '',
+              '上の表は両方を含む従来の数え方で、昇格・引退・戻す判定もそのまま。ここでは情報源が欠けたレースの影響だけを見る。', '',
+              '| 区分 | R | 投資 | 払戻 | 回収率 | 三連複 | 三連単 |', '|---|---|---|---|---|---|---|']
+        L += [f"| {k} | {d['races']} | {d['stake']:,}円 | {d['return']:,}円 | {d['pfs']}% | {d['trio_hit']} | {d['exact_hit']} |"
+              for k, d in sorted(fs['production'].items())]
+        L += ['', '| 候補 | 全部の R・順位差 | 正式だけの R・順位差 | 正式だけの回収率(最高1本除く) 本番→候補 | 条件（全部／正式だけ） |', '|---|---|---|---|---|']
+        yn = lambda v: '満たす' if v else '—'
+        L += [f"| {cid} | {table[cid].get('n', 0)}・{table[cid].get('mean_rank_diff', '')} | {d.get('n') or 0}・{d.get('mean_rank_diff')} | "
+              f"{d.get('pfs_ex_top1_base')}→{d.get('pfs_ex_top1_cand')} | {yn((fs.get('all_promote') or {}).get(cid))}／{yn(d.get('promote'))} |"
+              for cid, d in sorted((fs.get('candidates') or {}).items()) if cid in table]
     pt = reg.get('prereg_times') or {}
     rows = [(cid, d) for cid, d in sorted(pt.items()) if isinstance(d, dict) and cid in table]
     if rows:

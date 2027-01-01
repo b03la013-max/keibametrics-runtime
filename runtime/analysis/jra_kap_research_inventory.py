@@ -22,7 +22,10 @@ OUT = ROOT / "runtime/jra_kdp/research_inventory.json"
 PROFILE = "KM-JRA-KAP05-RESEARCH-INVENTORY-v1"
 
 # 採用・終了の既知の対応（ledger と各週報で確定済みのもの。ここで新たに判定はしない）
-ADOPTED = {"W_PLUS_STATIC2_SAME_BUDGET": "ADOPT-20261207-WWIDTH-01"}
+ADOPTED = {}
+# 本番に入った後、ledger の共通手順で戻したもの（profiles/KM_JRA_AUTO_ADOPTION_LEDGER.json の rolled_back）
+ROLLED_BACK = {"W_PLUS_STATIC2_SAME_BUDGET": "ADOPT-20261207-WWIDTH-01 を 2026-12-26 に戻し（適用 31R：1本除外 PFS 10.39% 対 旧方式 52.93%、"
+                                             "never_readopt_as_is）"}
 ENDED = {"MARKET_BLIND": "reject 規則（92R・+0.217 [+0.120,+0.315]、KDP 週報 2026-12-10）"}
 
 
@@ -124,7 +127,9 @@ def load_prereg():
             if not isinstance(a, dict):
                 a = {"id": str(a).split("（")[0].split(" ")[0].split("=")[0].strip(), "rule": str(a)}
             fallback = Path(p).stem.split("PREREG_")[-1].split("_", 1)[-1]  # 例 20261128_MARKET_BLIND → MARKET_BLIND
-            rows.append({"prereg": Path(p).name, "arm": a.get("id") or fallback, "kind": a.get("kind"), "gap": a.get("gap"),
+            rows.append({"prereg": Path(p).name, "file_status": next((x for x in (d.get("status"), (d.get("base_rule_status") or {}).get("status"))
+                                              if isinstance(x, str)), None),
+                         "arm": a.get("id") or fallback, "kind": a.get("kind"), "gap": a.get("gap"),
                          "tracker": a.get("tracker") or d.get("tracker"), "first_eligible": first or None,
                          "decision_n": decision_n(a), "control": "CONTROL" in str(a.get("kind") or "") or
                          "CONTROL" in str(a.get("id") or "")})
@@ -149,8 +154,12 @@ def forward_counts():
 def status(r, today):
     if r["arm"] in ADOPTED:
         return "採用", ADOPTED[r["arm"]]
+    if r["arm"] in ROLLED_BACK:
+        return "戻し（終了）", ROLLED_BACK[r["arm"]]
     if r["arm"] in ENDED:
         return "終了", ENDED[r["arm"]]
+    if r.get("file_status") and r["file_status"].startswith(("DORMANT", "REJECT", "ENDED", "CLOSED")):
+        return "休止・終了（登録ファイルの status）", r["file_status"]
     if r["control"]:
         return "対照", None
     if r["first_eligible"] and r["first_eligible"] > today:

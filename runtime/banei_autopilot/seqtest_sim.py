@@ -259,10 +259,12 @@ def _record_instant(v):
     return registry._ts_strict(v.replace('Z', '+00:00') if v.endswith('Z') else v)
 
 
-def money_guard_by_day(P3, skipped=None):
+def money_guard_by_day(P3, skipped=None, formality=None):
     """資金の安全弁の前向きの記録 (n)(3)：安全弁の登録（ROLLBACK_MONEY['registered_at']）より後に発走したレースだけで、
     開催日ごとに PREV−本番の純収支差・同額換算差・最高1本（本番・PREV の払戻の大きい方が最大のレース）を除いた差を返す。
-    判定（registry.money_guard）とは別の記録用。P3 は registry._pairs(..., with_rev=True) の (本番行, PREV 行, レース)。"""
+    判定（registry.money_guard）とは別の記録用。P3 は registry._pairs(..., with_rev=True) の (本番行, PREV 行, レース)。
+    formality：None は全レース、'FORMAL' は正式のレースだけ、'REFERENCE' は正式でないレース（FEED_MISSING など）だけ
+    （2027-01-01 追加、記録のみ。判定 registry.money_guard は全レースのまま変えない）。"""
     reg_at = _record_instant(registry.ROLLBACK_MONEY['registered_at'])
     days = {}
     for b, c, x in P3:
@@ -272,6 +274,8 @@ def money_guard_by_day(P3, skipped=None):
                 skipped['post_time_invalid'] = skipped.get('post_time_invalid', 0) + 1
             continue
         if t <= reg_at:
+            continue
+        if formality is not None and _formality_class(x) != formality:
             continue
         d = days.setdefault((x or {}).get('day') or '', {'races': 0, 'net_diff': 0, 'equal_stake_diff': 0.0,
                                                           'base_stake': 0, 'cand_stake': 0, '_top': None})
@@ -291,6 +295,11 @@ def money_guard_by_day(P3, skipped=None):
         out.append(dict(d, day=day, equal_stake_diff=round(d['equal_stake_diff']), top_race=top[2], top_return=top[0],
                         net_diff_ex_top=d['net_diff'] - top[1]))
     return out
+
+
+def _formality_class(x):
+    """レースの区分を FORMAL か REFERENCE（FORMAL 以外・欠測）の2つに分ける（欠測を FORMAL にしない）。"""
+    return 'FORMAL' if (x or {}).get('formality') == 'FORMAL' else 'REFERENCE'
 
 
 SPLIT_TICKET_KEYS = ('roles', 'second_order', 'third_order')
@@ -339,5 +348,8 @@ def forward_record(root, days):
         sh = [json.loads(f.read_text()) for f in sorted(dd.glob('R*.shadow.json'))]
         rv = [json.loads(f.read_text()) for f in sorted((dd / 'review').glob('R*.review.json'))]
         gaps[d] = split_record_gaps(sh, rv)
-    return {'money_guard_by_day': guard, 'split_gaps': gaps,
+    formal = [g for g in money_guard_by_day(P3, None, 'FORMAL') if g['day'] in days]
+    reference = [g for g in money_guard_by_day(P3, None, 'REFERENCE') if g['day'] in days]
+    return {'money_guard_by_day': guard, 'money_guard_by_day_formal': formal,
+            'money_guard_by_day_reference': reference, 'split_gaps': gaps,
             'money_guard_time_invalid': skipped.get('post_time_invalid', 0)}
