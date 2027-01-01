@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2027-01-02（21:45時点）
+# 地方版 配送台帳 2027-01-02（00:00時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 0
 - 結果記録 0件（正式結果の受領フラグ 0件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 34・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 36・Push検証 36・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -37,8 +37,8 @@
 | NGY_08 | 16:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_09 | 17:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_10 | 17:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_11 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_12 | 18:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_11 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_01 | 10:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_02 | 11:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_03 | 11:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
