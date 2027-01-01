@@ -785,14 +785,29 @@ def _audit(day_dir, q):
     }
 
 
+CLOSED_WITHOUT_RESULT = ('MISSED_DEADLINE', 'SOURCE_HOLD', 'PREDICTION_FAILURE', 'ABANDONED', 'RESULT_UNAVAILABLE')
+
+
+def review_pending(r):
+    """Settled, its own review not written yet, attempts left."""
+    return r.get('settlement') is not None and not r.get('review') and r.get('review_attempts', 0) < 2
+
+
+def open_races(q):
+    """Why the day is not complete. P0 2027-01-01: 35 reviews of 36 races were reported as complete_day true (高知12R had
+    settled, its review came 40 min later); a called-off race kept the day open for ever (2026-12-27 金沢)."""
+    r = q['races']
+    return {'unsettled': sorted(k for k, x in r.items() if x.get('settlement') is None and x.get('status') not in CLOSED_WITHOUT_RESULT),
+            'not_reviewed': sorted(k for k, x in r.items() if x.get('settlement') is not None and not x.get('review'))}
+
+
 def write_daily(day_dir, q):
     day_dir = Path(day_dir)
     reviews = [json.loads(p.read_text()) for p in sorted((day_dir / 'review').glob('*.review.json'))] \
         if (day_dir / 'review').exists() else []
     if not reviews:
         return None
-    terminal = all(r.get('settlement') or r.get('status') in ('MISSED_DEADLINE', 'SOURCE_HOLD', 'PREDICTION_FAILURE')
-                   for r in q['races'].values())
+    terminal = all(r.get('settlement') or r.get('status') in CLOSED_WITHOUT_RESULT for r in q['races'].values())
     # 2027-01-01 反省 P0-1：最終Rの結果 receipt はあるが個別 review が未生成のまま complete_day=true（35/36R・旧 PFS）
     # と出ていた。精算済みの全レースに review が揃うまで完了と見なさない（集計・正式券面は不変）。
     reviewed = {p.name[:-len('.review.json')] for p in (day_dir / 'review').glob('*.review.json')}

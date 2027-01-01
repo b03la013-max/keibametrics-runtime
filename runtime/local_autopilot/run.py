@@ -873,6 +873,13 @@ FORMAL_KIND = {'WIN': '単勝', 'PLACE': '複勝', 'WIDE': 'ワイド', 'QUINELL
                'TRIO': '三連複', 'TRIFECTA': '三連単'}
 
 
+def last_reviews_pending(q):
+    """Every race is over and one still waits for its own review (written on the next pass, within a minute)."""
+    from runtime.local_autopilot import review as rv
+    o = rv.open_races(q)
+    return not o['unsettled'] and any(rv.review_pending(q['races'][k]) for k in o['not_reviewed'])
+
+
 def refresh_day_inputs(out, q):
     """The candidate generators read review/daily_summary.json and review/formal_eval.json, which are otherwise
     rewritten only after this step in the same run, i.e. they still held the previous run's day without the last
@@ -2181,7 +2188,9 @@ def tick(day=None, now=None, budget_seconds=480, only=None, reader=None, results
                 log('AUTO_PROMOTION_FAIL', f'{type(e).__name__}:{str(e)[:160]}')
         evidence = False   # the cumulative evidence refresh (~30 writers over every day, 5-10 min by 12/18) waits
         if q is not None and (reviewed or q['timings'].get('evidence_dirty')):   # while a T-10 window is near
-            if deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN) or ban_deadline_soon(out.name, now_jst()):   # (12/18 川崎4R 27 s, 笠松9R 2.4 min
+            if last_reviews_pending(q):        # P0 1/1: the refresh (40 min) ran before 高知12R was reviewed, then ran again
+                q['timings']['evidence_dirty'] = True
+            elif deadline_soon(q, now_jst(), EVIDENCE_FREE_MIN) or ban_deadline_soon(out.name, now_jst()):   # (12/18 川崎4R 27 s, 笠松9R 2.4 min
                 if not q['timings'].get('evidence_dirty'):       #  before cutoff: both windows fell inside it)
                     log('EVIDENCE_DEFERRED', 'T-10 window within', EVIDENCE_FREE_MIN, 'min')
                 q['timings']['evidence_dirty'] = True
