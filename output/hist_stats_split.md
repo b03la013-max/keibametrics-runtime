@@ -1,10 +1,10 @@
 # 地方 統計表の期間分割（HISTORICAL_BACKFILL_LEARNING (not Forward OOS)）
 
-発見 ['2023-01-01', '2025-06-30']（340814出走）／ 検証 ['2025-07-01', '2026-12-27']（210540出走）。境目 2025-07-01。BH の q 値は発見側だけ（q≤0.1、30出走以上を「手がかり」）。検証側で A/E が同じ向きなら HOLDS、逆なら FAILS、検証側が少数・無しなら UNTESTED。証拠のみ。
+発見 ['2023-01-01', '2025-06-30']（340814出走）／ 検証 ['2025-07-01', '2027-01-01']（212890出走）。境目 2025-07-01。BH の q 値は発見側だけ（q≤0.1、30出走以上を「手がかり」）。検証側で A/E が同じ向きなら HOLDS、逆なら FAILS、検証側が少数・無しなら UNTESTED。証拠のみ。
 
 | 表 | 区分 | 手がかり | HOLDS | FAILS | UNTESTED |
 |---|---|---|---|---|---|
-| T10_CRZ | 2371 | 859 | 731 | 9 | 119 |
+| T10_CRZ | 2371 | 859 | 736 | 9 | 114 |
 | T11_MPA | 168 | 3 | 3 | 0 | 0 |
 | T12_DIRECT | 555 | 1 | 1 | 0 | 0 |
 | T15_RETURNEE | 126 | 22 | 20 | 1 | 1 |
@@ -49,9 +49,9 @@
 | T10_CRZ | venue=HMJ / band=M / class=C3 / last_corner_pos(6=6+)=6 | 1217 / 0.34 / 0.0 | 332 / 0.48 |
 | T10_CRZ | venue=KAW / band=M / class=2YO / last_corner_pos(6=6+)=1 | 167 / 1.44 / 0.0 | 171 / 1.39 |
 | T10_CRZ | venue=KAW / band=M / class=2YO / last_corner_pos(6=6+)=6 | 448 / 0.31 / 0.0 | 408 / 0.26 |
-| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=1 | 348 / 1.56 / 0.0 | 178 / 1.47 |
-| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=2 | 293 / 1.40 / 0.0 | 149 / 1.24 |
-| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=3 | 317 / 1.35 / 0.0 | 142 / 1.40 |
-| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=6 | 1655 / 0.37 / 0.0 | 781 / 0.38 |
-| T10_CRZ | venue=KAW / band=M / class=B3 / last_corner_pos(6=6+)=1 | 82 / 1.67 / 0.0 | 74 / 1.47 |
-| T10_CRZ | venue=KAW / band=M / class=B3 / last_corner_pos(6=6+)=6 | 504 / 0.54 / 0.0 | 406 / 0.60 |
+| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=1 | 348 / 1.56 / 0.0 | 181 / 1.48 |
+| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=2 | 293 / 1.40 / 0.0 | 150 / 1.24 |
+| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=3 | 317 / 1.35 / 0.0 | 144 / 1.39 |
+| T10_CRZ | venue=KAW / band=M / class=3YO / last_corner_pos(6=6+)=6 | 1655 / 0.37 / 0.0 | 795 / 0.38 |
+| T10_CRZ | venue=KAW / band=M / class=B3 / last_corner_pos(6=6+)=1 | 82 / 1.67 / 0.0 | 75 / 1.49 |
+| T10_CRZ | venue=KAW / band=M / class=B3 / last_corner_pos(6=6+)=6 | 504 / 0.54 / 0.0 | 410 / 0.60 |
