@@ -114,3 +114,22 @@ def test_split_record_gaps_finds_missing_roles_orders_and_place_split():
     assert g['review_rows'] == 2 and g['review_missing'] == {'second_rank_cond:X': 1}
     assert not g['complete']
     assert S.split_record_gaps([{'candidates': {'BASE': full}}], [{'shadow': {'BASE': ok_row}}])['complete']
+
+
+def test_money_guard_by_day_splits_formal_and_reference_without_changing_total():
+    """(n)(3) 2027-01-01：正式（FORMAL）と参考（FEED_MISSING などの正式でないレース・区分の欠測）を分けた記録。
+    2つの合計は全レースの記録と一致し、区分の欠測は FORMAL に数えない。"""
+    P3 = []
+    for post, form, br, cr in (('2026-12-29T14:00:00+09:00', 'FORMAL', 0, 5000),
+                               ('2026-12-29T18:00:00+09:00', 'REFERENCE-RENDERED', 3000, 0),
+                               ('2026-12-30T13:00:00+09:00', None, 0, 900)):
+        x = {'day': post[:10], 'post': post, 'key': post[11:13]}
+        if form:
+            x['formality'] = form
+        P3.append(({'stake': 3000, 'return': br}, {'stake': 3000, 'return': cr}, x))
+    allg = S.money_guard_by_day(P3)
+    f = S.money_guard_by_day(P3, formality='FORMAL')
+    r = S.money_guard_by_day(P3, formality='REFERENCE')
+    assert [(g['day'], g['races']) for g in f] == [('2026-12-29', 1)]
+    assert sorted((g['day'], g['races']) for g in r) == [('2026-12-29', 1), ('2026-12-30', 1)]
+    assert sum(g['net_diff'] for g in f + r) == sum(g['net_diff'] for g in allg) == 5000 - 3000 + 900
