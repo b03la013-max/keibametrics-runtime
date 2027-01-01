@@ -1,16 +1,16 @@
-# 地方版 配送台帳 2027-01-01（11:52時点）
+# 地方版 配送台帳 2027-01-01（11:53時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 2
 - 結果記録 1件（正式結果の受領フラグ 1件）。結果未確認 KAW_02。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 35・送信 3（発走前 3）・読み戻し一致 3（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 3・Signed FINAL 3（NO-BET 0）・発走前送信 3・読み戻し一致 3
+- PAPER：凍結 36・Push検証 34・送信 3（発走前 3）・読み戻し一致 3（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 4・Signed FINAL 4（NO-BET 0）・発走前送信 4・読み戻し一致 4
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
 - 10分前チェック：確認 3／重要変更 3／Revision 2署名 1
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.899／8.905／8.91分（3R）・PAPER送信の締切前 32.4／32.65／39.367分（3R）・正式送信の締切前 4.7／32.217／38.183分（3R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 8.899／8.905／8.91分（3R）・PAPER送信の締切前 32.4／32.65／39.367分（3R）・正式送信の締切前 4.7／25.475／38.183分（4R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -18,7 +18,7 @@
 | KAW_01 | 11:00 | POSTRESULT_DIAGNOSTIC | 10:17 | ○ | SIGNED_FINAL | 10:18 | ○ |  |
 | KAW_02 | 11:30 | PRESTART_PUSH_VERIFIED | 10:54 | ○ | SIGNED_FINAL | 10:54 | ○ |  |
 | KAW_03 | 12:00 | PRESTART_PUSH_VERIFIED | 11:24 | ○ | SIGNED_FINAL | 11:52 | ○ |  |
-| KAW_04 | 12:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_04 | 12:35 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_05 | 13:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_06 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_07 | 14:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -39,7 +39,7 @@
 | KOC_10 | 17:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_11 | 18:20 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KOC_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_01 | 12:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_01 | 12:15 | PRESTART_PUSH_VERIFIED |  | … | SIGNED_FINAL | 11:53 | ○ |  |
 | NGY_02 | 12:55 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_03 | 13:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_04 | 14:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
