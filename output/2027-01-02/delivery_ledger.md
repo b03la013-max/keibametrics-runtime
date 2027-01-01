@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2027-01-02（21:25時点）
+# 地方版 配送台帳 2027-01-02（21:33時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 0
 - 結果記録 0件（正式結果の受領フラグ 0件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 18・Push検証 11・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- PAPER：凍結 26・Push検証 18・送信 0（発走前 0）・読み戻し一致 0（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 0・Signed FINAL 0（NO-BET 0）・発走前送信 0・読み戻し一致 0
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -19,21 +19,21 @@
 | KAW_02 | 11:30 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_03 | 12:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_04 | 12:35 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| KAW_05 | 13:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_06 | 13:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_07 | 14:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| KAW_08 | 14:50 | DISCOVERED |  | … | - | - | - |  |
-| KAW_09 | 15:25 | DISCOVERED |  | … | - | - | - |  |
+| KAW_05 | 13:05 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_06 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_07 | 14:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_08 | 14:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| KAW_09 | 15:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_10 | 16:00 | DISCOVERED |  | … | - | - | - |  |
 | KAW_11 | 16:35 | DISCOVERED |  | … | - | - | - |  |
 | KAW_12 | 17:10 | DISCOVERED |  | … | - | - | - |  |
 | NGY_01 | 12:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_02 | 12:58 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| NGY_03 | 13:33 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_04 | 14:08 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| NGY_05 | 14:40 | DISCOVERED |  | … | - | - | - |  |
-| NGY_06 | 15:15 | DISCOVERED |  | … | - | - | - |  |
-| NGY_07 | 15:50 | DISCOVERED |  | … | - | - | - |  |
+| NGY_03 | 13:33 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_04 | 14:08 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_05 | 14:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_06 | 15:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_07 | 15:50 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_08 | 16:25 | DISCOVERED |  | … | - | - | - |  |
 | NGY_09 | 17:00 | DISCOVERED |  | … | - | - | - |  |
 | NGY_10 | 17:40 | DISCOVERED |  | … | - | - | - |  |
@@ -44,11 +44,11 @@
 | SON_03 | 11:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_04 | 12:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_05 | 12:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
-| SON_06 | 13:25 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_07 | 14:00 | PREDICTION_COMPLETE |  | … | - | - | - |  |
-| SON_08 | 14:30 | DISCOVERED |  | … | - | - | - |  |
-| SON_09 | 15:05 | DISCOVERED |  | … | - | - | - |  |
-| SON_10 | 15:36 | DISCOVERED |  | … | - | - | - |  |
+| SON_06 | 13:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_07 | 14:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_08 | 14:30 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_09 | 15:05 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| SON_10 | 15:36 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_11 | 16:12 | DISCOVERED |  | … | - | - | - |  |
 | SON_12 | 16:45 | DISCOVERED |  | … | - | - | - |  |
 
