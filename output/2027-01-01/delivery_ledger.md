@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2027-01-01（19:03時点）
+# 地方版 配送台帳 2027-01-01（19:22時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 36
-- 結果記録 35件（正式結果の受領フラグ 35件）。結果未確認 KOC_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 結果記録 36件（正式結果の受領フラグ 36件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 36・Push検証 36・送信 36（発走前 36）・読み戻し一致 36（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 36・Signed FINAL 36（NO-BET 0）・発走前送信 36・読み戻し一致 36
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -38,7 +38,7 @@
 | KOC_09 | 17:20 | POSTRESULT_DIAGNOSTIC | 16:39 | ○ | SIGNED_FINAL | 16:39 | ○ |  |
 | KOC_10 | 17:50 | POSTRESULT_DIAGNOSTIC | 17:13 | ○ | SIGNED_FINAL | 17:13 | ○ |  |
 | KOC_11 | 18:20 | POSTRESULT_DIAGNOSTIC | 17:43 | ○ | SIGNED_FINAL | 17:43 | ○ |  |
-| KOC_12 | 18:50 | PRESTART_PUSH_VERIFIED | 18:23 | ○ | SIGNED_FINAL | 18:33 | ○ |  |
+| KOC_12 | 18:50 | POSTRESULT_DIAGNOSTIC | 18:23 | ○ | SIGNED_FINAL | 18:33 | ○ |  |
 | NGY_01 | 12:15 | POSTRESULT_DIAGNOSTIC | 11:53 | ○ | SIGNED_FINAL | 11:53 | ○ |  |
 | NGY_02 | 12:55 | POSTRESULT_DIAGNOSTIC | 12:28 | ○ | SIGNED_FINAL | 12:28 | ○ |  |
 | NGY_03 | 13:30 | POSTRESULT_DIAGNOSTIC | 12:48 | ○ | SIGNED_FINAL | 12:48 | ○ |  |
