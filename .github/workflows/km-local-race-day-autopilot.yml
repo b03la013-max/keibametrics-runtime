@@ -124,7 +124,10 @@ jobs:
           fi
           git -C "$C" config --local http.https://github.com/.extraheader "$AUTH"   # removed again by the last step
           git -C "$C" fetch -q --depth 1 origin +refs/heads/local-autopilot-data:refs/remotes/origin/local-autopilot-data
-          git -C "$C" checkout -q -B local-autopilot-data refs/remotes/origin/local-autopilot-data
+          # -f: a run that died (disk full, 12/29 17:01) leaves half-written files; without it the checkout refuses and
+          # every later Mac run fails here (1/1 19:16). The next two lines discard local changes anyway.
+          rm -f "$C/.git/index.lock"   # left by a killed git; only this job uses the clone (concurrency group)
+          git -C "$C" checkout -q -f -B local-autopilot-data refs/remotes/origin/local-autopilot-data
           git -C "$C" reset -q --hard refs/remotes/origin/local-autopilot-data
           git -C "$C" clean -qfd
           git -C "$C" gc --auto -q || true
