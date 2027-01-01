@@ -904,6 +904,11 @@ def auto_promotion_daily(q, out):
     st = auto_promote.load_state(ROOT)
     if (st.get('last_decision') or {}).get('day') == out.name:
         return None
+    if daily_waits_for_ban(out.name, now_jst()):
+        if not q.setdefault('timings', {}).get('daily_deferred_at'):       # logged once, retried every pass
+            q['timings']['daily_deferred_at'] = now_jst().isoformat()
+            log('DAILY_DEFERRED', 'ばんえい window within', DAILY_FREE_MIN, 'min')
+        return None
     refresh_day_inputs(out, q)
     rec = auto_promote.decide(ROOT, out.name)
     rv = out / 'review'
@@ -2373,6 +2378,22 @@ def ban_deadline_soon(day, now, minutes=EVIDENCE_FREE_MIN, root=None, *, include
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return True
     return False
+
+
+DAILY_FREE_MIN = 25          # the once-a-day improvement step takes 9-20 min (12/28-12/30)
+DAILY_DEFER_UNTIL_HOUR = 22  # never postponed past this hour (JST), also when the queue is unreadable
+
+
+def daily_waits_for_ban(day, now, root=None):
+    """The once-a-day step after the last LOCAL race runs in one piece on the worker shared with ばんえい.
+    ばんえい9R 12/30: LOCAL's last race settled at 18:10, the step ran 18:12-18:32, the T-10 window 18:20-18:24 was missed.
+    It has no deadline of its own (its decisions take effect the next day), so it waits for the ばんえい windows."""
+    now = now.astimezone(JST)
+    if str(day) != now.date().isoformat() or now.hour >= DAILY_DEFER_UNTIL_HOUR:   # a carried-over day never waits
+        return False
+    if not ((root or ROOT.parent / 'output_ban') / str(day) / 'queue.json').exists():
+        return False         # no ばんえい meeting: unchanged
+    return ban_deadline_soon(day, now, minutes=DAILY_FREE_MIN, root=root, include_first=True)
 
 
 def check10_wait(q, now, within_min=10):
