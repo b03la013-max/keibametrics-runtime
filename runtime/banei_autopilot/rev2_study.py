@@ -130,7 +130,7 @@ def collect(root):
     """output_ban の全開催日から Rev2 のあるレースを集める。"""
     root = Path(root)
     out = []
-    for f2 in sorted(root.glob('2026-*/R*.rev2.json')):
+    for f2 in sorted(root.glob('20??-??-??/R*.rev2.json')):
         day, key = f2.parent.name, f2.name[1:3]
         f1, fr = f2.parent / f'R{key}.json', f2.parent / 'review' / f'R{key}.review.json'
         if not f1.exists() or not fr.exists():
@@ -197,7 +197,10 @@ CONTROLS = {('2026-12-14', '05'): 'SUCCESS：◎の入れ替わり（W・P2・P3
             ('2026-12-19', '04'): 'WORSE：Rev1 の三連複 4,850円が Rev2 で0円',
             ('2026-12-19', '06'): 'SUCCESS：Rev2 で三連複・三連単とも的中 8,060円（Rev1 は0円）',
             ('2026-12-19', '08'): 'SUCCESS：Rev2 で三連複 1,930円（正しい三連単 4-3-9 は圧縮で削除）',
-            ('2026-12-19', '09'): 'SUCCESS：Rev2 で三連複 7,230円（Rev1 は0円）'}
+            ('2026-12-19', '09'): 'SUCCESS：Rev2 で三連複 7,230円（Rev1 は0円）',
+            # 1/2（司令部 1/2 指令：Rev2 の採否条件 2・4R）
+            ('2027-01-02', '02'): 'WORSE：9番の本命禁止（MOP）がオッズの変化で外れて◎が4→9番、Rev1 の三連複 1,130円が消えた',
+            ('2027-01-02', '04'): 'SUCCESS：◎は同じまま Rev2 で三連複 2,790円（Rev1 は0円）'}
 
 
 def controls_md(rows):
