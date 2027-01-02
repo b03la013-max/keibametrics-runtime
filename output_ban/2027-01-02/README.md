@@ -2,7 +2,7 @@
 
 | R | 発走 | 状態 | 点数 | 区分 | 配信 | 直前見直し | PFS | 最初の断線 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 12:45 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 | 変更なし |  |  |
+| 1 | 12:45 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 変更なし | 142.9 | EXACT |
 | 2 | 13:20 | PREDICTION_COMPLETE | 29 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
 | 3 | 13:55 | DISCOVERED |  |  |  |  |  |  |
 | 4 | 14:35 | DISCOVERED |  |  |  |  |  |  |
@@ -14,3 +14,5 @@
 | 10 | 18:05 | DISCOVERED |  |  |  |  |  |  |
 | 11 | 18:35 | DISCOVERED |  |  |  |  |  |  |
 | 12 | 19:05 | DISCOVERED |  |  |  |  |  |  |
+
+投資 2,800円／払戻 4,000円／回収率 142.9%（100円均等・未較正）
