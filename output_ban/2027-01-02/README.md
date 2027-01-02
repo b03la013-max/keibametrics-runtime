@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 1 | 12:45 | SETTLED | 28 | ISSUE-DECLARED-FORMAL | 済 | 変更なし | 142.9 | EXACT |
 | 2 | 13:20 | PREDICTION_COMPLETE | 28 | ISSUE-DECLARED-FORMAL | 済 | 修正版 |  |  |
-| 3 | 13:55 | DISCOVERED |  |  |  |  |  |  |
+| 3 | 13:55 | PREDICTION_COMPLETE | 27 | ISSUE-DECLARED-FORMAL | 済 |  |  |  |
 | 4 | 14:35 | DISCOVERED |  |  |  |  |  |  |
 | 5 | 15:10 | DISCOVERED |  |  |  |  |  |  |
 | 6 | 15:45 | DISCOVERED |  |  |  |  |  |  |
