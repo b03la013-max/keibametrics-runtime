@@ -794,6 +794,15 @@ def _cell():
             'honmei_win': 0, 'stake': 0, 'return': 0}
 
 
+def cohort(age, day):
+    """レース名の年齢表記（2歳・3歳・4歳）と開催日から生年の世代（例 '2024年生'）。2027-01-02 反省会 ⑨：
+    2歳の事前固定は年が替わると同じ世代が「3歳」になり、年齢の条件のままでは続けて数えられない。
+    年齢表記は暦年で1月1日に一斉に上がるので、生年＝開催年−年齢。年齢か開催日が無ければ None。記録のみ（券面・指数は変えない）。"""
+    m = re.match(r'([2-4])歳$', str(age or ''))
+    y = re.match(r'(\d{4})-?\d{2}-?\d{2}$', str(day or ''))
+    return f"{int(y.group(1)) - int(m.group(1))}年生" if m and y else None
+
+
 def condition_ledger(revs):
     """個別の条件ごとの累計（クラス・世代・水分帯・頭数帯・時間帯、とクラス×水分帯）。"""
     out = {}
@@ -805,6 +814,9 @@ def condition_ledger(revs):
                 ('field_band', c.get('field_band')), ('slot', c.get('slot')), ('class×moisture', f"{c['class']}×{c.get('moisture_band')}")]
         if x.get('structure'):
             keys.append(('structure', x['structure']))          # レースの型（一強・二強・三強・混戦、intel.race_structure）
+        co = cohort(c.get('age'), x.get('day'))
+        if co:
+            keys.append(('cohort', co))                         # 生年の世代（1月に 2歳→3歳 と表記が変わっても同じ世代を続けて数える、記録のみ）
         f = x['finishers']
         for dim, v in keys:
             d = out.setdefault(dim, {}).setdefault(str(v), _cell())
@@ -833,7 +845,7 @@ def condition_ledger_md(led):
     return '\n'.join(L) + '\n'
 
 COND_NAMES = {'class': 'クラス', 'age': '世代', 'moisture_band': '水分帯', 'field_band': '頭数', 'slot': '時間帯',
-              'class×moisture': 'クラス×水分帯', 'structure': 'レースの型'}
+              'class×moisture': 'クラス×水分帯', 'structure': 'レースの型', 'cohort': '世代（生年）'}
 STRUCT_NAMES = {'ONE': '一強', 'TWO': '二強', 'THREE': '三強', 'MIXED': '混戦'}
 CARD_RECENT_N = 20          # 反省カードの「同じ条件の直近の成績」で数える直近のレース数
 CARD_WEAK_PFS = 80.0        # その条件のこれまでの累計 PFS がこれ未満なら「弱い条件」としてカードに出す（記録のみ・券面は変えない）
@@ -1943,13 +1955,20 @@ def backfill_condition(rv, day_dir):
     return rv
 
 
+def _with_day(rv, day):
+    """累計の集計のときだけ開催日を付ける（世代＝生年の集計用、データのファイルは書き換えない）。"""
+    if not rv or rv.get('day'):
+        return rv
+    return {**rv, 'day': day}
+
+
 def period(root):
     revs, missed, days = [], 0, []
     if any(_held_inputs(p / 'review') for p in Path(root).iterdir() if p.is_dir()):
         return False  # do not overwrite an earlier period with a selected subset
     for d in sorted(p for p in Path(root).iterdir() if (p / 'review' / 'daily_summary.json').exists()):
         days.append(d.name)
-        revs += [backfill_condition(_j(f), d) for f in sorted((d / 'review').glob('R*.review.json'))]
+        revs += [_with_day(backfill_condition(_j(f), d), d.name) for f in sorted((d / 'review').glob('R*.review.json'))]
         missed += (_j(d / 'review' / 'daily_summary.json') or {}).get('missed', 0)
     revs = [x for x in revs if x]
     if not revs:
