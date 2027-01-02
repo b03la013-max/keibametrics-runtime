@@ -1,16 +1,16 @@
-# 地方版 配送台帳 2027-01-02（13:25時点）
+# 地方版 配送台帳 2027-01-02（13:32時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 13
-- 結果記録 11件（正式結果の受領フラグ 11件）。結果未確認 KAW_05、SON_06。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 35・送信 16（発走前 16）・読み戻し一致 16（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
-- 正式：試行 16・Signed FINAL 16（NO-BET 0）・発走前送信 16・読み戻し一致 16
+- 結果記録 12件（正式結果の受領フラグ 12件）。結果未確認 SON_06。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 36・Push検証 35・送信 17（発走前 17）・読み戻し一致 17（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 正式：試行 17・Signed FINAL 17（NO-BET 0）・発走前送信 17・読み戻し一致 17
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 14／重要変更 14／Revision 2署名 1
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.699／8.896／9.531分（14R）・PAPER送信の締切前 17.05／32.475／39.4分（16R）・正式送信の締切前 5.583／30.958／38.067分（16R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 15／重要変更 15／Revision 2署名 1
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.699／8.898／9.531分（15R）・PAPER送信の締切前 17.05／33.5／39.4分（17R）・正式送信の締切前 5.583／31.083／38.067分（17R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -19,9 +19,9 @@
 | KAW_02 | 11:30 | POSTRESULT_DIAGNOSTIC | 10:53 | ○ | SIGNED_FINAL | 10:53 | ○ |  |
 | KAW_03 | 12:00 | POSTRESULT_DIAGNOSTIC | 11:25 | ○ | SIGNED_FINAL | 11:26 | ○ |  |
 | KAW_04 | 12:35 | POSTRESULT_DIAGNOSTIC | 12:12 | ○ | SIGNED_FINAL | 12:08 | ○ |  |
-| KAW_05 | 13:05 | PRESTART_PUSH_VERIFIED | 12:30 | ○ | SIGNED_FINAL | 12:30 | ○ |  |
+| KAW_05 | 13:05 | POSTRESULT_DIAGNOSTIC | 12:30 | ○ | SIGNED_FINAL | 12:30 | ○ |  |
 | KAW_06 | 13:40 | PRESTART_PUSH_VERIFIED | 13:07 | ○ | SIGNED_FINAL | 13:14 | ○ |  |
-| KAW_07 | 14:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_07 | 14:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_08 | 14:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_09 | 15:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_10 | 16:00 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -30,7 +30,7 @@
 | NGY_01 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:54 | ○ | SIGNED_FINAL | 11:58 | ○ |  |
 | NGY_02 | 12:58 | POSTRESULT_DIAGNOSTIC | 12:18 | ○ | SIGNED_FINAL | 12:49 | ○ |  |
 | NGY_03 | 13:33 | PRESTART_PUSH_VERIFIED | 13:07 | ○ | SIGNED_FINAL | 13:08 | ○ |  |
-| NGY_04 | 14:08 | PREDICTION_COMPLETE |  | … | - | - | - |  |
+| NGY_04 | 14:08 | PRESTART_PUSH_VERIFIED | 13:26 | ○ | SIGNED_FINAL | 13:28 | ○ |  |
 | NGY_05 | 14:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_07 | 15:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
