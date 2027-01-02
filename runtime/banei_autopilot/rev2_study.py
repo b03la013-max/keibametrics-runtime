@@ -130,7 +130,7 @@ def collect(root):
     """output_ban の全開催日から Rev2 のあるレースを集める。"""
     root = Path(root)
     out = []
-    for f2 in sorted(root.glob('2026-*/R*.rev2.json')):
+    for f2 in sorted(root.glob('20??-??-??/R*.rev2.json')):
         day, key = f2.parent.name, f2.name[1:3]
         f1, fr = f2.parent / f'R{key}.json', f2.parent / 'review' / f'R{key}.review.json'
         if not f1.exists() or not fr.exists():
