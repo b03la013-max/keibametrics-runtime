@@ -1,7 +1,7 @@
 {
  "profile": "KM-LOCAL-DELIVERY-LEDGER-v1.0-20261117",
  "race_date": "2027-01-02",
- "generated_at": "2027-01-02T17:58:04.233291+09:00",
+ "generated_at": "2027-01-02T18:07:27.148519+09:00",
  "note": "USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.",
  "owner_receipt_policy": "OWNER_20261120_DELIVERY_REACHES_NO_PER_DELIVERY_ACK (record only, not counted as failure)",
  "summary": {
@@ -29,6 +29,7 @@
     "NGY_07",
     "NGY_08",
     "NGY_09",
+    "NGY_10",
     "SON_01",
     "SON_02",
     "SON_03",
@@ -48,9 +49,7 @@
    ],
    "uncertain": [],
    "called_off": [],
-   "no_result": [
-    "NGY_10"
-   ],
+   "no_result": [],
    "stop": [],
    "next_day": [],
    "receipt_flag": [
@@ -75,6 +74,7 @@
     "NGY_07",
     "NGY_08",
     "NGY_09",
+    "NGY_10",
     "SON_01",
     "SON_02",
     "SON_03",
@@ -95,7 +95,7 @@
   "formal_sent_to_called_off": [],
   "paper": {
    "frozen": 36,
-   "push_verified": 36,
+   "push_verified": 35,
    "submitted": 35,
    "submitted_prestart": 35,
    "accepted": 35,
@@ -117,11 +117,11 @@
   "called_off_unsent": {},
   "duplicate_attempts": [],
   "check10": {
-   "checked": 34,
-   "material": 33,
+   "checked": 35,
+   "material": 34,
    "revision2_signed": 1,
    "minutes_before_post": {
-    "n": 34,
+    "n": 35,
     "min": 7.699,
     "median": 8.899,
     "max": 9.91
@@ -2608,7 +2608,7 @@
    "race": "NGY_10",
    "venue": "名古屋",
    "race_no": 10,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "POSTRESULT_DIAGNOSTIC",
    "official_post": "2027-01-02T17:40:00+09:00",
    "post_changes": [],
    "cutoff": "2027-01-02T17:37:00+09:00",
@@ -2695,7 +2695,7 @@
     "reason_code": null,
     "retry_eligible": false,
     "next_retry": null,
-    "remaining_deadline_min": -21.1,
+    "remaining_deadline_min": null,
     "recovery_checkpoint": "NGY_10.r2"
    },
    "check10": {
@@ -2812,10 +2812,18 @@
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 13.9,
+    "remaining_deadline_min": 4.5,
     "recovery_checkpoint": "NGY_11.r2"
    },
-   "check10": null,
+   "check10": {
+    "checked_at": "2027-01-02T18:06:05.762514+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "minutes_before_post": 8.904
+   },
    "margins": {
     "paper": {
      "minutes_before_cutoff": 24.1,
@@ -2834,7 +2842,7 @@
    "race": "NGY_12",
    "venue": "名古屋",
    "race_no": 12,
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "official_post": "2027-01-02T18:50:00+09:00",
    "post_changes": [],
    "cutoff": "2027-01-02T18:47:00+09:00",
@@ -2846,21 +2854,21 @@
      },
      "SOURCE_READY": {
       "ok": true,
-      "at": "2027-01-01T21:45:04.885621+09:00"
+      "at": "2027-01-02T18:07:26.192658+09:00"
      },
      "PREDICTION_FROZEN": {
       "ok": true,
-      "at": "2027-01-01T21:45:05.564134+09:00",
-      "rev": "NGY_12.r1",
-      "edition": "朝版"
+      "at": "2027-01-02T18:07:27.069998+09:00",
+      "rev": "NGY_12.r2",
+      "edition": "直前版"
      },
      "STORED": {
-      "ok": true,
-      "at": "2027-01-01T12:45:16Z"
+      "ok": false,
+      "at": null
      },
      "PUSH_VERIFIED": {
-      "ok": true,
-      "at": "2027-01-01T12:45:16Z"
+      "ok": false,
+      "at": null
      },
      "DELIVERY_SUBMITTED": {
       "ok": false,
@@ -2879,20 +2887,20 @@
       "required": false
      }
     },
-    "first_failed_stage": "DELIVERY_SUBMITTED",
+    "first_failed_stage": "STORED",
     "prestart_delivery": false,
     "before_cutoff_delivery": false,
     "OWNER_ACK_VERIFIED": "NOT_REQUIRED"
    },
    "formal": null,
    "first_stop": null,
-   "waiting_for": "DELIVERY_SUBMITTED",
+   "waiting_for": "STORED",
    "recovery": {
     "reason_code": null,
     "retry_eligible": true,
     "next_retry": "NEXT_TICK",
-    "remaining_deadline_min": 48.9,
-    "recovery_checkpoint": "NGY_12.r1"
+    "remaining_deadline_min": 39.5,
+    "recovery_checkpoint": "NGY_12.r2"
    },
    "check10": null,
    "margins": {
