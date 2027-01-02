@@ -1,7 +1,7 @@
-# 地方版 配送台帳 2027-01-02（17:19時点）
+# 地方版 配送台帳 2027-01-02（17:21時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 33
-- 結果記録 31件（正式結果の受領フラグ 31件）。結果未確認 KAW_12、NGY_09。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- 結果記録 32件（正式結果の受領フラグ 32件）。結果未確認 KAW_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
 - PAPER：凍結 36・Push検証 36・送信 34（発走前 34）・読み戻し一致 34（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 34・Signed FINAL 34（NO-BET 0）・発走前送信 34・読み戻し一致 34
 - 発走予定時刻までのPAPER配送未確認　なし
@@ -35,7 +35,7 @@
 | NGY_06 | 15:15 | POSTRESULT_DIAGNOSTIC | 14:44 | ○ | SIGNED_FINAL | 14:43 | ○ |  |
 | NGY_07 | 15:50 | POSTRESULT_DIAGNOSTIC | 15:19 | ○ | SIGNED_FINAL | 15:18 | ○ |  |
 | NGY_08 | 16:25 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 15:53 | ○ |  |
-| NGY_09 | 17:00 | PRESTART_PUSH_VERIFIED | 16:29 | ○ | SIGNED_FINAL | 16:28 | ○ |  |
+| NGY_09 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:29 | ○ | SIGNED_FINAL | 16:28 | ○ |  |
 | NGY_10 | 17:40 | PRESTART_PUSH_VERIFIED | 17:00 | ○ | SIGNED_FINAL | 17:03 | ○ |  |
 | NGY_11 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
