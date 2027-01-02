@@ -143,3 +143,12 @@ def test_value_tickets_prefer_underrated_combinations_within_60_points():
     same = V.tickets(dict(r, H=mkt))
     c = lambda x: sum(9 in s for _, s in x)
     assert len(same) == 60 and c(t) > 40 and c(same) < 10     # moves to the horse the model rates above the market
+
+
+def test_mec_selection_keeps_the_count_and_uses_only_the_races_own_candidates():
+    from research.hq22_20261226 import mec_select as M
+    p = {1: .1, 2: .2, 3: .3, 4: .4}
+    r = {'A': p, 'H': p, 'MKT': p, 'r54': [('EXACTA', [4, 3]), ('TRIFECTA', [1, 2, 3])],
+         'mec': [('TRIFECTA', [1, 2, 3]), ('TRIFECTA', [4, 3, 2]), ('TRIO', [2, 3, 4]), ('TRIFECTA', [9, 3, 2])]}
+    assert M.select(r) == [('TRIFECTA', [4, 3, 2])] and M.formal(r) == [('TRIFECTA', [1, 2, 3])]
+    assert len(M.pool(r)) == 2                                # no duplicate, no horse that did not run
