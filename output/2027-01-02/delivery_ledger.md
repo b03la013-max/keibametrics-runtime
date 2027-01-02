@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2027-01-02（15:29時点）
+# 地方版 配送台帳 2027-01-02（15:32時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 24
-- 結果記録 21件（正式結果の受領フラグ 21件）。結果未確認 KAW_09、NGY_06、SON_09。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 36・送信 27（発走前 27）・読み戻し一致 27（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 結果記録 22件（正式結果の受領フラグ 22件）。結果未確認 KAW_09、NGY_06。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 36・Push検証 35・送信 27（発走前 27）・読み戻し一致 27（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 27・Signed FINAL 27（NO-BET 0）・発走前送信 27・読み戻し一致 27
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -47,9 +47,9 @@
 | SON_06 | 13:25 | POSTRESULT_DIAGNOSTIC | 12:47 | ○ | SIGNED_FINAL | 12:48 | ○ |  |
 | SON_07 | 14:00 | POSTRESULT_DIAGNOSTIC | 13:21 | ○ | SIGNED_FINAL | 13:22 | ○ |  |
 | SON_08 | 14:30 | POSTRESULT_DIAGNOSTIC | 14:03 | ○ | SIGNED_FINAL | 14:01 | ○ |  |
-| SON_09 | 15:05 | PRESTART_PUSH_VERIFIED | 14:29 | ○ | SIGNED_FINAL | 14:30 | ○ |  |
+| SON_09 | 15:05 | POSTRESULT_DIAGNOSTIC | 14:29 | ○ | SIGNED_FINAL | 14:30 | ○ |  |
 | SON_10 | 15:36 | PRESTART_PUSH_VERIFIED | 15:05 | ○ | SIGNED_FINAL | 15:07 | ○ |  |
-| SON_11 | 16:12 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| SON_11 | 16:12 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | SON_12 | 16:45 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 
 <sub>USER_REACHED counts only the Owner's own confirmation; GitHub post/read-back is not proof of reading.</sub>
