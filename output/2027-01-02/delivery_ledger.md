@@ -1,16 +1,16 @@
-# 地方版 配送台帳 2027-01-02（17:27時点）
+# 地方版 配送台帳 2027-01-02（17:36時点）
 
 - 管理Race 36／発走予定時刻経過（既知中止を除く） 33
-- 結果記録 32件（正式結果の受領フラグ 32件）。結果未確認 KAW_12。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 36・送信 34（発走前 34）・読み戻し一致 34（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 結果記録 33件（正式結果の受領フラグ 33件）。結果未確認 なし。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 36・Push検証 35・送信 34（発走前 34）・読み戻し一致 34（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 34・Signed FINAL 34（NO-BET 0）・発走前送信 34・読み戻し一致 34
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
 - 取り止め（配送の失敗に数えない・成績から除外）：なし
 - 取り止めになったレースへの正式送信（監査用の記録、失敗ではない）：なし
 - 正式の停止工程：なし
-- 10分前チェック：確認 33／重要変更 32／Revision 2署名 1
-- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.699／8.899／9.91分（33R）・PAPER送信の締切前 17.05／32.108／39.4分（34R）・正式送信の締切前 5.583／30.958／38.067分（34R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
+- 10分前チェック：確認 34／重要変更 33／Revision 2署名 1
+- 時刻の余裕（最小／中央値／最大）：10分前チェックの発走前 7.699／8.899／9.91分（34R）・PAPER送信の締切前 17.05／32.108／39.4分（34R）・正式送信の締切前 5.583／30.958／38.067分（34R）（定義：発走時刻は変更後の post_current、締切＝発走−cutoff_min）
 - 停止工程：なし／配送再試行：なし
 
 | Race | 発走 | 状態 | PAPER送信 | 発走前 | 正式 | 正式送信 | 発走前 | 停止工程 |
@@ -26,7 +26,7 @@
 | KAW_09 | 15:25 | POSTRESULT_DIAGNOSTIC | 14:44 | ○ | SIGNED_FINAL | 14:45 | ○ |  |
 | KAW_10 | 16:00 | POSTRESULT_DIAGNOSTIC | 15:19 | ○ | SIGNED_FINAL | 15:19 | ○ |  |
 | KAW_11 | 16:35 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 15:55 | ○ |  |
-| KAW_12 | 17:10 | PRESTART_PUSH_VERIFIED | 16:29 | ○ | SIGNED_FINAL | 16:30 | ○ |  |
+| KAW_12 | 17:10 | POSTRESULT_DIAGNOSTIC | 16:29 | ○ | SIGNED_FINAL | 16:30 | ○ |  |
 | NGY_01 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:54 | ○ | SIGNED_FINAL | 11:58 | ○ |  |
 | NGY_02 | 12:58 | POSTRESULT_DIAGNOSTIC | 12:18 | ○ | SIGNED_FINAL | 12:49 | ○ |  |
 | NGY_03 | 13:33 | POSTRESULT_DIAGNOSTIC | 13:07 | ○ | SIGNED_FINAL | 13:08 | ○ |  |
@@ -37,7 +37,7 @@
 | NGY_08 | 16:25 | POSTRESULT_DIAGNOSTIC | 15:54 | ○ | SIGNED_FINAL | 15:53 | ○ |  |
 | NGY_09 | 17:00 | POSTRESULT_DIAGNOSTIC | 16:29 | ○ | SIGNED_FINAL | 16:28 | ○ |  |
 | NGY_10 | 17:40 | PRESTART_PUSH_VERIFIED | 17:00 | ○ | SIGNED_FINAL | 17:03 | ○ |  |
-| NGY_11 | 18:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_11 | 18:15 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_12 | 18:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | SON_01 | 10:45 | POSTRESULT_DIAGNOSTIC | 10:02 | ○ | SIGNED_FINAL | 10:04 | ○ |  |
 | SON_02 | 11:15 | POSTRESULT_DIAGNOSTIC | 10:38 | ○ | SIGNED_FINAL | 10:38 | ○ |  |
