@@ -2144,6 +2144,82 @@
       "RECEIPT_VERIFIED"
      ]
     }
+   },
+   "check10": {
+    "started_at": "2027-01-02T10:35:04.865952+09:00",
+    "decision": "KEEP_REVISION_1 (AUTO_POLICY: Rev1 の方が良い期間。Rev2 は記録のみ)",
+    "checked_at": "2027-01-02T10:36:05.935594+09:00",
+    "material": true,
+    "reasons": [
+     "ROLE_SET_CHANGE"
+    ],
+    "identity": {
+     "active_removed": [],
+     "active_added": [],
+     "jockey_changed": [],
+     "going": null,
+     "post": null
+    },
+    "observed": {
+     "body_weight_new": [],
+     "body_weight_changed": [],
+     "load_changed": {}
+    },
+    "role_diff": {
+     "P2": {
+      "in": [
+       "4"
+      ],
+      "out": [
+       "11"
+      ]
+     },
+     "P3": {
+      "in": [
+       "1"
+      ],
+      "out": [
+       "5"
+      ]
+     }
+    },
+    "rank_up": [
+     "4",
+     "9",
+     "1",
+     "12"
+    ],
+    "rank_down": [
+     "11",
+     "5"
+    ],
+    "rev1_source_raw_sha256": "96478e119a47a950a1057cb840cb74d6dafbadb48a214cba93e089ac0c53da42",
+    "new_source_raw_sha256": "6731b0730d4ab8b4d9e4cf2a175e1b4a36f636d4ec38cf6b81dbc68bc44b605f",
+    "weather_change_since_t45": {
+     "temperature_c": [
+      4.9,
+      5.3
+     ],
+     "wind_speed_ms": [
+      5.9,
+      5.1
+     ],
+     "wind_direction_code": [
+      11,
+      12
+     ]
+    },
+    "finished_at": "2027-01-02T10:37:23.961138+09:00"
+   },
+   "combo_odds": {
+    "started_at": "2027-01-02T10:37:24.908972+09:00",
+    "finished_at": "2027-01-02T10:37:24.910113+09:00",
+    "kinds": {
+     "sanrentan": "MISSING",
+     "sanrenfuku": "MISSING",
+     "umatan": "MISSING"
+    },
+    "stopped": "TICK_BUDGET"
    }
   },
   "SON_02": {
@@ -2155,7 +2231,7 @@
    "post_initial": "2027-01-02T11:15:00+09:00",
    "post_current": "2027-01-02T11:15:00+09:00",
    "post_changes": [],
-   "status": "PRESTART_PUSH_VERIFIED",
+   "status": "PREDICTION_COMPLETE",
    "editions": [
     {
      "edition": "朝版",
@@ -2216,11 +2292,69 @@
       }
      },
      "market_snapshot_id": "RKT:202701022726230102:WIN:20270101210711:80f75bcbd0f6"
+    },
+    {
+     "edition": "直前版",
+     "rev": "SON_02.r2",
+     "stage_timing": {
+      "fetch_s": 0.294,
+      "compute_s": 0.286,
+      "shadow_s": 0.075,
+      "render_write_s": 0.289,
+      "total_s": 0.945,
+      "margin_to_cutoff_s": 2075.1,
+      "source_age_at_save_s": 0.6,
+      "slowest_stage": "fetch_s",
+      "status": "OK",
+      "evidence_only": true
+     },
+     "source_sha256": "c676939035cd4506cf79e324d5200787b9414b9f66a7719523375b33989189ad",
+     "ticket_sha256": "2ae1bd8dbe4013c53896ac7434c8cdc91f760aa2d8df39477ff7f3116ab3a951",
+     "source_fetched_at": "2027-01-02T10:37:24.257059+09:00",
+     "saved_at": "2027-01-02T10:37:24.892025+09:00",
+     "frozen_at": "2027-01-02T10:37:24.892025+09:00",
+     "revision": "直前の馬体重・オッズ・騎手を反映して再予測",
+     "delivery": {
+      "GENERATED": "2027-01-02T10:37:24.892025+09:00",
+      "FROZEN": "2027-01-02T10:37:24.892025+09:00",
+      "COMMITTED": null,
+      "PUSH_VERIFIED": null,
+      "LINK_AVAILABLE": null,
+      "USER_DELIVERY_SENT": "NOT_CONNECTED",
+      "USER_REACHED": "NOT_CONNECTED",
+      "USER_ACK_VERIFIED": "NOT_CONNECTED"
+     },
+     "before_cutoff": true,
+     "top": 1,
+     "quad": 3,
+     "aki_form": "1-3-6",
+     "sbo": {
+      "status": "USED",
+      "fetched_at": "2027-01-02T10:37:24.536546+09:00",
+      "sha256": "21406afd15d967e436a1a1d278a39a6d7cff23e449205b4282d11ea9b4b7c413",
+      "coverage": 11,
+      "active": 11
+     },
+     "keibabook": {
+      "status": "USED",
+      "captured_at": "2027-01-02T00:23:09.288Z",
+      "sha256": "a41fd13fcb1dd542b6e0c2630f944627343deb2b91b2f82f312100a0e361615b",
+      "coverage": 12,
+      "signals": {
+       "cci": 12,
+       "tri": 12,
+       "tm": 12,
+       "pace": 12,
+       "rt": 0,
+       "cpu": 0
+      }
+     },
+     "market_snapshot_id": "RKT:202701022726230102:WIN:20270102103724:c676939035cd"
     }
    ],
    "attempts": 0,
    "last_error": null,
-   "source_fetched_at": "2027-01-01T21:07:11.014154+09:00",
+   "source_fetched_at": "2027-01-02T10:37:24.257059+09:00",
    "active_runners": 11,
    "scratched": [
     "ブエナモーダ"
@@ -3024,13 +3158,13 @@
   "plan_complete_at": "2027-01-01T21:05:08.809213+09:00",
   "first_tick_at": "2027-01-01T21:00:40.314550+09:00",
   "calloff_probe": {
-   "SON": "2027-01-02T10:12:23.736728+09:00",
+   "SON": "2027-01-02T10:35:04.573398+09:00",
    "KAW": "2027-01-02T10:19:41.601710+09:00",
    "NGY": "2027-01-02T10:05:54.068420+09:00"
   },
   "first_prediction_at": "2027-01-01T21:06:10.361289+09:00",
-  "requests": 84,
-  "wait_seconds": 2531.8556644916534,
+  "requests": 87,
+  "wait_seconds": 2592.5672369003296,
   "all_first_editions_at": "2027-01-01T21:45:05.569958+09:00",
   "rediscovered_at": "2027-01-02T06:04:09.929027+09:00"
  },
