@@ -1,8 +1,8 @@
-# 地方版 配送台帳 2027-01-02（12:59時点）
+# 地方版 配送台帳 2027-01-02（13:05時点）
 
-- 管理Race 36／発走予定時刻経過（既知中止を除く） 11
-- 結果記録 8件（正式結果の受領フラグ 8件）。結果未確認 KAW_04、NGY_02、SON_05。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
-- PAPER：凍結 36・Push検証 36・送信 13（発走前 13）・読み戻し一致 13（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
+- 管理Race 36／発走予定時刻経過（既知中止を除く） 12
+- 結果記録 9件（正式結果の受領フラグ 9件）。結果未確認 KAW_05、NGY_02、SON_05。取得終了 なし。日付をまたぐ再照会予定 なし。時刻・状態の要照合 なし / なし。キューで中止判定済みの正式送信記録 なし。返還と本人受領は別途確認。
+- PAPER：凍結 36・Push検証 34・送信 13（発走前 13）・読み戻し一致 13（本人の受領操作は不要＝Owner 11/20、失敗に数えない）
 - 正式：試行 13・Signed FINAL 13（NO-BET 0）・発走前送信 13・読み戻し一致 13
 - 発走予定時刻までのPAPER配送未確認　なし
 - 発走予定時刻までの正式配送未確認（未試行を含む）　なし
@@ -18,9 +18,9 @@
 | KAW_01 | 11:00 | POSTRESULT_DIAGNOSTIC | 10:17 | ○ | SIGNED_FINAL | 10:18 | ○ |  |
 | KAW_02 | 11:30 | POSTRESULT_DIAGNOSTIC | 10:53 | ○ | SIGNED_FINAL | 10:53 | ○ |  |
 | KAW_03 | 12:00 | POSTRESULT_DIAGNOSTIC | 11:25 | ○ | SIGNED_FINAL | 11:26 | ○ |  |
-| KAW_04 | 12:35 | PRESTART_PUSH_VERIFIED | 12:12 | ○ | SIGNED_FINAL | 12:08 | ○ |  |
+| KAW_04 | 12:35 | POSTRESULT_DIAGNOSTIC | 12:12 | ○ | SIGNED_FINAL | 12:08 | ○ |  |
 | KAW_05 | 13:05 | PRESTART_PUSH_VERIFIED | 12:30 | ○ | SIGNED_FINAL | 12:30 | ○ |  |
-| KAW_06 | 13:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| KAW_06 | 13:40 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | KAW_07 | 14:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_08 | 14:50 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | KAW_09 | 15:25 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
@@ -29,7 +29,7 @@
 | KAW_12 | 17:10 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_01 | 12:25 | POSTRESULT_DIAGNOSTIC | 11:54 | ○ | SIGNED_FINAL | 11:58 | ○ |  |
 | NGY_02 | 12:58 | PRESTART_PUSH_VERIFIED | 12:18 | ○ | SIGNED_FINAL | 12:49 | ○ |  |
-| NGY_03 | 13:33 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
+| NGY_03 | 13:33 | PREDICTION_COMPLETE |  | … | - | - | - |  |
 | NGY_04 | 14:08 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_05 | 14:40 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
 | NGY_06 | 15:15 | PRESTART_PUSH_VERIFIED |  | … | - | - | - |  |
